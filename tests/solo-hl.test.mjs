@@ -9,7 +9,7 @@ test("menú de 4 pantallas: Real, Laboratorio, Informes y Ajustes (todo de Hyper
   for (const f of ["function real\\(\\)", "function lab\\(\\)", "function informes\\(\\)", "function ajustes\\(\\)"]) assert.match(H, new RegExp(f));
 });
 test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, precio ahora, stop, cierre y método", () => {
-  for (const t of ["En vivo", "ganado", "Libre", "▲ LARGO", "▼ CORTO", "entró ", "ahora <b", "🛑 ", "⏱ cierra", "🧪 "]) assert.ok(H.includes(t), t);
+  for (const t of ["En vivo", "ganado", "Libre", "▲ LARGO · gana si sube", "▼ CORTO · gana si baja", "entró ", "ahora <b", "🛑 ", "⏱ cierra", "🧪 "]) assert.ok(H.includes(t), t);
   assert.match(H, /hlI\(\{type:"clearinghouseState",user:w\}\),hlI\(\{type:"allMids"\}\),hlI\(\{type:"frontendOpenOrders",user:w\}\)/);
   assert.match(H, /\},5000\);/);
 });
