@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="487";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="488";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#487</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#488</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5324,7 +5324,8 @@ ${estado(conReal)}
 /* posiciones */
 .hx-pos{padding:10px 12px}
 .hx-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:800 11px var(--fd,system-ui);color:#fff;flex:none}
-.hx-ic.l{background:linear-gradient(135deg,#10b981,#059669)}.hx-ic.c{background:linear-gradient(135deg,#f43f5e,#e11d48)}
+.hx-ic.l{background:linear-gradient(135deg,#0ea5a0,#0f766e)}.hx-ic.c{background:linear-gradient(135deg,#6366f1,#4338ca)}   /* v1.0 · #488 · el color de la moneda dice el SENTIDO (largo/corto), no si gana: ganar/perder solo en verde/rojo de la cifra */
+.hx-sl{background:#e0f2f1;color:#0f766e}.hx-sc{background:#e0e7ff;color:#4338ca}
 .hx-coin{font:800 15px/1.1 var(--fd,system-ui)}
 .hx-sub{font-size:11.5px;color:var(--muted)}
 .hx-pnl{text-align:right;font-weight:800;font-size:15px;line-height:1.15}
@@ -5437,7 +5438,7 @@ ${estado(conReal)}
    /* barra: del stop (izq.) a un objetivo simétrico (dcha.); el punto es el precio de ahora */
    let bar="";if(st&&ent&&now){const d=Math.abs(ent-st)||ent*0.05,lo=L1?st:ent-d,hi=L1?ent+d:st,pos0=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),pe=pos0(ent),pn=pos0(now),gana=pct>=0,col=gana?"var(--go)":"var(--stop)";
     const a=L1?pe:100-pe,b=L1?pn:100-pn;bar='<div class="hx-bar"><span class="fill" style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%;background:'+col+'"></span><i style="left:'+a+'%;background:var(--muted)"></i><i class="now" style="left:'+b+'%;background:'+col+'"></i></div><div class="hx-barl"><span>🛑 '+px(st)+'</span><span>entró '+px(ent)+'</span><span>ahora <b style="color:var(--ink)">'+px(now)+'</b></span></div>'}
-   h+='<div class="hx-card hx-pos"><div class="hx-row"><div style="display:flex;gap:10px;align-items:center;min-width:0"><div class="hx-ic '+(L1?"l":"c")+'">'+esc(String(p.c).slice(0,4))+'</div><div style="min-width:0"><div class="hx-coin">'+esc(p.c)+' <span class="hx-pill '+(L1?"hx-on":"hx-off")+'">'+(L1?"▲ LARGO":"▼ CORTO")+'</span></div><div class="hx-sub">'+usd(Math.abs(+p.v||0))+' invertidos'+(ini?" · desde "+hhmm(ini):"")+'</div></div></div>'+
+   h+='<div class="hx-card hx-pos"><div class="hx-row"><div style="display:flex;gap:10px;align-items:center;min-width:0"><div class="hx-ic '+(L1?"l":"c")+'">'+esc(String(p.c).slice(0,4))+'</div><div style="min-width:0"><div class="hx-coin">'+esc(p.c)+' <span class="hx-pill '+(L1?"hx-sl":"hx-sc")+'">'+(L1?"▲ LARGO · gana si sube":"▼ CORTO · gana si baja")+'</span></div><div class="hx-sub">'+usd(Math.abs(+p.v||0))+' invertidos'+(ini?" · desde "+hhmm(ini):"")+'</div></div></div>'+
     '<div class="hx-pnl '+cl(p.pnl)+'">'+sg(p.pnl)+'<small class="'+cl(pct)+'">'+pc(pct,2)+'</small></div></div>'+(bar||'<div class="hx-meta"><span>Entró <b>'+px(ent)+'</b></span><span>Ahora <b>'+px(now)+'</b></span></div>')+
     '<div class="hx-meta"><span>⏱ cierra <b>'+(fin?falta(fin):"a su hora")+'</b>'+(fin?" ("+hhmm(fin)+")":"")+'</span>'+(mx||q.k?'<span>🧪 <b>'+(mx?esc(nomM(mx.n)):"especulativo")+'</b></span>':"")+'</div></div>'}
   if(L&&L.err)h+='<div class="hx-mut" style="margin:0 4px 8px">⚠️ Hyperliquid no responde ahora; se reintenta solo.</div>';
@@ -5488,7 +5489,7 @@ ${estado(conReal)}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #487</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #488</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
