@@ -7,5 +7,9 @@ lanza() { if vivo "$1"; then echo "$1 ya está en marcha."; else gh api -X POST 
 # 1) bot de cripto (Bitvavo, OKX y la ronda de la hora de Hyperliquid): cada 15 min
 if [ $((M % 15)) -lt 5 ]; then lanza meme.yml; fi
 # 2) vigilante: cada hora (lanza los laboratorios y lo que lleve demasiado sin hacerse)
-if [ "$M" -lt 5 ]; then timeout 120 bash runner/vigia.sh || true; fi
+# v1.0 · #491 · 🧪 más rondas del laboratorio de Hyperliquid: cada 4 h (y la del ayudante IA cada 6 h), si no están ya en marcha
+H=$((10#$(date -u +%H)))
+if [ "$M" -lt 5 ] && [ $((H % 4)) -eq 3 ]; then lanza caza-lab.yml; fi
+if [ "$M" -lt 5 ] && [ $((H % 6)) -eq 5 ]; then lanza ia-lab.yml; fi
+if [ "$M" -lt 5 ]; then timeout 110 bash runner/vigia.sh || true; fi
 exit 0

@@ -34,3 +34,8 @@ test("#490 · Real empieza por la gráfica de la cuenta con rangos 24H/7D/30D/TO
   assert.match(H, /hlI\(\{type:"portfolio",user:w\}\)/); assert.match(H, /addAreaSeries/);
   assert.match(H, /el\.innerHTML='<div class="hx-top">/);
 });
+test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), claves comprobables y laboratorio cada 4 h", () => {
+  assert.match(H, /\[\["val","Valor"\],\["pnl","Ganancia"\]\]/); assert.match(H, /rightPriceScale:\{visible:true/); assert.match(H, /X\.vivoPts=\(X\.vivoPts\|\|\[\]\)\.concat/);
+  assert.match(H, /window\.abrirNube\)await window\.abrirNube\(\)/); assert.match(H, /sec=window\.__SECGH/);
+  const Rl = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(Rl, /\$\(\(H % 4\)\) -eq 3 \]; then lanza caza-lab\.yml/);
+});

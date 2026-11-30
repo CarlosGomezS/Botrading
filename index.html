@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="490";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="491";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#490</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#491</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5321,47 +5321,51 @@ header.top .vtag small{color:#8a94ad!important}
 .hx .num{font-family:"Space Grotesk",system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
 .hx h2{font:600 13px/1.2 "Inter",system-ui;text-transform:uppercase;letter-spacing:1.2px;color:#8a94ad;margin:22px 4px 10px;display:flex;justify-content:space-between;align-items:baseline}
 .hx h2 small{font:600 12px "Space Grotesk",system-ui;letter-spacing:0;text-transform:none}
-.hx-card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.hx-card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:12px;margin-bottom:8px;overflow-wrap:anywhere}
 .hx-mut{color:var(--muted);font-size:12px}
 .hx-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hx-up{color:var(--go)}.hx-dn{color:var(--stop)}
 /* cabecera con gráfica */
 .hx-top{padding:6px 2px 0}
 .hx-top .lbl{font-size:12px;color:#8a94ad;display:flex;align-items:center;gap:8px}
-.hx-top .val{font:700 40px/1.05 "Space Grotesk",system-ui;letter-spacing:-1.5px;margin:6px 0 4px;color:#fff}
-.hx-top .val small{font-size:22px;color:#8a94ad;letter-spacing:-.5px}
+.hx-top .val{font:700 34px/1.05 "Space Grotesk",system-ui;letter-spacing:-1.2px;margin:6px 0 4px;color:#fff}
+.hx-top .val small{font-size:19px;color:#8a94ad;letter-spacing:-.5px}
 .hx-chg{font:600 14px "Space Grotesk",system-ui;display:inline-flex;align-items:center;gap:6px}
 .hx-chg i{font-style:normal;font-size:11px;padding:2px 7px;border-radius:999px;background:var(--gobg)}
 .hx-chg.dn i{background:var(--stopbg)}
-.hx-chart{height:190px;margin:10px -14px 0;position:relative}
+.hx-chart{height:210px;margin:10px -6px 0;position:relative}
+.hx-md{display:flex;gap:4px;justify-content:flex-end;margin-top:-2px}
+.hx .hx-md button{all:unset!important;cursor:pointer!important;font:600 11px "Inter",system-ui!important;color:#6b7590!important;padding:3px 8px!important;border-radius:8px!important}
+#t-hxreal .hx-md button.sel{color:#fff!important;background:rgba(255,255,255,.07)!important}
 .hx-chart .vac{position:absolute;inset:0;display:grid;place-items:center;color:#8a94ad;font-size:12px}
 .hx-rg{display:flex;gap:6px;margin:6px 0 4px}
 .hx .hx-rg button{all:unset!important;cursor:pointer!important;flex:1!important;text-align:center!important;padding:7px 0!important;border-radius:10px!important;font:600 12px "Space Grotesk",system-ui!important;color:#8a94ad!important}
-#t-hxreal .hx-rg button.on,#t-hxreal .hx-rg button.on:hover{background:rgba(255,255,255,.09)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+#t-hxreal .hx-rg button.sel,#t-hxreal .hx-rg button.sel:hover{background:rgba(255,255,255,.09)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
 .hx-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .hx-kp div{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:10px 11px;font-size:11px;color:#8a94ad;line-height:1.35}
-.hx-kp b{display:block;font:600 16px "Space Grotesk",system-ui;color:#fff;margin:2px 0 1px}
-.hx-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font:600 11px "Inter",system-ui;white-space:nowrap}
+.hx-kp b{display:block;font:600 15px "Space Grotesk",system-ui;color:#fff;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font:600 10.5px "Inter",system-ui;white-space:nowrap}
 .hx-on{background:var(--gobg);color:var(--go)}.hx-off{background:var(--stopbg);color:var(--stop)}.hx-wait{background:var(--waitbg);color:var(--wait)}
 .hx-sl{background:rgba(46,230,182,.12);color:#5ff0c8}.hx-sc{background:rgba(124,92,255,.16);color:#b5a6ff}
 .hx-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2ee6a0;box-shadow:0 0 0 0 rgba(46,230,160,.6);animation:hxp 1.8s infinite}
 @keyframes hxp{0%{box-shadow:0 0 0 0 rgba(46,230,160,.55)}70%{box-shadow:0 0 0 8px rgba(46,230,160,0)}100%{box-shadow:0 0 0 0 rgba(46,230,160,0)}}
 /* posiciones */
-.hx-ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font:700 11px "Space Grotesk",system-ui;color:#fff;flex:none;letter-spacing:-.2px}
+.hx-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:700 11px "Space Grotesk",system-ui;color:#fff;flex:none;letter-spacing:-.2px}
 .hx-ic.l{background:linear-gradient(135deg,#14b8a6,#0e7490);box-shadow:0 6px 18px -8px #14b8a6}
 .hx-ic.c{background:linear-gradient(135deg,#7c5cff,#4338ca);box-shadow:0 6px 18px -8px #7c5cff}
-.hx-coin{font:600 16px/1.1 "Space Grotesk",system-ui;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hx-coin{font:600 15px/1.15 "Space Grotesk",system-ui;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
 .hx-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
-.hx-pnl{text-align:right;font:600 16px/1.15 "Space Grotesk",system-ui}
+.hx-coin .hx-sub{font:500 12px "Space Grotesk",system-ui;margin:0}
+.hx-pnl{text-align:right;font:600 15px/1.15 "Space Grotesk",system-ui;white-space:nowrap;flex:none}
 .hx-pnl small{display:block;font-size:12px;margin-top:2px}
-.hx-bar{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.07);margin:16px 2px 6px}
+.hx-bar{position:relative;height:5px;border-radius:99px;background:rgba(255,255,255,.07);margin:14px 6px 6px}
 .hx-bar i{position:absolute;top:-4px;width:2px;height:13px;border-radius:2px;background:#5b6480}
 .hx-bar .fill{position:absolute;top:0;height:5px;border-radius:99px}
 .hx-bar .now{top:-5px;width:15px;height:15px;border-radius:50%;margin-left:-7px;border:3px solid #0f1524}
-.hx-barl{display:flex;justify-content:space-between;font:500 10.5px "Space Grotesk",system-ui;color:var(--muted)}
+.hx-barl{display:flex;justify-content:space-between;gap:6px;font:500 10.5px "Space Grotesk",system-ui;color:var(--muted);white-space:nowrap}
 .hx-barl b{color:#fff}
 .hx-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.hx-meta span{font-size:11px;color:#a9b2c8;background:rgba(255,255,255,.04);border-radius:8px;padding:3px 8px}
+.hx-meta span{font-size:11px;color:#a9b2c8;background:rgba(255,255,255,.04);border-radius:8px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hx-meta b{color:#fff}
 .hx-empty{text-align:center;padding:22px 10px}
 .hx-empty div{font-size:30px;margin-bottom:4px}
@@ -5386,7 +5390,7 @@ header.top .vtag small{color:#8a94ad!important}
 /* informes */
 .hx-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin:6px 0 12px}
 .hx .hx-seg button{all:unset!important;cursor:pointer!important;flex:1!important;text-align:center!important;padding:8px 4px!important;border-radius:10px!important;font:600 12.5px "Inter",system-ui!important;color:#8a94ad!important;white-space:nowrap!important}
-.hx .hx-seg button.on,#t-hxinf .hx-seg button.on:hover{background:linear-gradient(135deg,rgba(46,230,182,.22),rgba(124,92,255,.28))!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+#t-hxinf .hx-seg button.sel,#t-hxinf .hx-seg button.sel:hover{background:linear-gradient(135deg,rgba(46,230,182,.22),rgba(124,92,255,.28))!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
 .hx-log{background:#05070d;border:1px solid rgba(255,255,255,.06);color:#c9d1d9;border-radius:16px;padding:10px 12px;font:11.5px/1.55 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;max-height:72vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .hx-log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.035)}
 .hx-log .t{color:#4b5670}
@@ -5424,7 +5428,7 @@ header.top .vtag small{color:#8a94ad!important}
  const hhmm=t=>new Date(t).toLocaleString("es-ES",{weekday:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
  const hace=t=>{if(!t)return"—";const m=Math.round((Date.now()-t)/60000);return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"};
  const falta=t=>{const m=Math.round((t-Date.now())/60000);if(m<=0)return"ya";return m<60?"en "+m+" min":m<2880?"en "+Math.round(m/60)+" h":"en "+Math.round(m/1440)+" d"};
- const X=window.__HX={R:null,Rt:null,ctl:null,live:null,lab:null,log:[],seg:"act",err:null,rg:(()=>{try{return localStorage.getItem("hxrg")||"week"}catch(e){return"week"}})()};
+ const X=window.__HX={R:null,Rt:null,ctl:null,live:null,lab:null,log:[],seg:"act",err:null,rg:(()=>{try{return localStorage.getItem("hxrg")||"week"}catch(e){return"week"}})(),md:(()=>{try{return localStorage.getItem("hxmd")||"val"}catch(e){return"val"}})()};
  const ctl=()=>Object.assign({estado:"on",uso:100,plazas:0,freno:0.5,puesto:1,esp:false,recarga:true},(typeof MM!=="undefined"&&MM.hlCtl)||X.ctl||{});
  const pw=()=>(typeof pwGet==="function"&&pwGet())||"";
  const nomM=n=>String(n||"").split(" · ")[0].replace(/\{[^}]*\}?/g,"").replace(/🤖\s*IA\s*/g,"🤖 ").replace(/\s*\+\s*confirma\s*/g," + ").replace(/\s+/g," ").replace(/\s*\+\s*$/,"").trim().slice(0,80);
@@ -5444,7 +5448,7 @@ header.top .vtag small{color:#8a94ad!important}
  async function vivo(){const w=X.R&&X.R.w;if(!w)return;const L=X.live&&X.live.w===w?X.live:{w};
   try{const [st,mids,oo]=await Promise.all([hlI({type:"clearinghouseState",user:w}),hlI({type:"allMids"}),hlI({type:"frontendOpenOrders",user:w})]);
    L.eq=+st.marginSummary.accountValue||0;L.libre=+st.withdrawable||0;L.mids=mids||{};L.stops={};for(const o of oo||[])if(o.isTrigger&&+o.triggerPx>0)L.stops[o.coin]=+o.triggerPx;
-   L.pos=(st.assetPositions||[]).map(x=>x.position).filter(p=>+p.szi!==0).map(p=>({c:p.coin,lado:+p.szi>0?1:-1,sz:Math.abs(+p.szi),ent:+p.entryPx,v:+p.positionValue,pnl:+p.unrealizedPnl}));L.t=Date.now();L.err=null;
+   if(L.eq>0){X.vivoPts=(X.vivoPts||[]).concat([[Date.now(),L.eq]]).slice(-2000)}L.pos=(st.assetPositions||[]).map(x=>x.position).filter(p=>+p.szi!==0).map(p=>({c:p.coin,lado:+p.szi>0?1:-1,sz:Math.abs(+p.szi),ent:+p.entryPx,v:+p.positionValue,pnl:+p.unrealizedPnl}));L.t=Date.now();L.err=null;
    if(!L.lt||Date.now()-L.lt>60e3){const [led,fi]=await Promise.all([hlI({type:"userNonFundingLedgerUpdates",user:w,startTime:0}),hlI({type:"userFills",user:w})]);if(typeof hlNeto==="function")L.neto=hlNeto(led,w);
     const ci={};for(const z of fi||[]){if(!/^Close/.test(z.dir))continue;const k=z.coin+"|"+Math.floor(z.time/60000),o=ci[k]||(ci[k]={c:z.coin,t:+z.time,pnl:0,lado:/Long/.test(z.dir)?1:-1});o.pnl+=(+z.closedPnl||0)-(+z.fee||0)}L.cierres=Object.values(ci).sort((a,b)=>b.t-a.t).slice(0,15);L.lt=Date.now()}
    X.live=L}catch(e){L.err=String(e.message||e);X.live=L}}
@@ -5458,21 +5462,29 @@ header.top .vtag small{color:#8a94ad!important}
  const RG=[["day","24H"],["week","7D"],["month","30D"],["allTime","TODO"]];
  async function cargaCurva(f){const w=X.R&&X.R.w;if(!w)return;if(!f&&X.cv&&X.cvT&&Date.now()-X.cvT<300e3)return;X.cvT=Date.now();
   try{const P=await hlI({type:"portfolio",user:w}),o={};for(const [k,v] of P||[]){const a=(v&&v.accountValueHistory||[]).map(z=>[+z[0],+z[1]]).filter(z=>z[1]>0),p=(v&&v.pnlHistory||[]).map(z=>[+z[0],+z[1]]);o[k]={a,p}}X.cv=o}catch(e){globalThis.__errC&&__errC(e,"hx:curva")}}
- function cabecera(el){let top=el.querySelector(".hx-top");if(top)return top;el.innerHTML='<div class="hx-top"><div class="lbl" id="hx-lbl"></div><div class="val num" id="hx-val">—</div><div class="hx-chg num" id="hx-chg"></div><div class="hx-chart" id="hx-ch"><div class="vac">Cargando gráfica…</div></div><div class="hx-rg">'+RG.map(([k,n])=>'<button data-nobusy data-hxrg="'+k+'">'+n+'</button>').join("")+'</div><div class="hx-kp" id="hx-kp"></div></div><div id="hx-rest"></div>';return el.querySelector(".hx-top")}
- async function grafica(){const box=$("#hx-ch");if(!box||!X.cv)return;const rg=X.rg||"week",d=X.cv[rg]||{a:[]},L=X.live;let pts=d.a.slice();if(L&&L.eq&&pts.length)pts.push([Date.now(),L.eq]);
-  const vis=new Map();for(const [t,v] of pts)vis.set(Math.floor(t/1000),v);const data=[...vis.entries()].sort((a,b)=>a[0]-b[0]).map(([time,value])=>({time,value}));
-  document.querySelectorAll("[data-hxrg]").forEach(b=>b.classList.toggle("on",b.dataset.hxrg===rg));
+ function cabecera(el){let top=el.querySelector(".hx-top");if(top)return top;el.innerHTML='<div class="hx-top"><div class="lbl" id="hx-lbl"></div><div class="val num" id="hx-val">—</div><div class="hx-chg num" id="hx-chg"></div><div class="hx-md">'+[["val","Valor"],["pnl","Ganancia"]].map(([k,n])=>'<button data-nobusy data-hxmd="'+k+'">'+n+'</button>').join("")+'</div><div class="hx-chart" id="hx-ch"><div class="vac">Cargando gráfica…</div></div><div class="hx-rg">'+RG.map(([k,n])=>'<button data-nobusy data-hxrg="'+k+'">'+n+'</button>').join("")+'</div><div class="hx-kp" id="hx-kp"></div></div><div id="hx-rest"></div>';return el.querySelector(".hx-top")}
+ /* v1.0 · #491 · gráfica FIABLE: los datos son los de la propia Hyperliquid («portfolio»: valor de la cuenta y ganancia), más el valor en vivo que la app
+    va leyendo cada 5 s mientras está abierta. «Ganancia» no cuenta lo que ingresas o retiras (así un ingreso no parece una subida). */
+ async function grafica(){const box=$("#hx-ch");if(!box||!X.cv)return;const rg=X.rg||"week",md=X.md||"val",d=X.cv[rg]||{a:[],p:[]};
+  let pts=(md==="pnl"?d.p:d.a).slice();const ult=pts.length?pts[pts.length-1][0]:Infinity,extra=(X.vivoPts||[]).filter(z=>z[0]>ult);
+  if(md==="val")pts=pts.concat(extra);else if(d.p.length&&d.a.length){const off=d.p[d.p.length-1][1]-d.a[d.a.length-1][1];pts=pts.concat(extra.map(z=>[z[0],z[1]+off]))}
+  const vis=new Map();for(const [t,v] of pts)if(isFinite(t)&&isFinite(v))vis.set(Math.floor(t/1000),v);const data=[...vis.entries()].sort((a,b)=>a[0]-b[0]).map(([time,value])=>({time,value}));
+  document.querySelectorAll("[data-hxrg]").forEach(b=>b.classList.toggle("sel",b.dataset.hxrg===rg));document.querySelectorAll("[data-hxmd]").forEach(b=>b.classList.toggle("sel",b.dataset.hxmd===md));
   const pn=d.p||[],gan=pn.length>1?pn[pn.length-1][1]-pn[0][1]:null,base=d.a.length?d.a[0][1]:null,up=gan==null||gan>=0,ch=$("#hx-chg");
-  if(ch){ch.className="hx-chg num "+(up?"hx-up":"hx-dn");ch.innerHTML=gan==null?"":(up?"▲ ":"▼ ")+sg(gan)+' <i>'+(base?pc(gan/base*100,2):"")+'</i> <span class="hx-mut" style="font-family:Inter">'+(RG.find(z=>z[0]===rg)||[])[1]+'</span>'}
+  if(ch){ch.className="hx-chg num "+(up?"hx-up":"hx-dn");ch.innerHTML=gan==null?"":(up?"▲ ":"▼ ")+sg(gan)+' <i>'+(base?pc(gan/base*100,2):"")+'</i> <span class="hx-mut" style="font-family:Inter">en '+(RG.find(z=>z[0]===rg)||[])[1]+'</span>'}
   if(data.length<2){box.innerHTML='<div class="vac">Aún no hay historial para este periodo.</div>';X.chart=null;return}
   if(!window.LightweightCharts){try{if(typeof lwLoad==="function")await lwLoad()}catch(e){globalThis.__errC&&__errC(e,"hx:lw")}}if(!window.LightweightCharts){box.innerHTML='<div class="vac">No se ha podido cargar la gráfica.</div>';return}
-  const c1=up?"#2ee6a0":"#ff5c7a";
+  const c1=up?"#2ee6a0":"#ff5c7a",fmtT=(t,corto)=>{const D=new Date(t*1000);return rg==="day"?D.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):corto?D.toLocaleDateString("es-ES",{day:"numeric",month:"short"}):D.toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})},
+   pf=v=>"$"+(+v).toLocaleString("es-ES",{maximumFractionDigits:Math.abs(v)<100?2:0});
   if(!X.chart||!box.contains(X.chartEl)){box.innerHTML="";const LW=window.LightweightCharts;X.chartEl=document.createElement("div");X.chartEl.style.cssText="position:absolute;inset:0";box.appendChild(X.chartEl);
-   X.chart=LW.createChart(X.chartEl,{autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#5b6480",fontFamily:"Space Grotesk, system-ui",attributionLogo:false},grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,borderVisible:false},crosshair:{vertLine:{color:"rgba(255,255,255,.25)",labelVisible:false,style:3},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false});
-   X.serie=X.chart.addAreaSeries({lineWidth:2.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#0f1524",crosshairMarkerBorderWidth:2});
-   X.chart.subscribeCrosshairMove(p=>{try{const v=p&&p.seriesData&&p.seriesData.get(X.serie),el=$("#hx-val");if(!el)return;if(v&&v.value!=null){el.innerHTML=usdBig(v.value);$("#hx-lbl").textContent=new Date(p.time*1000).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}else{X.pintaTop&&X.pintaTop()}}catch(e){globalThis.__errC&&__errC(e,"hx:cruz")}})}
-  X.serie.applyOptions({lineColor:c1,topColor:up?"rgba(46,230,160,.38)":"rgba(255,92,122,.38)",bottomColor:"rgba(15,21,36,0)",crosshairMarkerBackgroundColor:c1});
-  const key=rg+":"+data.length+":"+data[data.length-1].value;if(X.chartKey!==key){X.serie.setData(data);X.chart.timeScale().fitContent();X.chartKey=key}}
+   X.chart=LW.createChart(X.chartEl,{autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#5b6480",fontSize:10,fontFamily:"Space Grotesk, system-ui",attributionLogo:false},grid:{vertLines:{visible:false},horzLines:{color:"rgba(255,255,255,.04)"}},
+    rightPriceScale:{visible:true,borderVisible:false,scaleMargins:{top:.12,bottom:.08}},leftPriceScale:{visible:false},timeScale:{visible:true,borderVisible:false,fixLeftEdge:true,fixRightEdge:true},
+    crosshair:{mode:1,vertLine:{color:"rgba(255,255,255,.25)",labelVisible:true,labelBackgroundColor:"#1b2338",style:3},horzLine:{color:"rgba(255,255,255,.15)",labelVisible:true,labelBackgroundColor:"#1b2338",style:3}},handleScroll:false,handleScale:false});
+   X.serie=X.chart.addAreaSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#0f1524",crosshairMarkerBorderWidth:2});
+   X.chart.subscribeCrosshairMove(p=>{try{const v=p&&p.seriesData&&p.seriesData.get(X.serie),el=$("#hx-val");if(!el)return;if(v&&v.value!=null){el.innerHTML=(X.md==="pnl"&&v.value>0?"+":"")+usdBig(v.value);$("#hx-lbl").textContent=(X.md==="pnl"?"Ganancia · ":"Valor · ")+new Date(p.time*1000).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}else{X.pintaTop&&X.pintaTop()}}catch(e){globalThis.__errC&&__errC(e,"hx:cruz")}})}
+  X.chart.applyOptions({timeScale:{tickMarkFormatter:t=>fmtT(t,1)},localization:{locale:"es-ES",priceFormatter:pf,timeFormatter:t=>fmtT(t)}});
+  X.serie.applyOptions({lineColor:c1,topColor:up?"rgba(46,230,160,.32)":"rgba(255,92,122,.32)",bottomColor:"rgba(15,21,36,0)",crosshairMarkerBackgroundColor:c1,priceFormat:{type:"custom",formatter:pf}});
+  const key=rg+":"+md+":"+data.length+":"+data[data.length-1].value;if(X.chartKey!==key){X.serie.setData(data);X.chart.timeScale().fitContent();X.chartKey=key}}
  const usdBig=x=>{if(x==null||!isFinite(x))return"—";const [e,d]=Math.abs(+x).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}).split(",");return"$"+e+"<small>,"+d+"</small>"};
  function real(){const R=X.R,L=X.live,k=ctl(),el=$("#hx-hxreal");if(!el)return;
   if(!R){el.innerHTML='<div class="hx-card hx-empty" style="margin-top:20px"><div>💧</div><b>'+(X.err==="sinclave"?"Entra con tu clave":X.err==="clave"?"No puedo abrir tus datos":"Cargando tu cuenta…")+'</b><div class="hx-mut">'+(X.err==="sinclave"?"Pulsa 🔒 arriba a la derecha.":"Un momento.")+'</div></div>';return}
@@ -5488,7 +5500,7 @@ header.top .vtag small{color:#8a94ad!important}
    const mx=X.lab&&q.k?[...(X.lab.aprobadas||[]),...(X.lab.casi||[])].find(z=>z&&z.g&&("esp:"+JSON.stringify(z.g)===q.k||z.k===q.k)):null,L1=p.lado>0;
    let bar="";if(st&&ent&&now){const d=Math.abs(ent-st)||ent*0.05,lo=L1?st:ent-d,hi=L1?ent+d:st,f=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),pe=f(ent),pn2=f(now),gana=pct>=0,col=gana?"#2ee6a0":"#ff5c7a";
     const a=L1?pe:100-pe,b=L1?pn2:100-pn2;bar='<div class="hx-bar"><span class="fill" style="left:'+Math.min(a,b)+'%;width:'+Math.abs(b-a)+'%;background:'+col+';box-shadow:0 0 10px '+col+'"></span><i style="left:'+a+'%"></i><i class="now" style="left:'+b+'%;background:'+col+'"></i></div><div class="hx-barl"><span>🛑 '+px(st)+'</span><span>entrada '+px(ent)+'</span><span>ahora <b>'+px(now)+'</b></span></div>'}
-   h+='<div class="hx-card"><div class="hx-row"><div style="display:flex;gap:12px;align-items:center;min-width:0"><div class="hx-ic '+(L1?"l":"c")+'">'+esc(String(p.c).slice(0,4))+'</div><div style="min-width:0"><div class="hx-coin">'+esc(p.c)+'<span class="hx-pill '+(L1?"hx-sl":"hx-sc")+'">'+(L1?"▲ LARGO · gana si sube":"▼ CORTO · gana si baja")+'</span></div><div class="hx-sub num">'+usd(Math.abs(+p.v||0))+' invertidos</div></div></div>'+
+   h+='<div class="hx-card"><div class="hx-row"><div style="display:flex;gap:10px;align-items:center;min-width:0;flex:1"><div class="hx-ic '+(L1?"l":"c")+'">'+esc(String(p.c).slice(0,4))+'</div><div style="min-width:0"><div class="hx-coin">'+esc(p.c)+' <span class="hx-sub num">· '+usd(Math.abs(+p.v||0),0)+'</span></div><span class="hx-pill '+(L1?"hx-sl":"hx-sc")+'">'+(L1?"▲ LARGO · gana si sube":"▼ CORTO · gana si baja")+'</span></div></div>'+
     '<div class="hx-pnl '+cl(p.pnl)+'">'+sg(p.pnl)+'<small class="'+cl(pct)+'">'+pc(pct,2)+'</small></div></div>'+bar+
     '<div class="hx-meta"><span>⏱ cierra <b>'+(fin?falta(fin):"a su hora")+'</b>'+(fin?" · "+hhmm(fin):"")+'</span>'+(mx||q.k?'<span>🧪 <b>'+(mx?esc(nomM(mx.n)):"especulativo")+'</b></span>':"")+'</div></div>'}
   if(L&&L.err)h+='<div class="hx-mut" style="margin:0 4px 8px">⚠️ Hyperliquid no responde ahora; se reintenta solo.</div>';
@@ -5513,14 +5525,14 @@ header.top .vtag small{color:#8a94ad!important}
  /* ---------- 📋 INFORMES ---------- */
  const colL=x=>/❌|🚨|error|no he podido|falla/i.test(x)?"#ff8a80":/Abre|➕|intento abrir|📈|📉/.test(x)?"#7ee787":/Cierra|cerrad|stop/i.test(x)?"#ffb86c":/^📤/.test(x)?"#8ab4ff":/Señal|señal/.test(x)?"#e3d27a":/^🧠/.test(x)?"#b4a7ff":"#c9d1d9";
  function informes(){const el=$("#hx-hxinf");if(!el)return;const s=X.seg;
-  let h='<div class="hx-seg">'+[["act","📜 Actividad"],["err","❌ Errores"],["ok","✅ Estado"]].map(([k,n])=>'<button data-nobusy data-hxseg="'+k+'" class="'+(s===k?"on":"")+'">'+n+'</button>').join("")+'</div>';
+  let h='<div class="hx-seg">'+[["act","📜 Actividad"],["err","❌ Errores"],["ok","✅ Estado"]].map(([k,n])=>'<button data-nobusy data-hxseg="'+k+'" class="'+(s===k?"sel":"")+'">'+n+'</button>').join("")+'</div>';
   if(!pw()){el.innerHTML=h+'<div class="hx-card hx-mut">🔒 Entra con tu clave para ver los informes (van cifrados).</div>';return}
   if(s==="act"){const V=X.log.slice(-250).reverse();h+='<div class="hx-log">'+(V.length?V.map(z=>'<div><span class="t">'+new Date(z[0]).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+'</span> <span style="color:'+colL(z[1])+'">'+esc(z[1])+'</span></div>').join(""):'<span class="t">Leyendo el diario…</span>')+'</div>'}
   else if(s==="err"){const E=[];try{for(const x of (window.__errLista?__errLista():[]))if(!/fonts\.googleapis|Failed to fetch/i.test(x.msg||""))E.push([x.t||Date.now(),"📱 App: "+(x.msg||"")+(x.n>1?" (×"+x.n+")":"")])}catch(e){globalThis.__errC&&__errC(e)}
    for(const z of X.log)if(/❌|🚨|⚠️|error|no he podido|falla/i.test(z[1])&&Date.now()-z[0]<3*864e5)E.push([z[0],"🤖 "+z[1]]);
    for(const r of X.runs||[])if(r.conclusion==="failure"||r.conclusion==="startup_failure")E.push([Date.parse(r.updated_at),"⚙️ Proceso «"+(r.name||"")+"» ha fallado"]);
    E.sort((a,b)=>b[0]-a[0]);h+=E.length?'<div class="hx-card hx-list">'+E.slice(0,60).map(z=>'<div style="display:block"><small class="hx-mut">'+hhmm(z[0])+'</small><br>'+esc(z[1])+'</div>').join("")+'</div>':'<div class="hx-card hx-empty"><div>✅</div><b>Sin errores</b><div class="hx-mut">en los últimos 3 días</div></div>'}
-  else{const R=X.R||{},L=X.live,c=window.__CLOUD,sec=(c&&c.sec)||{},run=wf=>(X.runs||[]).find(r=>(r.path||"").endsWith("/"+wf)),edad=r=>r?(Date.now()-Date.parse(r.created_at))/60000:null;
+  else{const R=X.R||{},L=X.live,c=window.__CLOUD,sec=window.__SECGH||(c&&c.sec)||{},run=wf=>(X.runs||[]).find(r=>(r.path||"").endsWith("/"+wf)),edad=r=>r?(Date.now()-Date.parse(r.created_at))/60000:null;
    const it=(ok,t,d)=>'<div class="hx-ok"><span class="s '+(ok===true?"y":ok===false?"n":"q")+'">'+(ok===true?"✓":ok===false?"✕":"·")+'</span><div style="flex:1"><b>'+t+'</b><div class="hx-mut">'+d+'</div></div></div>';
    const tR=Date.parse(X.Rj&&X.Rj.t),aR=tR?(Date.now()-tR)/60000:null,rl=run("reloj.yml"),mv=run("meme.yml"),lb=X.lab&&Date.parse(X.lab.t||0),d=R.agenteHasta?Math.floor((R.agenteHasta-Date.now())/864e5):null,k=ctl();
    h+='<h2>⚙️ Funcionamiento</h2><div class="hx-card" style="padding:2px 12px">'+it(aR!=null?aR<80:null,"Bot de Hyperliquid","Última ronda "+hace(tR))+it(rl?edad(rl)<15&&rl.conclusion!=="failure":null,"Reloj (cron-job.org)","Último aviso "+(rl?hace(Date.parse(rl.created_at)):"—"))+
@@ -5528,7 +5540,9 @@ header.top .vtag small{color:#8a94ad!important}
     it(L?!L.err:null,"Conexión con Hyperliquid",L&&!L.err?"Leyendo tu cuenta en vivo":"Sin respuesta ahora mismo")+it(d==null?null:d>7,"Clave del bot (agente)",d==null?"—":d<=0?"¡Caducada! Créala de nuevo":"Vale "+d+" días más")+
     it(k.estado==="on","Estado",k.estado==="on"?"Activo · puede abrir operaciones":k.estado==="pausa"?"En pausa":"Parado")+'</div>';
    const ks=[["HL_WALLET","Dirección de tu cartera"],["HL_AGENT_KEY","Clave del agente"],["TELEGRAM_TOKEN","Telegram (bot)"],["TELEGRAM_CHAT","Telegram (chat)"],["REAL_VIEW_PASS","Clave de cifrado"]];
-   h+='<h2>🔑 Claves</h2><div class="hx-card" style="padding:2px 12px">'+ks.map(([n,t])=>it(sec[n]===true?true:sec[n]===false?false:null,t,sec[n]===true?"Puesta":sec[n]===false?"Falta":"Desbloquea para comprobarlo")).join("")+'</div>'}
+   if(c&&!X.secT){X.secT=1;(async()=>{try{if(c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(c.tok&&c.tok()&&c.secList)await c.secList(true)}catch(e){globalThis.__errC&&__errC(e,"hx:claves")}informes()})()}
+   const sinNube=!(c&&c.tok&&c.tok());
+   h+='<h2>🔑 Claves</h2><div class="hx-card" style="padding:2px 12px">'+ks.map(([n,t])=>it(sec[n]===true?true:sec[n]===false?false:null,t,sec[n]===true?"Puesta":sec[n]===false?"Falta":sinNube?"No se puede comprobar desde este móvil":"Comprobando…")).join("")+'</div>'+(sinNube?'<div class="hx-mut" style="margin:0 4px">Para comprobarlas, la app necesita tu acceso a GitHub (se pide al pulsar «Guardar claves» en ⚙️ Ajustes). El bot funciona igual: si faltara alguna, saldría en ❌ Errores.</div>':"")}
   el.innerHTML=h}
  /* ---------- ⚙️ AJUSTES ---------- */
  function ajustes(){const el=$("#hx-hxaj");if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;const k=ctl(),c=window.__CLOUD,sec=(c&&c.sec)||{};
@@ -5538,13 +5552,14 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #490</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #491</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
    if(n==="HL_WALLET"&&!/^0x[0-9a-fA-F]{40}$/.test(v.replace(/\s+/g,""))){ko.push("la dirección no parece válida (0x + 40 caracteres)");continue}
    try{await c.secret(ri,n,v);i.value="";ok.push(n)}catch(x){ko.push(n+": "+(x&&x.message||x))}}
   try{await c.secList(true)}catch(x){globalThis.__errC&&__errC(x)}b.style.opacity=1;st.textContent=(ok.length?"✔ Guardadas: "+ok.length:"")+(ko.length?" · ✖ "+ko.join("; "):"")+(!ok.length&&!ko.length?"No has escrito ninguna.":"")},true);
+ document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-hxmd]");if(m){X.md=m.dataset.hxmd;try{localStorage.setItem("hxmd",X.md)}catch(x){globalThis.__errC&&__errC(x)}X.chartKey=null;grafica()}});
  document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-hxrg]");if(r){X.rg=r.dataset.hxrg;try{localStorage.setItem("hxrg",X.rg)}catch(x){globalThis.__errC&&__errC(x)}grafica()}});
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();if(X.seg!=="ok")cargaLog(true);else cargaRuns(true).then(informes)}
   if(e.target.closest&&e.target.closest("[data-hlset]"))setTimeout(()=>{try{ajustes();real()}catch(x){globalThis.__errC&&__errC(x)}},400)});
