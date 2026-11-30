@@ -9,7 +9,7 @@ test("menú de 4 pantallas: Real, Laboratorio, Informes y Ajustes (todo de Hyper
   for (const f of ["function real\\(\\)", "function lab\\(\\)", "function informes\\(\\)", "function ajustes\\(\\)"]) assert.match(H, new RegExp(f));
 });
 test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, precio ahora, stop, cierre y método", () => {
-  for (const t of ["En vivo", "ganado", "Libre", "▲ LARGO · gana si sube", "▼ CORTO · gana si baja", "entró ", "ahora <b", "🛑 ", "⏱ cierra", "🧪 "]) assert.ok(H.includes(t), t);
+  for (const t of ["En vivo", "Ganado total", "Libre", "▲ LARGO · gana si sube", "▼ CORTO · gana si baja", "entrada ", "ahora <b", "🛑 ", "⏱ cierra", "🧪 "]) assert.ok(H.includes(t), t);
   assert.match(H, /hlI\(\{type:"clearinghouseState",user:w\}\),hlI\(\{type:"allMids"\}\),hlI\(\{type:"frontendOpenOrders",user:w\}\)/);
   assert.match(H, /\},5000\);/);
 });
@@ -28,4 +28,9 @@ test("#489 · siempre se entra en 💧 Real y lo antiguo nunca se ve (ni aunque 
   assert.match(H, /\.tab:not\(\[id\^="t-hx"\]\)\{display:none!important\}/);
   assert.match(H, /window\.go=function\(t\)\{ir\(\/\^hx\/\.test\(t\)\?t:\(MAPA\[t\]\|\|"hxreal"\)\)\}/);
   assert.match(H, /function arranca\(\)\{monta\(\);ir\("hxreal"\)/);
+});
+test("#490 · Real empieza por la gráfica de la cuenta con rangos 24H/7D/30D/TODO (Hyperliquid «portfolio»)", () => {
+  assert.match(H, /const RG=\[\["day","24H"\],\["week","7D"\],\["month","30D"\],\["allTime","TODO"\]\]/);
+  assert.match(H, /hlI\(\{type:"portfolio",user:w\}\)/); assert.match(H, /addAreaSeries/);
+  assert.match(H, /el\.innerHTML='<div class="hx-top">/);
 });
