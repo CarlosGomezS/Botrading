@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="488";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="489";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#488</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#489</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5376,7 +5376,8 @@ ${estado(conReal)}
 #hx-hxaj .mt-ch small{font-size:10.5px!important;line-height:1.2}
 #hx-hxaj .mt-dim{font-size:12px!important}
 #nav.hx-nav button{flex:1}
-#iaBtn,#iaP{display:none!important}   /* v1.0 · 💧 fuera el asistente: la app es solo Hyperliquid */
+#iaBtn,#iaP{display:none!important}
+.tab:not([id^="t-hx"]){display:none!important}   /* v1.0 · #489 · lo antiguo no se ve nunca: solo las 4 pantallas de Hyperliquid */   /* v1.0 · 💧 fuera el asistente: la app es solo Hyperliquid */
 </style>
 <script id="hl-app">
 /* v1.0 · 💧 APP SOLO DE HYPERLIQUID (27/11/2026, pedido del usuario: «deja SOLO Hyperliquid, todo lo demás quítalo»)
@@ -5401,7 +5402,7 @@ ${estado(conReal)}
  const TABS=[["hxreal","💧","Real"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
  function monta(){const nav=document.getElementById("nav");if(!nav)return;
   for(const [t] of TABS)if(!document.getElementById("t-"+t)){const s=document.createElement("section");s.className="tab";s.id="t-"+t;s.innerHTML='<div class="hx" id="hx-'+t+'"></div>';{const ref=document.getElementById("t-memes");(ref&&ref.parentNode||document.body).appendChild(s)}}
-  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==4){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
+  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==4||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
    nav.querySelectorAll("button").forEach(b=>b.onclick=()=>ir(b.dataset.t))}}
  function ir(t){try{localStorage.setItem("hxtab",t)}catch(e){globalThis.__errC&&__errC(e)}document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="t-"+t));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{scrollTo(0,0)}catch(e){globalThis.__errC&&__errC(e)}pinta(t,1)}
  const vis=t=>{const s=document.getElementById("t-"+t);return!!(s&&s.classList.contains("on"))};
@@ -5489,7 +5490,7 @@ ${estado(conReal)}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #488</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #489</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
@@ -5503,9 +5504,15 @@ ${estado(conReal)}
   if(f){if(t==="hxreal")cargaBot().then(()=>vivo()).then(()=>{cargaLab();real()});if(t==="hxlab")cargaLab().then(lab);if(t==="hxinf")Promise.all([cargaBot(),cargaLog(),cargaRuns(),cargaLab()]).then(informes);if(t==="hxaj"){try{window.__CLOUD&&window.__CLOUD.secList&&window.__CLOUD.secList().then(ajustes)}catch(e){globalThis.__errC&&__errC(e)}}}}
  const act=()=>{for(const [t] of TABS)if(vis(t))return t;return null};
  setInterval(async()=>{try{const t=act();if(document.hidden||!t)return;if(t==="hxreal"){await cargaBot();await vivo();real()}else if(t==="hxinf"){await Promise.all([cargaLog(),cargaRuns()]);informes()}else if(t==="hxlab"){await cargaLab();lab()}}catch(e){globalThis.__errC&&__errC(e,"hx")}},5000);
- function arranca(){monta();let t="hxreal";try{const s=localStorage.getItem("hxtab");if(s&&TABS.some(z=>z[0]===s))t=s}catch(e){globalThis.__errC&&__errC(e)}ir(t)}
+ /* v1.0 · #489 · siempre se entra en 💧 Real; si algo antiguo intenta abrir otra pantalla (go("ajustes"), «informes»…), se redirige a la nueva */
+ const MAPA={};   /* cualquier pantalla antigua → 💧 Real */
+ try{window.go=function(t){ir(/^hx/.test(t)?t:(MAPA[t]||"hxreal"))}}catch(e){globalThis.__errC&&__errC(e)}
+ function vigila(){try{monta();if(!act())ir("hxreal")}catch(e){globalThis.__errC&&__errC(e)}}
+ function arranca(){monta();ir("hxreal");let n=0;const iv=setInterval(()=>{vigila();if(++n>=30)clearInterval(iv)},1000)}
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)vigila()});
+ try{const nav=document.getElementById("nav");if(nav)new MutationObserver(()=>{if(nav.querySelectorAll("button").length!==4||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||"")))monta()}).observe(nav,{childList:true})}catch(e){globalThis.__errC&&__errC(e)}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(arranca,50));else setTimeout(arranca,50);
- setTimeout(()=>{try{monta();if(!act())ir("hxreal")}catch(e){globalThis.__errC&&__errC(e)}},3000);
+
  window.__HXir=ir;
 }catch(e){globalThis.__errC&&__errC(e,"hl-app")}})();
 </script>

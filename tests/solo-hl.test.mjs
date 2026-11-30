@@ -24,3 +24,8 @@ test("el bot ya no ejecuta Bitvavo ni OKX y sus flujos se han borrado", () => {
   for (const f of ["cripto-ctl.yml", "cripto-lab.yml", "examen-largo.yml", "memes-bv.yml", "caza.yml", "velas-1m.yml"]) assert.ok(!existsSync(WF(f)), f);
   const V = readFileSync(new URL("../runner/vigia.sh", import.meta.url), "utf8"); assert.doesNotMatch(V, /bitvavo\.json/);
 });
+test("#489 · siempre se entra en 💧 Real y lo antiguo nunca se ve (ni aunque algo antiguo intente abrirlo)", () => {
+  assert.match(H, /\.tab:not\(\[id\^="t-hx"\]\)\{display:none!important\}/);
+  assert.match(H, /window\.go=function\(t\)\{ir\(\/\^hx\/\.test\(t\)\?t:\(MAPA\[t\]\|\|"hxreal"\)\)\}/);
+  assert.match(H, /function arranca\(\)\{monta\(\);ir\("hxreal"\)/);
+});
