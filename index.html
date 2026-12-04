@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="493";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="494";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#493</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#494</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5315,7 +5315,8 @@ header.top .vtag small{color:#8a94ad!important}
 #nav.hx-nav button.on:after{content:"";position:absolute;left:35%;right:35%;top:-6px;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#2ee6b6,#7c5cff);box-shadow:0 0 12px #2ee6b6}
 #iaBtn,#iaP{display:none!important}
 .tab:not([id^="t-hx"]){display:none!important}
-.hx{position:relative;z-index:1;padding:4px 14px 100px;max-width:640px;margin:0 auto;font:400 13.5px/1.45 "Inter",system-ui;color:var(--ink)}
+.tab.on[id^="t-hx"]{display:block!important}
+.hx{position:relative;z-index:1;width:100%;padding:4px 0 100px;max-width:640px;margin:0 auto;font:400 13.5px/1.45 "Inter",system-ui;color:var(--ink)}
 .hx *{box-sizing:border-box}
 .hx b,.hx strong{font-weight:600}
 .hx .num{font-family:"Space Grotesk",system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
@@ -5473,7 +5474,7 @@ header.top .vtag small{color:#8a94ad!important}
   if(md==="val")pts=pts.concat(extra);else if(d.p.length&&d.a.length){const off=d.p[d.p.length-1][1]-d.a[d.a.length-1][1];pts=pts.concat(extra.map(z=>[z[0],z[1]+off]))}
   const vis=new Map();for(const [t,v] of pts)if(isFinite(t)&&isFinite(v))vis.set(Math.floor(t/1000),v);const data=[...vis.entries()].sort((a,b)=>a[0]-b[0]).map(([time,value])=>({time,value}));
   document.querySelectorAll("[data-hxrg]").forEach(b=>b.classList.toggle("sel",b.dataset.hxrg===rg));document.querySelectorAll("[data-hxmd]").forEach(b=>b.classList.toggle("sel",b.dataset.hxmd===md));
-  const pn=d.p||[],gan=pn.length>1?pn[pn.length-1][1]-pn[0][1]:null,base=d.a.length?d.a[0][1]:null,up=gan==null||gan>=0,ch=$("#hx-chg");
+  const pn=d.p||[],gan=pn.length>1?pn[pn.length-1][1]-pn[0][1]:null,eqA=(X.live&&X.live.eq)||(d.a.length?d.a[d.a.length-1][1]:null),base=gan!=null&&eqA?eqA-gan:null,   /* v1.0 · #494 · el % es sobre el dinero que había trabajando, no sobre el valor del principio del periodo (un ingreso lo inflaba: salía +14 % en vez de +4 %) */up=gan==null||gan>=0,ch=$("#hx-chg");
   if(ch){ch.className="hx-chg num "+(up?"hx-up":"hx-dn");ch.innerHTML=gan==null?"":(up?"▲ ":"▼ ")+sg(gan)+' <i>'+(base?pc(gan/base*100,2):"")+'</i> <span class="hx-mut" style="font-family:Inter">en '+(RG.find(z=>z[0]===rg)||[])[1]+'</span>'}
   if(data.length<2){box.innerHTML='<div class="vac">Aún no hay historial para este periodo.</div>';X.chart=null;return}
   if(!window.LightweightCharts){try{if(typeof lwLoad==="function")await lwLoad()}catch(e){globalThis.__errC&&__errC(e,"hx:lw")}}if(!window.LightweightCharts){box.innerHTML='<div class="vac">No se ha podido cargar la gráfica.</div>';return}
@@ -5559,7 +5560,7 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #493</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #494</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
