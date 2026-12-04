@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="494";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="495";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#494</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#495</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5351,7 +5351,7 @@ header.top .vtag small{color:#8a94ad!important}
 .hx-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2ee6a0;box-shadow:0 0 0 0 rgba(46,230,160,.6);animation:hxp 1.8s infinite}
 @keyframes hxp{0%{box-shadow:0 0 0 0 rgba(46,230,160,.55)}70%{box-shadow:0 0 0 8px rgba(46,230,160,0)}100%{box-shadow:0 0 0 0 rgba(46,230,160,0)}}
 /* posiciones */
-.hx-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:700 11px "Space Grotesk",system-ui;color:#fff;flex:none;letter-spacing:-.2px}
+.hx-ic{white-space:nowrap;overflow:hidden;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:700 11px "Space Grotesk",system-ui;color:#fff;flex:none;letter-spacing:-.2px}
 .hx-ic.l{background:linear-gradient(135deg,#14b8a6,#0e7490);box-shadow:0 6px 18px -8px #14b8a6}
 .hx-ic.c{background:linear-gradient(135deg,#7c5cff,#4338ca);box-shadow:0 6px 18px -8px #7c5cff}
 .hx-coin{font:600 15px/1.15 "Space Grotesk",system-ui;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
@@ -5437,10 +5437,10 @@ header.top .vtag small{color:#8a94ad!important}
  const pw=()=>(typeof pwGet==="function"&&pwGet())||"";
  const nomM=n=>String(n||"").split(" · ")[0].replace(/\{[^}]*\}?/g,"").replace(/🤖\s*IA\s*/g,"🤖 ").replace(/\s*\+\s*confirma\s*/g," + ").replace(/\s+/g," ").replace(/\s*\+\s*$/,"").trim().slice(0,80);
  /* ---------- menú: solo 4 pantallas ---------- */
- const TABS=[["hxreal","💧","Real"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
+ const TABS=[["hxreal","💧","Real"],["hxres","📊","Resultados"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
  function monta(){const nav=document.getElementById("nav");if(!nav)return;
   for(const [t] of TABS)if(!document.getElementById("t-"+t)){const s=document.createElement("section");s.className="tab";s.id="t-"+t;s.innerHTML='<div class="hx" id="hx-'+t+'"></div>';{const ref=document.getElementById("t-memes");(ref&&ref.parentNode||document.body).appendChild(s)}}
-  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==4||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
+  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
    nav.querySelectorAll("button").forEach(b=>b.onclick=()=>ir(b.dataset.t))}}
  function ir(t){try{localStorage.setItem("hxtab",t)}catch(e){globalThis.__errC&&__errC(e)}document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="t-"+t));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{scrollTo(0,0)}catch(e){globalThis.__errC&&__errC(e)}pinta(t,1)}
  const vis=t=>{const s=document.getElementById("t-"+t);return!!(s&&s.classList.contains("on"))};
@@ -5454,7 +5454,7 @@ header.top .vtag small{color:#8a94ad!important}
    L.eq=+st.marginSummary.accountValue||0;L.libre=+st.withdrawable||0;L.mids=mids||{};L.stops={};for(const o of oo||[])if(o.isTrigger&&+o.triggerPx>0)L.stops[o.coin]=+o.triggerPx;
    if(L.eq>0){X.vivoPts=(X.vivoPts||[]).concat([[Date.now(),L.eq]]).slice(-2000)}L.pos=(st.assetPositions||[]).map(x=>x.position).filter(p=>+p.szi!==0).map(p=>({c:p.coin,lado:+p.szi>0?1:-1,sz:Math.abs(+p.szi),ent:+p.entryPx,v:+p.positionValue,pnl:+p.unrealizedPnl}));L.t=Date.now();L.err=null;
    if(!L.lt||Date.now()-L.lt>60e3){const [led,fi]=await Promise.all([hlI({type:"userNonFundingLedgerUpdates",user:w,startTime:0}),hlI({type:"userFills",user:w})]);if(typeof hlNeto==="function")L.neto=hlNeto(led,w);
-    const ci={};for(const z of fi||[]){if(!/^Close/.test(z.dir))continue;const k=z.coin+"|"+Math.floor(z.time/60000),o=ci[k]||(ci[k]={c:z.coin,t:+z.time,pnl:0,lado:/Long/.test(z.dir)?1:-1});o.pnl+=(+z.closedPnl||0)-(+z.fee||0)}L.cierres=Object.values(ci).sort((a,b)=>b.t-a.t).slice(0,15);L.lt=Date.now()}
+    const ci={};for(const z of fi||[]){if(!/^Close/.test(z.dir))continue;const k=z.coin+"|"+Math.floor(z.time/60000),o=ci[k]||(ci[k]={c:z.coin,t:+z.time,pnl:0,lado:/Long/.test(z.dir)?1:-1});o.pnl+=(+z.closedPnl||0)-(+z.fee||0)}L.cierres=Object.values(ci).sort((a,b)=>b.t-a.t).slice(0,15);L.fills=fi||[];L.lt=Date.now()}
    X.live=L}catch(e){L.err=String(e.message||e);X.live=L}}
  async function cargaLab(f){if(!f&&X.labT&&Date.now()-X.labT<300e3)return;X.labT=Date.now();try{const j=await memeGet("caza-lab","caza-lab.json");if(j&&!j.nada)X.lab=j}catch(e){globalThis.__errC&&__errC(e,"hx:lab")}}
  async function cargaLog(f){if(!pw())return;if(!f&&X.log.length&&X.logT&&Date.now()-X.logT<120e3)return;X.logT=Date.now();const out=[];
@@ -5508,8 +5508,49 @@ header.top .vtag small{color:#8a94ad!important}
     '<div class="hx-pnl '+cl(p.pnl)+'">'+sg(p.pnl)+'<small class="'+cl(pct)+'">'+pc(pct,2)+'</small></div></div>'+bar+
     '<div class="hx-meta"><span>⏱ cierra <b>'+(fin?falta(fin):"a su hora")+'</b>'+(fin?" · "+hhmm(fin):"")+'</span>'+(mx||q.k?'<span>🧪 <b>'+(mx?esc(nomM(mx.n)):"especulativo")+'</b></span>':"")+'</div></div>'}
   if(L&&L.err)h+='<div class="hx-mut" style="margin:0 4px 8px">⚠️ Hyperliquid no responde ahora; se reintenta solo.</div>';
-  const ci=(L&&L.cierres)||R.cierres||[];if(ci.length){const tot=ci.slice(0,10).reduce((a,z)=>a+z.pnl,0);h+='<h2>Cerradas <small class="'+cl(tot)+'">'+sg(tot)+'</small></h2><div class="hx-card hx-list" style="padding:4px 14px">'+ci.slice(0,10).map(z=>'<div><span style="display:flex;align-items:center;gap:10px"><span class="hx-ic '+(z.lado>0?"l":"c")+'" style="width:30px;height:30px;border-radius:10px;font-size:9px">'+esc(String(z.c).slice(0,4))+'</span><span><b style="color:#fff">'+esc(z.c)+'</b><div class="hx-mut">'+hhmm(z.t)+'</div></span></span><b class="num '+cl(z.pnl)+'">'+sg(z.pnl)+'</b></div>').join("")+'</div>'}
+  /* v1.0 · #495 · 🛡️ riesgo: lo máximo que perderías si saltaran todos los stops ahora, y dónde está el freno de emergencia */
+  if(eq!=null&&neto){let peor=0;for(const p of pos){const now=+mids[p.c]||+p.ent||0,st=stops[p.c],sz=Math.abs(+p.sz||(+p.v||0)/(now||1));peor+=st?Math.max(0,p.lado*(now-st))*sz:Math.abs(+p.v||0)*0.25}
+   const um=neto*(1-(+k.freno||0.5)),dist=eq>0?(eq-um)/eq*100:null;
+   h+='<h2>🛡️ Riesgo</h2><div class="hx-kp" style="margin-top:0"><div>Si saltan todos los stops<b class="'+(peor>0?"hx-dn":"")+'">'+(peor>0?"−"+usd(peor):"$0")+'</b>'+(eq?pc(-peor/eq*100):"")+' de la cuenta</div><div>Freno de emergencia<b>'+usd(um,0)+'</b>'+(dist!=null?"a "+dist.toFixed(0)+" % de aquí":"")+'</div><div>Expuesto ahora<b>'+usd(inv,0)+'</b>'+(eq?Math.round(inv/eq*100)+" % de la cuenta":"")+'</div></div>'}
+  /* 📡 radar: lo que cada método vio en la última hora (del diario cifrado): qué monedas cumplen ya su idea y qué les falta */
+  { const ul=(X.log||[]).filter(z=>/^💧 🔎/.test(z[1]));if(ul.length){const tU=ul[ul.length-1][0],hora=ul.filter(z=>tU-z[0]<20*60e3);
+    h+='<h2>📡 Radar <small>'+new Date(tU).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+'</small></h2><div class="hx-card" style="padding:4px 14px">'+hora.map(z=>{const x=z[1].replace(/^💧 🔎\s*/,""),i=x.indexOf(":"),nom=x.slice(0,i),res=x.slice(i+1),cerca=/cumplen la idea/.test(res),entra=/señal/.test(res.split("→").pop());
+     return'<div class="hx-ev" style="grid-template-columns:18px minmax(0,1fr)!important"><span>'+(entra?"🟢":cerca?"🟡":"⚪")+'</span><span><b style="color:#fff">'+esc(nom)+'</b><div class="hx-mut">'+esc(res.replace(/^\s*miro \d+ monedas →\s*/,"").trim())+'</div></span></div>'}).join("")+'</div>'}}
+  const ci=(L&&L.cierres)||R.cierres||[];if(ci.length){const tot=ci.slice(0,10).reduce((a,z)=>a+z.pnl,0);h+='<h2>Cerradas <small class="'+cl(tot)+'">'+sg(tot)+'</small></h2><div class="hx-card hx-list" style="padding:4px 14px">'+ci.slice(0,10).map(z=>'<div><span style="display:flex;align-items:center;gap:10px"><span class="hx-ic '+(z.lado>0?"l":"c")+'"  style="width:30px;height:30px;border-radius:10px;font-size:8px;letter-spacing:-.3px">'+esc(String(z.c).slice(0,4))+'</span><span><b style="color:#fff">'+esc(z.c)+'</b><div class="hx-mut">'+hhmm(z.t)+'</div></span></span><b class="num '+cl(z.pnl)+'">'+sg(z.pnl)+'</b></div>').join("")+'</div>'}
   $("#hx-rest").innerHTML=h}
+ /* ---------- 📊 RESULTADOS (#495): todas las operaciones cerradas (desde los «fills» de Hyperliquid), estadísticas, calendario y cada método frente a su examen ---------- */
+ function operaciones(fills){const by={};for(const f of [...(fills||[])].sort((a,b)=>a.time-b.time))(by[f.coin]=by[f.coin]||[]).push(f);const out=[];
+  for(const [c,fs] of Object.entries(by)){let cur=null;for(const f of fs){const st=+f.startPosition||0,sz=(+f.sz||0)*(f.side==="B"?1:-1),aft=st+sz,tol=Math.max(1e-9,Math.abs(sz)*1e-6);
+    if(!cur&&Math.abs(st)<=tol)cur={c,t0:+f.time,lado:sz>0?1:-1,pnl:0,fee:0,v:0};if(!cur)continue;cur.pnl+=+f.closedPnl||0;cur.fee+=+f.fee||0;if(Math.sign(sz)===cur.lado)cur.v+=Math.abs(sz)*(+f.px||0);
+    if(Math.abs(aft)<=tol){cur.t1=+f.time;cur.neto=cur.pnl-cur.fee;out.push(cur);cur=null}}}
+  return out.sort((a,b)=>b.t1-a.t1)}
+ function metodoDe(o){const reg=(X.R&&X.R.reg)||{};let k=null,best=4*3600e3;for(const [kk,v] of Object.entries(reg)){const [c,t]=kk.split("@");if(c!==o.c)continue;const d=Math.abs(+t-o.t0);if(d<best){best=d;k=v.k}}
+  if(!k)return{k:null,n:"Antes de apuntar el método (anteriores al 4/12)",x:null};const x=X.lab?[...(X.lab.aprobadas||[]),...(X.lab.casi||[]),...(X.lab.mejoresCasi||[])].find(z=>z&&z.g&&("esp:"+JSON.stringify(z.g)===k||z.k===k)):null;return{k,n:x?nomM(x.n):"🎲 método especulativo",x}}
+ function stats(L){const w=L.filter(o=>o.neto>0),l=L.filter(o=>o.neto<=0),sw=w.reduce((a,o)=>a+o.neto,0),sl=-l.reduce((a,o)=>a+o.neto,0);
+  return{n:L.length,w:w.length,tot:sw-sl,mw:w.length?sw/w.length:null,ml:l.length?-sl/l.length:null,pf:sl>0?sw/sl:w.length?Infinity:null,best:L.reduce((m,o)=>!m||o.neto>m.neto?o:m,null),worst:L.reduce((m,o)=>!m||o.neto<m.neto?o:m,null),dur:L.length?L.reduce((a,o)=>a+(o.t1-o.t0),0)/L.length/3600e3:null}}
+ function resultados(){const el=$("#hx-hxres");if(!el)return;const L=X.live;
+  if(!X.R){el.innerHTML='<div class="hx-card hx-empty"><div>📊</div><b>'+(X.err==="sinclave"?"Entra con tu clave":"Leyendo tu cuenta…")+'</b></div>';return}
+  if(!L||!L.fills){el.innerHTML='<div class="hx-card hx-empty"><div>📊</div><b>Leyendo tus operaciones…</b></div>';return}
+  const O=operaciones(L.fills);if(!O.length){el.innerHTML='<div class="hx-card hx-empty"><div>📊</div><b>Aún no hay operaciones cerradas</b></div>';return}
+  const S=stats(O),pf=x=>x==null?"—":x===Infinity?"∞":x.toLocaleString("es-ES",{maximumFractionDigits:2});
+  let h='<div class="hx-top" style="padding-top:6px"><div class="lbl">📊 Resultados · '+S.n+' operaciones cerradas</div><div class="val num '+cl(S.tot)+'" style="color:inherit">'+(S.tot>=0?"+":"−")+usdBig(Math.abs(S.tot))+'</div><div class="hx-mut">ganancia neta de comisiones (sin la financiación)</div></div>';
+  h+='<div class="hx-kp"><div>Aciertos<b>'+Math.round(S.w/S.n*100)+' %</b>'+S.w+' de '+S.n+' ganan</div><div>Por cada $1 perdido<b>'+(S.pf===Infinity?"∞":"$"+pf(S.pf))+'</b>gana</div><div>Duración media<b>'+(S.dur==null?"—":S.dur<48?Math.round(S.dur)+" h":(S.dur/24).toFixed(1).replace(".",",")+" d")+'</b>por operación</div></div>';
+  h+='<div class="hx-kp"><div>Media si gana<b class="hx-up">'+sg(S.mw)+'</b></div><div>Media si pierde<b class="hx-dn">'+sg(S.ml)+'</b></div><div>Mejor / peor<b><span class="hx-up">'+sg(S.best&&S.best.neto)+'</span></b><span class="hx-dn">'+sg(S.worst&&S.worst.neto)+'</span></div></div>';
+  /* calendario: últimas 5 semanas, cada día con lo que dieron las operaciones que cerraron ese día */
+  const dia=t=>{const d=new Date(t);d.setHours(0,0,0,0);return+d},porDia={};for(const o of O)porDia[dia(o.t1)]=(porDia[dia(o.t1)]||0)+o.neto;
+  const hoy=dia(Date.now()),ini=new Date(hoy-34*864e5);const lun=(ini.getDay()+6)%7,d0=+ini-lun*864e5,mx=Math.max(1,...Object.values(porDia).map(Math.abs));
+  let cal='<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">'+["L","M","X","J","V","S","D"].map(z=>'<div class="hx-mut" style="text-align:center;font-size:10px">'+z+'</div>').join("");
+  for(let t=d0;t<=hoy;t+=864e5){const v=porDia[dia(t)],a=v==null?0:Math.min(1,.25+Math.abs(v)/mx*.75),bg=v==null?"rgba(255,255,255,.03)":v>=0?"rgba(46,230,160,"+a+")":"rgba(255,92,122,"+a+")";
+   cal+='<div title="'+new Date(t).toLocaleDateString("es-ES")+'" style="aspect-ratio:1;border-radius:7px;background:'+bg+';display:grid;place-items:center;font:600 9.5px Space Grotesk,system-ui;color:'+(v==null?"#4b5670":"#06110d")+'">'+(v==null?new Date(t).getDate():(v>=0?"+":"−")+Math.abs(v).toFixed(Math.abs(v)<10?1:0))+'</div>'}
+  cal+='</div>';h+='<h2>Calendario <small>$ por día</small></h2><div class="hx-card">'+cal+'</div>';
+  const pm={};for(const o of O){const k=new Date(o.t1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});(pm[k]=pm[k]||[]).push(o)}
+  h+='<h2>Por meses</h2><div class="hx-card hx-list" style="padding:4px 14px">'+Object.entries(pm).map(([m,l])=>{const s=stats(l);return'<div><span><b style="color:#fff">'+m.charAt(0).toUpperCase()+m.slice(1)+'</b><div class="hx-mut">'+s.n+' operaciones · '+Math.round(s.w/s.n*100)+' % aciertos</div></span><b class="num '+cl(s.tot)+'">'+sg(s.tot)+'</b></div>'}).join("")+'</div>';
+  /* cada método: real frente a su examen (por cada $1 perdido, cuánto gana) */
+  const gm={};for(const o of O){const m=metodoDe(o);(gm[m.n]=gm[m.n]||{m,l:[]}).l.push(o)}
+  h+='<h2>Por método <small>real · examen</small></h2>'+Object.values(gm).map(({m,l})=>{const s=stats(l),ex=m.x&&m.x.b?+m.x.b.pf:null,va=s.pf==null||ex==null?null:s.pf>=ex?"✅ va igual o mejor que en el examen":s.pf>=1?"🟡 gana, pero menos que en el examen":"🔴 de momento va peor que en el examen";
+   return'<div class="hx-card"><div class="hx-row"><b style="color:#fff;font-size:13px">'+esc(m.n)+'</b><b class="num '+cl(s.tot)+'">'+sg(s.tot)+'</b></div><div class="hx-chips"><span class="hx-chip"><b>'+s.n+'</b> operaciones</span><span class="hx-chip">aciertos <b>'+Math.round(s.w/s.n*100)+' %</b></span><span class="hx-chip">por $1 perdido: real <b>'+(s.pf===Infinity?"∞":"$"+pf(s.pf))+'</b>'+(ex!=null?' · examen <b>$'+pf(ex)+'</b>':"")+'</span></div>'+(va?'<div class="hx-mut" style="margin-top:8px">'+va+(s.n<20?" · con "+s.n+" operaciones aún es pronto para juzgar":"")+'</div>':"")+'</div>'}).join("");
+  h+='<h2>Todas <small>'+O.length+'</small></h2><div class="hx-card hx-list" style="padding:4px 14px">'+O.slice(0,60).map(o=>'<div><span style="display:flex;align-items:center;gap:10px"><span class="hx-ic '+(o.lado>0?"l":"c")+'"  style="width:30px;height:30px;border-radius:10px;font-size:8px;letter-spacing:-.3px">'+esc(String(o.c).slice(0,4))+'</span><span><b style="color:#fff">'+esc(o.c)+'</b> <span class="hx-mut">'+(o.lado>0?"largo":"corto")+'</span><div class="hx-mut">'+hhmm(o.t1)+' · '+Math.round((o.t1-o.t0)/3600e3)+' h</div></span></span><span style="text-align:right"><b class="num '+cl(o.neto)+'">'+sg(o.neto)+'</b><div class="hx-mut num">'+(o.v?pc(o.neto/o.v*100,1):"")+'</div></span></div>').join("")+'</div>';
+  el.innerHTML=h}
  /* ---------- 🤖 LABORATORIO ---------- */
  const elige=(L,n,fuera)=>{const out=[],ideas=new Set();for(const x of L){const idea=String(x.n).split(" + ")[0];if(fuera.has(x.n)||ideas.has(idea))continue;ideas.add(idea);out.push(x);if(out.length>=n)break}return out};
  function lab(){const el=$("#hx-hxlab");if(!el)return;const c=X.lab;if(!c){el.innerHTML='<div class="hx-card hx-empty"><div>🤖</div><b>Cargando el laboratorio…</b></div>';return}
@@ -5560,7 +5601,7 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #494</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #495</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
@@ -5572,17 +5613,17 @@ header.top .vtag small{color:#8a94ad!important}
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();Promise.all([cargaLog(true),cargaRuns(true)]).then(informes)}
   if(e.target.closest&&e.target.closest("[data-hlset]"))setTimeout(()=>{try{ajustes();real()}catch(x){globalThis.__errC&&__errC(x)}},400)});
  /* ---------- ciclo ---------- */
- function pinta(t,f){try{if(t==="hxreal")real();else if(t==="hxlab")lab();else if(t==="hxinf")informes();else if(t==="hxaj")ajustes()}catch(e){globalThis.__errC&&__errC(e,"hx:"+t)}
-  if(f){if(t==="hxreal")cargaBot().then(()=>vivo()).then(()=>{real();cargaLab();return cargaCurva(true)}).then(()=>grafica());if(t==="hxlab")cargaLab().then(lab);if(t==="hxinf")Promise.all([cargaBot(),cargaLog(),cargaRuns(),cargaLab()]).then(informes);if(t==="hxaj"){try{window.__CLOUD&&window.__CLOUD.secList&&window.__CLOUD.secList().then(ajustes)}catch(e){globalThis.__errC&&__errC(e)}}}}
+ function pinta(t,f){try{if(t==="hxreal")real();else if(t==="hxres")resultados();else if(t==="hxlab")lab();else if(t==="hxinf")informes();else if(t==="hxaj")ajustes()}catch(e){globalThis.__errC&&__errC(e,"hx:"+t)}
+  if(f){if(t==="hxreal")cargaBot().then(()=>vivo()).then(()=>{real();cargaLab();cargaLog().then(()=>{if(vis("hxreal"))real()});return cargaCurva(true)}).then(()=>grafica());if(t==="hxlab")cargaLab().then(lab);if(t==="hxres")cargaBot().then(()=>{if(X.live)X.live.lt=0;return Promise.all([vivo(),cargaLab()])}).then(resultados);if(t==="hxinf")Promise.all([cargaBot(),cargaLog(),cargaRuns(),cargaLab()]).then(informes);if(t==="hxaj"){try{window.__CLOUD&&window.__CLOUD.secList&&window.__CLOUD.secList().then(ajustes)}catch(e){globalThis.__errC&&__errC(e)}}}}
  const act=()=>{for(const [t] of TABS)if(vis(t))return t;return null};
- setInterval(async()=>{try{const t=act();if(document.hidden||!t)return;if(t==="hxreal"){await cargaBot();await vivo();await cargaCurva();real()}else if(t==="hxinf"){await Promise.all([cargaLog(),cargaRuns()]);informes()}else if(t==="hxlab"){await cargaLab();lab()}}catch(e){globalThis.__errC&&__errC(e,"hx")}},5000);
+ setInterval(async()=>{try{const t=act();if(document.hidden||!t)return;if(t==="hxreal"){await cargaBot();await vivo();await cargaCurva();real();cargaLog().then(()=>{if(vis("hxreal"))real()})}else if(t==="hxinf"){await Promise.all([cargaLog(),cargaRuns()]);informes()}else if(t==="hxlab"){await cargaLab();lab()}else if(t==="hxres"&&(!X.resT||Date.now()-X.resT>60e3)){X.resT=Date.now();await cargaBot();await vivo();resultados()}}catch(e){globalThis.__errC&&__errC(e,"hx")}},5000);
  /* v1.0 · #489 · siempre se entra en 💧 Real; si algo antiguo intenta abrir otra pantalla (go("ajustes"), «informes»…), se redirige a la nueva */
  const MAPA={};   /* cualquier pantalla antigua → 💧 Real */
  try{window.go=function(t){ir(/^hx/.test(t)?t:(MAPA[t]||"hxreal"))}}catch(e){globalThis.__errC&&__errC(e)}
  function vigila(){try{monta();if(!act())ir("hxreal")}catch(e){globalThis.__errC&&__errC(e)}}
  function arranca(){monta();ir("hxreal");let n=0;const iv=setInterval(()=>{vigila();if(++n>=30)clearInterval(iv)},1000)}
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vigila()});
- try{const nav=document.getElementById("nav");if(nav)new MutationObserver(()=>{if(nav.querySelectorAll("button").length!==4||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||"")))monta()}).observe(nav,{childList:true})}catch(e){globalThis.__errC&&__errC(e)}
+ try{const nav=document.getElementById("nav");if(nav)new MutationObserver(()=>{if(nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||"")))monta()}).observe(nav,{childList:true})}catch(e){globalThis.__errC&&__errC(e)}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(arranca,50));else setTimeout(arranca,50);
 
  window.__HXir=ir;

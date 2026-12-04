@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), WF = (f) => new URL("../.github/workflows/" + f, import.meta.url);
 
 test("menú de 4 pantallas: Real, Laboratorio, Informes y Ajustes (todo de Hyperliquid)", () => {
-  assert.match(H, /const TABS=\[\["hxreal","💧","Real"\],\["hxlab","🤖","Laboratorio"\],\["hxinf","📋","Informes"\],\["hxaj","⚙️","Ajustes"\]\]/);
+  assert.match(H, /const TABS=\[\["hxreal","💧","Real"\],\["hxres","📊","Resultados"\],\["hxlab","🤖","Laboratorio"\],\["hxinf","📋","Informes"\],\["hxaj","⚙️","Ajustes"\]\]/);
   for (const f of ["function real\\(\\)", "function lab\\(\\)", "function informes\\(\\)", "function ajustes\\(\\)"]) assert.match(H, new RegExp(f));
 });
 test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, precio ahora, stop, cierre y método", () => {
@@ -38,4 +38,7 @@ test("#490 · Real empieza por la gráfica de la cuenta con rangos 24H/7D/30D/TO
 test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), y laboratorio cada 4 h", () => {
   assert.match(H, /\[\["val","Valor"\],\["pnl","Ganancia"\]\]/); assert.match(H, /rightPriceScale:\{visible:true/); assert.match(H, /X\.vivoPts=\(X\.vivoPts\|\|\[\]\)\.concat/);
   const Rl = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(Rl, /\$\(\(H % 4\)\) -eq 3 \]; then lanza caza-lab\.yml/);
+});
+test("#495 · 📊 Resultados (operaciones desde los fills, aciertos, calendario, meses, método frente a examen) y en Real 🛡️ riesgo y 📡 radar", () => {
+  for (const f of ["function operaciones\\(fills\\)", "function stats\\(L\\)", "function resultados\\(\\)", "Por cada \\$1 perdido", "Calendario", "Por meses", "real · examen", "🛡️ Riesgo", "Si saltan todos los stops", "Freno de emergencia", "📡 Radar"]) assert.match(H, new RegExp(f), f);
 });
