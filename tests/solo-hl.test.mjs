@@ -14,9 +14,10 @@ test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, p
   assert.match(H, /\},5000\);/);
 });
 test("Laboratorio: podio de 3 y los 10 siguientes", () => { assert.match(H, /Los 10 siguientes/); assert.match(H, /\.slice\(0,10\)/); assert.match(H, /pod=apr\.slice\(0,3\)/); });
-test("Informes: qué hace, errores y estado (claves y procesos)", () => {
-  assert.match(H, /\[\["act","📜 Actividad"\],\["err","❌ Errores"\],\["ok","✅ Estado"\]\]/);
-  for (const k of ["HL_WALLET", "HL_AGENT_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "REAL_VIEW_PASS"]) assert.ok(H.includes('["' + k + '"'), k);
+test("Informes (#493): solo «Qué hace» y «Errores»; las claves se ven en Ajustes", () => {
+  assert.match(H, /\[\["act","🔎 Qué hace"\],\["err","❌ Errores"\]\]/);
+  assert.match(H, /function lineasBot\(\)/); assert.match(H, /🔎 dónde mira · 🟢 entra · ⏸ no entra \(y por qué\)/);
+  for (const k of ["HL_WALLET", "HL_AGENT_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT"]) assert.ok(H.includes('["' + k + '"'), k);
 });
 test("ajuste de recarga en la app (sí/no) y se guarda como sí/no", () => { assert.match(H, /data-hlset="recarga:'\+v\+'"/); assert.match(H, /key==="esp"\|\|key==="recarga"\?v==="true"/); });
 test("el bot ya no ejecuta Bitvavo ni OKX y sus flujos se han borrado", () => {
@@ -34,8 +35,7 @@ test("#490 · Real empieza por la gráfica de la cuenta con rangos 24H/7D/30D/TO
   assert.match(H, /hlI\(\{type:"portfolio",user:w\}\)/); assert.match(H, /addAreaSeries/);
   assert.match(H, /el\.innerHTML='<div class="hx-top">/);
 });
-test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), claves comprobables y laboratorio cada 4 h", () => {
+test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), y laboratorio cada 4 h", () => {
   assert.match(H, /\[\["val","Valor"\],\["pnl","Ganancia"\]\]/); assert.match(H, /rightPriceScale:\{visible:true/); assert.match(H, /X\.vivoPts=\(X\.vivoPts\|\|\[\]\)\.concat/);
-  assert.match(H, /window\.abrirNube\)await window\.abrirNube\(\)/); assert.match(H, /sec=window\.__SECGH/);
   const Rl = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(Rl, /\$\(\(H % 4\)\) -eq 3 \]; then lanza caza-lab\.yml/);
 });

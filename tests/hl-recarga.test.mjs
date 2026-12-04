@@ -39,3 +39,11 @@ test("si no puede guardar el estado antes, no recarga", async () => {
 test("ajuste recarga: sí por defecto; solo sí/no", () => {
   assert.equal(HL.validaCtl({}).recarga, true); assert.equal(HL.validaCtl({ recarga: false }).recarga, false); assert.equal(HL.validaCtl({ recarga: "no" }).recarga, true);
 });
+test("#493 · el diario cifrado apunta dónde mira cada método, por qué entra o no y lo que mantiene", async () => {
+  priv.length = 0;
+  const W = mundo({ eq: 200, neto: 200, ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, recarga: false }, pos: [{ c: "BTC", szi: 0.4, edadH: 2 }], stops: [{ c: "BTC", side: "A", sz: 0.4, trig: 92 }], quiere: [] }); conecta(W);
+  const s0 = HL.deps.senales; HL.deps.senales = async () => ({ quiere: [], stats: [{ n0: "VWAP rebote · x", idea: "VWAP rebote", conf: "Sesión", n: 39, a: ["▼SOL", "▲ETH"], sinB: ["SOL", "ETH"], sinF: [], q: 0 }] });
+  try { await silencio(() => HL.ronda()); } finally { HL.deps.senales = s0; }
+  assert.ok(priv.some((t) => /^🔎 VWAP rebote: miro 39 monedas → 2 cumplen la idea «VWAP rebote» \(▼SOL, ▲ETH\) · sin confirmar por «Sesión»: SOL, ETH → no entro$/.test(t)), priv.join("\n"));
+  assert.ok(priv.some((t) => /^⏳ Mantengo BTC LARGO · va .* % · stop a \d+ % de la entrada · cierra en \d+ h$/.test(t)), priv.join("\n"));
+});

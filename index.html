@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="492";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="493";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#492</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#493</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5368,6 +5368,8 @@ header.top .vtag small{color:#8a94ad!important}
 .hx-meta span{font-size:11px;color:#a9b2c8;background:rgba(255,255,255,.04);border-radius:8px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hx-meta b{color:#fff}
 .hx-empty{text-align:center;padding:22px 10px}
+.hx .hx-ev{display:grid!important;grid-template-columns:18px minmax(0,1fr)!important;gap:8px;padding:5px 0;font-size:12px;line-height:1.45;border-top:1px solid rgba(255,255,255,.04)}
+.hx .hx-ev>span{display:block!important}
 .hx-empty>div:first-child{font-size:30px;margin-bottom:4px}
 .hx-empty .hx-mut{font-size:12px!important;margin-top:2px}
 .hx-list>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:12.5px}
@@ -5523,27 +5525,31 @@ header.top .vtag small{color:#8a94ad!important}
   if(tipo==="esp"&&pod.length)h+='<div class="hx-mut" style="margin:-2px 4px 6px">Ganaron en el examen oculto pero aún no han superado la prueba contra la suerte. Si uno aprueba del todo, el bot pasa a seguir a ese.</div>';
   if(sig.length)h+='<h2>Los 10 siguientes <small>% examen oculto</small></h2><div class="hx-card hx-list" style="padding:4px 12px">'+sig.map((x,j)=>'<div><div class="hx-rk" style="width:100%"><span class="no">'+(j+4)+'</span><div style="min-width:0"><div class="nm">'+esc(nomM(x.n))+'</div><div class="mb" style="width:'+Math.max(4,Math.round(+x.b.ret/mx*100))+'%"></div></div><span style="text-align:right;white-space:nowrap"><b class="'+cl(x.b.ret)+'">'+pc(x.b.ret*100)+'</b><div class="hx-mut" style="font-size:10.5px">'+x.b.n+' op.</div></span></div></div>').join("")+'</div>';
   el.innerHTML=h}
- /* ---------- 📋 INFORMES ---------- */
- const colL=x=>/❌|🚨|error|no he podido|falla/i.test(x)?"#ff8a80":/Abre|➕|intento abrir|📈|📉/.test(x)?"#7ee787":/Cierra|cerrad|stop/i.test(x)?"#ffb86c":/^📤/.test(x)?"#8ab4ff":/Señal|señal/.test(x)?"#e3d27a":/^🧠/.test(x)?"#b4a7ff":"#c9d1d9";
- function informes(){const el=$("#hx-hxinf");if(!el)return;const s=X.seg;
-  let h='<div class="hx-seg">'+[["act","📜 Actividad"],["err","❌ Errores"],["ok","✅ Estado"]].map(([k,n])=>'<button data-nobusy data-hxseg="'+k+'" class="'+(s===k?"sel":"")+'">'+n+'</button>').join("")+'</div>';
-  if(!pw()){el.innerHTML=h+'<div class="hx-card hx-mut">🔒 Entra con tu clave para ver los informes (van cifrados).</div>';return}
-  if(s==="act"){const V=X.log.slice(-250).reverse();h+='<div class="hx-log">'+(V.length?V.map(z=>'<div><span class="t">'+new Date(z[0]).toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+'</span> <span style="color:'+colL(z[1])+'">'+esc(z[1])+'</span></div>').join(""):'<span class="t">Leyendo el diario…</span>')+'</div>'}
-  else if(s==="err"){const E=[];try{for(const x of (window.__errLista?__errLista():[]))if(!/fonts\.googleapis|Failed to fetch/i.test(x.msg||""))E.push([x.t||Date.now(),"📱 App: "+(x.msg||"")+(x.n>1?" (×"+x.n+")":"")])}catch(e){globalThis.__errC&&__errC(e)}
-   for(const z of X.log)if(/❌|🚨|⚠️|error|no he podido|falla/i.test(z[1])&&Date.now()-z[0]<3*864e5)E.push([z[0],"🤖 "+z[1]]);
-   for(const r of X.runs||[])if(r.conclusion==="failure"||r.conclusion==="startup_failure")E.push([Date.parse(r.updated_at),"⚙️ Proceso «"+(r.name||"")+"» ha fallado"]);
-   E.sort((a,b)=>b[0]-a[0]);h+=E.length?'<div class="hx-card hx-list">'+E.slice(0,60).map(z=>'<div style="display:block"><small class="hx-mut">'+hhmm(z[0])+'</small><br>'+esc(z[1])+'</div>').join("")+'</div>':'<div class="hx-card hx-empty"><div>✅</div><b>Sin errores</b><div class="hx-mut">en los últimos 3 días</div></div>'}
-  else{const R=X.R||{},L=X.live,c=window.__CLOUD,sec=window.__SECGH||(c&&c.sec)||{},run=wf=>(X.runs||[]).find(r=>(r.path||"").endsWith("/"+wf)),edad=r=>r?(Date.now()-Date.parse(r.created_at))/60000:null;
-   const it=(ok,t,d)=>'<div class="hx-ok"><span class="s '+(ok===true?"y":ok===false?"n":"q")+'">'+(ok===true?"✓":ok===false?"✕":"·")+'</span><div style="flex:1"><b>'+t+'</b><div class="hx-mut">'+d+'</div></div></div>';
-   const tR=Date.parse(X.Rj&&X.Rj.t),aR=tR?(Date.now()-tR)/60000:null,rl=run("reloj.yml"),mv=run("meme.yml"),lb=X.lab&&Date.parse(X.lab.t||0),d=R.agenteHasta?Math.floor((R.agenteHasta-Date.now())/864e5):null,k=ctl();
-   h+='<h2>⚙️ Funcionamiento</h2><div class="hx-card" style="padding:2px 12px">'+it(aR!=null?aR<80:null,"Bot de Hyperliquid","Última ronda "+hace(tR))+it(rl?edad(rl)<15&&rl.conclusion!=="failure":null,"Reloj (cron-job.org)","Último aviso "+(rl?hace(Date.parse(rl.created_at)):"—"))+
-    it(mv?edad(mv)<40:null,"Vuelta del bot","Última "+(mv?hace(Date.parse(mv.created_at)):"—")+(mv&&mv.conclusion==="failure"?" · falló":""))+it(lb?(Date.now()-lb)<14*3600e3:null,"Laboratorio","Actualizado "+hace(lb))+
-    it(L?!L.err:null,"Conexión con Hyperliquid",L&&!L.err?"Leyendo tu cuenta en vivo":"Sin respuesta ahora mismo")+it(d==null?null:d>7,"Clave del bot (agente)",d==null?"—":d<=0?"¡Caducada! Créala de nuevo":"Vale "+d+" días más")+
-    it(k.estado==="on","Estado",k.estado==="on"?"Activo · puede abrir operaciones":k.estado==="pausa"?"En pausa":"Parado")+'</div>';
-   const ks=[["HL_WALLET","Dirección de tu cartera"],["HL_AGENT_KEY","Clave del agente"],["TELEGRAM_TOKEN","Telegram (bot)"],["TELEGRAM_CHAT","Telegram (chat)"],["REAL_VIEW_PASS","Clave de cifrado"]];
-   if(c&&!X.secT){X.secT=1;(async()=>{try{if(c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(c.tok&&c.tok()&&c.secList)await c.secList(true)}catch(e){globalThis.__errC&&__errC(e,"hx:claves")}informes()})()}
-   const sinNube=!(c&&c.tok&&c.tok());
-   h+='<h2>🔑 Claves</h2><div class="hx-card" style="padding:2px 12px">'+ks.map(([n,t])=>it(sec[n]===true?true:sec[n]===false?false:null,t,sec[n]===true?"Puesta":sec[n]===false?"Falta":sinNube?"No se puede comprobar desde este móvil":"Comprobando…")).join("")+'</div>'+(sinNube?'<div class="hx-mut" style="margin:0 4px">Para comprobarlas, la app necesita tu acceso a GitHub (se pide al pulsar «Guardar claves» en ⚙️ Ajustes). El bot funciona igual: si faltara alguna, saldría en ❌ Errores.</div>':"")}
+ /* ---------- 📋 INFORMES (#493): solo «Qué hace» (dónde mira, si entra o no y por qué, stops y cierres) y «Errores» ---------- */
+ const tipoL=x=>/^🔎/.test(x)?["mira","🔎"]:/^⏳/.test(x)?["tiene","⏳"]:/intento abrirla|Abre|➕|Recarga|recargo/.test(x)?["entra","🟢"]:/stop|Stop|🛑/.test(x)?["stop","🛑"]:/Cierra|cierra .*\$|cerrad/i.test(x)&&!/^⏳/.test(x)?["cierra","✅"]:/no hay hueco|ya la tengo|no la recargo|Hora revisada/.test(x)?["no","⏸"]:/❌|⚠️|🚨|no he podido|error/i.test(x)?["mal","⚠️"]:["otro","•"];
+ const colT={mira:"#8ab4ff",tiene:"#c9d1d9",entra:"#2ee6a0",stop:"#ff5c7a",cierra:"#ffc35c",no:"#8a94ad",mal:"#ff8a80",otro:"#8a94ad"};
+ function lineasBot(){const out=[];for(const [t,x0] of X.log){if(/^🧠/.test(x0))continue;let x=String(x0);
+   if(/^📤/.test(x)){if(!/Hyperliquid/.test(x))continue;x=x.replace(/^📤\s*(Telegram:\s*)?/,"");for(const l of x.split(/\n+/)){const s=l.trim();if(!s||/^💧 Hyperliquid \(dinero real\)|^Cuenta:/.test(s))continue;out.push([t,s])}continue}
+   if(!/^💧 /.test(x))continue;out.push([t,x.replace(/^💧 /,"")])}return out}
+ function informes(){const el=$("#hx-hxinf");if(!el)return;const s=X.seg==="err"?"err":"act";
+  let h='<div class="hx-seg">'+[["act","🔎 Qué hace"],["err","❌ Errores"]].map(([k,n])=>'<button data-nobusy data-hxseg="'+k+'" class="'+(s===k?"sel":"")+'">'+n+'</button>').join("")+'</div>';
+  if(!pw()){el.innerHTML=h+'<div class="hx-card hx-empty"><div>🔒</div><b>Entra con tu clave</b><div class="hx-mut">Los informes van cifrados.</div></div>';return}
+  if(s==="act"){const V=lineasBot().slice(-400).reverse();
+   if(!V.length){el.innerHTML=h+'<div class="hx-card hx-empty"><div>🔎</div><b>Leyendo lo que ha hecho el bot…</b><div class="hx-mut">Cada hora en punto apunta dónde mira y qué decide.</div></div>';return}
+   const grp=[];for(const z of V){const k=new Date(z[0]);k.setMinutes(0,0,0);const kk=+k;let g=grp[grp.length-1];if(!g||g.k!==kk){g={k:kk,l:[]};grp.push(g)}g.l.push(z[1])}
+   h+='<div class="hx-mut" style="margin:0 4px 8px">🔎 dónde mira · 🟢 entra · ⏸ no entra (y por qué) · ⏳ lo que tiene · 🛑 stop · ✅ cierra</div>';
+   for(const g of grp.slice(0,48)){const ent=g.l.some(x=>tipoL(x)[0]==="entra"),cie=g.l.some(x=>/cierra|stop/.test(tipoL(x)[0]));
+    h+='<div class="hx-card" style="padding:10px 12px"><div class="hx-row" style="margin-bottom:6px"><b style="font:600 13px Space Grotesk,system-ui;color:#fff">'+new Date(g.k).toLocaleString("es-ES",{weekday:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+'</b>'+(ent?'<span class="hx-pill hx-on">entra</span>':cie?'<span class="hx-pill hx-wait">cierra</span>':'<span class="hx-pill" style="background:rgba(255,255,255,.05);color:#8a94ad">mira</span>')+'</div>'+
+     g.l.slice().reverse().map(x=>{const [tp,ic]=tipoL(x);return'<div class="hx-ev"><span>'+ic+'</span><span style="color:'+colT[tp]+'">'+esc(x.replace(/^(🔎|⏳)\s*/,""))+'</span></div>'}).join("")+'</div>'}
+   el.innerHTML=h;return}
+  /* ❌ Errores: arriba, en una línea, si todo funciona; debajo, solo lo que ha fallado */
+  const R=X.R||{},L=X.live,run=wf=>(X.runs||[]).find(r=>(r.path||"").endsWith("/"+wf)),edad=r=>r?(Date.now()-Date.parse(r.created_at))/60000:null,tR=Date.parse(X.Rj&&X.Rj.t),aR=tR?(Date.now()-tR)/60000:null,rl=run("reloj.yml"),lb=X.lab&&Date.parse(X.lab.t||0),d=R.agenteHasta?Math.floor((R.agenteHasta-Date.now())/864e5):null;
+  const chk=[["Bot",aR!=null?aR<80:null],["Reloj",rl?edad(rl)<15:null],["Laboratorio",lb?(Date.now()-lb)<14*3600e3:null],["Hyperliquid",L?!L.err:null],["Clave agente",d==null?null:d>7]];
+  h+='<div class="hx-card" style="display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px">'+chk.map(([n,ok])=>'<span class="hx-pill '+(ok===true?"hx-on":ok===false?"hx-off":"")+'" style="'+(ok==null?"background:rgba(255,255,255,.05);color:#8a94ad":"")+'">'+(ok===true?"✓ ":ok===false?"✕ ":"· ")+n+'</span>').join("")+(d!=null&&d<=7?'<div class="hx-mut" style="width:100%">⚠️ La clave del agente caduca en '+Math.max(0,d)+' días: créala de nuevo en app.hyperliquid.xyz/API.</div>':"")+'</div>';
+  const E=[];try{for(const x of (window.__errLista?__errLista():[]))if(!/fonts\.googleapis|Failed to fetch/i.test(x.msg||""))E.push([x.t||Date.now(),"📱 App: "+(x.msg||"")+(x.n>1?" (×"+x.n+")":"")])}catch(e){globalThis.__errC&&__errC(e)}
+  for(const z of X.log)if(/❌|🚨|⚠️|no he podido|falla/i.test(z[1])&&!/^🧠/.test(z[1])&&Date.now()-z[0]<3*864e5)E.push([z[0],"🤖 "+String(z[1]).replace(/^💧 |^📤\s*(Telegram:\s*)?/,"")]);
+  for(const r of X.runs||[])if(r.conclusion==="failure"||r.conclusion==="startup_failure")E.push([Date.parse(r.updated_at),"⚙️ Proceso «"+(r.name||"")+"» ha fallado"]);
+  E.sort((a,b)=>b[0]-a[0]);h+=E.length?'<div class="hx-card hx-list" style="padding:4px 14px">'+E.slice(0,60).map(z=>'<div style="display:block"><small class="hx-mut">'+hhmm(z[0])+'</small><div style="color:#ffb4c0;font-size:12.5px">'+esc(z[1])+'</div></div>').join("")+'</div>':'<div class="hx-card hx-empty"><div>✅</div><b>Sin errores</b><div class="hx-mut">en los últimos 3 días</div></div>';
   el.innerHTML=h}
  /* ---------- ⚙️ AJUSTES ---------- */
  function ajustes(){const el=$("#hx-hxaj");if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;const k=ctl(),c=window.__CLOUD,sec=(c&&c.sec)||{};
@@ -5553,7 +5559,7 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #492</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #493</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
@@ -5562,7 +5568,7 @@ header.top .vtag small{color:#8a94ad!important}
   try{await c.secList(true)}catch(x){globalThis.__errC&&__errC(x)}b.style.opacity=1;st.textContent=(ok.length?"✔ Guardadas: "+ok.length:"")+(ko.length?" · ✖ "+ko.join("; "):"")+(!ok.length&&!ko.length?"No has escrito ninguna.":"")},true);
  document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-hxmd]");if(m){X.md=m.dataset.hxmd;try{localStorage.setItem("hxmd",X.md)}catch(x){globalThis.__errC&&__errC(x)}X.chartKey=null;grafica()}});
  document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-hxrg]");if(r){X.rg=r.dataset.hxrg;try{localStorage.setItem("hxrg",X.rg)}catch(x){globalThis.__errC&&__errC(x)}grafica()}});
- document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();if(X.seg!=="ok")cargaLog(true);else cargaRuns(true).then(informes)}
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();Promise.all([cargaLog(true),cargaRuns(true)]).then(informes)}
   if(e.target.closest&&e.target.closest("[data-hlset]"))setTimeout(()=>{try{ajustes();real()}catch(x){globalThis.__errC&&__errC(x)}},400)});
  /* ---------- ciclo ---------- */
  function pinta(t,f){try{if(t==="hxreal")real();else if(t==="hxlab")lab();else if(t==="hxinf")informes();else if(t==="hxaj")ajustes()}catch(e){globalThis.__errC&&__errC(e,"hx:"+t)}

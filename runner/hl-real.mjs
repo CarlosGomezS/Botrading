@@ -271,8 +271,8 @@ async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
   if (M0.xs && M0.xs.length) { const D = await datosVivos(M0.U.filter((c) => idx.has(c))), quiere = [], vistos = new Set(); let err = null, ok = 0;
-    for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k }); } }
-    return ok ? { quiere } : err || { err: "Ningún método especulativo disponible." }; }
+    const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k }); } }
+    return ok ? { quiere, stats } : err || { err: "Ningún método especulativo disponible." }; }
   return senalesUno(M0, await datosVivos(M0.U.filter((c) => idx.has(c)))); }
 async function senalesUno(M0, D) { const g = M0.x.g;
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
@@ -280,9 +280,11 @@ async function senalesUno(M0, D) { const g = M0.x.g;
   if (!A || (g.b != null && !B) || !String(M0.x.n).startsWith(nomEsperado)) return { err: "El método del podio no coincide con las señales de este programa; no abro nada (aviso enviado).", avisar: "⚠️ Hyperliquid: no reconozco el método n.º 1 del podio; esta hora no abro nada." };
   const n = D.T.length, i = n - 1, X = { btcUp: null, up: {}, vol: {}, volMed: {} }; { const e = ema(D.M.BTC.C, 200); X.btcUp = Uint8Array.from(D.M.BTC.C, (c, k) => (c > e[k] ? 1 : 0)); for (const c of D.U) { const e2 = ema(D.M[c].C, 100); X.up[c] = Uint8Array.from(D.M[c].C, (x, k) => (x > e2[k] ? 1 : 0)); X.vol[c] = atr(D.M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]);   /* v1.0 · G5-1.5 · la misma cuenta que el laboratorio */ } }
   const filtro = FILTROS[g.f] || FILTROS["sin filtro"], quiere = [];
-  for (const c of D.U) { if (!D.M[c].ultima) continue; let a, b = null; try { a = A.fn(D.M[c], D.T, D.M.BTC); if (B) b = B.fn(D.M[c], D.T, D.M.BTC); } catch (e) { continue; }
-    const dir = a[i]; if (!dir) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === dir) ok = true; if (!ok) continue; } if (!filtro(dir, i, X, c)) continue; quiere.push({ c, dir, px0: +D.M[c].C[i] || 0 }); }
-  return { quiere }; }
+  // v1.0 · #493 · 🔎 para «Qué hace» (diario cifrado): cuántas monedas mira, cuáles cumplen la idea principal y dónde se quedan (confirmación o filtro)
+  const st = { idea: A.nom, conf: B ? B.nom : null, filtro: g.f && g.f !== "sin filtro" ? g.f : null, n: 0, a: [], sinB: [], sinF: [] };
+  for (const c of D.U) { if (!D.M[c].ultima) continue; let a, b = null; try { a = A.fn(D.M[c], D.T, D.M.BTC); if (B) b = B.fn(D.M[c], D.T, D.M.BTC); } catch (e) { continue; } st.n++;
+    const dir = a[i]; if (!dir) continue; st.a.push((dir > 0 ? "▲" : "▼") + c); if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === dir) ok = true; if (!ok) { st.sinB.push(c); continue; } } if (!filtro(dir, i, X, c)) { st.sinF.push(c); continue; } quiere.push({ c, dir, px0: +D.M[c].C[i] || 0 }); }
+  return { quiere, st }; }
 
 async function sueltaCandado(clave) { if (!TOKEN) return; try { await F(`https://api.github.com/repos/${REPO}/git/refs/tags/hl-lock-${clave}`, { method: "DELETE", headers: { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) }); log("Ronda cortada antes de operar: suelto el candado de la hora para que se pueda reintentar."); } catch (e) {} }
 // v1.0 · G-4.3 · si la ronda falla ANTES de mandar ninguna orden (p. ej. Hyperliquid no responde), el candado de la hora se suelta: el respaldo puede
@@ -455,6 +457,11 @@ async function ronda0() { PUESTOS.length = 0;
         estado.plazas = plazas; estado.senales = quiere.length;
         log(`Señales esta hora: ${quiere.length} · plazas ${plazas} · libres ${Math.max(0, libres)}`);
         { const nom = (q) => { const k = String(q.k || (M0.x && M0.x.k) || ""), x = (M0.xs || [M0.x]).find((y) => y && y.k === k) || M0.x; return x && x.n ? String(x.n).split(" · ")[0].slice(0, 60) : "método"; };
+          const corto = (t) => String(t || "").split(" · ")[0].replace(/\{[^}]*\}?/g, "").replace(/🤖\s*IA\s*/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
+          for (const z of (SV.stats || (SV.st ? [{ ...SV.st, n0: M0.x && M0.x.n, q: quiere.length }] : []))) { const lst = (a) => a.slice(0, 5).join(", ") + (a.length > 5 ? "…" : "");
+            privado(`🔎 ${corto(z.n0)}: miro ${z.n} monedas → ${z.a.length ? z.a.length + " cumplen la idea «" + corto(z.idea) + "» (" + lst(z.a) + ")" : "ninguna cumple la idea «" + corto(z.idea) + "» ahora"}${z.a.length && z.conf ? (z.sinB.length ? ` · sin confirmar por «${corto(z.conf)}»: ${lst(z.sinB)}` : " · confirmadas") : ""}${z.sinF.length ? ` · las frena el filtro: ${lst(z.sinF)}` : ""} → ${z.q ? z.q + " señal" + (z.q > 1 ? "es" : "") : "no entro"}`); }
+          for (const p of pos) { const m = pm[p.coin], mid = +mids[p.coin]; if (!m || !(mid > 0) || !(+p.entryPx > 0)) continue; const lado = +p.szi > 0 ? 1 : -1, va = lado * (mid / +p.entryPx - 1) * 100, fin = (+m.t0 || 0) + (+m.h || 0) * H;
+            privado(`⏳ Mantengo ${p.coin} ${lado > 0 ? "LARGO" : "CORTO"} · va ${va >= 0 ? "+" : ""}${va.toFixed(2).replace(".", ",")} % · stop a ${(((m.sl > 0 ? m.sl : STOP_EMERG)) * 100).toFixed(0)} % de la entrada · cierra ${m.t0 ? "en " + Math.max(0, Math.round((fin - Date.now()) / H)) + " h" : "a su hora"}`); }
           if (!quiere.length) privado(`Hora revisada: ningún método da señal · ${pos.length} posiciones abiertas`);
           let lib = Math.max(0, libres); for (const q of quiere) { const ya = pos.some((p) => p.coin === q.c), mot = ya ? "ya la tengo abierta" : lib > 0 ? "intento abrirla" : "no hay hueco libre (todas las plazas ocupadas)"; if (!ya && lib > 0) lib--; privado(`Señal ${q.dir > 0 ? "LARGO" : "CORTO"} en ${q.c} · ${nom(q)} → ${mot}`); } }
         // v465 · antes de abrir, el estado se guarda (y se comprueba que se ha guardado): si no se puede, no se abre nada (no habría memoria de lo abierto)
