@@ -19,3 +19,13 @@ test("#500 · Ajustes tiene exportar/importar y la puesta en marcha permite impo
 test("#501 · la copia también se puede COPIAR como código y PEGAR (apps generadas que no dejan elegir archivos)", () => {
   assert.match(app, /id="hx-expc"/); assert.match(app, /id="hx-impt"/); assert.match(app, /typeof file==="string"\?file\.trim\(\)/); assert.match(H, /id="ob_it"/);
 });
+test("#502 · en la puesta en marcha se puede seguir SIN copia (botón «No tengo copia» y «Atrás» quita el paso de importar)", () => {
+  assert.match(H, /data-x="noimp">No tengo copia/); assert.match(H, /a==="noimp"\)\{guardaCampos\(\);D\.imp=null;const vino=PASOS\[paso-1\];PASOS\.splice\(paso,1\)/);
+  assert.match(H, /a==="ant"\)\{guardaCampos\(\);if\(PASOS\[paso\]==="importar"\)PASOS\.splice\(paso,1\)/);
+});
+test("#502 · en otra app de la misma web (sin permiso) solo se ofrece el permiso o importar, no el asistente entero", () => {
+  assert.match(H, /branches\/hl-real",\{cache:"no-store"\}\);ya=r\.status===200/); assert.match(H, /abre\(ya\?"solo":""\)/);
+});
+test("#502 · «Guardar claves» sin permiso de GitHub ya no se queda en «Primero entra con tu clave»: las guarda cifradas en el móvil para exportarlas", () => {
+  assert.doesNotMatch(app, /st\.textContent="Primero entra con tu clave\.";return\}/); assert.match(app, /await c\.unlock\(pw\(\)\)/); assert.match(app, /try\{await bovPon\(n,v\);i\.value="";loc\.push\(n\)\}/);
+});
