@@ -16,3 +16,6 @@ test("#500 · Ajustes tiene exportar/importar y la puesta en marcha permite impo
   assert.match(app, /id="hx-exp"/); assert.match(app, /id="hx-imp"/); assert.match(app, /id="hx-impf"/);
   assert.match(H, /data-x="imp">📥 Importar mi copia/); assert.match(H, /p==="importar"/); assert.match(H, /if\(p==="token"&&D\.imp\)return aplicaImp\(\)/);
 });
+test("#501 · la copia también se puede COPIAR como código y PEGAR (apps generadas que no dejan elegir archivos)", () => {
+  assert.match(app, /id="hx-expc"/); assert.match(app, /id="hx-impt"/); assert.match(app, /typeof file==="string"\?file\.trim\(\)/); assert.match(H, /id="ob_it"/);
+});
