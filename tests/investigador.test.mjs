@@ -73,3 +73,8 @@ test("🧊 cuarentena del investigador: hasta 21 días después de aprobar no va
   const c = cuarentena({ ...a, desde: new Date(T[n - 1 - (CUAR_DIAS + 5) * 24]).toISOString() }, ctx); assert.equal(c.ok, true, JSON.stringify(c));
   const c2 = cuarentena({ ...a, r: { ...a.r, dir: -1 }, desde: new Date(T[n - 1 - (CUAR_DIAS + 5) * 24]).toISOString() }, ctx); assert.equal(c2.ok, false, "en contra de la tendencia pierde");
 });
+test("#507 · lo que la IA escribe a su manera se traduce a la lista blanca (y lo que no está, se sigue rechazando)", () => {
+  const r = F.valida(F.normaliza({ f: ["sub", ["zscore", "close", 20], ["rank", ["pct_change", "volume", 24]]], lado: "above", q: 0.95, dir: "short", h: 24, s: 0.02 }));
+  assert.ok(r); assert.equal(r.dir, -1); assert.equal(r.lado, 1); assert.equal(F.QS[r.q], 0.95); assert.equal(F.HS[r.h], 24); assert.equal(F.SLS[r.s], 0.02); assert.deepEqual(r.f[1], ["z", ["s", "cierre"], 24]);
+  assert.equal(F.valida(F.normaliza({ f: ["eval", "x"], q: 1, dir: 1, h: 1 })), null); assert.equal(F.valida(F.normaliza({ f: ["s", "process"], q: 1, dir: 1, h: 1 })), null);
+});

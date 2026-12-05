@@ -147,7 +147,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   // 🤖 hipótesis de la IA
   const semillas = []; let modelos = [];
   try { const R = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt)); modelos = R.map((x) => x.modelo);
-    for (const x of R) { const J = x.json || {}; for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(h && h.receta); const idea = String((h && h.idea) || "").slice(0, 240); if (r) semillas.push({ r, idea, ia: x.modelo }); }
+    for (const x of R) { const J = x.json || {}; for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(F.normaliza(h && (h.receta || h.recipe))); if (!r && h && !globalThis.__INV_MAL) { globalThis.__INV_MAL = 1; log("🤖 ejemplo de receta no válida: " + JSON.stringify(h.receta || h).slice(0, 300)); } const idea = String((h && h.idea) || "").slice(0, 240); if (r) semillas.push({ r, idea, ia: x.modelo }); }
       for (const l of Array.isArray(J.lecciones) ? J.lecciones : []) { const s = String(l).slice(0, 200); if (s && !mem.lecciones.some((y) => y.slice(0, 50) === s.slice(0, 50))) mem.lecciones.unshift(s); }
       if (J.mercado) mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo }; } } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
   mem.lecciones = mem.lecciones.slice(0, 30);
@@ -170,11 +170,13 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   // ✅ validación (3 meses siguientes, todavía antes del examen oculto)
   const val = [], ideas = new Set();
   for (const it of pobl.slice(0, 60)) { const V = F.calcula(it.r.f, ctx), th = F.umbrales(V, it.r.q, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
-    it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
+    it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
-  for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue; const id = F.texto(it.r.f).replace(/\d+/g, "").slice(0, 40) + it.r.dir; if (ideas.has(id)) continue; ideas.add(id);
+  const usadas = [];
+  for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue;
+    const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue; usadas.push(S);
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
     if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
     else mem.descartes.unshift(it.k); }

@@ -25,6 +25,29 @@ export function validaNodo(x, prof = 0, cuenta = { n: 0 }) {
   if (OP2.includes(op)) { if (x.length !== 3) return null; const A = validaNodo(a, prof + 1, cuenta), B = validaNodo(b, prof + 1, cuenta); return A == null || B == null ? null : [op, A, B]; }
   return null;
 }
+// v1.0 · #507 · las IA escriben los números a su manera («q»: 0.95, «h»: 24 horas, ventanas de 20 h, "close"…): se traduce a lo más parecido
+// de la lista blanca ANTES de validar (nunca se acepta nada fuera de ella)
+const SIN = { close: "cierre", precio: "cierre", price: "cierre", open: "apertura", high: "maximo", máximo: "maximo", low: "minimo", mínimo: "minimo", volume: "volumen", vol: "volumen", funding: "financiacion", financiación: "financiacion", bitcoin: "btc", BTC: "btc", hour: "hora", ret: "rent", return: "rent", returns: "rent" };
+const OPS = { mean: "media", sma: "media", std: "desv", lag: "retraso", change: "cambio", pct_change: "cambio", zscore: "z", sum: "suma", rank: "rango", sign: "signo", gt: "mayor", lt: "menor", and: "y", div: "/", sub: "-", add: "+", mul: "*" };
+const cerca = (arr, v) => arr.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b), 0);
+function normNodo(x) {
+  if (typeof x === "string") return ["s", SIN[x] || SIN[x.toLowerCase()] || x.toLowerCase()];
+  if (!Array.isArray(x)) return x; const op = OPS[x[0]] || OPS[String(x[0]).toLowerCase()] || x[0];
+  if (op === "s") return ["s", SIN[x[1]] || SIN[String(x[1]).toLowerCase()] || String(x[1]).toLowerCase()];
+  if (OP1W.includes(op)) return [op, normNodo(x[1]), typeof x[2] === "number" ? VENT[cerca(VENT, x[2])] : x[2]];
+  return [op, ...x.slice(1).map(normNodo)];
+}
+export function normaliza(r) {
+  if (!r || typeof r !== "object") return r; const z = { ...r, f: normNodo(r.f) };
+  if (typeof z.lado === "string") z.lado = /alto|encima|above|high|>|1/i.test(z.lado) ? 1 : 0;
+  if (typeof z.dir === "string") z.dir = /corto|short|-1|sell|venta/i.test(z.dir) ? -1 : 1; else if (typeof z.dir === "number") z.dir = z.dir < 0 ? -1 : 1;
+  if (typeof z.q === "number" && !(Number.isInteger(z.q) && z.q < QS.length)) z.q = cerca(QS, z.q > 1 ? z.q / 100 : z.q);
+  if (typeof z.h === "number" && !(Number.isInteger(z.h) && z.h < HS.length)) z.h = cerca(HS, z.h);
+  if (typeof z.s === "number" && !(Number.isInteger(z.s) && z.s < SLS.length)) z.s = cerca(SLS, z.s > 1 ? z.s / 100 : z.s);
+  for (const k of ["q", "h", "s"]) if (typeof z[k] === "string" && /^\d+$/.test(z[k])) z[k] = +z[k];
+  if (z.s == null) z.s = 0; if (z.lado == null) z.lado = 1;
+  return z;
+}
 const tieneSerie = (x) => Array.isArray(x) && (x[0] === "s" ? x[1] !== "hora" : x.slice(1).some(tieneSerie));
 export function valida(r) {
   if (!r || typeof r !== "object") return null; const f = validaNodo(r.f); if (f == null || !tieneSerie(f)) return null;
