@@ -28,7 +28,7 @@ test("el bot ya no ejecuta Bitvavo ni OKX y sus flujos se han borrado", () => {
 test("#489 · siempre se entra en 💧 Real y lo antiguo nunca se ve (ni aunque algo antiguo intente abrirlo)", () => {
   assert.match(H, /\.tab:not\(\[id\^="t-hx"\]\)\{display:none!important\}/);
   assert.match(H, /window\.go=function\(t\)\{ir\(\/\^hx\/\.test\(t\)\?t:\(MAPA\[t\]\|\|"hxreal"\)\)\}/);
-  assert.match(H, /function arranca\(\)\{monta\(\);ir\("hxreal"\)/);
+  assert.match(H, /function arranca\(\)\{try\{envuelve\(\)\}catch\(e\)\{globalThis\.__errC&&__errC\(e\)\}monta\(\);ir\("hxreal"\)/);
 });
 test("#490 · Real empieza por la gráfica de la cuenta con rangos 24H/7D/30D/TODO (Hyperliquid «portfolio»)", () => {
   assert.match(H, /const RG=\[\["day","24H"\],\["week","7D"\],\["month","30D"\],\["allTime","TODO"\]\]/);

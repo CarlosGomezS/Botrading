@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="499";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="500";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#499</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#500</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5007,7 +5007,11 @@ ${estado(conReal)}
  function pinta(){const ri=RI(),s=secs(),p=PASOS[paso],n=PASOS.length;let h=`<div class="pp">${PASOS.map((x,i)=>`<i class="${i<=paso?"on":""}"></i>`).join("")}</div>`,bt="";
   if(p==="hola"){h+=`<h2>👋 Vamos a ponerla en marcha</h2><p>En unos minutos dejamos la app lista para operar. Te iré pidiendo las claves una a una y yo las guardo, <b>cifradas</b>, en tu GitHub (no hace falta que entres allí).</p>
    <div class="bx"><b>Necesitas:</b><ol><li>Bitvavo, OKX y/o Hyperliquid: sus claves <span class="m">(solo leer y operar, nunca retirar)</span></li><li>Telegram para los avisos <span class="m">(recomendado)</span></li></ol></div>
+   <div class="bx"><b>📦 ¿Ya tienes una copia de tus claves?</b><p class="m">Si exportaste tus claves desde otra instalación de CriptoBot, impórtalas y no tendrás que buscar ninguna.</p><button data-nobusy data-x="imp">📥 Importar mi copia</button></div>
    <p class="m">¿Dudas? Toca la estrella ✨ de la app y pregúntale a la IA, o mira 📖 Ayuda → «Cómo ponerla en marcha».</p>`;bt=`<button data-nobusy data-x="luego">Ahora no</button><button data-nobusy class="pri" data-x="sig">Empezar</button>`}
+  else if(p==="importar"){h+=`<h2>📥 Importar tus claves</h2><p>Elige el archivo <b>criptobot-claves-….json</b> y escribe la clave de la app <b>con la que lo exportaste</b>.</p>
+   <label for="ob_if">Archivo de la copia</label><input id="ob_if" type="file" accept=".json,application/json">${campo("ob_ip","Clave de esa copia","la clave de la app con la que exportaste")}
+   <p class="m">Si el permiso de GitHub de la copia no vale para esta app (otro repositorio), te pediré uno nuevo y después guardo el resto de claves solo.</p>`;bt=`<button data-nobusy data-x="ant">Atrás</button><button data-nobusy class="pri" data-x="importa">Importar</button>`}
   else if(p==="clave"){h+=`<h2>🔐 Tu clave de la app</h2><p>Con esta clave entras en la app y se cifran todos tus datos. Tiene que tener <b>12 caracteres o más</b> (mejor una frase que recuerdes, p. ej. <i>“mi perro come a las 8”</i>).</p>
    ${campo("ob_p1","Clave nueva","12 caracteres o más")}${campo("ob_p2","Repítela","otra vez la misma")}<p class="m">Apúntala en un sitio seguro: si se olvida, no hay forma de recuperar los datos cifrados.</p>`;bt=`<button data-nobusy data-x="ant">Atrás</button><button data-nobusy class="pri" data-x="sig">Seguir</button>`}
   else if(p==="token"&&D.solo){h+=`<h2>📲 Falta el permiso en este móvil</h2><p>La app <b>ya está configurada</b>: las claves están guardadas y el bot funciona solo. No hace falta volver a ponerlas.</p>
@@ -5041,6 +5045,7 @@ ${estado(conReal)}
     await c.setTok(t,pw0());D.ob_tok=""}catch(e){return st("No se pudo comprobar: "+(e.message||e))}}
   
   
+  if(p==="token"&&D.imp)return aplicaImp();   /* v1.0 · #500 · venía de importar una copia: con el permiso nuevo, se guardan las claves de la copia */
   if(p==="tg"&&!!D.ob_gt!==!!D.ob_gc&&!(secs().TELEGRAM_TOKEN&&secs().TELEGRAM_CHAT))return st("Pon el token y el número de chat (o pulsa Saltar).");
   if(p==="tg"&&D.ob_gc&&!/^-?\d{4,}$/.test(D.ob_gc))return st("El número de chat son solo cifras (p. ej. 123456789).");
   paso++;pinta()}
@@ -5056,11 +5061,17 @@ ${estado(conReal)}
   if(!ok){if(b)b.disabled=false;const t=document.querySelector("#rl-st");st((t&&t.textContent)||"No se pudo guardar. Prueba otra vez.");return}
   for(const k in M)D[k]="";D.tg=!!(secs().TELEGRAM_TOKEN);
   LS.s("onbOK","1");D.res="✔ Claves guardadas en GitHub"+(real?" y cartera real activada ("+Math.round(lim)+" €, "+(patch.modo==="auto"?"automático":"con tu confirmación")+").":".");PASOS.push("listo");paso=PASOS.length-1;pinta()}
+ /* v1.0 · #500 · 📥 importar una copia de claves (la exporta ⚙️ Ajustes → «Copia de tus claves») */
+ async function importa(){const f=$("#ob_if")&&$("#ob_if").files&&$("#ob_if").files[0],pp=V("ob_ip");if(!f)return st("Elige el archivo de la copia.");if(!pp)return st("Escribe la clave de esa copia.");
+  const K=window.__claves;if(!K)return st("La app aún está cargando. Espera unos segundos.");if(!pw0())return st("Primero crea la clave de la app.");
+  try{st("Abriendo la copia… (unos segundos)");D.imp=await K.leeCopia(f,pp)}catch(e){return st(e.message||String(e))}D.ob_ip="";return aplicaImp()}
+ async function aplicaImp(){const K=window.__claves;try{const r=await K.aplicaCopia(D.imp,st,pw0());D.imp=null;LS.s("onbOK","1");D.tg=r.ok.includes("TELEGRAM_TOKEN");D.res="✔ Importadas "+r.ok.length+" claves"+(r.ko.length?" · ✖ no se pudieron guardar: "+r.ko.join(", "):"")+".";if(!PASOS.includes("listo"))PASOS.push("listo");paso=PASOS.indexOf("listo");pinta()}
+  catch(e){if(e&&e.token!=null){if(!PASOS.includes("token"))PASOS.splice(paso+1,0,"token");paso=PASOS.indexOf("token");pinta();st((e.message||"")+" Crea un permiso nuevo aquí: después guardo el resto de claves de la copia.");return}st((e&&e.message)||String(e))}}
  function abre(desde){if($("#onb"))return;if(!$("#onb-css")){const s=document.createElement("style");s.id="onb-css";s.textContent=css;document.head.appendChild(s)}
   D={};arma(desde);const d=document.createElement("div");d.id="onb";d.innerHTML='<div class="ob"></div>';document.body.appendChild(d);pinta();
   d.addEventListener("click",async e=>{const x=e.target.closest("[data-x]");if(!x)return;const a=x.dataset.x;
    if(a==="sig"){x.disabled=true;try{await sig()}finally{x.disabled=false}}else if(a==="ant"){guardaCampos();paso=Math.max(0,paso-1);pinta()}else if(a==="salta"){guardaCampos();paso++;pinta()}
-   else if(a==="guarda")await guarda();else if(a==="nunca"){LS.s("onbOK","1");d.remove()}else if(a==="luego"){try{sessionStorage.setItem("onbLuego","1")}catch(e){globalThis.__errC&&__errC(e)}d.remove()}else if(a==="cierra"){d.remove();try{location.reload()}catch(e){globalThis.__errC&&__errC(e)}}
+   else if(a==="guarda")await guarda();else if(a==="imp"){guardaCampos();if(!PASOS.includes("importar"))PASOS.splice(paso+1,0,"importar");paso=PASOS.indexOf("importar");pinta()}else if(a==="importa"){x.disabled=true;try{await importa()}finally{x.disabled=false}}else if(a==="nunca"){LS.s("onbOK","1");d.remove()}else if(a==="luego"){try{sessionStorage.setItem("onbLuego","1")}catch(e){globalThis.__errC&&__errC(e)}d.remove()}else if(a==="cierra"){d.remove();try{location.reload()}catch(e){globalThis.__errC&&__errC(e)}}
    else if(a==="copia"){const ri=RI();try{await navigator.clipboard.writeText(tokUrl(ri));x.textContent="✔ Copiado"}catch(e){prompt("Copia este enlace:",tokUrl(ri))}}})}
  const altaUrl=async()=>{const t=LS.g("ghtok_enc");if(!t)return"";let o;try{o=JSON.parse(t)}catch(e){return""}
   try{const D=window.iaClavesMovil?window.iaClavesMovil():{},k={};for(const n in D)if(D[n]&&D[n].v)k[n]=D[n].v;if(Object.keys(k).length&&window.iaCifra&&pw0())o.ia=await window.iaCifra(k,pw0())}catch(e){globalThis.__errC&&__errC(e)}
@@ -5694,6 +5705,37 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   for(const r of X.runs||[])if(r.conclusion==="failure"||r.conclusion==="startup_failure")E.push([Date.parse(r.updated_at),"⚙️ Proceso «"+(r.name||"")+"» ha fallado"]);
   E.sort((a,b)=>b[0]-a[0]);h+=E.length?'<div class="hx-card hx-list" style="padding:4px 14px">'+E.slice(0,60).map(z=>'<div style="display:block"><small class="hx-mut">'+hhmm(z[0])+'</small><div style="color:#ffb4c0;font-size:12.5px">'+esc(z[1])+'</div></div>').join("")+'</div>':'<div class="hx-card hx-empty"><div>✅</div><b>Sin errores</b><div class="hx-mut">en los últimos 3 días</div></div>';
   el.innerHTML=h}
+ /* ---------- 📦 COPIA DE CLAVES (#500, pedido del usuario): exportar todas las claves a un archivo CIFRADO con la clave de la app e importarlas
+    en otra instalación. GitHub no deja LEER los secretos, así que este móvil guarda (cifrada, AES-256-GCM + PBKDF2 600.000) una copia de cada clave
+    que se escribe en la app. Solo nombres de una lista cerrada; nunca la contraseña de la app ni nada en claro. ---------- */
+ /* cifrado propio (el mismo esquema que el resto de la app: AES-256-GCM, PBKDF2-SHA256 600.000 iteraciones, sal y vector al azar) */
+ const b64e_=u=>{let t="";u=new Uint8Array(u);for(let i=0;i<u.length;i++)t+=String.fromCharCode(u[i]);return btoa(t)},b64d_=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+ async function kdf_(p,salt,it,uso){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,[uso])}
+ async function cifra(txt,p){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await kdf_(p,salt,600000,"encrypt");return{enc:1,v:1,it:600000,s:b64e_(salt),i:b64e_(iv),c:b64e_(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(txt)))}}
+ async function descifra(o,p){const key=await kdf_(p,b64d_(o.s),+o.it||600000,"decrypt");return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d_(o.i)},key,b64d_(o.c)))}
+ const KCOP=["HL_WALLET","HL_AGENT_KEY","TELEGRAM_TOKEN","TELEGRAM_CHAT","BITVAVO_KEY","BITVAVO_SECRET","OKX_KEY","OKX_SECRET","OKX_PASSPHRASE"],BOV="claves_enc";
+ async function bovLee(p){p=p||pw();if(!p)return{};try{const r=localStorage.getItem(BOV);if(!r)return{};const o=JSON.parse(await descifra(JSON.parse(r),p));return o&&typeof o==="object"?o:{}}catch(e){return{}}}
+ async function bovPon(n,v,p){p=p||pw();if(!p||!KCOP.includes(n)||!v)return;const o=await bovLee(p);o[n]=String(v).trim();localStorage.setItem(BOV,JSON.stringify(await cifra(JSON.stringify(o),p)))}
+ function envuelve(){const c=window.__CLOUD;if(!c||c.__bov||typeof c.secret!=="function")return;const f=c.secret;c.secret=async function(ri,n,v){const r=await f.apply(this,arguments);try{await bovPon(n,v)}catch(e){globalThis.__errC&&__errC(e,"hx:boveda")}return r};c.__bov=1}
+ async function exportaClaves(st){const p=pw(),c=window.__CLOUD;if(!p)return st("Entra con tu clave primero.");const k=await bovLee(p),tok=c&&c.tok&&c.tok();if(tok)k.GH_TOKEN=tok;const n=Object.keys(k).length;
+  if(!n)return st("Este móvil aún no tiene ninguna clave guardada: escríbelas una vez en «Claves» y pulsa Guardar.");
+  const ri=c&&c.ri?c.ri():null,o={criptobot_claves:1,t:new Date().toISOString(),repo:ri?ri.o+"/"+ri.r:null,enc:await cifra(JSON.stringify(k),p)},nom="criptobot-claves-"+new Date().toISOString().slice(0,10)+".json";
+  if(typeof dl==="function")dl(nom,JSON.stringify(o));else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download=nom;a.click()}
+  const sec=(c&&c.sec)||{},falta=KCOP.filter(x=>sec[x]===true&&!k[x]);
+  st("✔ Copia con "+n+" claves"+(tok?" (y el permiso de GitHub)":"")+", cifrada con tu clave de la app."+(falta.length?" ⚠️ No están en este móvil: "+falta.join(", ")+". Escríbelas una vez en «Claves», guarda y vuelve a exportar.":""))}
+ async function leeCopia(file,pass){let o;try{o=JSON.parse(await file.text())}catch(e){throw new Error("Ese archivo no es una copia de claves.")}
+  if(!o||!o.criptobot_claves||!o.enc)throw new Error("Ese archivo no es una copia de claves de CriptoBot.");let k;try{k=JSON.parse(await descifra(o.enc,pass))}catch(e){throw new Error("Clave incorrecta para esta copia.")}
+  const out={};for(const n of [...KCOP,"GH_TOKEN"])if(k&&typeof k[n]==="string"&&k[n].trim())out[n]=k[n].trim();if(!Object.keys(out).length)throw new Error("La copia está vacía.");return out}
+ async function aplicaCopia(k,st,pApp){st=st||(()=>{});const c=window.__CLOUD;if(!c)throw new Error("La app aún está cargando. Espera unos segundos.");envuelve();const ri=c.ri&&c.ri();if(!ri)throw new Error("No reconozco el repositorio de esta web.");pApp=pApp||pw();if(!pApp)throw new Error("Entra con tu clave primero.");
+  if(!(c.tok&&c.tok())){if(!k.GH_TOKEN){const e=new Error("Falta el permiso de GitHub.");e.token=0;throw e}st("Comprobando el permiso de GitHub…");
+   const r=await fetch("https://api.github.com/repos/"+ri.o+"/"+ri.r+"/actions/secrets/public-key",{headers:{Authorization:"Bearer "+k.GH_TOKEN,Accept:"application/vnd.github+json"},cache:"no-store"});if(!r.ok){const e=new Error("El permiso de GitHub de la copia no sirve aquí (HTTP "+r.status+").");e.token=r.status;throw e}
+   await c.setTok(k.GH_TOKEN,pApp)}
+  try{await c.secList(true)}catch(e){globalThis.__errC&&__errC(e)}const ok=[],ko=[];
+  for(const n of KCOP){if(!k[n])continue;st("Guardando claves… "+(ok.length+ko.length+1));try{await c.secret(ri,n,k[n]);ok.push(n)}catch(e){ko.push(n)}}
+  /* la contraseña que cifra el estado del bot: solo si este repositorio aún no la tiene (si ya la tiene, cambiarla dejaría el estado sin poder leerse) */
+  try{if(c.sec&&c.sec.REAL_VIEW_PASS===false){await c.secret(ri,"REAL_VIEW_PASS",pApp);ok.push("REAL_VIEW_PASS")}}catch(e){ko.push("REAL_VIEW_PASS")}
+  try{await c.secList(true)}catch(e){globalThis.__errC&&__errC(e)}return{ok,ko}}
+ window.__claves={exporta:exportaClaves,leeCopia,aplicaCopia,KCOP};
  /* ---------- ⚙️ AJUSTES ---------- */
  function ajustes(){const el=$("#hx-hxaj");if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;const k=ctl(),c=window.__CLOUD,sec=(c&&c.sec)||{};
   let h='';try{h+=typeof hlAjustes==="function"?hlAjustes(true):""}catch(e){globalThis.__errC&&__errC(e,"hx:aj")}
@@ -5702,13 +5744,21 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #499</div>';el.innerHTML=h}
- document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
+  h+='<h2>📦 Copia de tus claves <small>cifrada</small></h2><div class="hx-card"><div class="hx-mut" style="margin-bottom:10px">Un archivo con todas tus claves, cifrado con tu clave de la app. Sirve para montar la app en otro sitio sin buscar nada. Guárdalo bien: con él y tu clave se puede operar tu cuenta.</div>'+
+   '<button class="hx-btn" data-nobusy id="hx-exp">📤 Exportar claves</button><div class="hx-mut" id="hx-exp-st" style="margin-top:8px"></div>'+
+   '<div style="height:1px;background:rgba(255,255,255,.07);margin:14px 0"></div><label class="k">📥 Importar una copia</label><input type="file" accept=".json,application/json" id="hx-impf"><input type="password" autocomplete="off" id="hx-impp" placeholder="clave de la app con la que se exportó">'+
+   '<button class="hx-btn" data-nobusy id="hx-imp">📥 Importar claves</button><div class="hx-mut" id="hx-imp-st" style="margin-top:8px"></div></div>';
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #500</div>';el.innerHTML=h}
+ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();try{envuelve()}catch(x){globalThis.__errC&&__errC(x)}const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
    if(n==="HL_WALLET"&&!/^0x[0-9a-fA-F]{40}$/.test(v.replace(/\s+/g,""))){ko.push("la dirección no parece válida (0x + 40 caracteres)");continue}
    try{await c.secret(ri,n,v);i.value="";ok.push(n)}catch(x){ko.push(n+": "+(x&&x.message||x))}}
   try{await c.secList(true)}catch(x){globalThis.__errC&&__errC(x)}b.style.opacity=1;st.textContent=(ok.length?"✔ Guardadas: "+ok.length:"")+(ko.length?" · ✖ "+ko.join("; "):"")+(!ok.length&&!ko.length?"No has escrito ninguna.":"")},true);
+ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-exp,#hx-imp");if(!b)return;e.preventDefault();
+  if(b.id==="hx-exp"){const st=t=>{const z=$("#hx-exp-st");if(z)z.textContent=t};b.style.opacity=.5;try{await exportaClaves(st)}catch(x){st("No se pudo: "+(x&&x.message||x))}b.style.opacity=1;return}
+  const st=t=>{const z=$("#hx-imp-st");if(z)z.textContent=t},f=$("#hx-impf")&&$("#hx-impf").files[0],pp=($("#hx-impp")||{}).value||"";if(!f)return st("Elige el archivo de la copia.");if(!pp)return st("Escribe la clave con la que se exportó.");
+  b.style.opacity=.5;try{st("Abriendo la copia… (unos segundos)");const k=await leeCopia(f,pp),r=await aplicaCopia(k,st);$("#hx-impp").value="";st("✔ Importadas "+r.ok.length+" claves"+(r.ko.length?" · ✖ no se pudieron guardar: "+r.ko.join(", "):""))}catch(x){st((x&&x.message)||String(x))}b.style.opacity=1},true);
  document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-hxmd]");if(m){X.md=m.dataset.hxmd;try{localStorage.setItem("hxmd",X.md)}catch(x){globalThis.__errC&&__errC(x)}X.chartKey=null;grafica()}});
  document.addEventListener("click",e=>{const r=e.target.closest&&e.target.closest("[data-hxrg]");if(r){X.rg=r.dataset.hxrg;try{localStorage.setItem("hxrg",X.rg)}catch(x){globalThis.__errC&&__errC(x)}grafica()}});
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();Promise.all([cargaLog(true),cargaRuns(true)]).then(informes)}
@@ -5721,10 +5771,10 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
  /* v1.0 · #489 · siempre se entra en 💧 Real; si algo antiguo intenta abrir otra pantalla (go("ajustes"), «informes»…), se redirige a la nueva */
  const MAPA={};   /* cualquier pantalla antigua → 💧 Real */
  try{window.go=function(t){ir(/^hx/.test(t)?t:(MAPA[t]||"hxreal"))}}catch(e){globalThis.__errC&&__errC(e)}
- function vigila(){try{monta();if(!act())ir("hxreal")}catch(e){globalThis.__errC&&__errC(e)}}
+ function vigila(){try{envuelve();monta();if(!act())ir("hxreal")}catch(e){globalThis.__errC&&__errC(e)}}
  /* v1.0 · #498 · el código antiguo, a los 2 s de entrar, «pulsaba» la última pestaña de la app vieja (p. ej. Ajustes) y se veía un salto: se desactiva */
  try{window.__userNav=true;localStorage.removeItem("pbtab")}catch(e){globalThis.__errC&&__errC(e)}
- function arranca(){monta();ir("hxreal");let n=0;const iv=setInterval(()=>{vigila();if(++n>=30)clearInterval(iv)},1000)}
+ function arranca(){try{envuelve()}catch(e){globalThis.__errC&&__errC(e)}monta();ir("hxreal");let n=0;const iv=setInterval(()=>{vigila();if(++n>=30)clearInterval(iv)},1000)}
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)vigila()});
  try{const nav=document.getElementById("nav");if(nav)new MutationObserver(()=>{if(nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||"")))monta()}).observe(nav,{childList:true})}catch(e){globalThis.__errC&&__errC(e)}
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(arranca,50));else setTimeout(arranca,50);
