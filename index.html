@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="495";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="496";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#495</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#496</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5525,7 +5525,7 @@ header.top .vtag small{color:#8a94ad!important}
     if(Math.abs(aft)<=tol){cur.t1=+f.time;cur.neto=cur.pnl-cur.fee;out.push(cur);cur=null}}}
   return out.sort((a,b)=>b.t1-a.t1)}
  function metodoDe(o){const reg=(X.R&&X.R.reg)||{};let k=null,best=4*3600e3;for(const [kk,v] of Object.entries(reg)){const [c,t]=kk.split("@");if(c!==o.c)continue;const d=Math.abs(+t-o.t0);if(d<best){best=d;k=v.k}}
-  if(!k)return{k:null,n:"Antes de apuntar el método (anteriores al 4/12)",x:null};const x=X.lab?[...(X.lab.aprobadas||[]),...(X.lab.casi||[]),...(X.lab.mejoresCasi||[])].find(z=>z&&z.g&&("esp:"+JSON.stringify(z.g)===k||z.k===k)):null;return{k,n:x?nomM(x.n):"🎲 método especulativo",x}}
+  if(!k)return{k:null,n:"Antes de apuntar el método (anteriores al 4/12)",x:null};const x=X.lab?[...(X.lab.aprobadas||[]),...(X.lab.casi||[]),...(X.lab.mejoresCasi||[])].find(z=>z&&z.g&&("esp:"+JSON.stringify(z.g)===k||z.k===k||z.k===String(k).split("#")[0]))):null;return{k,n:x?nomM(x.n):"🎲 método especulativo",x}}
  function stats(L){const w=L.filter(o=>o.neto>0),l=L.filter(o=>o.neto<=0),sw=w.reduce((a,o)=>a+o.neto,0),sl=-l.reduce((a,o)=>a+o.neto,0);
   return{n:L.length,w:w.length,tot:sw-sl,mw:w.length?sw/w.length:null,ml:l.length?-sl/l.length:null,pf:sl>0?sw/sl:w.length?Infinity:null,best:L.reduce((m,o)=>!m||o.neto>m.neto?o:m,null),worst:L.reduce((m,o)=>!m||o.neto<m.neto?o:m,null),dur:L.length?L.reduce((a,o)=>a+(o.t1-o.t0),0)/L.length/3600e3:null}}
  function resultados(){const el=$("#hx-hxres");if(!el)return;const L=X.live;
@@ -5601,7 +5601,7 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #495</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #496</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;

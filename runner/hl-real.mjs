@@ -184,12 +184,17 @@ export function eligeEspeculativos(casi, n = ESP_N) {
     .sort((p, q) => q.b.ret - p.b.ret), out = [], ideas = new Set();
   for (const x of L) { const idea = String(x.n).split(" + ")[0]; if (ideas.has(idea) || out.some((y) => JSON.stringify(y.g) === JSON.stringify(x.g))) continue; ideas.add(idea); out.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); if (out.length >= n) break; }
   return out; }
+export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) return null; const ns = Array.isArray(x.ns) ? x.ns : [];
+  if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
+  return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
 async function metodo(puesto = 1, esp = false) {
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
-  const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas), xs = !lista.length && esp ? eligeEspeculativos(L.casi) : null, x = xs ? xs[0] : lista[puesto - 1] || lista[0]; if (!x) return null;
+  const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas); let xs = !lista.length && esp ? eligeEspeculativos(L.casi) : null, x = xs ? xs[0] : lista[puesto - 1] || lista[0]; if (!x) return null;
+  // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
+  let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   let IA = []; try { const RX = await import("./ia-receta.mjs"), j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RX.validaReceta(r, FNk)).filter(Boolean); x.RX = RX; if (xs) for (const y of xs) y.RX = RX; } catch (e) {}
-  return { x, xs, IA, U: L.criptos || [] };
+  return { x, xs, eq, IA, U: L.criptos || [] };
 }
 // construye la señal de una pieza (a o b) del método: receta de la IA por su id, o señal clásica por su posición en la lista (se comprueba con el nombre)
 function pieza(S0, IA, RX, idx, iaId) {
@@ -400,7 +405,7 @@ async function ronda0() { PUESTOS.length = 0;
   const hechos = [], estado = { enfria: Object.keys(enfria).length ? enfria : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm };
   { const nuevas = Object.keys(ajenasPos).filter((c) => !ajenasPrev[c]); if (Object.keys(ajenasPos).length) log(`Posiciones que el bot no tiene apuntadas: ${Object.keys(ajenasPos).length} (no las toco).`);
     if (nuevas.length) await aviso(`ℹ️ Hyperliquid: hay ${nuevas.length === 1 ? "una posición" : nuevas.length + " posiciones"} en la cuenta que el bot no ha abierto (${nuevas.join(", ")}). No ${nuevas.length === 1 ? "la" : "las"} toco: ni stop ni cierre por tiempo, y ocupa${nuevas.length === 1 ? "" : "n"} plaza. Si es del bot, vuelve a guardar los ajustes de Hyperliquid en la app y la gestionará.`); }
-  log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.x ? (M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
+  log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.x ? (M0.eq ? "👥 equipo n.º " + CTL.puesto + " del podio (" + M0.xs.length + " métodos a la vez)" : M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
 
   // 1) freno: la cuenta ha caído por debajo de lo ingresado menos el freno → cerrar todo y no abrir
   // v465 · 🧯 FRENO ENCLAVADO: una vez salta, se queda echado aunque la cuenta se recupere; solo se rearma cuando TÚ vuelves a guardar los ajustes de Hyperliquid en la app

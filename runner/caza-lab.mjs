@@ -78,6 +78,13 @@ export function calidadIS(x, corte) { const z = x && x.is; if (!z || !Number.isF
 //   · no caer más que en su peor caída histórica (con un suelo del 10 %)
 export const CUAR_DIAS = 21, CUAR_RITMO = 0.4, CUAR_PF = 1.1;
 // v1.0 · R6-5 · umbrales contra el azar (comprobados con datos de puro azar: no aprueba nada)
+// v1.0 · #496 · 👥 equipos a probar (sin mirar el examen oculto): los mejores 2, 3… 6 seguidos y combinaciones fijas de la lista (sin azar: misma lista → mismos equipos)
+export const EQ_N = 40;
+export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Boolean), out = [], vis = new Set(), mete = (ix) => { const s = [...new Set(ix)].filter((i) => i < P.length).sort((a, b) => a - b); if (s.length < 2) return; const k = s.join(","); if (vis.has(k) || out.length >= max) return; vis.add(k); out.push(s.map((i) => P[i])); };
+  for (let m = 2; m <= Math.min(6, P.length); m++) mete([...Array(m).keys()]);
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mete([i, j]);
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let l = j + 1; l < P.length; l++) mete([i, j, l]);
+  return out; }
 export const OOS_N = 30, OOS_T = 2, IS_T = 3;
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
 export function minCuar(g, is, dias) { const base = g && g.h >= 48 ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
@@ -92,7 +99,7 @@ export const semanaDe = (t = Date.now()) => Math.floor(t / (7 * 864e5));
 export function azarFijo(seed) { let a = (seed * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export function tramosAlAzar(corte, rnd = azarFijo(semanaDe())) { const T = []; for (let q = 0; q < 16; q++) { const len = Math.max(24, Math.min(Math.round((30 + rnd() * 150) * 24), corte - 260 - 24)), fin = q < 8 ? corte : 260 + len + Math.floor(rnd() * Math.max(1, corte - 260 - len)); T.push([Math.max(260, fin - len), Math.min(fin, corte)]); } return T; }
 export const PESO_MAX = 5;
-export const iaEnUso = (M0) => [...((M0 && M0.aprobadas) || []), ...((M0 && M0.casi) || []), ...((M0 && M0.podio) || [])].some((x) => x && x.g && (x.g.ia || x.g.iab));
+export const iaEnUso = (M0) => [...((M0 && M0.aprobadas) || []), ...((M0 && M0.casi) || []), ...((M0 && M0.podio) || [])].some((x) => x && x.g && (x.g.ia || x.g.iab || (Array.isArray(x.g.eq) && x.g.eq.some((y) => y && (y.ia || y.iab)))));   /* v1.0 · #496 · también dentro de un 👥 equipo */
 export async function lab(log = console.log) {
   const LIMITE = Date.now() + (+env("CAZA_MIN") || 55) * 60e3;   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
   const M0 = (await memoria()) || {};
@@ -122,7 +129,8 @@ export async function lab(log = console.log) {
   if (!iaLeida && iaEnUso(M0)) throw new Error("no he podido leer las recetas de la IA y hay métodos suyos aprobados: esta ronda no toca nada");
   if (IA.length) log(`🤖 Recetas del ayudante IA: ${IA.length}`);
   const iaIdx = new Map(S.map((x, j) => [x.ia ? x.ia.id : null, j]).filter(([k]) => k));
-  const fixG = (g) => { if (!g) return null; const z = { ...g }; if (z.ia) { const j = iaIdx.get(z.ia); if (j == null) return null; z.a = j; } else if (S[z.a] && S[z.a].ia) return null; if (z.iab) { const j = iaIdx.get(z.iab); if (j == null) z.b = null; else z.b = j; } return z; };
+  const fixG = (g) => { if (!g) return null; if (Array.isArray(g.eq)) { const eq = g.eq.map(fixG1); return eq.every(Boolean) ? { ...g, eq } : null; } return fixG1(g); };   /* v1.0 · #496 · 👥 un equipo vale si valen TODOS sus miembros */
+  const fixG1 = (g) => { if (!g) return null; const z = { ...g }; if (z.ia) { const j = iaIdx.get(z.ia); if (j == null) return null; z.a = j; } else if (S[z.a] && S[z.a].ia) return null; if (z.iab) { const j = iaIdx.get(z.iab); if (j == null) z.b = null; else z.b = j; } return z; };
   const marcaIA = (g) => { if (S[g.a] && S[g.a].ia) g.ia = S[g.a].ia.id; else delete g.ia; if (g.b != null && S[g.b] && S[g.b].ia) g.iab = S[g.b].ia.id; else delete g.iab; return g; };
   const FAM = [...new Set(S.map((s) => s.fam))], cache = new Map(), sig = (j) => { if (!cache.has(j)) { const o = {}; for (const c of U) { try { o[c] = S[j].fn(M[c], T, M.BTC); } catch (e) { o[c] = new Int8Array(n); } } cache.set(j, o); if (cache.size > 40) cache.delete(cache.keys().next().value); } return cache.get(j); };
   // peso de cada familia: lo cerca que se ha quedado de aprobar (mejor factor de beneficio en la prueba) + empujón por ideas recientes
@@ -133,16 +141,24 @@ export async function lab(log = console.log) {
   // v455 · 🐢 MÉTODOS LENTOS: si cada operación dura 2 días o más, basta con ~2 operaciones por semana (el resto del examen es el mismo, igual de exigente)
   const lento = (g) => g.h >= 48, minOps = (g) => (lento(g) ? 0.25 : 4), minOpsB = (g) => (lento(g) ? 0.15 : 3);
   const nuevo = () => ({ a: idxDe(elige()), b: Math.random() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(Math.random() * FN.length)], h: SAL[Math.floor(Math.random() * SAL.length)], sl: STP[Math.floor(Math.random() * STP.length)] });
+  // v1.0 · #496 · 🧬 CRUCE: hija de dos «casi» (la señal de una, confirmada por la señal de la otra; filtro, duración o stop de cualquiera de las dos)
+  const cruza = (g) => { const o = fixG(mem.casi[Math.floor(Math.random() * mem.casi.length)].g); if (!o || Array.isArray(o.eq) || !S[o.a]) return muta(g); const r = () => Math.random() < 0.5; return sinEco({ a: g.a, b: o.a, f: r() ? g.f : o.f, h: r() ? g.h : o.h, sl: r() ? g.sl : o.sl }); };
   const sinEco = (g) => { if (g.b === g.a) g.b = null; return g; };
   const muta = (g) => { const x = { ...g }, q = Math.floor(Math.random() * 5); if (q === 0) x.f = FN[Math.floor(Math.random() * FN.length)]; else if (q === 1) x.h = SAL[Math.floor(Math.random() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(Math.random() * STP.length)]; else if (q === 3) x.b = Math.random() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
-  const clave = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${g.f}|${g.h}|${g.sl}`;
+  const clave = (g) => (Array.isArray(g.eq) ? "👥" + g.eq.map(clave).sort().join("&") : clave1(g)), clave1 = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${g.f}|${g.h}|${g.sl}`;
   const nomS = (x) => (x.ia ? `🤖 IA «${x.ia.nombre}»` : `${x.fam} ${JSON.stringify(x.p)}`);
-  const nombre = (g) => `${nomS(S[g.a])}${g.b != null ? " + confirma " + nomS(S[g.b]) : ""} · ${g.f} · cada operación dura ${g.h} h · stop ${g.sl ? "−" + g.sl * 100 + " %" : "no"}`;
+  const nombre = (g) => (Array.isArray(g.eq) ? `👥 Equipo de ${g.eq.length}: ` + g.eq.map((y) => nombre(y).split(" · ")[0]).join(" ‖ ") : nombre1(g)), nombre1 = (g) => `${nomS(S[g.a])}${g.b != null ? " + confirma " + nomS(S[g.b]) : ""} · ${g.f} · cada operación dura ${g.h} h · stop ${g.sl ? "−" + g.sl * 100 + " %" : "no"}`;
   // v475 · 🔒 el ORDEN del podio sale SOLO de lo anterior a los 90 días ocultos (rentabilidad al año antes del examen − 0,8 × su caída hora a hora antes del examen).
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
-  const evalua = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
+  const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
     for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260; i < n - 1; i++) { if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; ops.push([i, c, a[i], i + g.h]); lib = i + g.h; } }
+    return ops; };
+  // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
+  //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí
+  //   pueden llegar, pero tienen que pasar EXACTAMENTE el mismo examen que un método suelto (nada se rebaja).
+  const opsEquipo = (g) => { const ops = []; for (const y of g.eq) for (const o of opsDe(y)) ops.push([o[0], o[1], o[2], o[3], y.sl || 0]); return ops.sort((p, q) => p[0] - q[0]); };
+  const evalua = (g) => { const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g);
     // v365 · 🎲 TRAMOS AL AZAR (distintos en cada ronda) + regla estricta «hasta hoy»: la historia completa hasta hoy, los últimos 6 meses
     //   y 16 tramos de 1 a 6 meses (la mitad acaban HOY). Aprueba si gana en la historia completa, en los últimos 6 meses y en ≥60 % de los tramos.
     const a = cartera(ops, M, 260, n - 1, 5, g.sl), rec = cartera(ops, M, Math.max(260, n - 1 - 180 * 24), n - 1, 5, g.sl), r = { a, b: rec, t: null };
@@ -164,8 +180,10 @@ export async function lab(log = console.log) {
     r.nota = ais.pf * (r.t ? 0.5 + r.t.g : 0.5) * (ais.opsDia >= minOps(g) ? 1 : 0.5); r.lento = lento(g); r.ops = ops; return r; };
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
-  const vecinos = (g) => { const iH = SAL.indexOf(g.h), iS = STP.indexOf(g.sl), out = [];
+  const vecinos = (g) => { if (Array.isArray(g.eq)) { const vs = g.eq.map(vecinos); return [0, 1].map((j) => equipo(vs.map((v, m) => v[j] || g.eq[m]))); }   /* v1.0 · #496 · 👥 todos los miembros con la duración vecina / con el stop vecino */
+    const iH = SAL.indexOf(g.h), iS = STP.indexOf(g.sl), out = [];
     out.push({ ...g, h: SAL[iH > 0 ? iH - 1 : iH + 1] ?? g.h }); out.push({ ...g, sl: STP[iS >= 0 && iS < STP.length - 1 ? iS + 1 : Math.max(0, iS - 1)] ?? g.sl }); return out; };
+  const equipo = (eq) => ({ eq, h: Math.min(...eq.map((y) => y.h)), sl: 0 });
   const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, ok: r.a.ret > 0 && r.o.ret > 0 && r.c2.ret > 0, ret: +(r.a.ret * 100).toFixed(1) }; }); return { ok: res.some((x) => x.ok), res }; };
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
@@ -173,7 +191,7 @@ export async function lab(log = console.log) {
   // v366 · 🤖 como mucho el 15 % de la ronda son recetas de la IA (su propuesta tal cual + variaciones de filtro, salida y stop); el resto, como siempre
   if (IA.length) { const cupo = Math.floor(PRUEBAS * 0.15); for (let z = 0; z < cupo * 20 && cand.length < cupo; z++) { const r = IA[z < IA.length ? z : Math.floor(Math.random() * IA.length)], a = iaIdx.get(r.id); if (a == null) continue;
       const g = z < IA.length ? { a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop } : muta({ a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop }); if (g.a !== a && !(S[g.a] && S[g.a].ia)) g.a = a; marcaIA(g); const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); } }
-  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS; z++) { const b0 = mem.casi.length && Math.random() < 0.3 ? mem.casi[Math.floor(Math.random() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? muta(base) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
+  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS; z++) { const b0 = mem.casi.length && Math.random() < 0.3 ? mem.casi[Math.floor(Math.random() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? (Array.isArray(base.eq) ? sinEco(nuevo()) : Math.random() < 0.25 ? cruza(base) : muta(base)) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
   cand.sort((x, y) => x.a - y.a); const famStat = {}; let nOk = 0, hechas = 0;
   // v1.0 · ⏱️ PRESUPUESTO DE TIEMPO: con ~100 criptos cada combinación cuesta más; se examinan las que quepan hasta el límite y el resto
   //   no se da por vista (se probará en otra ronda). Así la ronda nunca se corta a medias (GitHub la mataría sin guardar nada).
@@ -185,8 +203,16 @@ export async function lab(log = console.log) {
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
   mem.casi = mem.casi.sort((a, b) => b.nota - a.nota).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i).slice(0, 60);
+  // v1.0 · #496 · 👥 EQUIPOS: se juntan las mejores «casi» de ideas DISTINTAS. Quién entra en cada equipo se decide SOLO con lo de antes de los
+  //   90 días ocultos (calidadIS) → el examen oculto no guía la búsqueda. Luego cada equipo pasa el examen completo de siempre (+ vecinos).
+  { const pool = [], ideasV = new Set(); for (const x of mem.casi.slice().sort((p, q) => calidad(q) - calidad(p))) { const g = fixG(x.g); if (!g || !S[g.a] || Array.isArray(g.eq)) continue; const id = ideaDe(x); if (ideasV.has(id)) continue; ideasV.add(id); pool.push(g); if (pool.length >= 14) break; }
+    const eqs = equiposDe(pool, EQ_N), FIN = LIMITE + 8 * 60e3; let pe = 0, oe = 0, mejor = null;
+    for (const eq of eqs) { if (Date.now() > FIN) break; const g = equipo(eq), k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); marca(VB, k); pe++; const r = evalua(g); mem.probadas[k] = +r.nota.toFixed(3);
+      if (!mejor || (r.o.n || 0) > (mejor.o.n || 0)) mejor = r;
+      if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && vecinosOk(g).ok) { oe++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ns: g.eq.map(nombre), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia }, desde: new Date().toISOString() }); } }
+    if (pe) log(`👥 Equipos de métodos: ${pe} probados · ${oe} aprobados${mejor ? ` · el que más opera hizo ${mejor.o.n} operaciones en el examen oculto (t ${(+mejor.o.t || 0).toFixed(2)})` : ""}`); }
   // las aprobadas se vuelven a examinar cada ronda con los datos nuevos: si dejan de aprobar, salen del podio
-  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !S[g2.a]) return false; x.g = g2; const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia } });
+  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) return false; x.g = g2; if (Array.isArray(g2.eq)) { x.n = nombre(g2); x.ns = g2.eq.map(nombre); } const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia } });
     try { const t0 = Date.parse(x.desde), i0 = T.findIndex((t) => t >= t0), dias = (Date.now() - t0) / 864e5, z = cuarZ(r.ops, M, i0, n, x.g.sl), min = minCuar(x.g, r.is, dias), ddMax = ddMaxCuar(r.is);
       x.cuar = { dias: +dias.toFixed(1), n: z.n, ret: +(+z.ret || 0).toFixed(4), pf: +(+z.pf || 0).toFixed(2), dd: +(+z.dd || 0).toFixed(4), ddMax, min, exento: exentos.includes(x.k) || provisionales.includes(x.k) || undefined, provisional: provisionales.includes(x.k) || undefined, ok: cuarPasa(dias, z, min, ddMax) }; } catch (e) { x.cuar = { dias: 0, n: 0, ret: 0, min: 8, ok: false }; }
     if (r.okA && r.okB && r.okC) { try { x.vec = vecinosOk(x.g); } catch (e) { x.vec = { ok: true, res: [] }; } if (!x.vec.ok) log(`  🧭 Sale del podio por la prueba de vecinos: ${x.n.slice(0, 80)}`); }
