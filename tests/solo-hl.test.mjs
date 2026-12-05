@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), WF = (f) => new URL("../.github/workflows/" + f, import.meta.url);
 
 test("menú de 4 pantallas: Real, Laboratorio, Informes y Ajustes (todo de Hyperliquid)", () => {
-  assert.match(H, /const TABS=\[\["hxreal","💧","Real"\],\["hxres","📊","Resultados"\],\["hxlab","🤖","Laboratorio"\],\["hxinf","📋","Informes"\],\["hxaj","⚙️","Ajustes"\]\]/);
+  assert.match(H, /const TABS=\[\["hxreal","💧","Real"\],\["hxmer","🌡️","Mercado"\],\["hxres","📊","Resultados"\],\["hxlab","🤖","Laboratorio"\],\["hxinf","📋","Informes"\],\["hxaj","⚙️","Ajustes"\]\]/);
   for (const f of ["function real\\(\\)", "function lab\\(\\)", "function informes\\(\\)", "function ajustes\\(\\)"]) assert.match(H, new RegExp(f));
 });
 test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, precio ahora, stop, cierre y método", () => {
@@ -41,4 +41,12 @@ test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), y laborato
 });
 test("#495 · 📊 Resultados (operaciones desde los fills, aciertos, calendario, meses, método frente a examen) y en Real 🛡️ riesgo y 📡 radar", () => {
   for (const f of ["function operaciones\\(fills\\)", "function stats\\(L\\)", "function resultados\\(\\)", "Por cada \\$1 perdido", "Calendario", "Por meses", "real · examen", "🛡️ Riesgo", "Si saltan todos los stops", "Freno de emergencia", "📡 Radar"]) assert.match(H, new RegExp(f), f);
+});
+
+test("#499 · 🌡️ Mercado (régimen, BTC en velas, termómetro, qué ve el bot, lo que más se mueve), 💸 costes en Resultados y 🛑 control en Real", () => {
+  assert.match(H, /function mercado\(\)/); assert.match(H, /type:"metaAndAssetCtxs"/); assert.match(H, /type:"candleSnapshot"/); assert.match(H, /addCandlestickSeries/);
+  assert.match(H, /🤖 Tu bot ahora/); assert.match(H, /Lo que más se mueve/); assert.match(H, /Termómetro/);
+  assert.match(H, /type:"userFunding"/); assert.match(H, /💸 Costes/); assert.match(H, /Te queda/);
+  assert.match(H, /class="hx-ctl"/); for (const v of ["on", "pausa", "parado"]) assert.ok(H.includes('["' + v + '",'), v);
+  assert.match(H, /data-hlset="estado:'\+v\+'"/, "usa el mismo cambio de estado de siempre (con confirmación al cerrar todo)");
 });

@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="498";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="499";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#498</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#499</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5416,6 +5416,52 @@ header.top .vtag small{color:#8a94ad!important}
 #hx-hxaj .mt-ch small{font-size:10.5px!important;line-height:1.2;color:inherit!important;opacity:.8}
 #hx-hxaj .mt-dim{font-size:12px!important;color:#8a94ad!important}
 #hx-hxaj .mt-dim b{color:#fff}
+/* v1.0 · #499 · ✨ lavado de cara (05/12/2026): fondo vivo, tarjetas de cristal, menú flotante, transiciones y piezas nuevas (Mercado, costes, control) */
+body:before{animation:hxaur 22s ease-in-out infinite alternate}
+@keyframes hxaur{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(5%,4%,0) scale(1.08)}}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000,transparent 55%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 55%)}
+.tab.on[id^="t-hx"]{animation:hxin .34s cubic-bezier(.2,.8,.2,1)}
+@keyframes hxin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hx-card{border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 40px -30px rgba(0,0,0,.95);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hx-kp div{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.hx-kp div:before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,rgba(46,230,182,.75),rgba(124,92,255,.75))}
+.hx-top .val{background:linear-gradient(180deg,#fff 30%,#b9c3e6);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.hx-top .val.hx-up{background:linear-gradient(180deg,#7dffd2,#2ee6a0);-webkit-background-clip:text;background-clip:text}
+.hx-top .val.hx-dn{background:linear-gradient(180deg,#ffa3b5,#ff5c7a);-webkit-background-clip:text;background-clip:text}
+#nav.hx-nav{left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;padding:5px 4px!important;border-radius:24px!important;border:1px solid rgba(255,255,255,.09)!important;box-shadow:0 24px 48px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.06)!important;background:rgba(12,16,28,.78)!important}
+#nav.hx-nav button{font-size:10px!important;padding:6px 0 5px!important;min-width:0!important;flex-direction:column!important;gap:1px!important;border-radius:18px!important;transition:background .2s,color .2s}
+#nav.hx-nav button span{font-size:19px;transition:transform .2s,filter .2s}
+#nav.hx-nav button.on{background:linear-gradient(160deg,rgba(46,230,182,.16),rgba(124,92,255,.2))!important}
+#nav.hx-nav button.on span{transform:translateY(-1px) scale(1.08)}
+#nav.hx-nav button.on:after{display:none}
+.hx{padding-bottom:120px}
+/* control del bot */
+.hx-ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 2px}
+.hx .hx-ctl button{all:unset!important;cursor:pointer!important;text-align:center!important;padding:9px 4px!important;border-radius:14px!important;font:600 12px "Inter",system-ui!important;color:#a9b2c8!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.07)!important}
+.hx .hx-ctl button span{display:block;font-size:17px;margin-bottom:1px}
+.hx .hx-ctl button.sel.on{background:rgba(46,230,160,.14)!important;color:#7dffd2!important;border-color:rgba(46,230,160,.35)!important}
+.hx .hx-ctl button.sel.pausa{background:rgba(255,195,92,.14)!important;color:#ffd58a!important;border-color:rgba(255,195,92,.35)!important}
+.hx .hx-ctl button.parado{color:#ff8fa3!important}
+.hx .hx-ctl button.sel.parado{background:rgba(255,92,122,.16)!important;border-color:rgba(255,92,122,.4)!important}
+/* mercado */
+.hx-reg{display:flex;gap:14px;align-items:center;padding:14px}
+.hx-reg .e{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none;background:rgba(255,255,255,.06)}
+.hx-reg.up .e{background:linear-gradient(135deg,rgba(46,230,160,.3),rgba(46,230,160,.08))}.hx-reg.dn .e{background:linear-gradient(135deg,rgba(255,92,122,.32),rgba(255,92,122,.08))}.hx-reg.wait .e{background:linear-gradient(135deg,rgba(255,195,92,.32),rgba(255,195,92,.08))}
+.hx-reg b{font:700 18px/1.15 "Space Grotesk",system-ui;color:#fff;display:block;margin-bottom:3px}
+.hx-term{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#ff5c7a,#ffc35c 45%,#2ee6a0);margin:16px 4px 8px}
+.hx-term i{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:4px solid #0f1524;box-shadow:0 0 0 2px rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.6)}
+.hx-mv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hx-mv .hx-card{padding:8px 12px}
+.hx-mv .r{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font:600 12.5px "Space Grotesk",system-ui}
+.hx-mv .r:last-child{border-bottom:0}
+.hx-mch{height:190px;position:relative;margin:4px -4px 0}
+.hx-mch .vac{position:absolute;inset:0;display:grid;place-items:center;color:#8a94ad;font-size:12px}
+/* costes */
+.hx-cost .r{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px}
+.hx-cost .r:last-child{border-bottom:0;padding-top:10px}
+.hx-cost .r b{font:600 14px "Space Grotesk",system-ui}
+.hx-stack{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.06);margin:12px 0 6px}
+.hx-stack span{height:100%}
 </style>
 <script id="hl-app">
 /* v1.0 · 💧 APP SOLO DE HYPERLIQUID (27/11/2026, pedido del usuario: «deja SOLO Hyperliquid, todo lo demás quítalo»)
@@ -5427,7 +5473,7 @@ header.top .vtag small{color:#8a94ad!important}
  const usd=(x,d=2)=>x==null||!isFinite(x)?"—":(x<0?"−":"")+"$"+Math.abs(+x).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
  const sg=(x,d=2)=>x==null||!isFinite(x)?"—":(x>0?"+":x<0?"−":"")+"$"+Math.abs(+x).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d});
  const pc=(x,d=1)=>x==null||!isFinite(x)?"—":(x>0?"+":x<0?"−":"")+Math.abs(x).toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d})+" %";
- const px=x=>{x=+x;if(!isFinite(x)||!x)return"—";const d=x>=1000?1:x>=100?2:x>=1?3:x>=0.01?5:7;return"$"+x.toLocaleString("es-ES",{minimumFractionDigits:Math.min(d,2),maximumFractionDigits:d})};
+ const px=x=>{x=+x;if(!isFinite(x)||!x)return"—";const d=x>=1000?0:x>=100?2:x>=1?3:x>=0.01?5:7;return"$"+x.toLocaleString("es-ES",{minimumFractionDigits:Math.min(d,2),maximumFractionDigits:d})};
  const cl=x=>x>0?"hx-up":x<0?"hx-dn":"";
  const hhmm=t=>new Date(t).toLocaleString("es-ES",{weekday:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
  const hace=t=>{if(!t)return"—";const m=Math.round((Date.now()-t)/60000);return m<1?"ahora":m<60?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace "+Math.round(m/1440)+" d"};
@@ -5437,7 +5483,7 @@ header.top .vtag small{color:#8a94ad!important}
  const pw=()=>(typeof pwGet==="function"&&pwGet())||"";
  const nomM=n=>String(n||"").split(" · ")[0].replace(/\{[^}]*\}?/g,"").replace(/🤖\s*IA\s*/g,"🤖 ").replace(/\s*\+\s*confirma\s*/g," + ").replace(/\s+/g," ").replace(/\s*\+\s*$/,"").trim().slice(0,80);
  /* ---------- menú: solo 4 pantallas ---------- */
- const TABS=[["hxreal","💧","Real"],["hxres","📊","Resultados"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
+ const TABS=[["hxreal","💧","Real"],["hxmer","🌡️","Mercado"],["hxres","📊","Resultados"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
  function monta(){const nav=document.getElementById("nav");if(!nav)return;
   for(const [t] of TABS)if(!document.getElementById("t-"+t)){const s=document.createElement("section");s.className="tab";s.id="t-"+t;s.innerHTML='<div class="hx" id="hx-'+t+'"></div>';{const ref=document.getElementById("t-memes");(ref&&ref.parentNode||document.body).appendChild(s)}}
   if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
@@ -5454,7 +5500,7 @@ header.top .vtag small{color:#8a94ad!important}
    L.eq=+st.marginSummary.accountValue||0;L.libre=+st.withdrawable||0;L.mids=mids||{};L.stops={};for(const o of oo||[])if(o.isTrigger&&+o.triggerPx>0)L.stops[o.coin]=+o.triggerPx;
    if(L.eq>0){X.vivoPts=(X.vivoPts||[]).concat([[Date.now(),L.eq]]).slice(-2000)}L.pos=(st.assetPositions||[]).map(x=>x.position).filter(p=>+p.szi!==0).map(p=>({c:p.coin,lado:+p.szi>0?1:-1,sz:Math.abs(+p.szi),ent:+p.entryPx,v:+p.positionValue,pnl:+p.unrealizedPnl}));L.t=Date.now();L.err=null;
    if(!L.lt||Date.now()-L.lt>60e3){const [led,fi]=await Promise.all([hlI({type:"userNonFundingLedgerUpdates",user:w,startTime:0}),hlI({type:"userFills",user:w})]);if(typeof hlNeto==="function")L.neto=hlNeto(led,w);
-    const ci={};for(const z of fi||[]){if(!/^Close/.test(z.dir))continue;const k=z.coin+"|"+Math.floor(z.time/60000),o=ci[k]||(ci[k]={c:z.coin,t:+z.time,pnl:0,lado:/Long/.test(z.dir)?1:-1});o.pnl+=(+z.closedPnl||0)-(+z.fee||0)}L.cierres=Object.values(ci).sort((a,b)=>b.t-a.t).slice(0,15);L.fills=fi||[];L.lt=Date.now()}
+    const ci={};for(const z of fi||[]){if(!/^Close/.test(z.dir))continue;const k=z.coin+"|"+Math.floor(z.time/60000),o=ci[k]||(ci[k]={c:z.coin,t:+z.time,pnl:0,lado:/Long/.test(z.dir)?1:-1});o.pnl+=(+z.closedPnl||0)-(+z.fee||0)}L.cierres=Object.values(ci).sort((a,b)=>b.t-a.t).slice(0,15);L.fills=fi||[];L.lt=Date.now();try{const fu=await hlI({type:"userFunding",user:w,startTime:0});L.fund=(fu||[]).reduce((a,z)=>a+(+(z&&z.delta&&z.delta.usdc)||0),0)}catch(e){globalThis.__errC&&__errC(e,"hx:funding")}}
    X.live=L}catch(e){L.err=String(e.message||e);X.live=L}}
  async function cargaLab(f){if(!f&&X.labT&&Date.now()-X.labT<300e3)return;X.labT=Date.now();try{const j=await memeGet("caza-lab","caza-lab.json");if(j&&!j.nada)X.lab=j}catch(e){globalThis.__errC&&__errC(e,"hx:lab")}}
  async function cargaLog(f){if(!pw())return;if(!f&&X.log.length&&X.logT&&Date.now()-X.logT<120e3)return;X.logT=Date.now();const out=[];
@@ -5490,6 +5536,7 @@ header.top .vtag small{color:#8a94ad!important}
   X.serie.applyOptions({lineColor:c1,topColor:up?"rgba(46,230,160,.32)":"rgba(255,92,122,.32)",bottomColor:"rgba(15,21,36,0)",crosshairMarkerBackgroundColor:c1,priceFormat:{type:"custom",formatter:pf}});
   const key=rg+":"+md+":"+data.length+":"+data[data.length-1].value;if(X.chartKey!==key){X.serie.setData(data);X.chart.timeScale().fitContent();X.chartKey=key}}
  const usdBig=x=>{if(x==null||!isFinite(x))return"—";const [e,d]=Math.abs(+x).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2}).split(",");return"$"+e+"<small>,"+d+"</small>"};
+ const proxRev=()=>{const d=new Date();const m=60-d.getMinutes();return m<=1?"ahora":"en "+m+" min"};
  function real(){const R=X.R,L=X.live,k=ctl(),el=$("#hx-hxreal");if(!el)return;
   if(!R){el.innerHTML='<div class="hx-card hx-empty" style="margin-top:20px"><div>💧</div><b>'+(X.err==="sinclave"?"Entra con tu clave":X.err==="clave"?"No puedo abrir tus datos":"Cargando tu cuenta…")+'</b><div class="hx-mut">'+(X.err==="sinclave"?"Pulsa 🔒 arriba a la derecha.":"Un momento.")+'</div></div>';return}
   cabecera(el);const eq=L&&L.eq!=null?L.eq:R.eq,neto=L&&L.neto!=null?L.neto:R.neto,gan=eq!=null&&neto?eq-neto:null,pos=L&&L.pos?L.pos:(R.pos||[]).map(p=>({c:p.c,lado:p.lado,v:p.v,pnl:p.pnl,ent:p.entrada})),mids=(L&&L.mids)||{},stops=(L&&L.stops)||{};
@@ -5498,8 +5545,10 @@ header.top .vtag small{color:#8a94ad!important}
   X.pintaTop();
   $("#hx-kp").innerHTML='<div>Ganado total<b class="'+cl(gan)+'">'+sg(gan)+'</b>'+(gan!=null&&neto?pc(gan/neto*100):"desde el inicio")+'</div><div>Abiertas<b class="'+cl(abierto)+'">'+sg(abierto)+'</b>'+pos.length+'/'+plz+' · '+usd(inv,0)+'</div><div>Libre<b>'+usd(L&&L.libre!=null?L.libre:null,0)+'</b>'+(k.recarga!==false?"se recarga":"espera señal")+'</div>';
   grafica();
-  let h='<h2>Posiciones <small class="'+cl(abierto)+'">'+(pos.length?sg(abierto):"")+'</small></h2>';
-  if(!pos.length)h+='<div class="hx-card hx-empty"><div>🌙</div><b>Nada abierto ahora</b><div class="hx-mut">El bot mira las señales cada hora en punto.</div></div>';
+  /* v1.0 · #499 · 🛑 control siempre a mano (antes solo en Ajustes): usa el mismo cambio de estado de siempre («Cerrar todo» pide confirmación) */
+  let h='<div class="hx-ctl">'+[["on","▶️","Activo"],["pausa","⏸️","Pausa"],["parado","🛑","Cerrar todo"]].map(([v,i,n])=>'<button data-nobusy data-hlset="estado:'+v+'" class="'+v+(k.estado===v?" sel":"")+'"><span>'+i+'</span>'+n+'</button>').join("")+'</div><div class="hx-mut" style="text-align:center;margin:2px 0 0;font-size:11px">'+(k.estado==="on"?"🕐 Próxima revisión de señales "+proxRev():k.estado==="pausa"?"No abre nuevas; las abiertas cierran a su hora":"Parado: no opera hasta que pulses ▶️ Activo")+'</div>';
+  h+='<h2>Posiciones <small class="'+cl(abierto)+'">'+(pos.length?sg(abierto):"")+'</small></h2>';
+  if(!pos.length)h+='<div class="hx-card hx-empty"><div>🌙</div><b>Nada abierto ahora</b><div class="hx-mut">El bot mira las señales cada hora en punto · '+proxRev()+'. Mira 🌡️ Mercado para ver por qué.</div></div>';
   for(const p of pos){const q=(R.pos||[]).find(z=>z.c===p.c)||{},now=+mids[p.c]||null,ent=+p.ent||+q.entrada||null,pct=now&&ent?p.lado*(now/ent-1)*100:null,st=stops[p.c]||null,fin=q.desde&&q.h?+q.desde+q.h*3600e3:null;
    const mx=X.lab&&q.k?[...(X.lab.aprobadas||[]),...(X.lab.casi||[])].find(z=>z&&z.g&&("esp:"+JSON.stringify(z.g)===q.k||z.k===q.k)):null,L1=p.lado>0;
    let bar="";if(st&&ent&&now){const d=Math.abs(ent-st)||ent*0.05,lo=L1?st:ent-d,hi=L1?ent+d:st,f=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)),pe=f(ent),pn2=f(now),gana=pct>=0,col=gana?"#2ee6a0":"#ff5c7a";
@@ -5536,6 +5585,15 @@ header.top .vtag small{color:#8a94ad!important}
   let h='<div class="hx-top" style="padding-top:6px"><div class="lbl">📊 Resultados · '+S.n+' operaciones cerradas</div><div class="val num '+cl(S.tot)+'" style="color:inherit">'+(S.tot>=0?"+":"−")+usdBig(Math.abs(S.tot))+'</div><div class="hx-mut">ganancia neta de comisiones (sin la financiación)</div></div>';
   h+='<div class="hx-kp"><div>Aciertos<b>'+Math.round(S.w/S.n*100)+' %</b>'+S.w+' de '+S.n+' ganan</div><div>Por cada $1 perdido<b>'+(S.pf===Infinity?"∞":"$"+pf(S.pf))+'</b>gana</div><div>Duración media<b>'+(S.dur==null?"—":S.dur<48?Math.round(S.dur)+" h":(S.dur/24).toFixed(1).replace(".",",")+" d")+'</b>por operación</div></div>';
   h+='<div class="hx-kp"><div>Media si gana<b class="hx-up">'+sg(S.mw)+'</b></div><div>Media si pierde<b class="hx-dn">'+sg(S.ml)+'</b></div><div>Mejor / peor<b><span class="hx-up">'+sg(S.best&&S.best.neto)+'</span></b><span class="hx-dn">'+sg(S.worst&&S.worst.neto)+'</span></div></div>';
+  /* v1.0 · #499 · 💸 COSTES: lo que se llevan comisiones y financiación frente a lo que ganan las operaciones */
+  { const bruto=O.reduce((a,o)=>a+o.pnl,0),fee=O.reduce((a,o)=>a+o.fee,0),fu=L.fund!=null?L.fund:null,queda=bruto-fee+(fu||0),cost=fee+(fu!=null&&fu<0?-fu:0),come=bruto>0?cost/bruto*100:null,tot=Math.max(1e-9,Math.abs(bruto)+cost);
+   h+='<h2>💸 Costes <small>'+(come!=null?Math.round(come)+" % de lo ganado":"")+'</small></h2><div class="hx-card hx-cost" style="padding:6px 14px 10px">'+
+    '<div class="r"><span>Ganancia de las operaciones<div class="hx-mut">antes de costes</div></span><b class="'+cl(bruto)+'">'+sg(bruto)+'</b></div>'+
+    '<div class="r"><span>Comisiones<div class="hx-mut">'+(O.length?"unos "+usd(fee/O.length)+" por operación":"")+'</div></span><b class="hx-dn">'+sg(-fee)+'</b></div>'+
+    '<div class="r"><span>Financiación<div class="hx-mut">'+(fu==null?"leyendo…":fu<0?"has pagado por mantener posiciones":"te han pagado por mantener posiciones")+'</div></span><b class="'+cl(fu)+'">'+(fu==null?"—":sg(fu))+'</b></div>'+
+    '<div class="hx-stack"><span style="width:'+(Math.max(0,bruto)/tot*100)+'%;background:linear-gradient(90deg,#2ee6a0,#14b8a6)"></span><span style="width:'+(fee/tot*100)+'%;background:#ff5c7a"></span><span style="width:'+(fu!=null&&fu<0?-fu/tot*100:0)+'%;background:#ffc35c"></span></div>'+
+    '<div class="r"><span><b style="color:#fff;font-family:Inter">Te queda</b></span><b class="'+cl(queda)+'" style="font-size:17px">'+sg(queda)+'</b></div></div>'+
+    (come!=null&&come>40?'<div class="hx-mut" style="margin:-2px 4px 8px">⚠️ Los costes se comen mucho: con cuentas pequeñas conviene que cada operación vaya a por movimientos grandes.</div>':"")}
   /* calendario: últimas 5 semanas, cada día con lo que dieron las operaciones que cerraron ese día */
   const dia=t=>{const d=new Date(t);d.setHours(0,0,0,0);return+d},porDia={};for(const o of O)porDia[dia(o.t1)]=(porDia[dia(o.t1)]||0)+o.neto;
   const hoy=dia(Date.now()),ini=new Date(hoy-34*864e5);const lun=(ini.getDay()+6)%7,d0=+ini-lun*864e5,mx=Math.max(1,...Object.values(porDia).map(Math.abs));
@@ -5551,6 +5609,49 @@ header.top .vtag small{color:#8a94ad!important}
    return'<div class="hx-card"><div class="hx-row"><b style="color:#fff;font-size:13px">'+esc(m.n)+'</b><b class="num '+cl(s.tot)+'">'+sg(s.tot)+'</b></div><div class="hx-chips"><span class="hx-chip"><b>'+s.n+'</b> operaciones</span><span class="hx-chip">aciertos <b>'+Math.round(s.w/s.n*100)+' %</b></span><span class="hx-chip">por $1 perdido: real <b>'+(s.pf===Infinity?"∞":"$"+pf(s.pf))+'</b>'+(ex!=null?' · examen <b>$'+pf(ex)+'</b>':"")+'</span></div>'+(va?'<div class="hx-mut" style="margin-top:8px">'+va+(s.n<20?" · con "+s.n+" operaciones aún es pronto para juzgar":"")+'</div>':"")+'</div>'}).join("");
   h+='<h2>Todas <small>'+O.length+'</small></h2><div class="hx-card hx-list" style="padding:4px 14px">'+O.slice(0,60).map(o=>'<div><span style="display:flex;align-items:center;gap:10px"><span class="hx-ic '+(o.lado>0?"l":"c")+'"  style="width:30px;height:30px;border-radius:10px;font-size:8px;letter-spacing:-.3px">'+esc(String(o.c).slice(0,4))+'</span><span><b style="color:#fff">'+esc(o.c)+'</b> <span class="hx-mut">'+(o.lado>0?"largo":"corto")+'</span><div class="hx-mut">'+hhmm(o.t1)+' · '+Math.round((o.t1-o.t0)/3600e3)+' h</div></span></span><span style="text-align:right"><b class="num '+cl(o.neto)+'">'+sg(o.neto)+'</b><div class="hx-mut num">'+(o.v?pc(o.neto/o.v*100,1):"")+'</div></span></div>').join("")+'</div>';
   el.innerHTML=h}
+ /* ---------- 🌡️ MERCADO (#499): en qué momento está el mercado y por qué el bot entra o no (datos públicos de Hyperliquid, en vivo) ---------- */
+ async function cargaMerc(f){if(!f&&X.mk&&X.mkT&&Date.now()-X.mkT<30e3)return;X.mkT=Date.now();
+  try{const now=Date.now(),[mc,cs]=await Promise.all([hlI({type:"metaAndAssetCtxs"}),hlI({type:"candleSnapshot",req:{coin:"BTC",interval:"1h",startTime:now-7*864e5,endTime:now}})]);
+   const U=(mc&&mc[0]&&mc[0].universe)||[],C=(mc&&mc[1])||[];
+   const A=U.map((u,i)=>{const c=C[i]||{},p=+c.markPx,p0=+c.prevDayPx;return{c:u.name,p,ch:p0>0?(p/p0-1)*100:null,f:+c.funding||0,v:+c.dayNtlVlm||0,del:!!u.isDelisted}}).filter(x=>!x.del&&x.p>0&&x.ch!=null&&isFinite(x.ch));
+   X.mk={A,K:(cs||[]).map(k=>({time:Math.floor(+k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c})).filter(k=>k.close>0),t:now};X.mkErr=null}catch(e){X.mkErr=String(e.message||e)}}
+ function analisis(){const M=X.mk;if(!M)return null;const A=M.A,liq=A.slice().sort((a,b)=>b.v-a.v).slice(0,60),btc=A.find(x=>x.c==="BTC")||{},K=M.K||[];
+  const c7=K.length>1?(K[K.length-1].close/K[0].open-1)*100:null,hi7=K.length?Math.max(...K.map(k=>k.high)):null,dd7=hi7&&btc.p?(btc.p/hi7-1)*100:null;
+  const rt=[];for(let i=1;i<K.length;i++)rt.push(Math.log(K[i].close/K[i-1].close));const sd=a=>{if(a.length<3)return null;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1))};
+  const v24=sd(rt.slice(-24)),vAll=sd(rt),vr=v24&&vAll?v24/vAll:null,up=liq.filter(x=>x.ch>0).length,br=liq.length?up/liq.length*100:null,vt=liq.reduce((a,x)=>a+x.v,0),fAn=vt?liq.reduce((a,x)=>a+x.f*x.v,0)/vt*24*365*100:null,b24=btc.ch;
+  let reg;if((c7!=null&&c7<=-10)||b24<=-5)reg=["🔻","Caída fuerte","El mercado se desploma. Los métodos no persiguen caídas: esperan una señal clara.","dn"];
+  else if((c7!=null&&c7>=10)||b24>=5)reg=["🚀","Subida fuerte","Euforia. Los métodos solo entran si su señal lo confirma; entrar tarde es peligroso.","up"];
+  else if(vr!=null&&vr>=1.6)reg=["⚡","Muy movido","Se mueve mucho más de lo normal: más oportunidades, pero los stops saltan más.","wait"];
+  else if(c7!=null&&Math.abs(c7)<3&&vr!=null&&vr<0.8)reg=["😴","Lateral y tranquilo","Poco movimiento: suele haber pocas señales.","mut"];
+  else reg=(c7||0)>=0?["↗️","Sube poco a poco","Tendencia suave al alza.","up"]:["↘️","Baja poco a poco","Tendencia suave a la baja.","dn"];
+  const term=Math.max(0,Math.min(100,50+(b24||0)*4+((br==null?50:br)-50)*0.5+(fAn||0)*0.4));
+  return{liq,btc,K,c7,dd7,vr,br,fAn,b24,reg,term}}
+ function grafMerc(K){const box=$("#hx-mch");if(!box)return;if(!K||K.length<2){box.innerHTML='<div class="vac">Sin velas de Bitcoin ahora.</div>';X.mchart=null;return}
+  if(!window.LightweightCharts){if(typeof lwLoad==="function")lwLoad().then(()=>grafMerc(K)).catch(e=>globalThis.__errC&&__errC(e));return}
+  if(!X.mchart||!box.contains(X.mchartEl)){box.innerHTML="";const LW=window.LightweightCharts;X.mchartEl=document.createElement("div");X.mchartEl.style.cssText="position:absolute;inset:0";box.appendChild(X.mchartEl);
+   X.mchart=LW.createChart(X.mchartEl,{autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#5b6480",fontSize:10,fontFamily:"Space Grotesk, system-ui",attributionLogo:false},grid:{vertLines:{visible:false},horzLines:{color:"rgba(255,255,255,.04)"}},rightPriceScale:{borderVisible:false,scaleMargins:{top:.1,bottom:.06}},timeScale:{borderVisible:false,fixLeftEdge:true,fixRightEdge:true},crosshair:{mode:1},handleScroll:false,handleScale:false,localization:{locale:"es-ES"}});
+   X.mserie=X.mchart.addCandlestickSeries({upColor:"#2ee6a0",downColor:"#ff5c7a",borderVisible:false,wickUpColor:"#2ee6a0",wickDownColor:"#ff5c7a",priceLineVisible:true,priceFormat:{type:"price",precision:0,minMove:1}});X.mkey=null}
+  const key=K.length+":"+K[K.length-1].close;if(X.mkey!==key){X.mserie.setData(K);X.mchart.timeScale().fitContent();X.mkey=key}}
+ function mercado(){const el=$("#hx-hxmer");if(!el)return;const Z=analisis();
+  if(!Z){el.innerHTML='<div class="hx-card hx-empty" style="margin-top:20px"><div>🌡️</div><b>'+(X.mkErr?"Hyperliquid no responde ahora":"Leyendo el mercado…")+'</b><div class="hx-mut">'+(X.mkErr?"Se reintenta solo.":"Un momento.")+'</div></div>';return}
+  if(!el.querySelector("#hx-mch"))el.innerHTML='<div id="hx-mA"></div><div class="hx-card" style="padding:10px 10px 6px"><div class="hx-row" style="padding:0 4px"><b style="color:#fff;font:600 13px Space Grotesk,system-ui">₿ Bitcoin · 7 días</b><span class="hx-mut">velas de 1 hora</span></div><div class="hx-mch" id="hx-mch"></div></div><div id="hx-mB"></div>';
+  const {btc,c7,dd7,vr,br,fAn,b24,reg,term,liq}=Z,tN=term<20?"Miedo extremo":term<40?"Miedo":term<60?"Neutral":term<80?"Optimismo":"Euforia";
+  let a='<div class="hx-top" style="padding-top:6px"><div class="lbl"><span class="hx-dot"></span> Mercado en vivo · Hyperliquid</div><div class="val num">'+px(btc.p)+'</div><div class="hx-chg num '+cl(b24)+'">'+(b24>=0?"▲ ":"▼ ")+pc(b24,2)+' <span class="hx-mut" style="font-family:Inter">Bitcoin hoy</span></div><div class="hx-mut" style="margin-top:3px">7 días <b class="'+cl(c7)+'">'+pc(c7)+'</b>'+(dd7!=null&&dd7<-1?' · <b class="hx-dn">'+pc(dd7)+'</b> desde su máximo de la semana':"")+'</div></div>';
+  a+='<div class="hx-card hx-reg '+reg[3]+'" style="margin-top:12px"><div class="e">'+reg[0]+'</div><div><b>'+reg[1]+'</b><div class="hx-mut" style="font-size:12.5px">'+reg[2]+'</div></div></div>';
+  $("#hx-mA").innerHTML=a;grafMerc(Z.K);
+  let b='<h2>🌡️ Termómetro <small>'+tN+'</small></h2><div class="hx-card"><div class="hx-term"><i style="left:'+term.toFixed(0)+'%"></i></div><div class="hx-row hx-mut" style="font-size:11px"><span>😱 Miedo</span><span>Neutral</span><span>Euforia 🤑</span></div><div class="hx-mut" style="margin-top:8px;font-size:11.5px">Sale de cuánto se mueve Bitcoin hoy, cuántas monedas suben y la financiación.</div></div>';
+  b+='<div class="hx-kp" style="margin-top:8px"><div>Monedas que suben<b class="'+(br>=50?"hx-up":"hx-dn")+'">'+(br==null?"—":Math.round(br)+" %")+'</b>de las 60 más líquidas</div><div>Movimiento<b>'+(vr==null?"—":"×"+vr.toFixed(1).replace(".",","))+'</b>'+(vr==null?"":vr>=1.3?"más que lo normal":vr<=0.8?"menos que lo normal":"lo normal")+'</div><div>Financiación<b class="'+cl(fAn)+'">'+(fAn==null?"—":pc(fAn,0))+'</b>'+(fAn==null?"":fAn>10?"muchos apuestan a subir":fAn<-5?"muchos apuestan a bajar":"equilibrada")+'</div></div>';
+  /* qué ve tu bot esta hora (del diario cifrado) */
+  const ul=(X.log||[]).filter(z=>/^💧 🔎/.test(z[1]));let bot;
+  if(!pw())bot="🔒 Entra con tu clave para ver qué ven tus métodos.";
+  else if(!ul.length)bot="⏳ Leyendo lo que vio tu bot en la última revisión…";
+  else{const tU=ul[ul.length-1][0],hora=ul.filter(z=>tU-z[0]<20*60e3),sen=hora.filter(z=>/señal/.test(z[1].split("→").pop())).length,cerca=hora.filter(z=>/cumplen la idea/.test(z[1])).length;
+   bot=(sen?"🟢 En la última revisión <b>"+sen+" de "+hora.length+"</b> métodos tenían señal: el bot intenta entrar.":cerca?"🟡 <b>"+cerca+" de "+hora.length+"</b> métodos ven monedas que cumplen su idea, pero les falta la confirmación o el filtro: todavía no entra.":"⚪ Ninguna moneda cumple ahora las condiciones de tus <b>"+hora.length+"</b> métodos: el bot espera.")+'<div class="hx-mut" style="margin-top:6px">Revisión de las '+new Date(tU).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})+' · la próxima '+proxRev()+'</div>'}
+  b+='<h2>🤖 Tu bot ahora</h2><div class="hx-card" style="font-size:13px;line-height:1.5">'+bot+'</div>';
+  const top=liq.slice().sort((p,q)=>q.ch-p.ch),fila=x=>'<div class="r"><span style="color:#fff">'+esc(x.c)+'</span><span class="'+cl(x.ch)+'">'+pc(x.ch)+'</span></div>';
+  b+='<h2>🔥 Lo que más se mueve <small>24 h</small></h2><div class="hx-mv"><div class="hx-card"><div class="hx-mut" style="margin-bottom:2px">▲ Suben</div>'+top.slice(0,5).map(fila).join("")+'</div><div class="hx-card"><div class="hx-mut" style="margin-bottom:2px">▼ Bajan</div>'+top.slice(-5).reverse().map(fila).join("")+'</div></div>';
+  b+='<div class="hx-mut" style="text-align:center;margin:12px 0">Datos públicos de Hyperliquid · se actualiza cada 30 s · '+hace(X.mk.t)+'</div>';
+  $("#hx-mB").innerHTML=b}
  /* ---------- 🤖 LABORATORIO ---------- */
  const elige=(L,n,fuera)=>{const out=[],ideas=new Set();for(const x of L){const idea=String(x.n).split(" + ")[0];if(fuera.has(x.n)||ideas.has(idea))continue;ideas.add(idea);out.push(x);if(out.length>=n)break}return out};
  function lab(){const el=$("#hx-hxlab");if(!el)return;const c=X.lab;if(!c){el.innerHTML='<div class="hx-card hx-empty"><div>🤖</div><b>Cargando el laboratorio…</b></div>';return}
@@ -5601,7 +5702,7 @@ header.top .vtag small{color:#8a94ad!important}
   const ks=[["HL_WALLET","Dirección de tu cartera (0x…)"],["HL_AGENT_KEY","Clave del agente (app.hyperliquid.xyz/API), nunca la de tu cartera"],["TELEGRAM_TOKEN","Telegram · token del bot"],["TELEGRAM_CHAT","Telegram · tu chat"]];
   h+='<h2>🔑 Claves <small>cifradas · nunca se ven</small></h2><div class="hx-card">'+ks.map(([n,t])=>'<label class="k">'+(sec[n]===true?'<span class="hx-up">✓</span> ':sec[n]===false?'<span class="hx-dn">✕</span> ':"· ")+t+'</label><input type="password" autocomplete="off" data-hxk="'+n+'" placeholder="'+(sec[n]===true?"puesta · escribe para cambiarla":"pégala aquí")+'">').join("")+
    '<button class="hx-btn" data-nobusy id="hx-savek">💾 Guardar claves</button> <span class="hx-mut" id="hx-savek-st"></span></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #498</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #499</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();const st=$("#hx-savek-st"),c=window.__CLOUD;
   if(c&&c.tok&&!c.tok()&&window.abrirNube)await window.abrirNube();if(!c||!c.tok||!c.tok()){st.textContent="Primero entra con tu clave.";return}
   const ri=c.ri(),ok=[],ko=[];b.style.opacity=.5;for(const i of document.querySelectorAll("[data-hxk]")){const v=i.value.trim();if(!v)continue;const n=i.dataset.hxk;
@@ -5613,10 +5714,10 @@ header.top .vtag small{color:#8a94ad!important}
  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxseg]");if(b){X.seg=b.dataset.hxseg;informes();Promise.all([cargaLog(true),cargaRuns(true)]).then(informes)}
   if(e.target.closest&&e.target.closest("[data-hlset]"))setTimeout(()=>{try{ajustes();real()}catch(x){globalThis.__errC&&__errC(x)}},400)});
  /* ---------- ciclo ---------- */
- function pinta(t,f){try{if(t==="hxreal")real();else if(t==="hxres")resultados();else if(t==="hxlab")lab();else if(t==="hxinf")informes();else if(t==="hxaj")ajustes()}catch(e){globalThis.__errC&&__errC(e,"hx:"+t)}
-  if(f){if(t==="hxreal")cargaBot().then(()=>vivo()).then(()=>{real();cargaLab();cargaLog().then(()=>{if(vis("hxreal"))real()});return cargaCurva(true)}).then(()=>grafica());if(t==="hxlab")cargaLab().then(lab);if(t==="hxres")cargaBot().then(()=>{if(X.live)X.live.lt=0;return Promise.all([vivo(),cargaLab()])}).then(resultados);if(t==="hxinf")Promise.all([cargaBot(),cargaLog(),cargaRuns(),cargaLab()]).then(informes);if(t==="hxaj"){try{window.__CLOUD&&window.__CLOUD.secList&&window.__CLOUD.secList().then(ajustes)}catch(e){globalThis.__errC&&__errC(e)}}}}
+ function pinta(t,f){try{if(t==="hxreal")real();else if(t==="hxmer")mercado();else if(t==="hxres")resultados();else if(t==="hxlab")lab();else if(t==="hxinf")informes();else if(t==="hxaj")ajustes()}catch(e){globalThis.__errC&&__errC(e,"hx:"+t)}
+  if(f){if(t==="hxreal")cargaBot().then(()=>vivo()).then(()=>{real();cargaLab();cargaLog().then(()=>{if(vis("hxreal"))real()});return cargaCurva(true)}).then(()=>grafica());if(t==="hxmer")Promise.all([cargaMerc(true),cargaLog()]).then(mercado);if(t==="hxlab")cargaLab().then(lab);if(t==="hxres")cargaBot().then(()=>{if(X.live)X.live.lt=0;return Promise.all([vivo(),cargaLab()])}).then(resultados);if(t==="hxinf")Promise.all([cargaBot(),cargaLog(),cargaRuns(),cargaLab()]).then(informes);if(t==="hxaj"){try{window.__CLOUD&&window.__CLOUD.secList&&window.__CLOUD.secList().then(ajustes)}catch(e){globalThis.__errC&&__errC(e)}}}}
  const act=()=>{for(const [t] of TABS)if(vis(t))return t;return null};
- setInterval(async()=>{try{const t=act();if(document.hidden||!t)return;if(t==="hxreal"){await cargaBot();await vivo();await cargaCurva();real();cargaLog().then(()=>{if(vis("hxreal"))real()})}else if(t==="hxinf"){await Promise.all([cargaLog(),cargaRuns()]);informes()}else if(t==="hxlab"){await cargaLab();lab()}else if(t==="hxres"&&(!X.resT||Date.now()-X.resT>60e3)){X.resT=Date.now();await cargaBot();await vivo();resultados()}}catch(e){globalThis.__errC&&__errC(e,"hx")}},5000);
+ setInterval(async()=>{try{const t=act();if(document.hidden||!t)return;if(t==="hxreal"){await cargaBot();await vivo();await cargaCurva();real();cargaLog().then(()=>{if(vis("hxreal"))real()})}else if(t==="hxmer"){await Promise.all([cargaMerc(),cargaLog()]);mercado()}else if(t==="hxinf"){await Promise.all([cargaLog(),cargaRuns()]);informes()}else if(t==="hxlab"){await cargaLab();lab()}else if(t==="hxres"&&(!X.resT||Date.now()-X.resT>60e3)){X.resT=Date.now();await cargaBot();await vivo();resultados()}}catch(e){globalThis.__errC&&__errC(e,"hx")}},5000);
  /* v1.0 · #489 · siempre se entra en 💧 Real; si algo antiguo intenta abrir otra pantalla (go("ajustes"), «informes»…), se redirige a la nueva */
  const MAPA={};   /* cualquier pantalla antigua → 💧 Real */
  try{window.go=function(t){ir(/^hx/.test(t)?t:(MAPA[t]||"hxreal"))}}catch(e){globalThis.__errC&&__errC(e)}
