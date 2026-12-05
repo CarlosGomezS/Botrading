@@ -1,0 +1,50 @@
+// v1.0 · #505 · 🧠 el INVESTIGADOR: inventa fórmulas (JSON validado, sin mirar el futuro), aprende, y su examen no deja pasar la suerte
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as F from "../runner/formula.mjs";
+import { investiga, nuevaMemoria, promptIA, nota, futuros } from "../runner/investigador.mjs";
+
+let s0 = 7; const rnd = () => ((s0 = (s0 * 16807) % 2147483647) / 2147483647);
+function azar(nc, n, semilla) { let s = semilla; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), M = {}, U = [];
+  for (let k = 0; k < nc; k++) { const c = k === 0 ? "BTC" : "C" + k, C = new Float64Array(n), Hi = new Float64Array(n), Lo = new Float64Array(n), O = new Float64Array(n), V = new Float64Array(n), Fd = new Float64Array(n); let p = 100;
+    for (let i = 0; i < n; i++) { O[i] = p; p *= Math.exp((r() - 0.5) * 0.02); C[i] = p; Hi[i] = Math.max(O[i], p) * (1 + r() * 0.004); Lo[i] = Math.min(O[i], p) * (1 - r() * 0.004); V[i] = 1000 * (0.5 + r()); Fd[i] = (r() - 0.5) * 2e-5; }
+    M[c] = { C, Hi, Lo, O, V, F: Fd }; U.push(c); }
+  return { M, U, T: Array.from({ length: n }, (_, i) => 1.7e12 + i * 3600e3) }; }
+
+test("fórmulas: solo piezas de la lista blanca y tamaño limitado (lo de la IA nunca se ejecuta)", () => {
+  assert.equal(F.valida({ f: ["eval", "process.exit()"], lado: 1, q: 1, dir: 1, h: 1, s: 0 }), null);
+  assert.equal(F.valida({ f: ["s", "require"], lado: 1, q: 1, dir: 1, h: 1, s: 0 }), null);
+  assert.equal(F.valida({ f: ["media", ["s", "cierre"], 5], lado: 1, q: 1, dir: 1, h: 1, s: 0 }), null, "ventana no permitida");
+  assert.equal(F.valida({ f: ["z", ["s", "cierre"], 24], lado: 1, q: 99, dir: 1, h: 1, s: 0 }), null, "cuantil fuera de rango");
+  let big = ["s", "cierre"]; for (let k = 0; k < 30; k++) big = ["+", big, ["s", "volumen"]]; assert.equal(F.valida({ f: big, lado: 1, q: 1, dir: 1, h: 1, s: 0 }), null, "demasiado grande");
+  assert.equal(F.valida({ f: ["s", "hora"], lado: 1, q: 1, dir: 1, h: 1, s: 0 }), null, "solo la hora no es una fórmula");
+  assert.ok(F.valida({ f: ["-", ["rango", ["cambio", ["s", "cierre"], 24]], ["z", ["s", "volumen"], 24]], lado: 0, q: 1, dir: -1, h: 5, s: 2 }));
+});
+test("fórmulas: NUNCA miran el futuro (cambiar la última vela no cambia nada de antes) · 40 fórmulas inventadas al azar", () => {
+  const D = azar(5, 600, 11), ctx = { ...D, n: 600 }, M2 = {}; for (const c of D.U) M2[c] = { ...D.M[c], C: Float64Array.from(D.M[c].C), V: Float64Array.from(D.M[c].V) }; M2.C2.C[599] *= 3; M2.BTC.V[599] *= 9;
+  for (let k = 0; k < 40; k++) { const r = F.inventa(rnd), A = F.calcula(r.f, ctx), B = F.calcula(r.f, { ...ctx, M: M2 });
+    for (let u = 0; u < D.U.length; u++) for (let i = 0; i < 599; i++) { const a = A[u][i], b = B[u][i]; assert.ok((a !== a && b !== b) || a === b, `${F.texto(r.f)} cambia en la vela ${i}`); } }
+});
+test("la nota de entrenamiento no ve los 90 días ocultos (cambiarlos no cambia la nota)", () => {
+  const n = 7000, D = azar(6, n, 5), ctx = { ...D, n }, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, r = F.valida({ f: ["z", ["s", "cierre"], 24], lado: 0, q: 2, dir: 1, h: 4, s: 2 });
+  const V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, 260, V0), a = nota(r, V, th, futuros(D.M, D.U, n), n, 260, V0);
+  for (const c of D.U) for (let i = CUT; i < n; i++) { D.M[c].C[i] *= 1.5; D.M[c].Hi[i] *= 1.5; D.M[c].Lo[i] *= 1.5; }
+  const b = nota(r, F.calcula(r.f, ctx), th, futuros(D.M, D.U, n), n, 260, V0); assert.deepEqual(a, b);
+});
+test("a la IA nunca se le cuenta el examen oculto (solo entrenamiento y validación)", () => {
+  const m = nuevaMemoria(); m.aprobadas.push({ k: "x", ex: { oc: { ret: 99 } } }); m.descartes.push("zzz"); m.salon.push({ r: {}, nom: "a", tr: { ret: 1 }, va: { ret: 2 } });
+  const p = promptIA(m, [], "mercado"); assert.doesNotMatch(p, /"oc"|zzz|examen_oculto/); assert.match(p, /validacion/);
+});
+test("🎲 con precios AL AZAR el investigador no aprueba nada (y la IA mala se ignora)", { timeout: 600000 }, async () => {
+  const n = 9000, D = azar(10, n, 3), ia = async () => [{ modelo: "falsa", json: { hipotesis: [{ idea: "mala", receta: { f: ["eval", "x"] } }, { idea: "buena forma", receta: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: ["l1"], mercado: "m" } }];
+  const { mem, nuevasAprobadas } = await investiga({ datosFn: async () => D, iaFn: ia, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.6, mem0: nuevaMemoria(), rnd });
+  assert.equal(nuevasAprobadas.length, 0); assert.equal(mem.aprobadas.length, 0); assert.equal(mem.rondas, 1); assert.ok(mem.probadas > 100, "inventó " + mem.probadas);
+  assert.equal(mem.hipotesis.length, 1, "solo la receta válida de la IA"); assert.deepEqual(mem.lecciones, ["l1"]); assert.ok(mem.cuaderno[0].txt.startsWith("Ronda 1"));
+});
+test("flujo, reloj y app: cada 4 h, solo claves de IA (ninguna de exchanges) y pantalla en el laboratorio", () => {
+  const W = readFileSync(new URL("../.github/workflows/investigador.yml", import.meta.url), "utf8"), Rj = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"), H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(W, /HL_AGENT_KEY|HL_WALLET|BITVAVO|OKX|REAL_VIEW_PASS/); assert.match(W, /runner\/investigador\.mjs/);
+  assert.match(Rj, /\$\(\(H % 4\)\) -eq 1 \]; then lanza investigador\.yml/);
+  assert.match(H, /memeGet\("investigador","investigador\.json"\)/); assert.match(H, /function investigadorHtml\(\)/); assert.match(H, /h\+=investigadorHtml\(\);/);
+});

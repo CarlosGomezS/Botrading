@@ -11,5 +11,7 @@ if [ $((M % 15)) -lt 5 ]; then lanza meme.yml; fi
 H=$((10#$(date -u +%H)))
 if [ "$M" -lt 5 ] && [ $((H % 4)) -eq 3 ]; then lanza caza-lab.yml; fi
 if [ "$M" -lt 5 ] && [ $((H % 6)) -eq 5 ]; then lanza ia-lab.yml; fi
+# v1.0 · #505 · 🧠 el investigador (inventa fórmulas y aprende): cada 4 h, a la 1, 5, 9, 13, 17 y 21 (UTC)
+if [ "$M" -lt 5 ] && [ $((H % 4)) -eq 1 ]; then lanza investigador.yml; fi
 if [ "$M" -lt 5 ]; then timeout 110 bash runner/vigia.sh || true; fi
 exit 0

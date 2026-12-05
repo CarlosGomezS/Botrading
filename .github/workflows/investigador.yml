@@ -1,0 +1,44 @@
+name: Cripto · 🧠 investigador (inventa métodos, solo datos)
+# v1.0 · #505 · inventa fórmulas nuevas, lee estudios, estudia Hyperliquid y aprende de cada ronda. Lo lanza el reloj cada 4 h. Nunca toca dinero.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["runner/investigador.mjs", "runner/formula.mjs"]
+permissions:
+  contents: write
+concurrency:
+  group: investigador
+  cancel-in-progress: false
+jobs:
+  investiga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Ronda del investigador
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          INV_MIN: "42"
+        run: timeout 4200 node --max-old-space-size=12000 runner/investigador.mjs
+      - name: 🚨 Avisar por Telegram si algo ha fallado
+        if: failure()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          QUE: ${{ github.workflow }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || exit 0
+          curl -s -m 20 -o /dev/null --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=🚨 CriptoBot: ha fallado «$QUE» ($(TZ=Europe/Madrid date +'%d/%m %H:%M')). Se volverá a intentar solo; si te llega varias veces seguidas, avísame. Detalle: $ENLACE" "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" || true

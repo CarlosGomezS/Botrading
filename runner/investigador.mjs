@@ -1,0 +1,206 @@
+// ============================================================================================
+// v1.0 · #505 · 🧠 EL INVESTIGADOR (05/12/2026, pedido del usuario: «que sea como una persona superdotada»)
+// No sigue familias fijas: INVENTA fórmulas nuevas (formula.mjs) y las hace evolucionar (cruces, mutaciones, selección).
+//  · 📚 lee fuentes fiables (estudios de arXiv y blogs cuantitativos) y 🌡️ estudia el mercado de Hyperliquid en cada ronda
+//  · 🤖 una IA hace de investigador: con su memoria (lecciones, mejores ideas, resultados de sus hipótesis, diario del mercado)
+//    propone hipótesis con su porqué, escritas como fórmulas JSON (se validan; nunca se ejecuta nada de la IA)
+//  · 🧠 MEMORIA: pesos aprendidos de lo que funciona, salón de la fama, hipótesis y su resultado, lecciones, diario
+//  · 🎓 EXAMEN igual de duro que el laboratorio (+ contra el azar en la MISMA dirección): entrenamiento → validación → 90 días ocultos
+//    Lo que decide la búsqueda (evolución e IA) solo ve datos ANTERIORES al examen oculto.
+// Solo datos: nunca toca dinero ni claves de exchanges. Publica investigador.json en su rama pública (sin importes ni posiciones).
+// ============================================================================================
+import { execSync } from "node:child_process";
+import { writeFileSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { datos, cartera, salidaStop } from "./caza-hl.mjs";
+import { leeFuentes } from "./fuentes-ideas.mjs";
+import * as F from "./formula.mjs";
+const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
+export const RAMA = "investigador", ARCH = "investigador.json", COST = 0.00095, P = 5;
+const log = (...a) => console.log(...a);
+const NH = F.HS.length, NS = F.SLS.length;
+
+// ---------- memoria (si no se puede leer, PARA: nunca empieza de cero sin querer; un 404 = primera vez) ----------
+export async function memoria(f = (...a) => globalThis.fetch(...a)) { let err = "";
+  for (let i = 0; i < 3; i++) { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${RAMA}/${ARCH}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) });
+      if (r.status === 404) return nuevaMemoria(); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); if (!j || typeof j !== "object" || !j.pesos) throw new Error("memoria dañada"); return j; }
+    catch (e) { err = String(e.message).slice(0, 100); await new Promise((z) => setTimeout(z, 3000 * (i + 1))); } }
+  throw new Error("No puedo leer la memoria del investigador: " + err + ". Paro sin tocar nada."); }
+export const nuevaMemoria = () => ({ v: 1, nace: new Date().toISOString(), rondas: 0, probadas: 0, pesos: { serie: {}, op: {}, vent: {} }, salon: [], hipotesis: [], lecciones: [], cuaderno: [], mercado: [], fuentes: [], descartes: [], aprobadas: [], examinadas: 0 });
+
+// ---------- retornos de cada operación posible (dir · duración · stop), con las MISMAS reglas que cartera() ----------
+export function futuros(M, U, n) {
+  return U.map((c) => { const d = M[c], A = new Float32Array(2 * NH * NS * n).fill(NaN);
+    for (let di = 0; di < 2; di++) { const dir = di ? -1 : 1;
+      for (let hi = 0; hi < NH; hi++) for (let si = 0; si < NS; si++) { const off = ((di * NH + hi) * NS + si) * n, h = F.HS[hi], sl = F.SLS[si];
+        for (let i = 200; i < n - 1; i++) { const p0 = d.C[i]; if (!(p0 > 0)) continue; let fin = Math.min(i + h, n - 1), r = null;
+          if (sl > 0) for (let k = i + 1; k <= fin; k++) { const z = salidaStop(d, k, p0, dir, sl); if (z != null) { r = z; fin = k; break; } }
+          if (r == null) { if (!(d.C[fin] > 0)) continue; r = dir * (d.C[fin] / p0 - 1); } for (let k = i; k < fin; k++) r -= dir * (d.F[k] || 0); A[off + i] = r - 2 * COST; } } }
+    return A; });
+}
+// ---------- nota rápida en ENTRENAMIENTO: cartera real de 5 plazas, por días, y tiene que ganar en los tres tercios ----------
+export function nota(r, V, th, R, n, i0, i1) {
+  const NU = V.length, off = (((r.dir === 1 ? 0 : 1) * NH + r.h) * NS + r.s) * n, h = F.HS[r.h], LIB = new Int32Array(NU), OCU = new Int32Array(NU), FIN = new Int32Array(P);
+  const dias = Math.ceil((i1 - i0) / 24) + 1, DS = new Float64Array(dias), DN = new Int32Array(dias), S3 = [0, 0, 0], L3 = (i1 - i0) / 3; let k = 0, eq = 1, senal = 0;
+  for (let i = i0; i < i1; i++) { let libres = 0; for (let p = 0; p < P; p++) if (FIN[p] <= i) libres++;
+    for (let u = 0; u < NU; u++) { if (i < LIB[u]) continue; const t = th[u], x = V[u][i]; if (t !== t || x !== x || !(r.lado ? x >= t : x <= t)) continue;
+      senal++; S3[Math.min(2, Math.floor((i - i0) / L3))]++; LIB[u] = i + h; if (libres <= 0 || OCU[u] > i) continue; const z = R[u][off + i]; if (z !== z) continue;
+      for (let p = 0; p < P; p++) if (FIN[p] <= i) { FIN[p] = i + h; break; } libres--; OCU[u] = i + h; k++; const d = ((i - i0) / 24) | 0; DS[d] += z; DN[d]++; eq += (z / P) * eq; } }
+  let D = 0, sm = 0, ss = 0; const ter = [0, 0, 0];
+  for (let d = 0; d < dias; d++) if (DN[d]) { const v = DS[d] / DN[d]; D++; sm += v; ss += v * v; ter[Math.min(2, Math.floor((d / dias) * 3))] += v; }
+  const m = D ? sm / D : 0, sd = D > 1 ? Math.sqrt(Math.max(0, ss / D - m * m)) : 0, nd = (i1 - i0) / 24;
+  return { n: k, ret: eq - 1, t: sd > 0 ? (m / sd) * Math.sqrt(D) : 0, od: k / nd, sen: senal / nd / NU, ter: Math.min(...ter), est: Math.min(...S3) > 0 ? Math.max(...S3) / Math.min(...S3) : 99 };
+}
+const ODMIN = 0.3;   // ≥ ~1 operación cada 3 días: con menos no llega a 30 operaciones en el examen oculto
+// est: la señal tiene que darse con frecuencia parecida en los tres tercios (≤ ×3): así se descartan fórmulas que miran niveles de precio que ya no volverán
+export const pasaNota = (z) => z.ret > 0 && z.ter > 0 && z.od >= ODMIN && z.sen < 0.5 && z.n >= 40 && z.est <= 3;
+
+// ---------- 🌡️ estudio del mercado de Hyperliquid (público) ----------
+export async function estudiaMercado(M, f = (...a) => globalThis.fetch(...a)) {
+  const o = { t: new Date().toISOString() };
+  try { const B = M.BTC && M.BTC.C, n = B ? B.length : 0; if (n > 200) { o.btc7 = +((B[n - 1] / B[n - 169] - 1) * 100).toFixed(1); o.btc30 = +((B[n - 1] / B[n - 721] - 1) * 100).toFixed(1); } } catch (e) {}
+  try { const r = await f("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "metaAndAssetCtxs" }), signal: AbortSignal.timeout(20000) });
+    const j = await r.json(), U = (j[0] && j[0].universe) || [], C = j[1] || [];
+    const A = U.map((u, i) => ({ c: u.name, f: +C[i].funding * 24 * 365 * 100, oi: +C[i].openInterest * +C[i].markPx, v: +C[i].dayNtlVlm, ch: +C[i].prevDayPx > 0 ? (+C[i].markPx / +C[i].prevDayPx - 1) * 100 : 0 })).filter((x) => x.v > 0 && Number.isFinite(x.f));
+    const liq = A.sort((a, b) => b.v - a.v).slice(0, 60), vt = liq.reduce((a, x) => a + x.v, 0);
+    o.fin = +(liq.reduce((a, x) => a + x.f * x.v, 0) / vt).toFixed(1); o.suben = Math.round((liq.filter((x) => x.ch > 0).length / liq.length) * 100);
+    o.oi = Math.round(liq.reduce((a, x) => a + x.oi, 0) / 1e6); o.vol = Math.round(vt / 1e6);
+    const pf = liq.slice().sort((a, b) => b.f - a.f); o.finAlta = pf.slice(0, 3).map((x) => `${x.c} ${x.f.toFixed(0)}%`); o.finBaja = pf.slice(-3).map((x) => `${x.c} ${x.f.toFixed(0)}%`);
+  } catch (e) { o.err = "Hyperliquid no respondió"; }
+  return o;
+}
+export function resumenMercado(mem) {
+  const S = mem.mercado.slice(-120); if (!S.length) return "sin datos todavía";
+  const u = S[S.length - 1], hace = (h) => S.find((x) => Date.parse(u.t) - Date.parse(x.t) <= h * 3600e3) || S[0], d1 = hace(24), d7 = hace(168);
+  const cambio = (a, b, k) => (a[k] != null && b[k] != null && b[k] ? `${(((a[k] - b[k]) / Math.abs(b[k])) * 100).toFixed(0)}%` : "?");
+  return `Ahora: Bitcoin 7 días ${u.btc7}% · 30 días ${u.btc30}% · financiación media ${u.fin}%/año · suben ${u.suben}% de las 60 más líquidas · interés abierto ${u.oi} M$ (24 h ${cambio(u, d1, "oi")}, 7 días ${cambio(u, d7, "oi")}) · volumen ${u.vol} M$/día (vs hace 7 días ${cambio(u, d7, "vol")}) · financiación más alta: ${(u.finAlta || []).join(", ")} · más baja: ${(u.finBaja || []).join(", ")}. Observaciones guardadas: ${mem.mercado.length}.`;
+}
+
+// ---------- 🤖 la IA investigadora (las IA gratuitas que haya; si no hay ninguna, sigue sin ella) ----------
+const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
+async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
+    const sc = (id) => { const i = PREF.findIndex((p) => p.test(id)); return i < 0 ? 99 : i; }; return (j.data || []).map((x) => x.id).filter((id) => id && filtro(id) && sc(id) < 99 && !/vision|audio|guard|embed|tts|whisper/i.test(id)).sort((a, b) => sc(a) - sc(b)).slice(0, 4); } catch (e) { return []; } }
+async function pregunta(url, key, modelos, prompt, extra = {}) {
+  for (const m of modelos) { try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: AbortSignal.timeout(150000),
+        body: JSON.stringify({ model: m, temperature: 0.9, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
+      if (!r.ok) { log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+      return { modelo: m, json: JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)) }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
+  return null; }
+export async function consultaIA(prompt) {
+  const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
+  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, 14000))));
+  if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" })));
+  if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt) : null)));
+  if (Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt));
+  if (!T.length) return [];
+  const tope = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 280000))]);
+  return (await Promise.all(T.map((p) => tope(p).catch(() => null)))).filter((x) => x && x.json);
+}
+export function promptIA(mem, fuentes, mercadoTxt) {
+  const top = mem.salon.slice(0, 12).map((x) => ({ receta: x.r, en_palabras: x.nom, entrenamiento: x.tr, validacion: x.va }));
+  const hip = mem.hipotesis.slice(0, 16).map((h) => ({ idea: h.idea, resultado: h.res || "pendiente" }));
+  return `Investigas estrategias para futuros perpetuos de Hyperliquid (49 criptos, velas de 1 hora). Una cartera de 5 operaciones a la vez; costes reales 0,19 % por operación (ida y vuelta) más financiación.
+Tu trabajo: inventar hipótesis NUEVAS y originales (no copies indicadores clásicos tal cual) que puedan ganar con datos que no se han visto. Piensa como un profesional: por qué existiría esa ventaja (quién está obligado a comprar/vender, liquidaciones, financiación, flujos entre Bitcoin y altcoins, horarios…).
+GRAMÁTICA de fórmulas (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} ("mayor"/"menor" dan 1 o 0, "y" da 1 si ambos >0) · números. Máximo ${F.MAX_NODOS} piezas.
+RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
+Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
+MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
+TUS MEJORES FÓRMULAS HASTA AHORA (entrenamiento y validación; el examen final es secreto): ${JSON.stringify(top)}
+TUS HIPÓTESIS ANTERIORES Y SU RESULTADO: ${JSON.stringify(hip)}
+TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}
+LO QUE HAS LEÍDO (estudios y blogs recientes): ${JSON.stringify(fuentes.slice(0, 10).map((x) => ({ t: x.titulo, r: (x.resumen || "").slice(0, 220) })))}
+Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (8 hipótesis distintas), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"}`;
+}
+
+// ---------- examen final (solo para las 5 mejores de validación de cada ronda; una vez por fórmula) ----------
+export function examen(r, ctx, R0, w, rnd) {
+  const { M, U, n } = ctx, { I0, CUT } = w, V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, I0, w.V0), o = F.operaciones(r, V, th, U, I0, n - 1);
+  const cp = (a, b, cm = 1, ops = o) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm);
+  const is = cp(I0, CUT), oc = cp(CUT, n - 1), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L).ret > 0).length;
+  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4]]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, P).ret); }
+  const pct = az.filter((x) => x < oc.ret).length / az.length;
+  const vs = [{ ...r, q: r.q - 1 }, { ...r, q: r.q + 1 }, { ...r, h: r.h - 1 }, { ...r, h: r.h + 1 }].map(F.valida).filter(Boolean).filter((v) => v.q >= 0 && v.q < F.QS.length && v.h >= 0 && v.h < F.HS.length)
+    .map((v) => { const t2 = F.umbrales(V, v.q, I0, w.V0); return cartera(F.operaciones(v, V, t2, U, I0, n - 1).map((x) => x.slice()), M, CUT, n - 1, P).ret > 0; });
+  const vecinos = vs.length ? vs.filter(Boolean).length / vs.length : 0;
+  const aprueba = is.ret > 0 && is.pf >= 1.2 && is.t >= 3 && oc.n >= 30 && oc.t >= 2 && oc.ret > 0 && oc.pf >= 1 && c2.ret > 0 && pct >= 0.95 && vecinos >= 0.75 && tramos >= 3;
+  const res = (z) => ({ ret: +(z.ret * 100).toFixed(1), pf: +(+z.pf).toFixed(2), n: z.n, od: +(+z.opsDia).toFixed(2), t: +(+z.t).toFixed(2) });
+  return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos };
+}
+
+// ---------- una ronda completa ----------
+export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
+  const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
+  const ctx = { M, U, n, T }, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, I0 = 260, w = { CUT, V0, I0 };
+  if (V0 - I0 < 2000) throw new Error("pocos datos para investigar");
+  log(`🧠 Investigador · ronda ${mem.rondas + 1} · ${U.length} criptos · ${Math.round(n / 24)} días de velas`);
+  // 🌡️ mercado y 📚 fuentes
+  const mk = await mercadoFn(M).catch(() => ({ t: new Date().toISOString(), err: "sin mercado" })); mem.mercado = [...mem.mercado, mk].slice(-500); const mercadoTxt = resumenMercado(mem);
+  let fu = []; try { const L = await fuentesFn(); fu = (L.items || []).filter((x) => /crypto|bitcoin|perpetual|funding|futures|momentum|reversal|volatil|liquidity|order.?flow|intraday|high.?frequency|microstructure/i.test(x.titulo + " " + x.resumen)); } catch (e) {}
+  const vistos = new Set(mem.fuentes.map((x) => x.link)); for (const x of fu) if (x.link && !vistos.has(x.link)) mem.fuentes.unshift({ fuente: x.fuente, titulo: x.titulo, link: x.link, visto: new Date().toISOString() }); mem.fuentes = mem.fuentes.slice(0, 60);
+  log(`🌡️ Mercado estudiado (${mem.mercado.length} observaciones) · 📚 ${fu.length} lecturas útiles`);
+  // 🤖 hipótesis de la IA
+  const semillas = []; let modelos = [];
+  try { const R = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt)); modelos = R.map((x) => x.modelo);
+    for (const x of R) { const J = x.json || {}; for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(h && h.receta); const idea = String((h && h.idea) || "").slice(0, 240); if (r) semillas.push({ r, idea, ia: x.modelo }); }
+      for (const l of Array.isArray(J.lecciones) ? J.lecciones : []) { const s = String(l).slice(0, 200); if (s && !mem.lecciones.some((y) => y.slice(0, 50) === s.slice(0, 50))) mem.lecciones.unshift(s); }
+      if (J.mercado) mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo }; } } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
+  mem.lecciones = mem.lecciones.slice(0, 30);
+  log(`🤖 IA investigadora: ${modelos.length ? modelos.join(", ") : "ninguna disponible"} · ${semillas.length} hipótesis válidas`);
+  // datos de retornos para la nota rápida
+  const R = futuros(M, U, n), probadas = new Set(), pobl = [], Pz = mem.pesos, cont = { serie: {}, op: {}, vent: {} }, exito = { serie: {}, op: {}, vent: {} };
+  const evalua = (r, origen, idea) => { const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
+    let z; try { const V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, I0, V0); z = nota(r, V, th, R, n, I0, V0); } catch (e) { return null; }
+    const pz = F.piezas(r.f), ok = pasaNota(z); for (const g of ["serie", "op", "vent"]) for (const p of new Set(pz[g])) { cont[g][p] = (cont[g][p] || 0) + 1; if (ok) exito[g][p] = (exito[g][p] || 0) + 1; }
+    const sc = ok ? z.t - 0.08 * F.nodos(r.f) : -99, it = { r, k, z, sc, origen, idea }; if (ok) { pobl.push(it); pobl.sort((a, b) => b.sc - a.sc); if (pobl.length > 300) pobl.pop(); } return it; };
+  // siembra: salón de la fama + hipótesis de la IA + inventos al azar
+  for (const x of mem.salon) { const r = F.valida(x.r); if (r) evalua(r, "salón"); }
+  const resIA = semillas.map((s) => ({ s, it: evalua(s.r, "IA", s.idea) }));
+  for (let k = 0; k < 200; k++) evalua(F.inventa(rnd, Pz), "inventada");
+  // 🧬 evolución hasta agotar el tiempo
+  const fin = t0 + minutos * 60e3; let gen = 0;
+  while (Date.now() < fin) { const t = rnd(), pa = () => pobl[Math.floor(Math.pow(rnd(), 2) * Math.min(pobl.length, 120))];
+    const r = !pobl.length || t < 0.25 ? F.inventa(rnd, Pz) : t < 0.65 ? F.muta(pa().r, rnd, Pz) : F.cruza(pa().r, pa().r, rnd); evalua(r, "evolución"); gen++;
+    if (gen % 2000 === 0) log(`🧬 ${probadas.size} fórmulas · ${pobl.length} buenas en entrenamiento · mejor nota ${pobl[0] ? pobl[0].sc.toFixed(2) : "-"}`); }
+  // ✅ validación (3 meses siguientes, todavía antes del examen oculto)
+  const val = [], ideas = new Set();
+  for (const it of pobl.slice(0, 60)) { const V = F.calcula(it.r.f, ctx), th = F.umbrales(V, it.r.q, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
+    it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
+  val.sort((a, b) => b.va.t - a.va.t);
+  // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
+  const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
+  for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue; const id = F.texto(it.r.f).replace(/\d+/g, "").slice(0, 40) + it.r.dir; if (ideas.has(id)) continue; ideas.add(id);
+    const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
+    if (ex.aprueba) mem.aprobadas.unshift({ k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
+    else mem.descartes.unshift(it.k); }
+  mem.descartes = mem.descartes.slice(0, 5000);
+  // 🧠 aprender: pesos de las piezas que más aparecen en fórmulas buenas
+  for (const g of ["serie", "op", "vent"]) { const ks = Object.keys(cont[g]), tasa = (p) => (exito[g][p] || 0) / cont[g][p], media = ks.reduce((a, p) => a + tasa(p), 0) / Math.max(1, ks.length);
+    if (media > 0) for (const p of ks) if (cont[g][p] >= 20) Pz[g][p] = +Math.max(0.3, Math.min(3, 0.7 * (Pz[g][p] || 1) + 0.3 * (tasa(p) / media))).toFixed(3); }
+  // salón de la fama: las mejores de validación (y de entrenamiento si aún no hay)
+  const salon = new Map(mem.salon.map((x) => [x.k, x]));
+  for (const it of [...val, ...pobl.slice(0, 10)].slice(0, 20)) salon.set(it.k, { k: it.k, r: it.r, nom: F.describe(it.r), origen: it.origen, idea: it.idea || null, tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va || null, t: new Date().toISOString() });
+  mem.salon = [...salon.values()].sort((a, b) => ((b.va && b.va.t) || -9) - ((a.va && a.va.t) || -9) || b.tr.t - a.tr.t).slice(0, 40);
+  // resultado de cada hipótesis de la IA (solo entrenamiento y validación: el examen oculto nunca se le cuenta)
+  for (const { s, it } of resIA) { const v = it && pobl.find((x) => x.k === it.k); mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r,
+      res: !it ? "repetida" : !pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : "") }); }
+  mem.hipotesis = mem.hipotesis.slice(0, 80);
+  mem.rondas++; mem.probadas += probadas.size; mem.t = new Date().toISOString();
+  const nAp = exams.filter((x) => x.ex.aprueba).length;
+  const txt = `Ronda ${mem.rondas}: inventé y probé ${probadas.size} fórmulas; ${pobl.length} ganaban en entrenamiento, ${val.length} siguieron ganando en validación y ${exams.length} pasaron al examen oculto (${nAp} aprobadas). La IA propuso ${semillas.length} hipótesis (${resIA.filter((x) => x.it && pasaNota(x.it.z)).length} ganaban en entrenamiento).`;
+  mem.cuaderno.unshift({ t: mem.t, txt }); mem.cuaderno = mem.cuaderno.slice(0, 60);
+  mem.ultima = { t: mem.t, probadas: probadas.size, buenas: pobl.length, validas: val.length, examenes: exams.map((x) => ({ nom: F.describe(x.it.r), aprueba: x.ex.aprueba })), ia: modelos, hipotesis: semillas.length, min: +((Date.now() - t0) / 60000).toFixed(1) };
+  log("📓 " + txt); for (const x of exams) log(`   ${x.ex.aprueba ? "✅" : "✖"} examen: ${F.describe(x.it.r)}`);
+  return { mem, nuevasAprobadas: exams.filter((x) => x.ex.aprueba).map((x) => x.it) };
+}
+
+const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
+async function guarda(mem) {
+  if (!TOKEN) { writeFileSync(ARCH, JSON.stringify(mem)); log("Ejecución local: guardado en " + ARCH); return; }
+  const pub = path.join(process.cwd(), ".pubinv"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, ARCH), JSON.stringify(mem));
+  const g = (c) => sh(`git -C "${pub}" ${c}`); g(`init -q -b ${RAMA}`); g('config user.name "bot-trading"'); g('config user.email "bot-trading@users.noreply.github.com"'); g("add " + ARCH); g(`commit -q -m "investigador ${mem.t}"`);
+  for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); log("🧠 Memoria del investigador guardada."); return; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
+  throw new Error("No he podido guardar la memoria del investigador");
+}
+if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas }) => { await guarda(mem);
+  if (nuevasAprobadas.length) { try { const { tg } = await import("./avisos.mjs"); await tg(`🧠 El investigador ha inventado un método que APRUEBA el examen:\n${nuevasAprobadas.map((x) => "• " + F.describe(x.r)).join("\n")}\nPasa 21 días en pruebas antes de poder usarse.`); } catch (e) {} } })
+  .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });
