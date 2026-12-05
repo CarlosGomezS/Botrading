@@ -127,6 +127,12 @@ export function examen(r, ctx, R0, w, rnd) {
   return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos };
 }
 
+export function umbralesDe(r, ctx, i0, i1) { const V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
+export const CUAR_DIAS = 21;
+export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, r = F.valida(a.r); if (!r || !a.th) return { ok: false, motivo: "receta no válida" };
+  const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CUAR_DIAS) return { ok: false, pendiente: true, dias: Math.floor(dias) };
+  const V = F.calcula(r.f, ctx), th = U.map((c) => (Number.isFinite(a.th[c]) ? a.th[c] : NaN)), z = cartera(F.operaciones(r, V, th, U, i0, n - 1).map((x) => x.slice()), M, i0, n - 1, P);
+  return { ok: z.ret > 0 && z.pf >= 1 && z.n >= 5, dias: Math.floor(dias), ret: +(z.ret * 100).toFixed(1), n: z.n, t: new Date().toISOString() }; }
 // ---------- una ronda completa ----------
 export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
@@ -170,9 +176,11 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue; const id = F.texto(it.r.f).replace(/\d+/g, "").slice(0, 40) + it.r.dir; if (ideas.has(id)) continue; ideas.add(id);
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
-    if (ex.aprueba) mem.aprobadas.unshift({ k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
+    if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
     else mem.descartes.unshift(it.k); }
   mem.descartes = mem.descartes.slice(0, 5000);
+  // 🧊 CUARENTENA: un invento aprobado solo puede usarse con dinero real si, 21 días DESPUÉS de aprobarse, también ha ganado con esos datos nuevos
+  for (const a of mem.aprobadas) a.cuar = cuarentena(a, ctx);
   // 🧠 aprender: pesos de las piezas que más aparecen en fórmulas buenas
   for (const g of ["serie", "op", "vent"]) { const ks = Object.keys(cont[g]), tasa = (p) => (exito[g][p] || 0) / cont[g][p], media = ks.reduce((a, p) => a + tasa(p), 0) / Math.max(1, ks.length);
     if (media > 0) for (const p of ks) if (cont[g][p] >= 20) Pz[g][p] = +Math.max(0.3, Math.min(3, 0.7 * (Pz[g][p] || 1) + 0.3 * (tasa(p) / media))).toFixed(3); }

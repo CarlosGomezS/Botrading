@@ -12,6 +12,7 @@ import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { senales, FILTROS, ema, atr, medianaMovil } from "./caza-hl2.mjs";
 import { pesoDe, desdeCache, aCache, cacheValida } from "./caza-hl.mjs";
+import * as FX from "./formula.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const INFO = "https://api.hyperliquid.xyz/info", EXCH = "https://api.hyperliquid.xyz/exchange", H = 3600e3, VELAS = 1200, MIN_ORDEN = 11, SLIP = 0.02, SLIP_ABRE = 0.005;   // v459 · al ABRIR solo se acepta un 0,5 % peor que el precio (si se ha disparado, no entra); al CERRAR, 2 % para asegurar el cierre
 const RAMA = "hl-real", ARCH = "hl-real.json";
@@ -139,9 +140,9 @@ async function datosVivos(U) {
   const CA = await leeVivo(), nueva = {}, t0 = Date.now(), orden = [...U].sort((a, b) => (a === "BTC" ? -1 : b === "BTC" ? 1 : 0));
   const M = {}, fuera = []; let sinTiempo = 0; for (const c of orden) { if (c !== "BTC" && Date.now() - t0 > VIVO_MIN * 60e3) { sinTiempo++; continue; }
     let d; try { d = await serie(c, fin, CA[c]); } catch (e) { continue; } nueva[c] = aCache("hl", d.k, d.f, fin - VELAS * H, fin); const iv = integridadViva(T, d); if (!iv.ok) { fuera.push(`${c} (${iv.motivo})`); continue; }
-    const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length); let last = NaN, lastF = 0;
-    T.forEach((t, i) => { const x = d.k.get(t); if (x && x[0] > 0) { last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = last; } C[i] = last; { const f = d.f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; } });
-    M[c] = { C, F, V, Hi, Lo, ultima: d.k.has(fin - H) }; }
+    const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0;
+    T.forEach((t, i) => { const x = d.k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; { const f = d.f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; } });
+    M[c] = { C, F, V, Hi, Lo, O, ultima: d.k.has(fin - H) }; }
   if (fuera.length) log(`Datos en vivo incompletos, sin señal esta hora: ${fuera.length} cripto${fuera.length === 1 ? "" : "s"}`);   /* v478 · registro público: solo cuántas */
   if (sinTiempo) log(`Datos en vivo: ${sinTiempo} cripto${sinTiempo === 1 ? "" : "s"} sin tiempo para descargarse esta hora (sin señal)`);
   await guardaVivo(nueva).catch(() => false);
@@ -187,10 +188,26 @@ export function eligeEspeculativos(casi, n = ESP_N) {
 export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) return null; const ns = Array.isArray(x.ns) ? x.ns : [];
   if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
+// v1.0 · #505 · inventos del investigador listos para dinero real: aprobados, cuarentena superada (cuar.ok === true), receta válida y umbrales numéricos
+export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.aprobadas : [], out = [];
+  for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true || !a.th || typeof a.th !== "object") continue; const r = FX.valida(a.r); if (!r) continue;
+    const th = {}; for (const [c, v] of Object.entries(a.th)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; if (!Object.keys(th).length) continue;
+    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, cuar: a.cuar }); }
+  return out; }
+// señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
+export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
+  if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
+  const ctx = { U: D.U, M: D.M, n: D.T.length, T: D.T }; let V; try { V = FX.calcula(r.f, ctx); } catch (e) { return { err: "No puedo calcular la fórmula del investigador; no abro nada." }; }
+  const i = ctx.n - 1, quiere = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
+  D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0 }); } });
+  return { quiere, st }; }
 async function metodo(puesto = 1, esp = false) {
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
-  const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas); let xs = !lista.length && esp ? eligeEspeculativos(L.casi) : null, x = xs ? xs[0] : lista[puesto - 1] || lista[0]; if (!x) return null;
+  const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas);
+  // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
+  let inv = []; if (!lista.length) { try { inv = listaInv(await get("investigador", "investigador.json")); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos(L.casi) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   let IA = []; try { const RX = await import("./ia-receta.mjs"), j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RX.validaReceta(r, FNk)).filter(Boolean); x.RX = RX; if (xs) for (const y of xs) y.RX = RX; } catch (e) {}
@@ -279,7 +296,7 @@ async function senalesVivas(M0, idx) {
     const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k }); } }
     return ok ? { quiere, stats } : err || { err: "Ningún método especulativo disponible." }; }
   return senalesUno(M0, await datosVivos(M0.U.filter((c) => idx.has(c)))); }
-async function senalesUno(M0, D) { const g = M0.x.g;
+async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return senalesInv(M0, D);
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
   const S0 = senales(D), A = pieza(S0, M0.IA, M0.x.RX, g.a, g.ia), B = g.b != null ? pieza(S0, M0.IA, M0.x.RX, g.b, g.iab) : null, nomEsperado = `${A && A.nom}${B ? " + confirma " + B.nom : ""}`;
   if (!A || (g.b != null && !B) || !String(M0.x.n).startsWith(nomEsperado)) return { err: "El método del podio no coincide con las señales de este programa; no abro nada (aviso enviado).", avisar: "⚠️ Hyperliquid: no reconozco el método n.º 1 del podio; esta hora no abro nada." };

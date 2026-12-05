@@ -48,3 +48,28 @@ test("flujo, reloj y app: cada 4 h, solo claves de IA (ninguna de exchanges) y p
   assert.match(Rj, /\$\(\(H % 4\)\) -eq 1 \]; then lanza investigador\.yml/);
   assert.match(H, /memeGet\("investigador","investigador\.json"\)/); assert.match(H, /function investigadorHtml\(\)/); assert.match(H, /h\+=investigadorHtml\(\);/);
 });
+import { listaInv, senalesInv } from "../runner/hl-real.mjs";
+import { cuarentena, CUAR_DIAS } from "../runner/investigador.mjs";
+test("💧 bot real: solo sigue inventos APROBADOS con cuarentena superada, receta válida y umbrales numéricos", () => {
+  const r = { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 }, base = { k: "a", r, th: { AAA: -1.5 }, cuar: { ok: true } };
+  assert.equal(listaInv({ aprobadas: [base] }).length, 1);
+  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: { ok: false, pendiente: true } }] }).length, 0, "cuarentena pendiente");
+  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: undefined }] }).length, 0, "sin cuarentena");
+  assert.equal(listaInv({ aprobadas: [{ ...base, r: { ...r, f: ["eval", "x"] } }] }).length, 0, "receta mala");
+  assert.equal(listaInv({ aprobadas: [{ ...base, th: { AAA: "x" } }] }).length, 0, "umbrales no numéricos");
+  const x = listaInv({ aprobadas: [base] })[0]; assert.equal(x.g.h, F.HS[4]); assert.equal(x.g.sl, F.SLS[2]); assert.ok(x.n.startsWith("🧠 LARGO"));
+});
+test("💧 bot real: la señal en vivo usa la misma fórmula y umbral con que aprobó", () => {
+  const n = 300, mk = (cae) => { const C = Float64Array.from({ length: n }, (_, i) => 100 + Math.sin(i / 7)); if (cae) C[n - 1] = 90; return { C, F: new Float64Array(n), V: new Float64Array(n).fill(1), Hi: C, Lo: C, O: C, ultima: true }; };
+  const D = { U: ["BTC", "AAA", "BBB"], M: { BTC: mk(false), AAA: mk(true), BBB: mk(false) }, T: Array.from({ length: n }, (_, i) => i * 3600e3) };
+  const x = listaInv({ aprobadas: [{ k: "a", r: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 }, th: { AAA: -2, BBB: -2 }, cuar: { ok: true } }] })[0];
+  const s = senalesInv({ x }, D); assert.deepEqual(s.quiere.map((q) => [q.c, q.dir]), [["AAA", 1]]); assert.equal(s.st.n, 2, "BTC sin umbral no cuenta");
+});
+test("🧊 cuarentena del investigador: hasta 21 días después de aprobar no vale; luego tiene que ganar con los datos NUEVOS", () => {
+  const n = 4000, T = Array.from({ length: n }, (_, i) => 1.7e12 + i * 3600e3), C = Float64Array.from({ length: n }, (_, i) => 100 + i * 0.5);
+  const M = { BTC: { C, F: new Float64Array(n), Hi: C, Lo: C }, AAA: { C, F: new Float64Array(n), Hi: C, Lo: C } }, ctx = { U: ["BTC", "AAA"], M, n, T };
+  const a = { r: { f: ["cambio", ["s", "cierre"], 1], lado: 1, q: 0, dir: 1, h: 4, s: 0 }, th: { BTC: -1, AAA: -1 } };
+  assert.equal(cuarentena({ ...a, desde: new Date(T[n - 1 - 10 * 24]).toISOString() }, ctx).pendiente, true);
+  const c = cuarentena({ ...a, desde: new Date(T[n - 1 - (CUAR_DIAS + 5) * 24]).toISOString() }, ctx); assert.equal(c.ok, true, JSON.stringify(c));
+  const c2 = cuarentena({ ...a, r: { ...a.r, dir: -1 }, desde: new Date(T[n - 1 - (CUAR_DIAS + 5) * 24]).toISOString() }, ctx); assert.equal(c2.ok, false, "en contra de la tendencia pierde");
+});
