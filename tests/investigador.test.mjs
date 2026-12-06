@@ -45,7 +45,7 @@ test("🎲 con precios AL AZAR el investigador no aprueba nada (y la IA mala se 
 test("flujo, reloj y app: cada 4 h, solo claves de IA (ninguna de exchanges) y pantalla en el laboratorio", () => {
   const W = readFileSync(new URL("../.github/workflows/investigador.yml", import.meta.url), "utf8"), Rj = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"), H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.doesNotMatch(W, /HL_AGENT_KEY|HL_WALLET|BITVAVO|OKX|REAL_VIEW_PASS/); assert.match(W, /runner\/investigador\.mjs/);
-  assert.match(Rj, /\$\(\(H % 4\)\) -eq 1 \]; then lanza investigador\.yml/);
+  assert.match(Rj, /\$\(\(H % 2\)\) -eq 1 \]; then lanza investigador\.yml/);
   assert.match(H, /memeGet\("investigador","investigador\.json"\)/); assert.match(H, /function investigadorHtml\(\)/); assert.match(H, /h\+=investigadorHtml\(\);/);
 });
 import { listaInv, senalesInv } from "../runner/hl-real.mjs";
@@ -97,4 +97,15 @@ test("#510 · la IA reescribe su libro y se guarda (dos vueltas por ronda)", { t
   const n = 9000, D = azar(8, n, 9); let llamadas = 0; const ia = async (p) => { llamadas++; return [{ modelo: "falsa", json: { hipotesis: [{ idea: "idea " + llamadas, receta: { f: ["z", ["s", "cierre"], llamadas === 1 ? 24 : 48], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: [], saber: /PRIMERA TANDA/.test(p) ? "x".repeat(300) + " libro" : undefined } }]; };
   const { mem } = await investiga({ datosFn: async () => D, iaFn: ia, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.6, mem0: nuevaMemoria(), rnd });
   assert.equal(llamadas, 2, "dos vueltas"); assert.match(mem.saber, /libro$/); assert.equal(mem.archivo.length, 2); assert.ok(mem.hipotesis[0].dg);
+});
+
+import { examen } from "../runner/investigador.mjs";
+test("#511 · 👥 equipos de inventos: examen con todos los miembros, cuarentena con todos y el bot real sigue a cada miembro", () => {
+  const n = 7000, D = azar(6, n, 21), ctx = { ...D, n }, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, w = { CUT, V0, I0: 260 }, R0 = futuros(D.M, D.U, n);
+  const rs = [F.valida({ f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 }), F.valida({ f: ["cambio", ["s", "volumen"], 24], lado: 1, q: 6, dir: -1, h: 5, s: 0 })];
+  const e1 = examen(rs[0], ctx, R0, w, rnd), e2 = examen(rs, ctx, R0, w, rnd); assert.equal(e2.aprueba, false, "con precios al azar no aprueba");
+  assert.ok(e2.is.n > e1.is.n, `el equipo opera más que un miembro (${e2.is.n} > ${e1.is.n})`);
+  const th = rs.map((r) => ({ BTC: -1, C1: -1 })), c = cuarentena({ rs, ths: th, desde: new Date(D.T[n - 1 - 30 * 24]).toISOString() }, ctx); assert.ok(!c.motivo, JSON.stringify(c)); assert.ok(c.dias >= 21);
+  const L = listaInv({ aprobadas: [{ k: "e", rs, ths: [{ C1: -2 }, { C1: 0.5 }], cuar: { ok: true } }] }); assert.equal(L.length, 1); assert.equal(L[0].g.eq.length, 2); assert.equal(L[0].ns.length, 2); assert.equal(L[0].g.eq[1].inv.dir, -1);
+  assert.equal(listaInv({ aprobadas: [{ k: "e", rs, ths: [{ C1: -2 }], cuar: { ok: true } }] }).length, 0, "umbrales que no cuadran → no opera");
 });

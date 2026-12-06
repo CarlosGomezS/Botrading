@@ -190,8 +190,12 @@ export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) re
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
 // v1.0 · #505 · inventos del investigador listos para dinero real: aprobados, cuarentena superada (cuar.ok === true), receta válida y umbrales numéricos
 export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.aprobadas : [], out = [];
-  for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true || !a.th || typeof a.th !== "object") continue; const r = FX.valida(a.r); if (!r) continue;
-    const th = {}; for (const [c, v] of Object.entries(a.th)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; if (!Object.keys(th).length) continue;
+  const limpia = (t) => { const th = {}; if (!t || typeof t !== "object") return null; for (const [c, v] of Object.entries(t)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; return Object.keys(th).length ? th : null; };
+  for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true) continue;
+    if (Array.isArray(a.rs)) {   // v1.0 · #511 · 👥 equipo de inventos: se siguen todos sus miembros a la vez (cada uno con su fórmula, umbrales, duración y stop)
+      if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue; const rs = a.rs.map(FX.valida), ths = a.ths.map(limpia); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
+      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => ({ h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th: ths[j] })), h: Math.min(...rs.map((r) => FX.HS[r.h])), sl: 0 }, cuar: a.cuar }); continue; }
+    const th = limpia(a.th); const r = FX.valida(a.r); if (!r || !th) continue;
     out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, cuar: a.cuar }); }
   return out; }
 // señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
