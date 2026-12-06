@@ -26,7 +26,7 @@ export async function memoria(f = (...a) => globalThis.fetch(...a)) { let err = 
       if (r.status === 404) return nuevaMemoria(); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); if (!j || typeof j !== "object" || !j.pesos) throw new Error("memoria dañada"); return j; }
     catch (e) { err = String(e.message).slice(0, 100); await new Promise((z) => setTimeout(z, 3000 * (i + 1))); } }
   throw new Error("No puedo leer la memoria del investigador: " + err + ". Paro sin tocar nada."); }
-export const nuevaMemoria = () => ({ v: 1, nace: new Date().toISOString(), rondas: 0, probadas: 0, pesos: { serie: {}, op: {}, vent: {} }, salon: [], hipotesis: [], lecciones: [], cuaderno: [], mercado: [], fuentes: [], descartes: [], aprobadas: [], examinadas: 0 });
+export const nuevaMemoria = () => ({ v: 1, nace: new Date().toISOString(), rondas: 0, probadas: 0, pesos: { serie: {}, op: {}, vent: {} }, salon: [], hipotesis: [], lecciones: [], cuaderno: [], mercado: [], fuentes: [], descartes: [], aprobadas: [], examinadas: 0, archivo: [], saber: "" });
 
 // ---------- retornos de cada operación posible (dir · duración · stop), con las MISMAS reglas que cartera() ----------
 export function futuros(M, U, n) {
@@ -51,6 +51,16 @@ export function nota(r, V, th, R, n, i0, i1) {
   const m = D ? sm / D : 0, sd = D > 1 ? Math.sqrt(Math.max(0, ss / D - m * m)) : 0, nd = (i1 - i0) / 24;
   return { n: k, ret: eq - 1, t: sd > 0 ? (m / sd) * Math.sqrt(D) : 0, od: k / nd, sen: senal / nd / NU, ter: Math.min(...ter), est: Math.min(...S3) > 0 ? Math.max(...S3) / Math.min(...S3) : 99 };
 }
+// v1.0 · #510 · 🩺 por qué falla una idea (para que la IA aprenda de cada fallo)
+export function diagnostica(z, zInv) { const d = [];
+  if (z.od > 3) d.push(`opera demasiado (${z.od.toFixed(1)}/día): las comisiones se lo comen; usa un cuantil más extremo o más duración`);
+  else if (z.od < 0.3) d.push(`opera muy poco (${z.od.toFixed(2)}/día)`);
+  if (zInv && z.ret < 0 && zInv.ret > 0) d.push(`al revés ganaría ${(zInv.ret * 100).toFixed(0)} %: apuntas al lado equivocado`);
+  if (z.est > 3) d.push("la señal no es estable en el tiempo (mira niveles que cambian)");
+  if (z.ret > 0 && z.ter <= 0) d.push("gana solo en una parte del año");
+  if (z.sen >= 0.5) d.push("la señal salta casi siempre");
+  if (!d.length && z.ret <= 0) d.push("sin ventaja: pierde aunque opere con moderación");
+  return d.map((x) => x.split(":")[0].replace(/\(.*\)/, "").trim()).length ? d : []; }
 const ODMIN = 0.3;   // ≥ ~1 operación cada 3 días: con menos no llega a 30 operaciones en el examen oculto
 // est: la señal tiene que darse con frecuencia parecida en los tres tercios (≤ ×3): así se descartan fórmulas que miran niveles de precio que ya no volverán
 export const pasaNota = (z) => z.ret > 0 && z.ter > 0 && z.od >= ODMIN && z.sen < 0.5 && z.n >= 40 && z.est <= 3;
@@ -96,9 +106,13 @@ export async function consultaIA(prompt) {
   const tope = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 280000))]);
   return (await Promise.all(T.map((p) => tope(p).catch(() => null)))).filter((x) => x && x.json);
 }
-export function promptIA(mem, fuentes, mercadoTxt) {
+// v1.0 · #510 · 📊 resumen de TODO su archivo de hipótesis (desde el primer día): cuántas, cuántas ganan y en qué fallan más
+export function resumenArchivo(A) { if (!A || !A.length) return "todavía ninguna";
+  const c = {}; for (const x of A) for (const d of x.dg || []) c[d] = (c[d] || 0) + 1; const gan = A.filter((x) => x.ok).length;
+  return `${A.length} hipótesis en total desde el principio; ${gan} ganaban en entrenamiento. Fallos más repetidos: ${Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} (${v})`).join("; ") || "-"}.`; }
+export function promptIA(mem, fuentes, mercadoTxt, vuelta = null) {
   const top = mem.salon.slice(0, 12).map((x) => ({ receta: x.r, en_palabras: x.nom, entrenamiento: x.tr, validacion: x.va }));
-  const hip = mem.hipotesis.slice(0, 16).map((h) => ({ idea: h.idea, resultado: h.res || "pendiente" }));
+  const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: h.res, diagnostico: h.dg }));
   return `Investigas estrategias para futuros perpetuos de Hyperliquid (49 criptos, velas de 1 hora). Una cartera de 5 operaciones a la vez; costes reales 0,19 % por operación (ida y vuelta) más financiación.
 Tu trabajo: inventar hipótesis NUEVAS y originales (no copies indicadores clásicos tal cual) que puedan ganar con datos que no se han visto. Piensa como un profesional: por qué existiría esa ventaja (quién está obligado a comprar/vender, liquidaciones, financiación, flujos entre Bitcoin y altcoins, horarios…).
 GRAMÁTICA de fórmulas (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} ("mayor"/"menor" dan 1 o 0, "y" da 1 si ambos >0) · números. Máximo ${F.MAX_NODOS} piezas.
@@ -106,10 +120,14 @@ RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su c
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
 TUS MEJORES FÓRMULAS HASTA AHORA (entrenamiento y validación; el examen final es secreto): ${JSON.stringify(top)}
-TUS HIPÓTESIS ANTERIORES Y SU RESULTADO: ${JSON.stringify(hip)}
-TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}
+TU LIBRO DE CONOCIMIENTO (lo escribiste tú; es tu memoria a largo plazo): ${mem.saber || "(vacío: es tu primera vez)"}
+TU ARCHIVO COMPLETO: ${resumenArchivo(mem.archivo)}
+TUS ÚLTIMAS HIPÓTESIS, SU RESULTADO Y POR QUÉ FALLARON: ${JSON.stringify(hip)}
+TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}${vuelta ? `
+⚡ RESULTADOS DE TU PRIMERA TANDA DE HOY (recién probadas; «pulida» = la mejor variante que encontró el motor alrededor de tu idea): ${JSON.stringify(vuelta)}
+Ahora: corrige lo que falló (usa los diagnósticos), mejora lo que funcionó y prueba alguna idea nueva.` : ""}
 LO QUE HAS LEÍDO (estudios y blogs recientes): ${JSON.stringify(fuentes.slice(0, 10).map((x) => ({ t: x.titulo, r: (x.resumen || "").slice(0, 220) })))}
-Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (8 hipótesis distintas), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"}`;
+Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (8 hipótesis distintas), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
 }
 
 // ---------- examen final (solo para las 5 mejores de validación de cada ronda; una vez por fórmula) ----------
@@ -144,23 +162,38 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   let fu = []; try { const L = await fuentesFn(); fu = (L.items || []).filter((x) => /crypto|bitcoin|perpetual|funding|futures|momentum|reversal|volatil|liquidity|order.?flow|intraday|high.?frequency|microstructure/i.test(x.titulo + " " + x.resumen)); } catch (e) {}
   const vistos = new Set(mem.fuentes.map((x) => x.link)); for (const x of fu) if (x.link && !vistos.has(x.link)) mem.fuentes.unshift({ fuente: x.fuente, titulo: x.titulo, link: x.link, visto: new Date().toISOString() }); mem.fuentes = mem.fuentes.slice(0, 60);
   log(`🌡️ Mercado estudiado (${mem.mercado.length} observaciones) · 📚 ${fu.length} lecturas útiles`);
-  // 🤖 hipótesis de la IA
-  const semillas = []; let modelos = [];
-  try { const R = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt)); modelos = R.map((x) => x.modelo);
-    for (const x of R) { const J = x.json || {}; for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(F.normaliza(h && (h.receta || h.recipe))); if (!r && h && !globalThis.__INV_MAL) { globalThis.__INV_MAL = 1; log("🤖 ejemplo de receta no válida: " + JSON.stringify(h.receta || h).slice(0, 300)); } const idea = String((h && h.idea) || "").slice(0, 240); if (r) semillas.push({ r, idea, ia: x.modelo }); }
-      for (const l of Array.isArray(J.lecciones) ? J.lecciones : []) { const s = String(l).slice(0, 200); if (s && !mem.lecciones.some((y) => y.slice(0, 50) === s.slice(0, 50))) mem.lecciones.unshift(s); }
-      if (J.mercado) mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo }; } } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
-  mem.lecciones = mem.lecciones.slice(0, 30);
-  log(`🤖 IA investigadora: ${modelos.length ? modelos.join(", ") : "ninguna disponible"} · ${semillas.length} hipótesis válidas`);
   // datos de retornos para la nota rápida
   const R = futuros(M, U, n), probadas = new Set(), pobl = [], Pz = mem.pesos, cont = { serie: {}, op: {}, vent: {} }, exito = { serie: {}, op: {}, vent: {} };
   const evalua = (r, origen, idea) => { const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
     let z; try { const V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, I0, V0); z = nota(r, V, th, R, n, I0, V0); } catch (e) { return null; }
     const pz = F.piezas(r.f), ok = pasaNota(z); for (const g of ["serie", "op", "vent"]) for (const p of new Set(pz[g])) { cont[g][p] = (cont[g][p] || 0) + 1; if (ok) exito[g][p] = (exito[g][p] || 0) + 1; }
     const sc = ok ? z.t - 0.08 * F.nodos(r.f) : -99, it = { r, k, z, sc, origen, idea }; if (ok) { pobl.push(it); pobl.sort((a, b) => b.sc - a.sc); if (pobl.length > 300) pobl.pop(); } return it; };
-  // siembra: salón de la fama + hipótesis de la IA + inventos al azar
+  // siembra: salón de la fama
   for (const x of mem.salon) { const r = F.valida(x.r); if (r) evalua(r, "salón"); }
-  const resIA = semillas.map((s) => ({ s, it: evalua(s.r, "IA", s.idea) }));
+  // 🤖 LA IA DIRIGE: dos vueltas. Propone → se prueba al momento (con diagnóstico y PULIDO alrededor de su idea) → ve los resultados → corrige
+  const semillas = [], resIA = []; let modelos = [];
+  const notaDe = (r) => { const V = F.calcula(r.f, ctx), th = F.umbrales(V, r.q, I0, V0); return nota(r, V, th, R, n, I0, V0); };
+  const rango = (it) => (it.sc > -99 ? it.sc : -100 + Math.max(-1, it.z.ret));
+  const pule = (it, ms) => { let mejor = it; const fin2 = Date.now() + ms; while (Date.now() < fin2) { const c = evalua(F.muta(mejor.r, rnd, Pz), "IA pulida", it.idea); if (c && rango(c) > rango(mejor)) mejor = c; } return mejor; };
+  const leeIA = (Rs) => { const out = []; for (const x of Rs) { const J = x.json || {};
+      for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(F.normaliza(h && (h.receta || h.recipe))); if (!r && h && !globalThis.__INV_MAL) { globalThis.__INV_MAL = 1; log("🤖 ejemplo de receta no válida: " + JSON.stringify(h.receta || h).slice(0, 300)); } const idea = String((h && h.idea) || "").slice(0, 240); if (r) out.push({ r, idea, ia: x.modelo }); }
+      for (const l of Array.isArray(J.lecciones) ? J.lecciones : []) { const s = String(l).slice(0, 200); if (s && !mem.lecciones.some((y) => y.slice(0, 50) === s.slice(0, 50))) mem.lecciones.unshift(s); }
+      if (J.mercado) mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo };
+      if (typeof J.saber === "string" && J.saber.length > 200) mem.saber = J.saber.slice(0, 4000); }
+    return out; };
+  const prueba = (lista, ms) => lista.map((s) => { const it = evalua(s.r, "IA", s.idea); if (!it) return { s, it: null };
+    let inv = null; try { inv = notaDe({ ...s.r, dir: -s.r.dir }); } catch (e) {} const dg = diagnostica(it.z, inv), pu = pule(it, ms); return { s, it, dg, pu: pu !== it ? pu : null }; });
+  let vuelta = null;
+  for (let v = 0; v < 2 && Date.now() < t0 + minutos * 60e3 * 0.5; v++) {
+    let Rs = []; try { Rs = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt, vuelta)); } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
+    for (const x of Rs) if (!modelos.includes(x.modelo)) modelos.push(x.modelo);
+    const nuevas = leeIA(Rs); semillas.push(...nuevas); const res = prueba(nuevas, nuevas.length ? Math.min(25000, (minutos * 60e3 * 0.12) / nuevas.length) : 0); resIA.push(...res);
+    log(`🤖 IA · vuelta ${v + 1}: ${Rs.length} IA respondieron · ${nuevas.length} hipótesis válidas · ${res.filter((x) => x.it && pasaNota(x.it.z)).length} ganan tal cual · ${res.filter((x) => x.pu && pasaNota(x.pu.z)).length} ganan pulidas`);
+    if (!Rs.length) break;
+    vuelta = res.filter((x) => x.it).map((x) => ({ idea: x.s.idea, receta: x.s.r, entrenamiento: { ret: +(x.it.z.ret * 100).toFixed(1), op_dia: +x.it.z.od.toFixed(2), t: +x.it.z.t.toFixed(2) }, diagnostico: x.dg,
+      pulida: x.pu ? { receta: x.pu.r, ret: +(x.pu.z.ret * 100).toFixed(1), op_dia: +x.pu.z.od.toFixed(2), gana: pasaNota(x.pu.z) } : null })); }
+  mem.lecciones = mem.lecciones.slice(0, 30);
+  log(`🤖 IA investigadora: ${modelos.length ? modelos.join(", ") : "ninguna disponible"} · ${semillas.length} hipótesis válidas`);
   for (let k = 0; k < 200; k++) evalua(F.inventa(rnd, Pz), "inventada");
   // 🧬 evolución hasta agotar el tiempo
   const fin = t0 + minutos * 60e3; let gen = 0;
@@ -191,9 +224,13 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const it of [...val, ...pobl.slice(0, 10)].slice(0, 20)) salon.set(it.k, { k: it.k, r: it.r, nom: F.describe(it.r), origen: it.origen, idea: it.idea || null, tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va || null, t: new Date().toISOString() });
   mem.salon = [...salon.values()].sort((a, b) => ((b.va && b.va.t) || -9) - ((a.va && a.va.t) || -9) || b.tr.t - a.tr.t).slice(0, 40);
   // resultado de cada hipótesis de la IA (solo entrenamiento y validación: el examen oculto nunca se le cuenta)
-  for (const { s, it } of resIA) { const v = it && pobl.find((x) => x.k === it.k); mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r,
-      res: !it ? "repetida" : !pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : "") }); }
-  mem.hipotesis = mem.hipotesis.slice(0, 80);
+  mem.archivo = mem.archivo || [];
+  for (const { s, it, dg, pu } of resIA) { const v = it && pobl.find((x) => x.k === it.k), vp = pu && pobl.find((x) => x.k === pu.k);
+    const res = !it ? "repetida" : (!pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : ""))
+      + (pu ? ` · pulida: ${pasaNota(pu.z) ? "gana" : "no gana"} (${(pu.z.ret * 100).toFixed(1)} %, ${pu.z.od.toFixed(2)} op/día)${vp && vp.va ? ` · validación ${vp.va.ret} %` : ""}` : "");
+    mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r, res, dg: dg || [] });
+    mem.archivo.unshift({ t: new Date().toISOString().slice(0, 10), idea: s.idea.slice(0, 160), res: res.slice(0, 160), dg: (dg || []).map((x) => x.split(":")[0].replace(/ \(.*?\)/, "")), ok: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) }); }
+  mem.hipotesis = mem.hipotesis.slice(0, 80); mem.archivo = mem.archivo.slice(0, 1500);
   mem.rondas++; mem.probadas += probadas.size; mem.t = new Date().toISOString();
   const nAp = exams.filter((x) => x.ex.aprueba).length;
   const txt = `Ronda ${mem.rondas}: inventé y probé ${probadas.size} fórmulas; ${pobl.length} ganaban en entrenamiento, ${val.length} siguieron ganando en validación y ${exams.length} pasaron al examen oculto (${nAp} aprobadas). La IA propuso ${semillas.length} hipótesis (${resIA.filter((x) => x.it && pasaNota(x.it.z)).length} ganaban en entrenamiento).`;
