@@ -78,3 +78,7 @@ test("#507 · lo que la IA escribe a su manera se traduce a la lista blanca (y l
   assert.ok(r); assert.equal(r.dir, -1); assert.equal(r.lado, 1); assert.equal(F.QS[r.q], 0.95); assert.equal(F.HS[r.h], 24); assert.equal(F.SLS[r.s], 0.02); assert.deepEqual(r.f[1], ["z", ["s", "cierre"], 24]);
   assert.equal(F.valida(F.normaliza({ f: ["eval", "x"], q: 1, dir: 1, h: 1 })), null); assert.equal(F.valida(F.normaliza({ f: ["s", "process"], q: 1, dir: 1, h: 1 })), null);
 });
+test("#508 · el laboratorio no vuelve a una copia antigua del investigador y no se redibuja si no cambia nada (antes parpadeaba)", () => {
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /!\(X\.inv&&X\.inv\.t&&v\.t&&Date\.parse\(v\.t\)<Date\.parse\(X\.inv\.t\)\)\)X\.inv=v/); assert.match(H, /if\(X\.labHtml!==h\)\{X\.labHtml=h;el\.innerHTML=h\}/);
+});
