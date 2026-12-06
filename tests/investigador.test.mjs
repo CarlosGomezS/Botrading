@@ -82,3 +82,6 @@ test("#508 · el laboratorio no vuelve a una copia antigua del investigador y no
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /!\(X\.inv&&X\.inv\.t&&v\.t&&Date\.parse\(v\.t\)<Date\.parse\(X\.inv\.t\)\)\)X\.inv=v/); assert.match(H, /if\(X\.labHtml!==h\)\{X\.labHtml=h;el\.innerHTML=h\}/);
 });
+test("#509 · el ocultador antiguo de «explicaciones largas» nunca toca la app nueva (escondía lecciones y lecturas)", () => {
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /var SKIP="[^"]*\.hx,\[id\^=hx-\],#onb"/);
+});
