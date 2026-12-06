@@ -90,11 +90,20 @@ export function resumenMercado(mem) {
 const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
 async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
     const sc = (id) => { const i = PREF.findIndex((p) => p.test(id)); return i < 0 ? 99 : i; }; return (j.data || []).map((x) => x.id).filter((id) => id && filtro(id) && sc(id) < 99 && !/vision|audio|guard|embed|tts|whisper/i.test(id)).sort((a, b) => sc(a) - sc(b)).slice(0, 4); } catch (e) { return []; } }
+// v1.0 · #512 · las IA a veces devuelven el JSON cortado o con fallos: se repara y, si no, se rescatan las hipótesis una a una
+export function jsonSuelto(t) { t = String(t || "").replace(/```(json)?/g, ""); const a = t.indexOf("{"), b = t.lastIndexOf("}"); let s = a >= 0 && b > a ? t.slice(a, b + 1) : "";
+  try { return JSON.parse(s); } catch (e) {} try { return JSON.parse(s.replace(/,\s*([}\]])/g, "$1")); } catch (e) {}
+  const out = { hipotesis: [] }, re = /\{\s*"(idea|hipotesis|hypothesis)"/g; let m;
+  while ((m = re.exec(t))) { let d = 0, j = m.index, str = false; for (; j < t.length; j++) { const ch = t[j]; if (str) { if (ch === "\\") j++; else if (ch === '"') str = false; continue; } if (ch === '"') str = true; else if (ch === "{") d++; else if (ch === "}") { d--; if (!d) break; } }
+    let ok = false; try { const o = JSON.parse(t.slice(m.index, j + 1)); if (!Array.isArray(o.hipotesis)) { out.hipotesis.push(o); ok = true; } } catch (e) {} re.lastIndex = ok ? j : m.index + 1; }
+  for (const k of ["saber", "mercado"]) { const x = t.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); if (x) try { out[k] = JSON.parse('"' + x[1] + '"'); } catch (e) {} }
+  const l = t.match(/"lecciones"\s*:\s*(\[[^\]]*\])/); if (l) try { out.lecciones = JSON.parse(l[1]); } catch (e) {}
+  return out.hipotesis.length || out.saber ? out : null; }
 async function pregunta(url, key, modelos, prompt, extra = {}) {
   for (const m of modelos) { try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: AbortSignal.timeout(150000),
-        body: JSON.stringify({ model: m, temperature: 0.9, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
+        body: JSON.stringify({ model: m, temperature: 0.9, max_tokens: 7000, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
       if (!r.ok) { log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
-      return { modelo: m, json: JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)) }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
+      const js = jsonSuelto(t); if (!js) { log(`IA ${m}: respuesta sin JSON aprovechable`); continue; } return { modelo: m, json: js }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
   return null; }
 export async function consultaIA(prompt) {
   const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
@@ -183,7 +192,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   const rango = (it) => (it.sc > -99 ? it.sc : -100 + Math.max(-1, it.z.ret));
   const pule = (it, ms) => { let mejor = it; const fin2 = Date.now() + ms; while (Date.now() < fin2) { const c = evalua(F.muta(mejor.r, rnd, Pz), "IA pulida", it.idea); if (c && rango(c) > rango(mejor)) mejor = c; } return mejor; };
   const leeIA = (Rs) => { const out = []; for (const x of Rs) { const J = x.json || {};
-      for (const h of Array.isArray(J.hipotesis) ? J.hipotesis : []) { const r = F.valida(F.normaliza(h && (h.receta || h.recipe))); if (!r && h && !globalThis.__INV_MAL) { globalThis.__INV_MAL = 1; log("🤖 ejemplo de receta no válida: " + JSON.stringify(h.receta || h).slice(0, 300)); } const idea = String((h && h.idea) || "").slice(0, 240); if (r) out.push({ r, idea, ia: x.modelo }); }
+      const HL = J.hipotesis || J["hipótesis"] || J.hypotheses || J.ideas || [];
+      for (const h0 of Array.isArray(HL) ? HL : []) { const h = h0 && typeof h0 === "object" ? { ...h0, idea: h0.idea || h0.hipotesis || h0.hypothesis || h0.descripcion || "" } : h0; const r = F.valida(F.normaliza(h && (h.receta || h.recipe || h.formula_receta || (h.f ? h : null)))); if (!r && h && !globalThis.__INV_MAL) { globalThis.__INV_MAL = 1; log("🤖 ejemplo de receta no válida: " + JSON.stringify(h.receta || h).slice(0, 300)); } const idea = String((h && h.idea) || "").slice(0, 240); if (r) out.push({ r, idea, ia: x.modelo }); }
       for (const l of Array.isArray(J.lecciones) ? J.lecciones : []) { const s = String(l).slice(0, 200); if (s && !mem.lecciones.some((y) => y.slice(0, 50) === s.slice(0, 50))) mem.lecciones.unshift(s); }
       if (J.mercado) mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo };
       if (typeof J.saber === "string" && J.saber.length > 200) mem.saber = J.saber.slice(0, 4000); }

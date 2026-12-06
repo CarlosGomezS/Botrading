@@ -109,3 +109,9 @@ test("#511 · 👥 equipos de inventos: examen con todos los miembros, cuarenten
   const L = listaInv({ aprobadas: [{ k: "e", rs, ths: [{ C1: -2 }, { C1: 0.5 }], cuar: { ok: true } }] }); assert.equal(L.length, 1); assert.equal(L[0].g.eq.length, 2); assert.equal(L[0].ns.length, 2); assert.equal(L[0].g.eq[1].inv.dir, -1);
   assert.equal(listaInv({ aprobadas: [{ k: "e", rs, ths: [{ C1: -2 }], cuar: { ok: true } }] }).length, 0, "umbrales que no cuadran → no opera");
 });
+import { jsonSuelto } from "../runner/investigador.mjs";
+test("#512 · respuestas rotas de la IA: se repara el JSON y, si viene cortado, se rescatan las hipótesis completas", () => {
+  assert.equal(jsonSuelto('```json\n{"hipotesis":[{"idea":"x","receta":{"f":["s","cierre"]}},]}\n```').hipotesis.length, 1, "coma colgante");
+  const b = jsonSuelto('{"hipotesis":[{"idea":"una {rara}","receta":{"f":["z",["s","cierre"],24],"q":1}},{"idea":"dos","receta":{"f":["s","vol'); assert.equal(b.hipotesis.length, 1); assert.equal(b.hipotesis[0].idea, "una {rara}");
+  assert.equal(jsonSuelto("no hay nada"), null);
+});
