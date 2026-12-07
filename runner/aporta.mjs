@@ -114,7 +114,7 @@ export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 6
   for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) { const queda = hasta - Date.now(); if (queda < 20000) { log("Gemini: sin tiempo, paso a las otras IAs"); return null; }
     try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(Math.min(150000, queda)),
         body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json && !/^gemma/.test(m) ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
-      if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); if (t) break; await deps.espera(4000); continue; }
+      if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); if (t || r.status === 429) break; await deps.espera(2000); continue; }   // #547 · 429 = cupo gastado: reintentar ese modelo solo hacía perder tiempo, se pasa al siguiente
       if (!r.ok) { log(`Gemini ${m}: HTTP ${r.status}`); break; }
       const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || "").join("") || "";
       if (!json) return { modelo: m, txt }; const js = jsonSuelto(txt); if (js) return { modelo: m, json: js }; log(`Gemini ${m}: respuesta sin JSON`); break;
@@ -137,7 +137,7 @@ Ejemplos: VWAP 24 h = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["su
 IDEAS: ${JSON.stringify(malas.map((x, i) => ({ n: i, titulo: x.titulo, idea: x.idea, receta_mala: x.mal || null, fallos: x.mal ? porQueMal(x.mal) : ["no tiene receta"] })))}
 Responde SOLO JSON: {"recetas":[{"n":número de la idea,"receta":RECETA}]}`;
   let J = null; if (KEY) { const g = await gemini(KEY, [{ text: P }], true, Date.now() + 2 * 60e3); if (g) J = g.json; }
-  if (!J) { let Rs = []; try { Rs = await consultaIA(P, { reserva: true }); } catch (e) {} const b = Rs.find((x) => x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; }
+  if (!J) { let Rs = []; try { Rs = await consultaIA(P, { reserva: true, vale: (x) => Array.isArray(x.json.recetas) }); } catch (e) {} const b = Rs.find((x) => x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; }
   let ok = 0; for (const z of (J && Array.isArray(J.recetas) ? J.recetas : [])) { const x = malas[+z.n]; if (!x || x.r) continue; const r = F.valida(F.normaliza(z.receta)); if (!r) continue; x.r = r; x.k = F.clave(r); x.nom = F.describe(r); x.recetaMal = false; x.arreglada = true; ok++; }
   log(`🔧 recetas arregladas: ${ok} de ${malas.length}`); }
 // ---------- analizar un mensaje completo ----------
@@ -173,14 +173,14 @@ export async function analiza(m, ctxLab = "", opciones = {}) {
   if (!res) {   // sin Gemini (o si ha fallado): las imágenes se describen con otra IA y el resto lo analizan las IAs del investigador
     for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(no he podido ver la imagen)";
     for (const x of mat) if (x.pdf || (x.b64 && /pdf/.test(x.mime))) x.error = "PDF: solo lo puedo leer con la clave de Gemini";
-    let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab), { reserva: true }); } catch (e) {}
+    let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen) }); } catch (e) {}
     const buenos = Rs.filter((x) => x.json && (x.json.respuesta || x.json.resumen)).sort((a, b) => ((b.json.ideas || []).length - (a.json.ideas || []).length));
     if (buenos[0]) res = limpiaRes(buenos[0].json, buenos[0].modelo); }
   // v1.0 · #539 · si TODAS están saturadas (límite de uso por minuto), se espera un poco y se prueba otra vez con un resumen más corto
   if (!res && !opciones.sinEspera) { log("todas las IAs ocupadas: espero 75 s y lo intento otra vez más corto"); await deps.espera(75000);
     const corto = mat.map((x) => ({ ...x, texto: x.texto ? x.texto.slice(0, 3500) : x.texto, subtitulos: x.subtitulos ? x.subtitulos.slice(0, 3500) : x.subtitulos, b64: undefined, pdf: undefined })), P2 = promptAporte(String(txt).slice(0, 9000), corto, ctxLab);
     if (KEY) { const g = await gemini(KEY, [{ text: P2 }], true, Date.now() + 3 * 60e3); if (g && g.json) res = limpiaRes(g.json, g.modelo); }
-    if (!res) { let Rs = []; try { Rs = await consultaIA(P2, { reserva: true }); } catch (e) {} const b = Rs.find((x) => x.json && (x.json.respuesta || x.json.resumen)); if (b) res = limpiaRes(b.json, b.modelo); } }
+    if (!res) { let Rs = []; try { Rs = await consultaIA(P2, { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen) }); } catch (e) {} const b = Rs.find((x) => x.json && (x.json.respuesta || x.json.resumen)); if (b) res = limpiaRes(b.json, b.modelo); } }
   // v1.0 · #544 · 🔧 si alguna idea trae receta pero NO vale (o no trae receta), se le pide a la IA que la escriba bien, diciéndole el fallo exacto
   if (res && (res.ideas || []).some((x) => !x.r)) { try { await arregla(res, KEY); } catch (e) { log("arreglo de recetas: " + String(e.message).slice(0, 60)); } }
   for (const x of (res && res.ideas) || []) delete x.mal;

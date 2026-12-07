@@ -114,8 +114,8 @@ export function jsonSuelto(t) { t = String(t || "").replace(/```(json)?/g, ""); 
   for (const k of ["saber", "mercado"]) { const x = t.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); if (x) try { out[k] = JSON.parse('"' + x[1] + '"'); } catch (e) {} }
   const l = t.match(/"lecciones"\s*:\s*(\[[^\]]*\])/); if (l) try { out.lecciones = JSON.parse(l[1]); } catch (e) {}
   return out.hipotesis.length || out.saber ? out : null; }
-async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000) {
-  for (const m of modelos) { try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: AbortSignal.timeout(150000),
+async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000, corta = null) {
+  for (const m of modelos) { if (corta && corta.aborted) return null; try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: corta ? AbortSignal.any([AbortSignal.timeout(150000), corta]) : AbortSignal.timeout(150000),
         body: JSON.stringify({ model: m, temperature: 0.9, max_tokens: mt, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
       if (!r.ok) { log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
       const js = jsonSuelto(t); if (!js) { log(`IA ${m}: respuesta sin JSON aprovechable`); continue; } return { modelo: m, json: js }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
@@ -126,15 +126,20 @@ export const GROQ_CHARS = 10000, GROQ_MAXTOK = 4000;
 // v1.0 · #545 · 🆕 IA de reserva SOLO para el chat «Enseña al laboratorio» (o.reserva): Cloudflare Workers AI, gratis y sin tarjeta. (#546: SambaNova quitada, ya no es gratis)
 //   Tienen cupo diario pequeño, así que no las gasta el investigador: el chat tiene prioridad.
 export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8"];
+// v1.0 · #547 · ⚡ con o.vale (el chat): en cuanto una IA da una respuesta buena se espera solo o.gracia (20 s) por si otra da una mejor,
+//   y las que siguen pensando se cortan. Antes se esperaba a TODAS (una lenta podía tardar 4 minutos más aunque las otras ya hubieran contestado).
 export async function consultaIA(prompt, o = {}) {
-  const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
+  const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [], ab = o.vale ? new AbortController() : null, sg = ab ? ab.signal : null;
   if (o.reserva) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN");
-    if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000)); }
-  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK)));
-  if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" })));
-  if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt) : null)));
-  if (Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt));
+    if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000, sg)); }
+  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK, sg)));
+  if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" }, 7000, sg)));
+  if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt, {}, 7000, sg) : null)));
+  if (Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt, {}, 7000, sg));
   if (!T.length) return [];
+  if (o.vale) return await new Promise((ok) => { const R = []; let n = T.length, tg = null, hecho = false;
+    const fin = () => { if (hecho) return; hecho = true; clearTimeout(tg); clearTimeout(t0); ab.abort(); ok(R.slice()); }, t0 = setTimeout(fin, 280000);
+    for (const p of T) Promise.resolve(p).catch(() => null).then((x) => { if (hecho) return; if (x && x.json) { R.push(x); if (!tg && o.vale(x)) tg = setTimeout(fin, o.gracia ?? 20000); } if (--n === 0) fin(); }); });
   const tope = (p) => { let t; return Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok(null), 280000); })]).finally(() => clearTimeout(t)); };   // #545 · el reloj se suelta al acabar (antes dejaba el proceso vivo 280 s)
   return (await Promise.all(T.map((p) => tope(p).catch(() => null)))).filter((x) => x && x.json);
 }

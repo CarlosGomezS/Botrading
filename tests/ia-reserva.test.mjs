@@ -47,7 +47,7 @@ test("#545 la app tiene sitio para las claves nuevas y el chat las recibe", () =
   for (const k of ["CF_ACCOUNT_ID", "CF_AI_TOKEN"]) { assert.ok(h.includes(`secField(["${k}"`), k); assert.ok(y.includes(`${k}: \${{ secrets.${k} }}`), k); }
   assert.match(h, /ZAI_KEY\|CF_ACCOUNT_ID\|CF_AI_TOKEN\|ALPACA/); assert.ok(!/SAMBANOVA/.test(h) && !/SAMBANOVA/.test(y));
   const a = readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
-  assert.equal((a.match(/consultaIA\([^)]*\)?[^;]*\{ reserva: true \}/g) || []).length, 3);
+  assert.equal((a.match(/consultaIA\([^;]*reserva: true, vale:/g) || []).length, 3);
 });
 
 test("#546 Gemini: con la misma clave también prueba Flash-Lite y Gemma (cupo aparte) y a Gemma no le pide «modo JSON»", async () => {
@@ -63,5 +63,16 @@ test("#546 Gemini: con la misma clave también prueba Flash-Lite y Gemma (cupo a
     const g = pedidos.find((p) => p.m === "gemma-4-31b-it"); assert.equal(g.b.generationConfig.responseMimeType, undefined);
     assert.equal(pedidos.find((p) => p.m === "gemini-3.8-flash").b.generationConfig.responseMimeType, "application/json");
   } finally { A.deps.fetch = viejo; A.deps.espera = ve; }
+});
+
+test("#547 el chat no espera a la IA lenta: en cuanto una responde bien, se corta a las demás", async () => {
+  const viejo = globalThis.fetch, vE = { G: process.env.GROQ_KEY, Z: process.env.ZAI_KEY, N: process.env.NVIDIA_KEY, O: process.env.OPENROUTER_KEY, CA: process.env.CF_ACCOUNT_ID, CT: process.env.CF_AI_TOKEN };
+  for (const k of ["GROQ_KEY", "OPENROUTER_KEY", "NVIDIA_KEY", "CF_ACCOUNT_ID", "CF_AI_TOKEN"]) delete process.env[k];
+  process.env.ZAI_KEY = "z"; process.env.CF_ACCOUNT_ID = CA; process.env.CF_AI_TOKEN = "t"; let cortada = false;
+  globalThis.fetch = (url, o = {}) => String(url).includes("z.ai") ? Promise.resolve(OK('{"respuesta":"rápida"}'))
+    : new Promise((_, no) => o.signal.addEventListener("abort", () => { cortada = true; no(new Error("aborted")); }));
+  try { const t0 = Date.now(); const r = await consultaIA("p", { reserva: true, vale: (x) => !!x.json.respuesta, gracia: 50 });
+    assert.ok(Date.now() - t0 < 3000, "no espera a la lenta"); assert.equal(r.length, 1); assert.equal(r[0].json.respuesta, "rápida"); assert.ok(cortada, "la lenta se corta");
+  } finally { globalThis.fetch = viejo; const m = { G: "GROQ_KEY", Z: "ZAI_KEY", N: "NVIDIA_KEY", O: "OPENROUTER_KEY", CA: "CF_ACCOUNT_ID", CT: "CF_AI_TOKEN" }; for (const k in m) { if (vE[k] === undefined) delete process.env[m[k]]; else process.env[m[k]] = vE[k]; } }
 });
 
