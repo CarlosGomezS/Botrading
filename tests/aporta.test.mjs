@@ -58,3 +58,9 @@ test("#522 · el chat tiene pestañas (Chat · Lo aprendido · Ideas), días ple
   assert.match(H, /\["chat","💬 Chat",H\.length\],\["saber","🧠 Lo aprendido",saber\.length\],\["ideas","🧪 Ideas",ideas\.length\]/);
   assert.match(H, /ocultos=AP\.todo\?\[\]:dias\.slice\(0,-2\)/); assert.match(H, /if\(abajo&&v==="chat"\)\{el\.scrollTop=el\.scrollHeight/);
 });
+
+test("#524 · cada mensaje del chat se puede copiar, compartir, responder o reutilizar", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /apBar\("ia-"\+e\.id,apTextoIA\(e\),\["copia","comparte","cita"\]\)/); assert.match(H, /apBar\(k,txt,\["copia","comparte","reusa"\]\)/);
+  assert.match(H, /navigator\.share\(\{title:"CriptoBot · laboratorio",text:t\}\)/); assert.match(H, /document\.execCommand\("copy"\)/);
+});
