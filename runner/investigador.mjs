@@ -21,7 +21,7 @@ const log = (...a) => console.log(...a);
 // v1.0 · #515 · ideas que el USUARIO pidió poner a competir (07/12/2026). Se examinan en CADA ronda como cualquier invento y entran al podio
 //   único solo si sus cifras lo merecen; si empeoran, bajan solas. Hallada en el estudio de 07/12: corto tras un tirón del Bitcoin.
 const ES_HORA = (a, b) => ["y", ["mayor", ["s", "hora"], a - 0.5], ["menor", ["s", "hora"], b + 0.5]];
-export const SEMILLAS_USUARIO = [{ idea: "Corto tras un tirón del Bitcoin: si BTC sube con fuerza en 1 h y en 24 h y la cripto cierra la hora en máximos (de 4 a 7 h UTC), se pone corto 3 días: esos tirones en horas tranquilas suelen deshacerse.",
+export const SEMILLAS_USUARIO = [{ titulo: "Corto tras tirón del Bitcoin", idea: "Corto tras un tirón del Bitcoin: si BTC sube con fuerza en 1 h y en 24 h y la cripto cierra la hora en máximos (de 4 a 7 h UTC), se pone corto 3 días: esos tirones en horas tranquilas suelen deshacerse.",
   r: { f: ["y", ["y", ["mayor", ["cambio", ["s", "btc"], 1], 0.0025], ["mayor", ["cambio", ["s", "btc"], 24], 0.0079]], ["y", ["mayor", ["/", ["-", ["s", "cierre"], ["s", "minimo"]], ["-", ["s", "maximo"], ["s", "minimo"]]], 0.896], ES_HORA(4, 7)]], lado: 1, q: 0, dir: -1, h: 8, s: 0, u: 0.5 } }];
 const NH = F.HS.length, NS = F.SLS.length;
 
@@ -251,8 +251,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   { const casiI = new Map(), z = (q) => ({ ret: +q.ret, pf: +q.pf, n: q.n, dd: +q.dd, opsDia: +q.opsDia });
     const metricas = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, I0, n - 1), cp = (a, b) => cartera(o.map((x) => x.slice()), M, a, b, P);
       return { a: z(cp(I0, n - 1)), b: z(cp(Math.max(I0, n - 1 - 180 * 24), n - 1)), o: z(cp(CUT, n - 1)), is: z(cp(I0, CUT)), th: umbralesDe(r, ctx, I0, V0), g: { h: F.HS[r.h], sl: F.SLS[r.s] } }; };
-    const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen }))];
-    for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString() }); } catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
+    const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, titulo: x.titulo, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen }))];
+    for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), titulo: x.titulo || (SEMILLAS_USUARIO.find((u) => F.clave(F.valida(u.r) || {}) === k) || {}).titulo || null, idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString() }); } catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
     mem.casi = [...casiI.values()].filter((c) => c.a.ret > 0 && c.b.ret > 0).sort((p, q) => q.b.ret - p.b.ret).slice(0, 20);
     if (mem.casi[0]) log(`🎲 ${mem.casi.length} inventos compiten en el podio único · el mejor: ${(mem.casi[0].b.ret * 100).toFixed(1)} % en 6 meses (${mem.casi[0].origen})`); }
   // 🧊 CUARENTENA: un invento aprobado solo puede usarse con dinero real si, 21 días DESPUÉS de aprobarse, también ha ganado con esos datos nuevos

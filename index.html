@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="515";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="516";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#515</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#516</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5678,7 +5678,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   /* v1.0 · #514 · igual que el bot: fuera los que usan una receta de IA que ya no existe (el bot no los puede calcular) */
   const iaOk=x=>!X.iaIds||((!x.g||!x.g.ia||X.iaIds.has(x.g.ia))&&(!x.g||!x.g.iab||X.iaIds.has(x.g.iab)));
   /* v1.0 · #515 · 🎲 podio ÚNICO: los inventos del investigador compiten con los del laboratorio (igual que el bot) */
-  const casiI=((X.inv&&X.inv.casi)||[]).filter(c=>c&&c.a&&c.b&&c.o&&+c.o.ret>0&&c.g).map(c=>({n:"🧠 "+c.nom,g:c.g,a:c.a,b:c.b,o:c.o,is:c.is,inv:1}));
+  const casiI=((X.inv&&X.inv.casi)||[]).filter(c=>c&&c.a&&c.b&&c.o&&+c.o.ret>0&&c.g).map(c=>({n:"🧠 "+(c.titulo||(c.idea?c.idea.split(":")[0].slice(0,60):c.nom)),g:c.g,a:c.a,b:c.b,o:c.o,is:c.is,inv:1}));
   let pod,tipo;if(apr.length){pod=apr.slice(0,3);tipo="apr"}else{pod=elige([...casi,...casiI].filter(espOk).filter(iaOk).sort((p,q)=>q.b.ret-p.b.ret),3,new Set());tipo="esp"}
   const fuera=new Set(pod.map(x=>x.n)),sig=[...apr.slice(3),...casi,...casiI].filter(x=>!fuera.has(x.n)).sort((p,q)=>(+q.b.ret)-(+p.b.ret)).filter((x,i,a)=>a.findIndex(y=>y.n===x.n)===i).slice(0,10);
   const sigue=j=>tipo==="apr"?j===k.puesto-1:k.esp,mx=Math.max(0.01,...sig.map(x=>+x.b.ret));
@@ -5812,7 +5812,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
    '<button class="hx-btn" data-nobusy id="hx-exp">📤 Descargar archivo</button> <button class="hx-btn" data-nobusy id="hx-expc" style="background:rgba(255,255,255,.08)!important;color:#fff!important">📋 Copiar como código</button><div class="hx-mut" id="hx-exp-st" style="margin-top:8px"></div><textarea id="hx-expt" readonly style="display:none;width:100%;height:90px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.04);color:#c9d1d9;border:1px solid rgba(255,255,255,.08);font:11px JetBrains Mono,monospace;padding:8px"></textarea>'+
    '<div style="height:1px;background:rgba(255,255,255,.07);margin:14px 0"></div><label class="k">📥 Importar una copia</label><input type="file" accept=".json,application/json" id="hx-impf"><textarea id="hx-impt" placeholder="…o pega aquí el código de la copia" style="width:100%;height:70px;margin:4px 0 6px;border-radius:12px;background:rgba(255,255,255,.04);color:#fff;border:1px solid rgba(255,255,255,.08);font:11px JetBrains Mono,monospace;padding:8px"></textarea><input type="password" autocomplete="off" id="hx-impp" placeholder="clave de la app con la que se exportó">'+
    '<button class="hx-btn" data-nobusy id="hx-imp">📥 Importar claves</button><div class="hx-mut" id="hx-imp-st" style="margin-top:8px"></div></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #515</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #516</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();try{envuelve()}catch(x){globalThis.__errC&&__errC(x)}const st=$("#hx-savek-st"),c=window.__CLOUD;
   /* v1.0 · #502 · sin permiso de GitHub en este móvil: antes solo decía «Primero entra con tu clave» y no guardaba nada. Ahora: se intenta abrir el permiso
      con la clave de la app; si este móvil no lo tiene, las claves se guardan igualmente (cifradas) EN ESTE MÓVIL para poder exportarlas, y se explica qué falta */
