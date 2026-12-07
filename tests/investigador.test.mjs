@@ -137,6 +137,16 @@ test("#527 · 📥 lo que le pasas en el chat lo USA el laboratorio: examina sus
   assert.ok(mem.apVistos.includes(k), "la fórmula del aporte se examina"); assert.ok(mem.apRes[k] && typeof mem.apRes[k].gana === "boolean", "y su resultado queda guardado para el chat");
   assert.ok(mem.hipotesis.some((h) => h.ap === k && /tu aporte/.test(h.ia)));
   assert.match(prompts[0], /Un funding extremo anticipa correcciones/); assert.match(prompts[0], /flujos de ETF por la tarde/);
+  const n1 = mem.hipotesis.filter((h) => h.ap === k).length;
   const { mem: m2 } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.3, mem0: mem, rnd });
-  assert.equal(m2.hipotesis.filter((h) => h.ap === k).length, 1, "cada aporte se examina una sola vez");
+  assert.equal(m2.hipotesis.filter((h) => h.ap === k).length, n1, "cada aporte (con sus variantes) se examina una sola vez");
+});
+
+test("#542 · cada idea del chat se examina también en sus variantes sensatas (dirección contraria, sin «abs», sí/no con u = 0,5)", { timeout: 600000 }, async () => {
+  const n = 9000, D = azar(8, n, 9), r = { f: ["y", ["mayor", ["s", "hora"], 19.5], ["mayor", ["abs", ["s", "financiacion"]], 0.0005]], lado: 1, q: 6, dir: -1, h: 3, s: 2 }, k = F.clave(F.valida(r));
+  const ap = { ideas: [{ id: "x", titulo: "Corto financiación", idea: "i", r, k }], saber: [] };
+  const { mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd });
+  const hs = mem.hipotesis.filter((h) => h.ap === k); assert.ok(hs.length >= 5, "original + variantes: " + hs.length);
+  assert.ok(hs.some((h) => h.r.dir === 1) && hs.some((h) => !JSON.stringify(h.r.f).includes("abs")) && hs.some((h) => h.r.u === 0.5));
+  assert.ok(mem.apRes[k]); assert.equal(mem.apVistos.filter((x) => x === k).length, 1);
 });

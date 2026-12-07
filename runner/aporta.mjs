@@ -87,9 +87,10 @@ ${vis}
 
 Responde SOLO con este JSON (todo en castellano sencillo, para alguien que empieza):
 {"tipo":"metodo|noticia|datos|opinion|educativo|otro","resumen":"qué es, en 1-3 frases","valido":true o false (¿aporta algo útil y comprobable al laboratorio?),
- "por_que":"por qué vale o no vale (sé crítico)","aprendido":["frases cortas de conocimiento útil que guardas para siempre (máx. 6)"],
+ "por_que":"por qué vale o no vale (sé crítico)","aprendido":["frases cortas de conocimiento útil que guardas para siempre (máx. 6); si es algo que AFIRMA el material pero nadie ha comprobado, empieza la frase por «Según el material:»"],
  "ideas":[{"titulo":"nombre corto","idea":"qué haría y por qué podría funcionar","receta": RECETA o null si no se puede escribir con la gramática}],
  "descartado":["lo que no te quedas y por qué (máx. 4)"],"respuesta":"lo que le contestas al dueño: 2-5 frases claras con lo que te quedas y lo que no"}
+LO QUE ESTE LABORATORIO YA HA COMPROBADO CON SUS DATOS (no lo contradigas sin pruebas): los cierres fijos en ganancia (+2 % a +20 %) y los stops que persiguen al precio NO mejoraron sus métodos (estudio del 7/12/2026: cortaban las operaciones buenas); los indicadores clásicos solos casi nunca ganan después de costes; la financiación horaria de Hyperliquid se mide en tanto por uno por hora (0,0001 = 0,01 %/h ya es alta; 0,001 casi nunca ocurre), así que usa cuantiles ("q") mejor que números fijos.
 LO QUE EL LABORATORIO PUEDE MEDIR: precio (apertura, máximo, mínimo, cierre), volumen, financiación, Bitcoin y la hora, en velas de 1 hora, con ventanas de hasta 168 h (7 días), cada cripto por separado o comparada con las demás (rango). NO tiene: open interest, liquidaciones, libro de órdenes, flujos de ETF, datos on-chain, spot ni pares cointegrados. Si una idea necesita eso, dilo y propón la aproximación más cercana con lo que sí hay.
 Las cifras de estudios, webs, vídeos e informes (Sharpe, rentabilidades, «backtests») pueden estar exageradas o inventadas, sobre todo si no hay enlace a la fuente: dilo en «por_que» y no las des por buenas; el laboratorio las comprobará con datos reales.
 Reglas: nunca incluyas datos personales, saldos, importes, direcciones ni nombres de cuentas que aparezcan en capturas. No inventes datos que no

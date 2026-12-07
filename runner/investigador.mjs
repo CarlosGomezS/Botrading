@@ -225,8 +225,14 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   let vuelta = null;
   // 📥 v1.0 · #521 · las ideas con fórmula que sacó la IA de tus aportes se examinan una vez (entrenamiento, pulido, validación y, si llegan, examen oculto)
   { mem.apVistos = Array.isArray(mem.apVistos) ? mem.apVistos : [];
-    const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).slice(0, 8).map((x) => ({ r: F.valida(x.r), idea: `📥 ${x.titulo}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })).filter((x) => x.r);
-    if (apP.length) { semillas.push(...apP); resIA.push(...prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length))); mem.apVistos = [...apP.map((x) => x.ap), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
+    // v1.0 · #542 · cada idea del chat se prueba también en sus VARIANTES SENSATAS, por si la IA la escribió mal: la dirección contraria, sin «abs»
+    //   (con su signo, en las dos direcciones) y, si es una condición de sí/no, entrando justo cuando se cumple (u = 0,5)
+    const variantes = (r0) => { const out = [r0, { ...r0, dir: -r0.dir }], sinAbs = (f) => (Array.isArray(f) ? (f[0] === "abs" ? sinAbs(f[1]) : f.map(sinAbs)) : f);
+      if (JSON.stringify(r0.f).includes('"abs"')) { const f2 = sinAbs(r0.f); out.push({ ...r0, f: f2 }, { ...r0, f: f2, dir: -r0.dir }); }
+      if (["y", "o", "mayor", "menor"].includes(r0.f[0]) && r0.u === undefined) out.push({ ...r0, u: 0.5 }, { ...r0, u: 0.5, dir: -r0.dir });
+      return out.map((r) => F.valida(r)).filter(Boolean).filter((r, n, A) => A.findIndex((z) => F.clave(z) === F.clave(r)) === n); };
+    const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).slice(0, 8).flatMap((x) => { const r0 = F.valida(x.r); return r0 ? variantes(r0).map((r, n) => ({ r, idea: `📥 ${x.titulo}${n ? " (variante)" : ""}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })) : []; });
+    if (apP.length) { semillas.push(...apP); resIA.push(...prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length))); mem.apVistos = [...new Set(apP.map((x) => x.ap)), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
   for (let v = 0; v < 2 && Date.now() < t0 + minutos * 60e3 * 0.5; v++) {
     let Rs = []; try { Rs = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt, vuelta)); } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
     for (const x of Rs) if (!modelos.includes(x.modelo)) modelos.push(x.modelo);
@@ -292,7 +298,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
     mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r, res, dg: dg || [], ...(s.ap ? { ap: s.ap, gana: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) } : {}) });
     mem.archivo.unshift({ t: new Date().toISOString().slice(0, 10), idea: s.idea.slice(0, 160), res: res.slice(0, 160), dg: (dg || []).map((x) => x.split(":")[0].replace(/ \(.*?\)/, "")), ok: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) }); }
   // 📥 v1.0 · #521 · resultado de cada idea de tus aportes (la app lo enseña en el chat): solo entrenamiento y validación, nunca el examen oculto
-  { const AR = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; for (const h of mem.hipotesis) if (h.ap && !AR[h.ap]) AR[h.ap] = { t: h.t, res: String(h.res).slice(0, 200), gana: !!h.gana };
+  { const AR = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; const nuevos = new Set(); for (const h of mem.hipotesis) if (h.ap && (!AR[h.ap] || (nuevos.has(h.ap) && h.gana && !AR[h.ap].gana))) { if (!AR[h.ap]) nuevos.add(h.ap); AR[h.ap] = { t: h.t, res: String(h.res).slice(0, 200), gana: !!h.gana }; }   /* con variantes: gana si gana alguna */
     mem.apRes = Object.fromEntries(Object.entries(AR).sort((p, q) => String(q[1].t).localeCompare(String(p[1].t))).slice(0, 400)); }
   mem.hipotesis = mem.hipotesis.slice(0, 80); mem.archivo = mem.archivo.slice(0, 1500);
   mem.rondas++; mem.probadas += probadas.size; mem.t = new Date().toISOString();
