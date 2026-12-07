@@ -127,7 +127,9 @@ test("#536 · tamaño de toda la app (4 tamaños), aplicado antes de pintar; con
 
 test("#537 · mientras la IA piensa, el botón dice «Pensando…» (antes un «1» rojo parecía un mensaje sin leer); al llegar, «✓ Respuesta lista»", () => {
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(H, /t\.textContent=listo\?"Respuesta lista":k\?"Pensando":"Chat IA"/); assert.match(H, /const n=document\.getElementById\("hx-fab-n"\);if\(n\)n\.hidden=true\}/);
+  assert.match(H, /:listo\?"Respuesta lista":k\?"Pensando":"Chat IA"/);
+  // #551 · el número rojo solo sale para respuestas YA llegadas y sin leer (nl), nunca mientras piensa
+  assert.match(H, /n\.hidden=!nl;/); assert.match(H, /f\.classList\.toggle\("piensa",!!k&&!listo&&!nl\)/);
 });
 
 test("#538 · lo largo va por días plegables (Cerradas, Informes, Errores y el chat), con los días antiguos en un solo botón", () => {

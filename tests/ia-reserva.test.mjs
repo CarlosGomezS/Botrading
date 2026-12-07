@@ -100,3 +100,10 @@ test("#550 el chat revisa TODO el mensaje (no solo las webs), no añade afirmaci
   const A = await import("../runner/aporta.mjs"); const P = A.promptAporte("1) idea A 2) idea B", [], "");
   assert.match(P, /revísalos TODOS/); assert.match(P, /webs enlazadas son fuentes de apoyo/); assert.match(P, /NO AÑADAS NADA QUE NO ESTÉ/); assert.match(P, /no le pongas un stop pequeño/);
 });
+
+test("#551 el botón del chat enseña cuántas respuestas no has leído (aunque cierres la app) y se borra al abrir el chat", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(h, /function apNoLeidas\(\)/); assert.match(h, /localStorage\.setItem\("hxApVisto"/); assert.match(h, /f\.classList\.toggle\("nuevas",nl>0\)/);
+  assert.match(h, /n\.hidden=!nl;n\.textContent=nl>9\?"9\+"/); assert.match(h, /apMarcaLeido\(\);fabEstado\(\)\}chatPinta\(\)/, "al abrir el chat se marca como leído");
+  assert.match(h, /if\(pw\(\)&&apVisto\(\)\)apCarga\(\)\.then\(fabEstado\)/, "al abrir la app mira si hay respuestas sin leer");
+});
