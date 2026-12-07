@@ -37,3 +37,19 @@ jobs:
           INPUT_N: ${{ inputs.n }}
           INPUT_TROZO: ${{ inputs.trozo }}
         run: timeout 1100 node runner/aporta.mjs
+      # v1.0 · #528 · si algo falla, se apunta el identificador del mensaje (solo eso, nada del contenido) para que la app te avise
+      #   enseguida de que lo reenvíes, en vez de quedarse «leyendo…». No usa el código del programa (por si el fallo está ahí).
+      - name: 🚨 Apuntar el mensaje que ha fallado
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_ID: ${{ inputs.id }}
+        run: |
+          echo "$INPUT_ID" | grep -Eq '^[a-z0-9-]{6,48}$' || exit 0
+          for i in 1 2 3 4 5 6; do
+            rm -rf .f && git clone -q --depth 1 -b aportes "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .f || exit 0
+            cd .f && git config user.name "bot-trading" && git config user.email "bot-trading@users.noreply.github.com"
+            node -e 'const fs=require("fs"),f="fallos.json";let j={};try{j=JSON.parse(fs.readFileSync(f,"utf8"))}catch(e){}j[process.env.INPUT_ID]=new Date().toISOString();const k=Object.keys(j).sort((a,b)=>j[b].localeCompare(j[a])).slice(0,100);fs.writeFileSync(f,JSON.stringify(Object.fromEntries(k.map(x=>[x,j[x]]))))'
+            git add fallos.json && git commit -qm "aporte fallido" && git push -q origin aportes && exit 0
+            cd .. && sleep $((RANDOM % 5 + 2))
+          done

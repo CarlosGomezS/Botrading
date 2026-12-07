@@ -70,3 +70,9 @@ test("#526 · la IA de aportes sabe qué puede medir el laboratorio, desconfía 
   const p = A.promptAporte("x", [], "{}"), src = fs.readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
   assert.match(p, /NO tiene: open interest, liquidaciones/); assert.match(p, /pueden estar exageradas o inventadas/); assert.match(src, /NO es un Sharpe ni una rentabilidad/);
 });
+
+test("#528 · si el flujo falla, apunta SOLO el identificador y la app avisa al momento", () => {
+  const y = fs.readFileSync(new URL("../.github/workflows/aporta.yml", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(y, /if: failure\(\)[\s\S]*fallos\.json/); assert.match(y, /grep -Eq '\^\[a-z0-9-\]\{6,48\}\$'/); assert.doesNotMatch(y.split("Apuntar el mensaje")[1], /TROZO|REAL_VIEW_PASS/);
+  assert.match(H, /memeGet\("aportes","fallos\.json"\)/);
+});
