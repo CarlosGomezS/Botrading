@@ -172,6 +172,26 @@ export function limpiaRes(J, modelo) { const L = (a, n, m) => (Array.isArray(a) 
     return { titulo: String((x && x.titulo) || "Idea").slice(0, 80), idea: String((x && x.idea) || "").slice(0, 500), r: r || null, k: r ? F.clave(r) : null, nom: r ? F.describe(r) : null, recetaMal: !!(x && x.receta && !r), mal: x && x.receta && !r ? x.receta : undefined }; }).filter((x) => x.idea || x.r);
   return { tipo: String(J.tipo || "otro").slice(0, 20), resumen: String(J.resumen || "").slice(0, 600), valido: J.valido === true || J.valido === "true", por_que: String(J.por_que || J.porque || "").slice(0, 800),
     aprendido: L(J.aprendido, 6, 300), ideas, descartado: L(J.descartado, 4, 300), respuesta: String(J.respuesta || J.resumen || "").slice(0, 1500), modelo }; }
+// ---------- 🧠 consejo de IAs (#552) ----------
+export const CONSEJO_GRACIA = 45000;   // en cuanto una IA contesta bien, se esperan 45 s más a las demás (las lentas se cortan)
+const corto = (m) => String(m || "?").replace(/^.*\//, "").replace(/:free$/, "").slice(0, 40);
+export function mezclaVotos(votos) { const R = votos.map((v) => limpiaRes(v.json, v.modelo)), base = [...R].sort((a, b) => b.ideas.length - a.ideas.length)[0], ideas = [], vistas = new Set();
+  for (const x of [...R.flatMap((r) => r.ideas.filter((i) => i.r)), ...R.flatMap((r) => r.ideas.filter((i) => !i.r))]) { const k = x.k || x.titulo.toLowerCase(); if (vistas.has(k)) continue; vistas.add(k); ideas.push(x); }
+  const une = (arr, n) => { const out = []; for (const t of arr) if (!out.some((y) => y.slice(0, 50).toLowerCase() === t.slice(0, 50).toLowerCase())) out.push(t); return out.slice(0, n); };
+  return { ...base, valido: R.some((r) => r.valido), ideas: ideas.slice(0, 6), aprendido: une(R.flatMap((r) => r.aprendido), 8), descartado: une(R.flatMap((r) => r.descartado), 6), modelo: `🧠 consejo de ${R.length} IAs (${R.map((r) => corto(r.modelo)).join(", ")})` }; }
+export function promptJuez(votos, txt, ctxLab) { const V = votos.map((v, n) => ({ ia: n + 1, analisis: { ...v.json, ideas: (v.json.ideas || []).slice(0, 6) } }));
+  return promptAporte(String(txt || "").slice(0, 12000), [], ctxLab) + `
+
+ERES EL JUEZ DEL CONSEJO: ${votos.length} IAs distintas ya han analizado este mismo material (algunas vieron además webs, imágenes o vídeos). Sus análisis:
+${JSON.stringify(V).slice(0, 40000)}
+Escribe la MEJOR respuesta combinada, en el mismo formato JSON de arriba: quédate con lo que coincide entre varias o está mejor argumentado, corrige sus errores (signo de la financiación, pesos tomados como pruebas, recetas mal escritas, cifras sin «Según el material:»), quita lo que alguna se haya inventado y junta las mejores ideas distintas (hasta 5, con receta válida si se puede; si dos son la misma idea, quédate con la mejor escrita). No añadas nada que no venga del material o de estos análisis.`; }
+async function juez(votos, txt, ctxLab, KEY) { const P = promptJuez(votos, txt, ctxLab); let J = null;
+  if (KEY) { const g = await gemini(KEY, [{ text: P }], true, Date.now() + 120e3); if (g && g.json && (g.json.respuesta || g.json.resumen)) J = g; }
+  if (!J) { let Rs = []; try { Rs = await consultaIA(P, { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen), gracia: 0 }); } catch (e) {} J = Rs.find((x) => x.json && (x.json.respuesta || x.json.resumen)) || null; }
+  if (!J) { log("🧠 el juez no ha contestado: junto los análisis a mano"); return null; }
+  const r = limpiaRes(J.json, J.modelo), m = mezclaVotos(votos);
+  if (!r.ideas.some((i) => i.r) && m.ideas.some((i) => i.r)) r.ideas = m.ideas;   // si el juez pierde las recetas, se recuperan las del consejo
+  r.modelo = `🧠 consejo de ${votos.length} IAs (${votos.map((v) => corto(v.modelo)).join(", ")}) · juez ${corto(J.modelo)}`; log(`🧠 juez: ${corto(J.modelo)}`); return r; }
 export async function analiza(m, ctxLab = "", opciones = {}) {
   const txt = String(m.txt || ""), urls = extraeUrls(txt), mat = [], adj = Array.isArray(m.adj) ? m.adj.slice(0, 8) : [];
   for (const u of urls) mat.push(idYoutube(u) ? await leeYoutube(u) : await leeWeb(u));
@@ -179,18 +199,23 @@ export async function analiza(m, ctxLab = "", opciones = {}) {
     if (/^text\/|json|csv|xml/.test(mime) || /\.(txt|md|csv|json|xml|log)$/i.test(nom)) { try { mat.push({ archivo: nom, texto: Buffer.from(String(a.b64 || ""), "base64").toString("utf8").slice(0, 40000) }); } catch (e) {} }
     else if (/^image\/|pdf/.test(mime)) mat.push({ archivo: nom, mime, b64: String(a.b64 || "") });
     else mat.push({ archivo: nom, error: "tipo de archivo que no sé leer (" + mime + ")" }); }
+  // v1.0 · #552 · 🧠 CONSEJO DE IAs: tu mensaje lo analizan TODAS las IAs a la vez (Gemini ve además imágenes, PDF y vídeos);
+  //   después una IA «juez» lee todos los análisis y escribe la respuesta final con lo mejor de cada uno (y corrige errores).
+  //   Si el juez falla, se juntan a mano (ideas sin repetir). Antes se usaba solo la primera que contestaba.
   const KEY = env("GEMINI_KEY"); let res = null;
-  if (KEY) { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
+  for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(NO SE HA PODIDO VER: ninguna IA con visión estaba libre; el archivo está bien, no digas que está corrupto)";
+  const pG = !KEY ? Promise.resolve(null) : (async () => { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
     for (const x of mat) { if (x.b64) parts.push({ text: `Archivo adjunto «${x.archivo}»:` }, { inline_data: { mime_type: x.mime, data: x.b64 } }); if (x.pdf) parts.push({ text: `PDF de ${x.url}:` }, { inline_data: { mime_type: "application/pdf", data: x.pdf } }); }
     for (const x of mat.filter((y) => y.youtube).slice(0, 2)) parts.push({ text: `Vídeo ${x.url} (míralo entero):` }, { file_data: { mime_type: "video/*", file_uri: "https://www.youtube.com/watch?v=" + x.youtube } });
-    const hasta = Date.now() + 7 * 60e3; let g = await gemini(KEY, parts, true, hasta); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta);   // si el vídeo no se deja ver, sin él
-    if (g && g.json) res = limpiaRes(g.json, g.modelo); }
-  if (!res) {   // sin Gemini (o si ha fallado): las imágenes se describen con otra IA y el resto lo analizan las IAs del investigador
-    for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(NO SE HA PODIDO VER: ninguna IA con visión estaba libre; el archivo está bien, no digas que está corrupto)";
-    for (const x of mat) if (x.pdf || (x.b64 && /pdf/.test(x.mime))) x.error = "PDF: solo lo puedo leer con la clave de Gemini";
-    let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen) }); } catch (e) {}
-    const buenos = Rs.filter((x) => x.json && (x.json.respuesta || x.json.resumen)).sort((a, b) => ((b.json.ideas || []).length - (a.json.ideas || []).length));
-    if (buenos[0]) res = limpiaRes(buenos[0].json, buenos[0].modelo); }
+    const hasta = Date.now() + 4 * 60e3; let g = await gemini(KEY, parts, true, hasta); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta);   // si el vídeo no se deja ver, sin él
+    return g && g.json ? g : null; })().catch(() => null);
+  const matO = mat.map((x) => (x.pdf || (x.b64 && /pdf/.test(x.mime)) ? { ...x, error: "PDF: solo lo puede leer Gemini" } : x));
+  const pO = consultaIA(promptAporte(txt, matO, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen), gracia: CONSEJO_GRACIA }).catch(() => []);
+  const [g0, Rs0] = await Promise.all([pG, pO]);
+  const votos = [...(g0 ? [g0] : []), ...(Rs0 || []).filter((x) => x && x.json && (x.json.respuesta || x.json.resumen))];
+  if (votos.length) log(`🧠 consejo: ${votos.length} IA(s) han analizado el mensaje`);
+  if (votos.length === 1) res = limpiaRes(votos[0].json, votos[0].modelo);
+  else if (votos.length > 1) res = (await juez(votos, txt, ctxLab, KEY).catch(() => null)) || mezclaVotos(votos);
   // v1.0 · #539 · si TODAS están saturadas (límite de uso por minuto), se espera un poco y se prueba otra vez con un resumen más corto
   if (!res && !opciones.sinEspera) { log("todas las IAs ocupadas: espero 75 s y lo intento otra vez más corto"); await deps.espera(75000);
     const corto = mat.map((x) => ({ ...x, texto: x.texto ? x.texto.slice(0, 3500) : x.texto, subtitulos: x.subtitulos ? x.subtitulos.slice(0, 3500) : x.subtitulos, b64: undefined, pdf: undefined })), P2 = promptAporte(String(txt).slice(0, 9000), corto, ctxLab);

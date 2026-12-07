@@ -47,7 +47,7 @@ test("#545 la app tiene sitio para las claves nuevas y el chat las recibe", () =
   for (const k of ["CF_ACCOUNT_ID", "CF_AI_TOKEN"]) { assert.ok(h.includes(`secField(["${k}"`), k); assert.ok(y.includes(`${k}: \${{ secrets.${k} }}`), k); }
   assert.match(h, /ZAI_KEY\|CF_ACCOUNT_ID\|CF_AI_TOKEN\|ALPACA/); assert.ok(!/SAMBANOVA/.test(h) && !/SAMBANOVA/.test(y));
   const a = readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
-  assert.equal((a.match(/consultaIA\([^;]*reserva: true, vale:/g) || []).length, 3);
+  assert.ok((a.match(/consultaIA\([^;]*reserva: true, vale:/g) || []).length >= 3);
 });
 
 test("#546 Gemini: con la misma clave también prueba Flash-Lite y Gemma (cupo aparte) y a Gemma no le pide «modo JSON»", async () => {
@@ -106,4 +106,27 @@ test("#551 el botón del chat enseña cuántas respuestas no has leído (aunque 
   assert.match(h, /function apNoLeidas\(\)/); assert.match(h, /localStorage\.setItem\("hxApVisto"/); assert.match(h, /f\.classList\.toggle\("nuevas",nl>0\)/);
   assert.match(h, /n\.hidden=!nl;n\.textContent=nl>9\?"9\+"/); assert.match(h, /apMarcaLeido\(\);fabEstado\(\)\}chatPinta\(\)/, "al abrir el chat se marca como leído");
   assert.match(h, /if\(pw\(\)&&apVisto\(\)\)apCarga\(\)\.then\(fabEstado\)/, "al abrir la app mira si hay respuestas sin leer");
+});
+
+test("#552 consejo de IAs: el mensaje lo analizan varias a la vez y un juez escribe la respuesta final", async () => {
+  const A = await import("../runner/aporta.mjs"); const vf = A.deps.fetch, ve = A.deps.espera, vg = globalThis.fetch, keep = {};
+  for (const k of ["GEMINI_KEY", "GROQ_KEY", "OPENROUTER_KEY", "NVIDIA_KEY", "ZAI_KEY", "CF_ACCOUNT_ID", "CF_AI_TOKEN"]) { keep[k] = process.env[k]; delete process.env[k]; }
+  process.env.GEMINI_KEY = "k"; process.env.ZAI_KEY = "z"; A.deps.espera = async () => {}; let llamadasGem = 0;
+  const r1 = { f: ["rango", ["cambio", ["s", "cierre"], 168]], lado: 1, q: 6, dir: 1, h: 5, s: 0 }, r2 = { f: ["rango", ["s", "financiacion"]], lado: 1, q: 6, dir: -1, h: 5, s: 0 };
+  A.deps.fetch = async (url, o = {}) => { url = String(url); if (url.includes("/models?")) return { ok: true, status: 200, json: async () => ({ models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }] }) };
+    llamadasGem++; const juez = JSON.parse(o.body).contents[0].parts[0].text.includes("ERES EL JUEZ");
+    const J = juez ? { tipo: "metodo", valido: true, resumen: "combinado", respuesta: "lo mejor de las dos", ideas: [{ titulo: "Momentum", idea: "a", receta: r1 }, { titulo: "Carry", idea: "b", receta: r2 }], aprendido: ["x"], descartado: [] }
+      : { tipo: "metodo", valido: true, resumen: "gemini", respuesta: "gemini dice", ideas: [{ titulo: "Momentum", idea: "a", receta: r1 }], aprendido: ["x"], descartado: [] };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(J) }] } }] }) }; };
+  globalThis.fetch = async (url) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: JSON.stringify({ tipo: "metodo", valido: true, resumen: "zai", respuesta: "zai dice", ideas: [{ titulo: "Carry", idea: "b", receta: r2 }], aprendido: ["y"], descartado: [] }) } }], data: [] }), text: async () => "" });
+  try { const res = await A.analiza({ txt: "métodos" }, "", { sinEspera: true });
+    assert.match(res.modelo, /consejo de 2 IAs/); assert.match(res.modelo, /juez/); assert.equal(res.respuesta, "lo mejor de las dos"); assert.equal(res.ideas.filter((i) => i.r).length, 2);
+    assert.ok(llamadasGem >= 2, "Gemini analiza y además hace de juez");
+  } finally { A.deps.fetch = vf; A.deps.espera = ve; globalThis.fetch = vg; for (const k in keep) { if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; } }
+});
+
+test("#552 si el juez falla, se juntan los análisis a mano sin repetir ideas", async () => {
+  const A = await import("../runner/aporta.mjs"); const r1 = { f: ["rango", ["cambio", ["s", "cierre"], 168]], lado: 1, q: 6, dir: 1, h: 5, s: 0 };
+  const m = A.mezclaVotos([{ modelo: "a/x", json: { respuesta: "uno", ideas: [{ titulo: "M", idea: "i", receta: r1 }], aprendido: ["Hola mundo"] } }, { modelo: "b/y:free", json: { respuesta: "dos", ideas: [{ titulo: "M2", idea: "i", receta: r1 }, { titulo: "Otra", idea: "sin receta" }], aprendido: ["hola mundo", "otra cosa"] } }]);
+  assert.equal(m.ideas.length, 2, "la misma receta no se repite"); assert.equal(m.aprendido.length, 2); assert.match(m.modelo, /consejo de 2 IAs \(x, y\)/);
 });
