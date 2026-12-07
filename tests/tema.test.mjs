@@ -15,3 +15,6 @@ test("🎨 los colores escritos en las pantallas usan variables (si no, en claro
   assert.doesNotMatch(sinGraf, /color:#fff\b/); assert.doesNotMatch(sinGraf, /rgba\(255,255,255,/);
   assert.match(H, /:root\{--hxt:#fff;--hxw:255,255,255\}/);
 });
+test("#519 · el estado del bot nunca vuelve atrás aunque GitHub sirva una copia vieja (antes alternaba «cierra a su hora»)", () => {
+  assert.match(A, /if\(j&&!j\.nada&&X\.Rj&&tN\(X\.Rj\)>tN\(j\)\)j=X\.Rj/);
+});
