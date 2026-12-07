@@ -72,3 +72,13 @@ test("#545 un modelo de prueba retirado (HTTP 410) no hace parecer mala la clave
   const J = await compruebaTodo({ NVIDIA_KEY: "n" }, f, deps); assert.equal(J.r.NVIDIA_KEY.e, "aviso"); assert.ok(n >= 3, "prueba varios modelos");
   let k = 0; const g = async () => (++k < 3 ? resp(410) : resp(200)); const J2 = await compruebaTodo({ NVIDIA_KEY: "n" }, g, deps); assert.equal(J2.r.NVIDIA_KEY.e, "ok");
 });
+
+test("#545d si un modelo tarda se prueba el siguiente; Cloudflare prueba varios modelos actuales", async () => {
+  let n = 0; const f = async (url) => { n++; if (n === 1) throw new Error("The operation was aborted due to timeout"); return resp(200); };
+  const J = await compruebaTodo({ SAMBANOVA_KEY: "s" }, f, deps); assert.equal(J.r.SAMBANOVA_KEY.e, "ok");
+  const g = async () => { throw new Error("The operation was aborted due to timeout"); };
+  const J2 = await compruebaTodo({ SAMBANOVA_KEY: "s" }, g, deps); assert.equal(J2.r.SAMBANOVA_KEY.e, "aviso");
+  const vistos = []; const h = async (url, o) => { vistos.push(JSON.parse(o.body).model); return resp(vistos.length < 2 ? 410 : 200); };
+  const J3 = await compruebaTodo({ CF_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CF_AI_TOKEN: "t" }, h, deps); assert.equal(J3.r.CF_AI_TOKEN.e, "ok"); assert.ok(vistos.length >= 2 && vistos.every((m) => m.startsWith("@cf/")));
+});
+

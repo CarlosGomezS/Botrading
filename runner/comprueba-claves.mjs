@@ -14,7 +14,9 @@ const T = (ms = 20000) => AbortSignal.timeout(ms);
 const porCodigo = (s, okTxt = "funciona") => (s >= 200 && s < 300 ? R("ok", okTxt) : s === 401 || s === 403 ? R("mal", `rechaza la clave (HTTP ${s})`) : s === 429 ? R("aviso", "la clave vale, pero ahora está saturada (HTTP 429)") : s === 402 ? R("aviso", "la clave vale, pero pide pago o se acabó el cupo (HTTP 402)") : R("mal", `no responde bien (HTTP ${s})`));
 async function http(f, url, o = {}) { try { const r = await f(url, { ...o, signal: T(o.ms) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j }; } catch (e) { return { s: 0, j: null, err: /abort|timeout/i.test(String(e && e.message)) ? "no contesta (tarda demasiado)" : "sin conexión" }; } }
 const chat = (f, url, key, model) => http(f, url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify({ model, messages: [{ role: "user", content: "di ok" }], max_tokens: 5 }), ms: 40000 });
-async function chatVarios(f, url, key, modelos) { let u = null; for (const m of modelos) { const x = await chat(f, url, key, m); if (x.err) return R("mal", x.err); u = x; if ([200, 401, 403, 429, 402].includes(x.s)) break; }
+// #545d · si un modelo tarda o ya no existe se prueba el siguiente (antes, el primero que tardaba daba «falla» aunque la clave estuviera bien)
+async function chatVarios(f, url, key, modelos) { let u = null, err = null; for (const m of modelos) { const x = await chat(f, url, key, m); if (x.err) { err = x.err; continue; } u = x; if ([200, 401, 403, 429, 402].includes(x.s)) break; }
+  if (!u) return /tarda/.test(err || "") ? R("aviso", "no contesta ahora (tarda demasiado): puede estar saturada; se vuelve a probar sola") : R("mal", err || "sin conexión");
   // un modelo retirado (404/410) no es culpa de la clave: si ninguno de prueba existe ya, se avisa sin decir que la clave falla
   return u.s === 404 || u.s === 410 ? R("aviso", `no he podido probarla: los modelos de prueba ya no existen (HTTP ${u.s})`) : porCodigo(u.s); }
 
@@ -27,9 +29,8 @@ export const PRUEBAS = {
   ZAI_KEY: async (k, E, f) => chatVarios(f, "https://api.z.ai/api/paas/v4/chat/completions", k, ["glm-4.5-flash", "glm-4.7-flash"]),
   CF_ACCOUNT_ID: async (k, E) => (/^[a-f0-9]{32}$/i.test(k) ? (env0(E, "CF_AI_TOKEN") ? R("ok", "formato correcto (la conexión se prueba con el token)") : R("aviso", "falta el token de Cloudflare (CF_AI_TOKEN)")) : R("mal", "no parece un número de cuenta de Cloudflare (son 32 letras y números)")),
   CF_AI_TOKEN: async (k, E, f) => { const a = env0(E, "CF_ACCOUNT_ID"); if (!/^[a-f0-9]{32}$/i.test(a)) return R("aviso", "falta o está mal el número de cuenta (CF_ACCOUNT_ID)");
-    const x = await chat(f, `https://api.cloudflare.com/client/v4/accounts/${a}/ai/v1/chat/completions`, k, "@cf/meta/llama-3.1-8b-instruct"); if (x.err) return R("mal", x.err);
-    if (x.s === 404 || x.s === 400) return R("mal", `Cloudflare no reconoce la cuenta o el token (HTTP ${x.s})`); return porCodigo(x.s); },
-  SAMBANOVA_KEY: async (k, E, f) => chatVarios(f, "https://api.sambanova.ai/v1/chat/completions", k, ["MiniMax-M3.1-Flash", "gpt-oss-120b", "GLM-5.3"]),
+    return chatVarios(f, `https://api.cloudflare.com/client/v4/accounts/${a}/ai/v1/chat/completions`, k, ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b", "@cf/qwen/qwen3-30b-a3b-fp8"]); },
+  SAMBANOVA_KEY: async (k, E, f) => chatVarios(f, "https://api.sambanova.ai/v1/chat/completions", k, ["gpt-oss-120b", "MiniMax-M3.1-Flash", "GLM-5.3"]),
   ALPACA_KEY: async (k, E, f) => { const i = k.indexOf(":"); if (i < 1) return R("mal", "debe tener el formato ID:SECRETO");
     const x = await http(f, "https://data.alpaca.markets/v2/stocks/AAPL/bars/latest?feed=iex", { headers: { "APCA-API-KEY-ID": k.slice(0, i), "APCA-API-SECRET-KEY": k.slice(i + 1) } }); return x.err ? R("mal", x.err) : porCodigo(x.s); },
   TWELVEDATA_KEY: async (k, E, f) => { const x = await http(f, "https://api.twelvedata.com/api_usage?apikey=" + encodeURIComponent(k)); if (x.err) return R("mal", x.err);

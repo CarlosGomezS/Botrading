@@ -125,7 +125,7 @@ async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000) {
 export const GROQ_CHARS = 10000, GROQ_MAXTOK = 4000;
 // v1.0 · #545 · 🆕 IAs de reserva SOLO para el chat «Enseña al laboratorio» (o.reserva): Cloudflare Workers AI y SambaNova, gratis y sin tarjeta.
 //   Tienen cupo diario pequeño, así que no las gasta el investigador: el chat tiene prioridad.
-export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3-30b-a3b-fp8"];
+export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8"];
 export const SN_MODELOS = ["GLM-5.3", "gpt-oss-120b", "MiniMax-M3.1-Flash"];
 export async function consultaIA(prompt, o = {}) {
   const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
