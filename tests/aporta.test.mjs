@@ -96,3 +96,8 @@ test("#531 · chat cómodo: botón «ir abajo», sin recargar al deslizar (y se 
   assert.match(H, /id="hc-abajo"/); assert.match(H, /overscroll-behavior:contain/); assert.match(H, /sessionStorage\.getItem\("hxchat"\)==="1"\)setTimeout\(chatAbre,300\)/);
   assert.match(H, /localStorage\.setItem\("hxapBorr",ta\.value\)/); assert.match(H, /data-rap="pegar"/); assert.match(H, /capture="environment"/); assert.match(H, /id="hc-q"/); assert.match(H, /f\.classList\.add\("listo"\)/);
 });
+
+test("#532 · sin «deslizar para recargar»: la página se queda 1 px por debajo del borde de arriba", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /if\(\(window\.scrollY\|\|document\.documentElement\.scrollTop\|\|0\)<1\)window\.scrollTo\(0,1\)/); assert.match(H, /body\{min-height:calc\(100vh \+ 2px\)!important\}/);
+});
