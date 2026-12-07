@@ -34,7 +34,14 @@ export function textoDeHtml(h) { const s = String(h || ""), tit = (s.match(/<tit
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" };
 
 // ---------- leer una web ----------
-export async function leeWeb(u) {
+export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || d.pdf) return d;
+  // v1.0 · #529 · muchas webs (Yahoo, medios con aviso de cookies…) no se dejan leer directamente desde GitHub: se pide la versión en texto a un
+  //   lector público (r.jina.ai). Solo recibe el enlace, que ya es público; nunca tus mensajes ni tus archivos.
+  try { const r = await deps.fetch("https://r.jina.ai/" + u, { headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: AbortSignal.timeout(45000) });
+    if (r.ok) { const t = await r.text(), tit = (t.match(/^Title:\s*(.+)$/m) || [])[1] || d.titulo || "", cuerpo = t.replace(/^(Title|URL Source|Published Time|Markdown Content|Warning):.*$/gm, "").trim();
+      if (cuerpo.length >= 200) return { url: u, titulo: tit.slice(0, 200), texto: cuerpo.slice(0, 30000), via: "lector" }; } } catch (e) {}
+  return d; }
+async function leeDirecto(u) {
   try { const r = await deps.fetch(u, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(25000) }); if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
     const ct = r.headers.get("content-type") || "";
     if (/pdf/i.test(ct)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 15e6) return { url: u, error: "PDF demasiado grande" }; return { url: u, pdf: b.toString("base64") }; }
@@ -89,11 +96,12 @@ async function modelosGemini(KEY) {
     ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b)); if (ms.length) return [...ms.filter((n) => !/pro/.test(n)).slice(0, 3), ...ms.filter((n) => /pro/.test(n)).slice(0, 1)];   // v1.0 · #523 · primero «flash»: con la clave gratis los «pro» casi siempre contestan 429 y se perdía tiempo
   } catch (e) {}
   return ["gemini-2.5-flash", "gemini-2.0-flash"]; }
-export async function gemini(KEY, parts, json = true) {
-  for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) {
-    try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(240000),
+// v1.0 · #529 · con TOPE de tiempo: antes, si Gemini iba lento, cada modelo esperaba hasta 4 min y el mensaje tardaba muchísimo en contestarse
+export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 60e3) {
+  for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) { const queda = hasta - Date.now(); if (queda < 20000) { log("Gemini: sin tiempo, paso a las otras IAs"); return null; }
+    try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(Math.min(150000, queda)),
         body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
-      if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); await deps.espera(6000); continue; }
+      if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); if (t) break; await deps.espera(4000); continue; }
       if (!r.ok) { log(`Gemini ${m}: HTTP ${r.status}`); break; }
       const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || "").join("") || "";
       if (!json) return { modelo: m, txt }; const js = jsonSuelto(txt); if (js) return { modelo: m, json: js }; log(`Gemini ${m}: respuesta sin JSON`); break;
@@ -124,7 +132,7 @@ export async function analiza(m, ctxLab = "") {
   if (KEY) { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
     for (const x of mat) { if (x.b64) parts.push({ text: `Archivo adjunto «${x.archivo}»:` }, { inline_data: { mime_type: x.mime, data: x.b64 } }); if (x.pdf) parts.push({ text: `PDF de ${x.url}:` }, { inline_data: { mime_type: "application/pdf", data: x.pdf } }); }
     for (const x of mat.filter((y) => y.youtube).slice(0, 2)) parts.push({ text: `Vídeo ${x.url} (míralo entero):` }, { file_data: { mime_type: "video/*", file_uri: "https://www.youtube.com/watch?v=" + x.youtube } });
-    let g = await gemini(KEY, parts); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data));   // si el vídeo no se deja ver, sin él
+    const hasta = Date.now() + 7 * 60e3; let g = await gemini(KEY, parts, true, hasta); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta);   // si el vídeo no se deja ver, sin él
     if (g && g.json) res = limpiaRes(g.json, g.modelo); }
   if (!res) {   // sin Gemini (o si ha fallado): las imágenes se describen con otra IA y el resto lo analizan las IAs del investigador
     for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(no he podido ver la imagen)";
@@ -173,7 +181,7 @@ export async function main() {
   // contexto del laboratorio (lo que ya sabe), para no repetir
   let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor });   /* v1.0 · #526 · la IA leía el peso 0,23 como «Sharpe 0,21» */ } catch (e) {}
   const res = await analiza(m, ctxLab);
-  log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`}`);
+  log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`} · fuentes leídas ${(res.leido || []).filter((x) => x.ok).length} de ${(res.leido || []).length}`);
   const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 4000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
   await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
     if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H = H.slice(-200);

@@ -76,3 +76,11 @@ test("#528 · si el flujo falla, apunta SOLO el identificador y la app avisa al 
   assert.match(y, /if: failure\(\)[\s\S]*fallos\.json/); assert.match(y, /grep -Eq '\^\[a-z0-9-\]\{6,48\}\$'/); assert.doesNotMatch(y.split("Apuntar el mensaje")[1], /TROZO|REAL_VIEW_PASS/);
   assert.match(H, /memeGet\("aportes","fallos\.json"\)/);
 });
+
+test("#529 · si una web no se deja leer directamente (p. ej. Yahoo), se lee con el lector de texto", async () => {
+  const viejo = A.deps.fetch; const pedidas = [];
+  A.deps.fetch = async (u) => { u = String(u); pedidas.push(u); if (u.startsWith("https://r.jina.ai/")) return new Response("Title: Top 5 consejos\nURL Source: x\n\n" + "Consejo útil sobre cripto. ".repeat(20)); throw new Error("fetch failed"); };
+  try { const w = await A.leeWeb("https://es.finance.yahoo.com/noticias/x.html"); assert.equal(w.titulo, "Top 5 consejos"); assert.match(w.texto, /Consejo útil/); assert.equal(w.via, "lector");
+    assert.deepEqual(pedidas, ["https://es.finance.yahoo.com/noticias/x.html", "https://r.jina.ai/https://es.finance.yahoo.com/noticias/x.html"]);
+  } finally { A.deps.fetch = viejo; }
+});
