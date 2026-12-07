@@ -106,3 +106,15 @@ test("#533 · «Lo aprendido» e «Ideas» por fechas (lo nuevo arriba), días p
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /const porDias=\(L,pre,pinta\)=>/); assert.match(H, /ab=k in AP\.diasAb\?AP\.diasAb\[k\]:n<2/); assert.match(H, /data-act="filtro"/); assert.match(H, /#hx-chat \.hc-msgs>\*\{flex-shrink:0\}/);
 });
+
+test("#534 · botón ↻ recargar siempre a mano, chat con píldora «Chat IA» y lanzar rondas del laboratorio desde la app", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /<button id="recargaB"/); assert.match(H, /closest\("#recargaB"\)\)\{ev\.preventDefault\(\);location\.reload\(\)\}/); assert.match(H, /<span class="fab-t">Chat IA<\/span>/);
+  for (const wf of ["investigador.yml", "caza-lab.yml", "ia-lab.yml"]) assert.match(H, new RegExp('\\["' + wf.replace(".", "\\.") + '"'));
+  assert.match(H, /actions\/workflows\/\$\{wf\}\/dispatches/); assert.match(H, /h\+=guiaLab\(tipo\)\+rondasHtml\(\)\+/);
+});
+
+test("#535 · entrada nueva: logo, lema y aviso de cifrado (la comprobación de la clave sigue igual)", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /<div class="g-logo">/); assert.match(H, /<h2>CriptoBot<\/h2><div class="g-lema">Trading con IA<\/div>/); assert.match(H, /id="gate-pw" type="password"/); assert.match(H, /<button id="gate-go" type="submit">Entrar<\/button>/);
+});
