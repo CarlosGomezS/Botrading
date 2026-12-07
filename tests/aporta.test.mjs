@@ -101,3 +101,8 @@ test("#532 · sin «deslizar para recargar»: la página se queda 1 px por debaj
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /if\(\(window\.scrollY\|\|document\.documentElement\.scrollTop\|\|0\)<1\)window\.scrollTo\(0,1\)/); assert.match(H, /body\{min-height:calc\(100vh \+ 2px\)!important\}/);
 });
+
+test("#533 · «Lo aprendido» e «Ideas» por fechas (lo nuevo arriba), días plegables y filtro de ideas por estado", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /const porDias=\(L,pre,pinta\)=>/); assert.match(H, /ab=k in AP\.diasAb\?AP\.diasAb\[k\]:n<2/); assert.match(H, /data-act="filtro"/); assert.match(H, /#hx-chat \.hc-msgs>\*\{flex-shrink:0\}/);
+});
