@@ -84,3 +84,9 @@ test("#529 · si una web no se deja leer directamente (p. ej. Yahoo), se lee con
     assert.deepEqual(pedidas, ["https://es.finance.yahoo.com/noticias/x.html", "https://r.jina.ai/https://es.finance.yahoo.com/noticias/x.html"]);
   } finally { A.deps.fetch = viejo; }
 });
+
+test("#530 · los mensajes largos se guardan y se analizan ENTEROS, y en el chat salen plegados con «Ver más»", () => {
+  const largo = "x".repeat(20000) + "FINAL"; assert.match(A.promptAporte(largo, [], ""), /FINAL/);
+  const src = fs.readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(src, /yo: \{ txt: String\(m\.txt \|\| ""\)\.slice\(0, 60000\)/); assert.match(H, /data-act="vermas"/); assert.match(H, /\.hc-tx\.plegado\{max-height:9\.5em/);
+});

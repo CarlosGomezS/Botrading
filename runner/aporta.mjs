@@ -74,7 +74,7 @@ GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 
-MENSAJE DEL DUEÑO: ${String(txt || "(sin texto)").slice(0, 6000)}
+MENSAJE DEL DUEÑO (entero): ${String(txt || "(sin texto)").slice(0, 60000)}
 ${web}
 ${vis}
 
@@ -182,9 +182,10 @@ export async function main() {
   let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor });   /* v1.0 · #526 · la IA leía el peso 0,23 como «Sharpe 0,21» */ } catch (e) {}
   const res = await analiza(m, ctxLab);
   log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`} · fuentes leídas ${(res.leido || []).filter((x) => x.ok).length} de ${(res.leido || []).length}`);
-  const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 4000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
+  const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 60000),   /* v1.0 · #530 · el mensaje se guarda y se analiza ENTERO (antes se cortaba a 4.000 / 6.000 letras) */ adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
   await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
     if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H = H.slice(-200);
+    for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";   // tope de tamaño: solo se acortan los mensajes viejos
     writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
     writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
     rmSync(path.join(dir, "entrada", id), { recursive: true, force: true }); return true; });
