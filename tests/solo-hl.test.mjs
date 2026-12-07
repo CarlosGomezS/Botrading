@@ -52,5 +52,5 @@ test("#499 · 🌡️ Mercado (régimen, BTC en velas, termómetro, qué ve el b
 });
 test("#513 · el podio llama «últimos 6 meses» a lo que son 6 meses, y enseña aparte el examen oculto de 3 meses", () => {
   assert.doesNotMatch(H, />examen oculto<\/div><\/div><\/div>'\+/); assert.match(H, /últimos 6 meses<\/div>/); assert.match(H, /examen oculto \(3 meses\)/);
-  assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /a: r\.a, b: r\.b, t: r\.t, o: r\.o \}/);
+  assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /a: r\.a, b: r\.b, t: r\.t, o: r\.o, tb: new Date\(\)\.toISOString\(\) \}/);
 });

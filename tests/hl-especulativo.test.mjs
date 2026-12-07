@@ -2,6 +2,7 @@
 import test from "node:test";
 test.afterEach(() => { process.exitCode = 0; });
 import assert from "node:assert/strict";
+import fs from "node:fs";
 process.env.GITHUB_TOKEN = "tok-de-prueba"; process.env.GITHUB_REPOSITORY = "prueba/repo"; process.env.GITHUB_SHA = "a".repeat(40);
 process.env.REAL_VIEW_PASS = "clave-de-prueba"; process.env.HL_AGENT_KEY = "1".repeat(64); process.env.HL_WALLET = "0x" + "b".repeat(40);
 const { HL, mundo, conecta, abiertas, silencio } = await import("./hl-mundo.mjs");
@@ -50,4 +51,13 @@ test("#514 · si un casi usa una receta de IA que ya no existe, el bot elige el 
   assert.deepEqual(eligeEspeculativos(casi, 3, iaUsable([{ id: "ia_ok" }])).map((x) => x.n[0]), ["B", "C", "D"]);
   assert.deepEqual(eligeEspeculativos(casi, 3).map((x) => x.n[0]), ["A", "B", "C"], "sin filtro, como antes");
   const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /\.filter\(espOk\)\.filter\(iaOk\)/);
+});
+
+test("#520 · 🔄 el bot solo usa «casi» del laboratorio examinadas con datos de los últimos 3 días (antes usaba la cifra del día en que se encontraron)", async () => {
+  const HL = await import("../runner/hl-real.mjs"), ahora = Date.now(), dia = 864e5;
+  const c = (n, extra) => ({ n: n + " · x", g: { a: n.length, h: 24, sl: 0 }, a: { ret: 0.5 }, b: { ret: 0.3, n: 60, pf: 2, dd: 0.1 }, ...extra });
+  const L = [c("Vieja", { v: 466 }), c("Caducada", { v: 466, tb: new Date(ahora - 4 * dia).toISOString() }), c("Fresca", { v: 466, tb: new Date(ahora - dia).toISOString() }), c("Invento", { inv: 1 })];
+  assert.deepEqual(HL.eligeEspeculativos(L).map((x) => x.n.split(" ")[0]), ["Fresca", "Invento"]);
+  const lab = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
+  assert.match(lab, /«Casi» reexaminadas con los datos de hoy/); assert.match(lab, /Object\.assign\(x, \{ g: g2, nota: r\.nota, is: .*a: r\.a, b: r\.b, t: r\.t, o: r\.o, tb: new Date\(\)\.toISOString\(\) \}\)/);
 });

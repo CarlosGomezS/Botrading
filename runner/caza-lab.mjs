@@ -101,7 +101,7 @@ export function tramosAlAzar(corte, rnd = azarFijo(semanaDe())) { const T = []; 
 export const PESO_MAX = 5;
 export const iaEnUso = (M0) => [...((M0 && M0.aprobadas) || []), ...((M0 && M0.casi) || []), ...((M0 && M0.podio) || [])].some((x) => x && x.g && (x.g.ia || x.g.iab || (Array.isArray(x.g.eq) && x.g.eq.some((y) => y && (y.ia || y.iab)))));   /* v1.0 · #496 · también dentro de un 👥 equipo */
 export async function lab(log = console.log) {
-  const LIMITE = Date.now() + (+env("CAZA_MIN") || 55) * 60e3;   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
+  const RONDA0 = Date.now(), LIMITE = Date.now() + (+env("CAZA_MIN") || 55) * 60e3;   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
   const M0 = (await memoria()) || {};
   // v456 · 🧊 CUARENTENA: un método que aprueba pasa 21 días en ficticio (precios reales, sin dinero) antes de poder usarse con dinero real.
   //   Exento: el que ya estaba operando con dinero real cuando se creó la cuarentena (el n.º 1 del podio en ese momento).
@@ -197,12 +197,23 @@ export async function lab(log = console.log) {
   //   no se da por vista (se probará en otra ronda). Así la ronda nunca se corta a medias (GitHub la mataría sin guardar nada).
   for (const g of cand) { if (hechas >= 50 && Date.now() > LIMITE) break; hechas++; const r = evalua(g), k = hs(clave(g)), f = S[g.a].fam; marca(VB, k); mem.probadas[k] = +r.nota.toFixed(3); if (r.is && r.is.n >= 20) (famStat[f] = famStat[f] || []).push(r.nota);   /* v1.0 · G6-M5 · con menos de 20 operaciones la nota es suerte: no cambia los pesos de la familia */
     // v465 · 🔒 las «casi» (las madres de las mutaciones) se eligen SOLO con datos anteriores a los 90 días ocultos: así el examen final no se filtra a la búsqueda
-    if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { mem.casi.push({ v: 466, g, n: nombre(g), nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o })   /* v1.0 · #513 · + el examen oculto de 90 días (la app lo enseña aparte de «últimos 6 meses») */; }
+    if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { mem.casi.push({ v: 466, g, n: nombre(g), nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() })   /* v1.0 · #520 · tb = cuándo se examinó con datos frescos */   /* v1.0 · #513 · + el examen oculto de 90 días (la app lo enseña aparte de «últimos 6 meses») */; }
     if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && !vecinosOk(g).ok) continue;   /* v458 · sin vecinos que ganen: no aprueba */   /* v458 · sin vecinos que ganen: se queda en «casi» */
     if (r.okA && r.okB && r.okC) { nOk++; if (!mem.aprobadas.some((x) => x.k === k)) mem.aprobadas.push({ k, g, n: nombre(g), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia }, desde: new Date().toISOString() }); } }
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
   mem.casi = mem.casi.sort((a, b) => b.nota - a.nota).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i).slice(0, 60);
+  // v1.0 · #520 · 🔄 las «casi» se REEXAMINAN cada ronda con los datos de hoy. Antes guardaban para siempre la cifra del día en que se encontraron
+  //   (p. ej. un método enseñaba +27 % en 6 meses cuando con los datos de hoy perdía un 24 %) y el bot elegía su modo especulativo con esas cifras viejas.
+  //   Siguen en la lista solo si siguen ganando ANTES del examen oculto (lo mismo que para entrar); sus cifras de 6 meses y del examen se ponen al día.
+  { const lim = LIMITE + 6 * 60e3, ok = []; let re = 0, fuera = 0;
+    for (const x of mem.casi) { if (x.tb && Date.parse(x.tb) >= RONDA0) { ok.push(x); continue; }   // examinada en esta misma ronda
+      if (Date.now() > lim) { ok.push(x); continue; }   // sin tiempo: se queda con su fecha vieja (el bot no usa cifras de hace más de 3 días)
+      const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) { fuera++; continue; }
+      let r; try { r = evalua(g2); } catch (e) { ok.push(x); continue; } re++;
+      if (!(r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g2))) { fuera++; continue; }
+      Object.assign(x, { g: g2, nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() }); ok.push(x); }
+    mem.casi = ok.sort((a, b) => b.nota - a.nota); log(`🔄 «Casi» reexaminadas con los datos de hoy: ${re} · salen ${fuera} (ya no ganan antes del examen)`); }
   // v1.0 · #496 · 👥 EQUIPOS: se juntan las mejores «casi» de ideas DISTINTAS. Quién entra en cada equipo se decide SOLO con lo de antes de los
   //   90 días ocultos (calidadIS) → el examen oculto no guía la búsqueda. Luego cada equipo pasa el examen completo de siempre (+ vecinos).
   { const pool = [], ideasV = new Set(); for (const x of mem.casi.slice().sort((p, q) => calidad(q) - calidad(p))) { const g = fixG(x.g); if (!g || !S[g.a] || Array.isArray(g.eq)) continue; const id = ideaDe(x); if (ideasV.has(id)) continue; ideasV.add(id); pool.push(g); if (pool.length >= 14) break; }
@@ -228,7 +239,7 @@ export async function lab(log = console.log) {
   for (const z of Object.values(iaRes)) delete z.aprobada;   // v467 · la IA NO sabe qué recetas aprobaron (el aprobado usa los 90 días ocultos)
   const iaN = cand.filter((g) => g.ia).length, iaCasi = mem.casi.filter((x) => x.g && x.g.ia).length, iaOk = mem.aprobadas.filter((x) => x.g && x.g.ia).length;
   if (IA.length) log(`🤖 IA: ${IA.length} recetas · ${iaN} combinaciones probadas en esta ronda · ${iaCasi} entre las «casi» · ${iaOk} aprobadas`);
-  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ n: x.n, is: x.is, a: x.a, b: x.b, t: x.t })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
+  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
   try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));

@@ -183,8 +183,11 @@ export const ESP_N = 3;
 // v1.0 · #514 · «usable»: un método cuya receta de IA ya no existe NO se puede calcular → antes se saltaba en silencio y el bot vigilaba con 2 de 3;
 //   ahora se elige el siguiente, para vigilar SIEMPRE con 3 que funcionen
 export function iaUsable(IA) { const ids = new Set((IA || []).map((r) => r && r.id)); return (x) => !!x && !!x.g && (!x.g.ia || ids.has(x.g.ia)) && (!x.g.iab || ids.has(x.g.iab)); }
+// v1.0 · #520 · 🔄 de las «casi» del laboratorio solo valen las examinadas con datos de los últimos 3 días (cifras frescas, no las del día en que se encontraron)
+export const CASI_FRESCA_MS = 3 * 864e5;
+export const casiFresca = (x, ahora = Date.now()) => !(x && +x.v >= 466) || (!!x.tb && ahora - Date.parse(x.tb) < CASI_FRESCA_MS);
 export function eligeEspeculativos(casi, n = ESP_N, usable = () => true) {
-  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && usable(x))
+  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && casiFresca(x) && usable(x))
     .sort((p, q) => q.b.ret - p.b.ret), out = [], ideas = new Set();
   for (const x of L) { const idea = String(x.n).split(" + ")[0]; if (ideas.has(idea) || out.some((y) => JSON.stringify(y.g) === JSON.stringify(x.g))) continue; ideas.add(idea); out.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); if (out.length >= n) break; }
   return out; }
