@@ -1,0 +1,54 @@
+name: 🔎 Comprobar tus claves
+# v1.0 · #545 · prueba cada clave contra su servicio (solo lectura: nunca opera ni manda mensajes) y deja en la rama «claves-estado»
+# si funciona o falla. En el registro (público) solo sale el nombre de cada clave y bien/falla, nunca la clave.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: comprueba-claves
+  cancel-in-progress: false
+jobs:
+  comprueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Librería para comprobar el agente de Hyperliquid
+        run: |
+          mkdir -p /tmp/ck && cd /tmp/ck && npm init -y >/dev/null && npm i --no-audit --no-fund --ignore-scripts --before=2026-06-01 ethers@6.13.4 >/dev/null
+          ln -sfn /tmp/ck/node_modules "$GITHUB_WORKSPACE/runner/node_modules"
+      - name: Comprobar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          SAMBANOVA_KEY: ${{ secrets.SAMBANOVA_KEY }}
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
+          POLYGON_KEY: ${{ secrets.POLYGON_KEY }}
+          ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
+          FMP_KEY: ${{ secrets.FMP_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          HL_WALLET: ${{ secrets.HL_WALLET }}
+          HL_AGENT_KEY: ${{ secrets.HL_AGENT_KEY }}
+          DESTINO_TOKEN: ${{ secrets.DESTINO_TOKEN }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          EMAIL: ${{ secrets.EMAIL }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          WEB3FORMS_KEY: ${{ secrets.WEB3FORMS_KEY }}
+        run: cd runner && timeout 400 node comprueba-claves.mjs

@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-export const NOMBRES = ["HL_WALLET", "HL_AGENT_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "TELEGRAM_USER", "GROQ_KEY", "OPENROUTER_KEY", "NVIDIA_KEY", "ZAI_KEY", "GEMINI_KEY", "BITVAVO_KEY", "BITVAVO_SECRET", "OKX_KEY", "OKX_SECRET", "OKX_PASSPHRASE"];
+export const NOMBRES = ["HL_WALLET", "HL_AGENT_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT", "TELEGRAM_USER", "GROQ_KEY", "OPENROUTER_KEY", "NVIDIA_KEY", "ZAI_KEY", "GEMINI_KEY", "CF_ACCOUNT_ID", "CF_AI_TOKEN", "SAMBANOVA_KEY", "BITVAVO_KEY", "BITVAVO_SECRET", "OKX_KEY", "OKX_SECRET", "OKX_PASSPHRASE"];
 export function cifraPara(pubB64, datos) {
   if (!/^[A-Za-z0-9+/=]{300,1200}$/.test(pubB64 || "")) throw new Error("llave pública no válida");
   const pub = crypto.createPublicKey({ key: Buffer.from(pubB64, "base64"), format: "der", type: "spki" });

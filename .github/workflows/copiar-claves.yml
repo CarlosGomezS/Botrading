@@ -37,6 +37,9 @@ jobs:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          SAMBANOVA_KEY: ${{ secrets.SAMBANOVA_KEY }}
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:

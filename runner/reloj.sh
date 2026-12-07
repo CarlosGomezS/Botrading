@@ -15,5 +15,7 @@ if [ "$M" -lt 5 ] && [ $((H % 6)) -eq 5 ]; then lanza ia-lab.yml; fi
 if [ "$M" -lt 5 ] && [ $((H % 2)) -eq 1 ]; then lanza investigador.yml; fi
 # v1.0 · #539 · 📥 mensajes del chat que no contestó ninguna IA (saturadas): se reintentan cada 20 min
 if [ $((M % 20)) -lt 5 ]; then n=$(gh api "$R/contents/reintentos?ref=aportes" -q 'length' 2>/dev/null || echo 0); if [ "${n:-0}" -gt 0 ] && ! vivo aporta.yml; then gh api -X POST "$R/actions/workflows/aporta.yml/dispatches" -f ref=main -f 'inputs[id]=reintentos' -f 'inputs[k]=0' -f 'inputs[n]=1' -f 'inputs[trozo]=-' >/dev/null && echo "Lanzado: aporta.yml (reintentos)"; fi; fi
+# v1.0 · #545 · 🔎 comprobar que todas tus claves funcionan: una vez al día (06:00 UTC); también desde Ajustes al momento
+if [ "$M" -lt 5 ] && [ "$H" -eq 6 ]; then lanza comprueba-claves.yml; fi
 if [ "$M" -lt 5 ]; then timeout 110 bash runner/vigia.sh || true; fi
 exit 0

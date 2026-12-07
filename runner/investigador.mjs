@@ -114,20 +114,30 @@ export function jsonSuelto(t) { t = String(t || "").replace(/```(json)?/g, ""); 
   for (const k of ["saber", "mercado"]) { const x = t.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); if (x) try { out[k] = JSON.parse('"' + x[1] + '"'); } catch (e) {} }
   const l = t.match(/"lecciones"\s*:\s*(\[[^\]]*\])/); if (l) try { out.lecciones = JSON.parse(l[1]); } catch (e) {}
   return out.hipotesis.length || out.saber ? out : null; }
-async function pregunta(url, key, modelos, prompt, extra = {}) {
+async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000) {
   for (const m of modelos) { try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: AbortSignal.timeout(150000),
-        body: JSON.stringify({ model: m, temperature: 0.9, max_tokens: 7000, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
+        body: JSON.stringify({ model: m, temperature: 0.9, max_tokens: mt, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
       if (!r.ok) { log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
       const js = jsonSuelto(t); if (!js) { log(`IA ${m}: respuesta sin JSON aprovechable`); continue; } return { modelo: m, json: js }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
   return null; }
-export async function consultaIA(prompt) {
+// v1.0 · #545 · Groq gratis cuenta la pregunta Y la respuesta máxima pedida en su límite de ~8.000 tokens por minuto: antes se pedían
+//   ~4.000 de pregunta + 7.000 de respuesta y daba «saturado» (429) siempre. Ahora va una pregunta más corta y una respuesta máxima que caben.
+export const GROQ_CHARS = 10000, GROQ_MAXTOK = 4000;
+// v1.0 · #545 · 🆕 IAs de reserva SOLO para el chat «Enseña al laboratorio» (o.reserva): Cloudflare Workers AI y SambaNova, gratis y sin tarjeta.
+//   Tienen cupo diario pequeño, así que no las gasta el investigador: el chat tiene prioridad.
+export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3-30b-a3b-fp8"];
+export const SN_MODELOS = ["GLM-5.3", "gpt-oss-120b", "MiniMax-M3.1-Flash"];
+export async function consultaIA(prompt, o = {}) {
   const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
-  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, 14000))));
+  if (o.reserva) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN"), SN = env("SAMBANOVA_KEY");
+    if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000));
+    if (SN) T.push(pregunta("https://api.sambanova.ai/v1/chat/completions", SN, SN_MODELOS, prompt, {}, 6000)); }
+  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK)));
   if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" })));
   if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt) : null)));
   if (Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt));
   if (!T.length) return [];
-  const tope = (p) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), 280000))]);
+  const tope = (p) => { let t; return Promise.race([p, new Promise((ok) => { t = setTimeout(() => ok(null), 280000); })]).finally(() => clearTimeout(t)); };   // #545 · el reloj se suelta al acabar (antes dejaba el proceso vivo 280 s)
   return (await Promise.all(T.map((p) => tope(p).catch(() => null)))).filter((x) => x && x.json);
 }
 // v1.0 · #510 · 📊 resumen de TODO su archivo de hipótesis (desde el primer día): cuántas, cuántas ganan y en qué fallan más
