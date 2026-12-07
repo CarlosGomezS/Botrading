@@ -84,7 +84,7 @@ async function modelosGemini(KEY) {
   try { const r = await deps.fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": KEY }, signal: AbortSignal.timeout(20000) }); const j = await r.json();
     const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /gemini/i.test(n) && /flash|pro/i.test(n) && !/image|tts|audio|live|embed|vision|thinking-exp|computer|robotics|nano|banana/i.test(n));
     const ver = (n) => +((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0), lite = (n) => (/lite/.test(n) ? 1 : 0), pre = (n) => (/preview|exp/.test(n) ? 1 : 0), pro = (n) => (/pro/.test(n) ? 0 : 1);
-    ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b)); if (ms.length) return [...ms.filter((n) => /pro/.test(n)).slice(0, 2), ...ms.filter((n) => !/pro/.test(n)).slice(0, 3)];
+    ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b)); if (ms.length) return [...ms.filter((n) => !/pro/.test(n)).slice(0, 3), ...ms.filter((n) => /pro/.test(n)).slice(0, 1)];   // v1.0 · #523 · primero «flash»: con la clave gratis los «pro» casi siempre contestan 429 y se perdía tiempo
   } catch (e) {}
   return ["gemini-2.5-flash", "gemini-2.0-flash"]; }
 export async function gemini(KEY, parts, json = true) {
