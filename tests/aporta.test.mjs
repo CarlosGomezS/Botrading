@@ -162,3 +162,9 @@ test("#540 · la IA del chat tiene ejemplos correctos (VWAP, máximos, horas, si
   assert.ok(F.valida({ f: ["/", ["-", ["s", "cierre"], v], v], lado: 1, q: 6, dir: -1, h: 3, s: 2 }));
   assert.ok(F.valida({ f: ["y", ["mayor", ["s", "cierre"], ["retraso", ["max", ["s", "maximo"], 24], 1]], ["y", ["mayor", ["s", "hora"], 12.5], ["menor", ["s", "hora"], 16.5]]], lado: 1, q: 4, dir: 1, h: 3, s: 2, u: 0.5 }));
 });
+
+test("#541 · los métodos que nacen del chat llevan la etiqueta «📥 de tu chat» (podio, lista, aprobados y nombre en las posiciones)", async () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), inv = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8");
+  assert.match(inv, /\/\^📥\/\.test\(String\(x\.idea \|\| ""\)\) \? \{ ap: 1 \} : \{\}/); assert.match(H, /x\.ap\?'<span class="hx-pill hx-ap"/); assert.match(H, /ap:!!\(c\.ap\|\|\/\^📥\/\.test\(c\.idea\|\|""\)\)/);
+  const src = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /n: \(c\.ap \|\| \/\^📥\/\.test\(String\(c\.idea \|\| ""\)\) \? "📥 " : ""\) \+ "🧠 "/);
+});

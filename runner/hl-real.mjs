@@ -209,7 +209,7 @@ export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.apro
 export function casiInv(j) { const A = j && Array.isArray(j.casi) ? j.casi : [], out = [];
   for (const c of A) { if (!c || !c.a || !c.b || !c.o || !(+c.o.ret > 0)) continue; const r = FX.valida(c.r); if (!r || !c.th || typeof c.th !== "object") continue;
     const th = {}; for (const [k, v] of Object.entries(c.th)) if (Number.isFinite(v)) th[k] = v; if (!Object.keys(th).length) continue;
-    out.push({ n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1 }); }
+    out.push({ n: (c.ap || /^📥/.test(String(c.idea || "")) ? "📥 " : "") + "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1 }); }
   return out; }
 // señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
 export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
