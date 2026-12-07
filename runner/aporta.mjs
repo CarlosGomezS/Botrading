@@ -76,6 +76,8 @@ Responde SOLO con este JSON (todo en castellano sencillo, para alguien que empie
  "por_que":"por qué vale o no vale (sé crítico)","aprendido":["frases cortas de conocimiento útil que guardas para siempre (máx. 6)"],
  "ideas":[{"titulo":"nombre corto","idea":"qué haría y por qué podría funcionar","receta": RECETA o null si no se puede escribir con la gramática}],
  "descartado":["lo que no te quedas y por qué (máx. 4)"],"respuesta":"lo que le contestas al dueño: 2-5 frases claras con lo que te quedas y lo que no"}
+LO QUE EL LABORATORIO PUEDE MEDIR: precio (apertura, máximo, mínimo, cierre), volumen, financiación, Bitcoin y la hora, en velas de 1 hora, con ventanas de hasta 168 h (7 días), cada cripto por separado o comparada con las demás (rango). NO tiene: open interest, liquidaciones, libro de órdenes, flujos de ETF, datos on-chain, spot ni pares cointegrados. Si una idea necesita eso, dilo y propón la aproximación más cercana con lo que sí hay.
+Las cifras de estudios, webs, vídeos e informes (Sharpe, rentabilidades, «backtests») pueden estar exageradas o inventadas, sobre todo si no hay enlace a la fuente: dilo en «por_que» y no las des por buenas; el laboratorio las comprobará con datos reales.
 Reglas: nunca incluyas datos personales, saldos, importes, direcciones ni nombres de cuentas que aparezcan en capturas. No inventes datos que no
 están en el material. Si no puedes leer algo (web cerrada, vídeo sin acceso), dilo en la respuesta. Como mucho 5 ideas, solo las que tengan sentido.`; }
 
@@ -169,7 +171,7 @@ export async function main() {
   if (!yo || !partes) { log("faltan trozos o ya lo procesa otro: termino"); return; }
   const m = await abre(JSON.parse(partes.join("")));
   // contexto del laboratorio (lo que ya sabe), para no repetir
-  let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor }); } catch (e) {}
+  let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor });   // v1.0 · #526 · la IA leía el peso 0,23 como «Sharpe 0,21» } catch (e) {}
   const res = await analiza(m, ctxLab);
   log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`}`);
   const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 4000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };

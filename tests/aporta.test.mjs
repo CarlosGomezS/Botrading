@@ -64,3 +64,8 @@ test("#524 · cada mensaje del chat se puede copiar, compartir, responder o reut
   assert.match(H, /apBar\("ia-"\+e\.id,apTextoIA\(e\),\["copia","comparte","cita"\]\)/); assert.match(H, /apBar\(k,txt,\["copia","comparte","reusa"\]\)/);
   assert.match(H, /navigator\.share\(\{title:"CriptoBot · laboratorio",text:t\}\)/); assert.match(H, /document\.execCommand\("copy"\)/);
 });
+
+test("#526 · la IA de aportes sabe qué puede medir el laboratorio, desconfía de cifras sin fuente y no confunde el peso de una familia con un Sharpe", () => {
+  const p = A.promptAporte("x", [], "{}"), src = fs.readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
+  assert.match(p, /NO tiene: open interest, liquidaciones/); assert.match(p, /pueden estar exageradas o inventadas/); assert.match(src, /NO es un Sharpe ni una rentabilidad/);
+});
