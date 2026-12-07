@@ -60,7 +60,7 @@ export async function leeYoutube(u) { const id = idYoutube(u), out = { url: u, y
 // ---------- lo que la IA tiene que hacer ----------
 export function promptAporte(txt, mat, ctxLab) {
   const web = mat.filter((m) => m.texto || m.error || m.subtitulos || m.descripcion).map((m) => `### ${m.youtube ? "VÍDEO DE YOUTUBE" : m.archivo ? "ARCHIVO «" + m.archivo + "»" : "WEB"} ${m.url || ""}${m.titulo ? " · " + m.titulo : ""}${m.canal ? " · canal " + m.canal : ""}
-${m.error ? "(" + m.error + ")" : ""}${m.descripcion ? "Descripción: " + m.descripcion + "\n" : ""}${m.subtitulos ? "Lo que se dice en el vídeo: " + m.subtitulos : ""}${m.texto || ""}`).join("\n\n").slice(0, 60000);
+${m.error ? "(" + m.error + ")" : ""}${m.descripcion ? "Descripción: " + m.descripcion + "\n" : ""}${m.subtitulos ? "Lo que se dice en el vídeo: " + m.subtitulos : ""}${(m.texto || "").slice(0, 9000)}`).join("\n\n").slice(0, 30000);   /* v1.0 · #539 · más corto: con 5 webs enteras las IAs gratis contestaban 429 (demasiado grande) */
   const vis = mat.filter((m) => m.vista).map((m) => `### Lo que se ve en «${m.archivo}»: ${m.vista}`).join("\n");
   return `Eres el jefe de investigación de un laboratorio que busca métodos para ganar dinero operando futuros perpetuos de criptomonedas en Hyperliquid
 (velas de 1 hora, unas 50 criptos, cartera de 5 operaciones a la vez, largos y cortos, costes reales 0,19 % por operación más financiación).
@@ -74,7 +74,7 @@ GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 
-MENSAJE DEL DUEÑO (entero): ${String(txt || "(sin texto)").slice(0, 60000)}
+MENSAJE DEL DUEÑO (entero): ${String(txt || "(sin texto)").slice(0, 30000)}
 ${web}
 ${vis}
 
@@ -121,7 +121,7 @@ export function limpiaRes(J, modelo) { const L = (a, n, m) => (Array.isArray(a) 
     return { titulo: String((x && x.titulo) || "Idea").slice(0, 80), idea: String((x && x.idea) || "").slice(0, 500), r: r || null, k: r ? F.clave(r) : null, nom: r ? F.describe(r) : null, recetaMal: !!(x && x.receta && !r) }; }).filter((x) => x.idea || x.r);
   return { tipo: String(J.tipo || "otro").slice(0, 20), resumen: String(J.resumen || "").slice(0, 600), valido: J.valido === true || J.valido === "true", por_que: String(J.por_que || J.porque || "").slice(0, 800),
     aprendido: L(J.aprendido, 6, 300), ideas, descartado: L(J.descartado, 4, 300), respuesta: String(J.respuesta || J.resumen || "").slice(0, 1500), modelo }; }
-export async function analiza(m, ctxLab = "") {
+export async function analiza(m, ctxLab = "", opciones = {}) {
   const txt = String(m.txt || ""), urls = extraeUrls(txt), mat = [], adj = Array.isArray(m.adj) ? m.adj.slice(0, 8) : [];
   for (const u of urls) mat.push(idYoutube(u) ? await leeYoutube(u) : await leeWeb(u));
   for (const a of adj) { const mime = String(a.tipo || ""), nom = String(a.nombre || "archivo").slice(0, 80);
@@ -140,8 +140,13 @@ export async function analiza(m, ctxLab = "") {
     let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab)); } catch (e) {}
     const buenos = Rs.filter((x) => x.json && (x.json.respuesta || x.json.resumen)).sort((a, b) => ((b.json.ideas || []).length - (a.json.ideas || []).length));
     if (buenos[0]) res = limpiaRes(buenos[0].json, buenos[0].modelo); }
+  // v1.0 · #539 · si TODAS están saturadas (límite de uso por minuto), se espera un poco y se prueba otra vez con un resumen más corto
+  if (!res && !opciones.sinEspera) { log("todas las IAs ocupadas: espero 75 s y lo intento otra vez más corto"); await deps.espera(75000);
+    const corto = mat.map((x) => ({ ...x, texto: x.texto ? x.texto.slice(0, 3500) : x.texto, subtitulos: x.subtitulos ? x.subtitulos.slice(0, 3500) : x.subtitulos, b64: undefined, pdf: undefined })), P2 = promptAporte(String(txt).slice(0, 9000), corto, ctxLab);
+    if (KEY) { const g = await gemini(KEY, [{ text: P2 }], true, Date.now() + 3 * 60e3); if (g && g.json) res = limpiaRes(g.json, g.modelo); }
+    if (!res) { let Rs = []; try { Rs = await consultaIA(P2); } catch (e) {} const b = Rs.find((x) => x.json && (x.json.respuesta || x.json.resumen)); if (b) res = limpiaRes(b.json, b.modelo); } }
   const leido = mat.map((x) => ({ que: x.youtube ? "vídeo" : x.archivo ? "archivo" : "web", nombre: (x.archivo || x.titulo || x.url || "").slice(0, 120), ok: !x.error, nota: x.error || (x.youtube && !x.subtitulos ? "sin subtítulos" : undefined) }));
-  if (!res) return { error: true, respuesta: "No he podido analizarlo ahora mismo (ninguna IA ha contestado). Vuelve a enviármelo en un rato.", leido };
+  if (!res) return { error: true, reintento: true, respuesta: "Ahora mismo todas las IAs están saturadas (han llegado a su límite de uso gratis). No hace falta que lo reenvíes: lo vuelvo a intentar yo solo cada 20 minutos y te contesto aquí.", leido };
   return { ...res, leido }; }
 
 // ---------- rama «aportes»: cada cambio se rehace sobre lo último (si dos llegan a la vez, el segundo reintenta) ----------
@@ -167,8 +172,30 @@ export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "objec
     if (res.valido) for (const s of res.aprendido || []) if (!L.saber.some((y) => y.txt.slice(0, 60) === s.slice(0, 60))) L.saber.unshift({ id, t, txt: s }); }
   L.ideas = L.ideas.slice(0, 200); L.saber = L.saber.slice(0, 300); L.t = t; L.n = (L.n || 0) + 1; return L; }
 
+// v1.0 · #539 · 🔁 REINTENTOS: si ninguna IA contesta, el mensaje (cifrado) se guarda en «reintentos/» y el reloj vuelve a lanzar este programa
+//   cada 20 min (id = "reintentos") hasta 6 veces; cuando por fin contesta una IA, la respuesta sustituye al aviso en el chat.
+export const REINT_MAX = 6;
+async function guardaRespuesta(id, m, res, extra) { const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 60000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
+  await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
+    if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H.sort((a, b) => Date.parse(a.t) - Date.parse(b.t)); H = H.slice(-200);
+    for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";
+    writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
+    writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
+    if (extra) extra(dir); return true; }); }
+async function contexto() { try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) return JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor }); } catch (e) {} return ""; }
+export async function reintentos() { let L = [];
+  await conRepo((dir) => { const d = path.join(dir, "reintentos"); if (existsSync(d)) L = readdirSync(d).filter((f) => /^[a-z0-9-]{6,48}\.json$/.test(f)).map((f) => ({ id: f.slice(0, -5), j: leeJ(path.join(d, f)) })).filter((x) => x.j && x.j.enc); return false; });
+  if (!L.length) { log("no hay mensajes pendientes de reintentar"); return; }
+  const ctxLab = await contexto();
+  for (const x of L.sort((a, b) => (a.j.n || 0) - (b.j.n || 0)).slice(0, 2)) { const m = await abre(x.j.enc), n = (x.j.n || 1) + 1;
+    const res = await analiza(m, ctxLab, { sinEspera: true }), fin = !res.error || n >= REINT_MAX;
+    if (res.error && fin) { res.reintento = false; res.respuesta = "Lo he intentado varias veces durante unas horas y las IAs siguen saturadas. Reenvíamelo más tarde (por la noche suelen estar libres)."; }
+    log(`reintento ${n}: ${res.error ? (fin ? "sin respuesta, me rindo" : "sin respuesta, lo vuelvo a intentar luego") : "contestado"}`);
+    if (res.error && !fin) { await conRepo((dir) => { const f = path.join(dir, "reintentos", x.id + ".json"); if (!existsSync(f)) return false; writeFileSync(f, JSON.stringify({ ...x.j, n, t: new Date().toISOString() })); return true; }); continue; }
+    await guardaRespuesta(x.id, m, res, (dir) => rmSync(path.join(dir, "reintentos", x.id + ".json"), { force: true })); } }
 export async function main() {
   const id = env("INPUT_ID"), k = +env("INPUT_K"), n = +env("INPUT_N"), trozo = process.env.INPUT_TROZO || "";
+  if (id === "reintentos") { if (!PASS().length) throw new Error("falta REAL_VIEW_PASS"); return reintentos(); }
   if (!idOk(id) || !(n >= 1 && n <= TROZOS_MAX) || !(k >= 0 && k < n) || !trozo || trozo.length > TROZO_MAX + 100) throw new Error("mensaje mal formado");
   if (!PASS().length) throw new Error("falta REAL_VIEW_PASS (la clave de la app) en los secretos");
   await conRepo((dir) => { const d = path.join(dir, "entrada", id); mkdirSync(d, { recursive: true }); writeFileSync(path.join(d, String(k).padStart(3, "0")), trozo); return true; });
@@ -177,18 +204,11 @@ export async function main() {
   let partes = null; const yo = await conRepo((dir) => { const d = path.join(dir, "entrada", id); if (!existsSync(d)) return false; const fs = readdirSync(d).filter((f) => /^\d{3}$/.test(f)).sort();
     if (fs.length < n || existsSync(path.join(d, "proceso"))) return false; partes = fs.map((f) => readFileSync(path.join(d, f), "utf8")); writeFileSync(path.join(d, "proceso"), new Date().toISOString()); return true; });
   if (!yo || !partes) { log("faltan trozos o ya lo procesa otro: termino"); return; }
-  const m = await abre(JSON.parse(partes.join("")));
-  // contexto del laboratorio (lo que ya sabe), para no repetir
-  let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor });   /* v1.0 · #526 · la IA leía el peso 0,23 como «Sharpe 0,21» */ } catch (e) {}
-  const res = await analiza(m, ctxLab);
+  const sobre = JSON.parse(partes.join("")), m = await abre(sobre);
+  const ctxLab = await contexto(), res = await analiza(m, ctxLab);
   log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`} · fuentes leídas ${(res.leido || []).filter((x) => x.ok).length} de ${(res.leido || []).length}`);
-  const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 60000),   /* v1.0 · #530 · el mensaje se guarda y se analiza ENTERO (antes se cortaba a 4.000 / 6.000 letras) */ adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
-  await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
-    if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H = H.slice(-200);
-    for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";   // tope de tamaño: solo se acortan los mensajes viejos
-    writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
-    writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
-    rmSync(path.join(dir, "entrada", id), { recursive: true, force: true }); return true; });
+  await guardaRespuesta(id, m, res, (dir) => { rmSync(path.join(dir, "entrada", id), { recursive: true, force: true });
+    if (res.error && res.reintento) { mkdirSync(path.join(dir, "reintentos"), { recursive: true }); writeFileSync(path.join(dir, "reintentos", id + ".json"), JSON.stringify({ enc: sobre, n: 1, t: new Date().toISOString() })); } });
   log("respuesta guardada (cifrada)");
 }
 if (process.argv[1] && process.argv[1].endsWith("aporta.mjs")) main().catch((e) => { console.error("📥 " + String(e.message).slice(0, 200)); process.exit(1); });

@@ -135,3 +135,22 @@ test("#538 · lo largo va por días plegables (Cerradas, Informes, Errores y el 
   assert.match(H, /function porDiasHx\(items,o\)/); assert.match(H, /\{pre:"cerr",ab:2,caja:1,suma:/); assert.match(H, /\{pre:"inf",ab:1\}/); assert.match(H, /\{pre:"err",ab:2,caja:1\}/);
   assert.match(H, /📅 Ver '\+r\.length\+' días anteriores/); assert.match(H, /L\.cierres=Object\.values\(ci\)\.sort\(\(a,b\)=>b\.t-a\.t\)\.slice\(0,120\)/);
 });
+
+test("#539 · si todas las IAs están saturadas: espera, lo reintenta más corto y, si no, lo guarda y el reloj lo reintenta solo hasta que contesta", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aportes-")), bare = path.join(tmp, "r.git"); execSync(`git init -q --bare "${bare}"`);
+  const pass = "clave-de-prueba-123", m = { id: "mxd9aaaa-reint1", t: Date.now(), txt: "idea sobre financiación", adj: [] };
+  const S = JSON.stringify({ enc: 1, ...(await encrypt(JSON.stringify(m), pass)) }), viejo = { ...process.env }, cwd = process.cwd(); process.chdir(tmp);
+  Object.assign(process.env, { APORTES_GIT: bare, REAL_VIEW_PASS: pass, GEMINI_KEY: "g", GITHUB_TOKEN: "", GROQ_KEY: "", OPENROUTER_KEY: "", NVIDIA_KEY: "", ZAI_KEY: "" });
+  let ocupada = true, esperas = 0; A.deps.espera = async () => { esperas++; };
+  A.deps.fetch = async (u) => { u = String(u); if (u.includes("/models?")) return new Response(JSON.stringify({ models: [] }));
+    if (u.includes(":generateContent")) return ocupada ? new Response("", { status: 429 }) : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ valido: true, respuesta: "Por fin la he leído", aprendido: ["x"], ideas: [] }) }] } }] }));
+    return new Response("", { status: 404 }); };
+  const hilo = async () => { const w = path.join(tmp, "w" + Math.random()); execSync(`git clone -q -b aportes "${bare}" "${w}"`); const o = JSON.parse(fs.readFileSync(path.join(w, "aportes.json"), "utf8")); return { H: JSON.parse(await decrypt(o, pass)).hilo, re: fs.existsSync(path.join(w, "reintentos", m.id + ".json")) }; };
+  try {
+    Object.assign(process.env, { INPUT_ID: m.id, INPUT_K: "0", INPUT_N: "1", INPUT_TROZO: S }); await A.main();
+    let z = await hilo(); assert.equal(z.H[0].ia.reintento, true); assert.match(z.H[0].ia.respuesta, /lo vuelvo a intentar yo solo/); assert.equal(z.re, true, "queda guardado para reintentar"); assert.ok(esperas >= 1, "antes espera y lo vuelve a intentar");
+    Object.assign(process.env, { INPUT_ID: "reintentos" }); await A.main(); z = await hilo(); assert.equal(z.re, true, "sigue saturada: sigue en cola");
+    ocupada = false; await A.main(); z = await hilo(); assert.equal(z.H.length, 1); assert.equal(z.H[0].ia.respuesta, "Por fin la he leído"); assert.equal(z.re, false, "contestado: sale de la cola");
+  } finally { process.chdir(cwd); for (const k of Object.keys(process.env)) if (!(k in viejo)) delete process.env[k]; Object.assign(process.env, viejo); fs.rmSync(tmp, { recursive: true, force: true }); }
+  const sh = fs.readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(sh, /inputs\[id\]=reintentos/);
+});

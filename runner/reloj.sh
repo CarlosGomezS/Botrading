@@ -13,5 +13,7 @@ if [ "$M" -lt 5 ] && [ $((H % 4)) -eq 3 ]; then lanza caza-lab.yml; fi
 if [ "$M" -lt 5 ] && [ $((H % 6)) -eq 5 ]; then lanza ia-lab.yml; fi
 # v1.0 · #505/#511 · 🧠 el investigador (inventa fórmulas y aprende): cada 2 h, en las horas impares (UTC)
 if [ "$M" -lt 5 ] && [ $((H % 2)) -eq 1 ]; then lanza investigador.yml; fi
+# v1.0 · #539 · 📥 mensajes del chat que no contestó ninguna IA (saturadas): se reintentan cada 20 min
+if [ $((M % 20)) -lt 5 ]; then n=$(gh api "$R/contents/reintentos?ref=aportes" -q 'length' 2>/dev/null || echo 0); if [ "${n:-0}" -gt 0 ] && ! vivo aporta.yml; then gh api -X POST "$R/actions/workflows/aporta.yml/dispatches" -f ref=main -f 'inputs[id]=reintentos' -f 'inputs[k]=0' -f 'inputs[n]=1' -f 'inputs[trozo]=-' >/dev/null && echo "Lanzado: aporta.yml (reintentos)"; fi; fi
 if [ "$M" -lt 5 ]; then timeout 110 bash runner/vigia.sh || true; fi
 exit 0
