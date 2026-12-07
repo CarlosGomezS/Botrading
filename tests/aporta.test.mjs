@@ -59,10 +59,11 @@ test("#522 · el chat tiene pestañas (Chat · Lo aprendido · Ideas), días ple
   assert.match(H, /ocultos=AP\.todo\?\[\]:dias\.slice\(0,-2\)/); assert.match(H, /if\(abajo&&v==="chat"\)\{el\.scrollTop=el\.scrollHeight/);
 });
 
-test("#524 · cada mensaje del chat se puede copiar, compartir, responder o reutilizar", () => {
+test("#524/#527 · cada mensaje: copiar, preguntar/reutilizar y «⋯ Más» (WhatsApp, Telegram, correo, compartir, .txt, .md, archivo, volver a analizar); exportar todo desde la cabecera", () => {
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(H, /apBar\("ia-"\+e\.id,apTextoIA\(e\),\["copia","comparte","cita"\]\)/); assert.match(H, /apBar\(k,txt,\["copia","comparte","reusa"\]\)/);
-  assert.match(H, /navigator\.share\(\{title:"CriptoBot · laboratorio",text:t\}\)/); assert.match(H, /document\.execCommand\("copy"\)/);
+  assert.match(H, /apBar\("ia-"\+e\.id,apTextoIA\(e\),\["cita"\],e\.yo&&e\.yo\.txt\)/); assert.match(H, /apBar\(k,txt,\["reusa"\]\)/);
+  for (const a of ["wa", "tg", "mail", "txt", "md", "arch", "rean"]) assert.match(H, new RegExp('\\["' + a + '","'));
+  assert.match(H, /https:\/\/wa\.me\/\?text=/); assert.match(H, /function apMenu\(\)/); assert.match(H, /document\.execCommand\("copy"\)/);
 });
 
 test("#526 · la IA de aportes sabe qué puede medir el laboratorio, desconfía de cifras sin fuente y no confunde el peso de una familia con un Sharpe", () => {

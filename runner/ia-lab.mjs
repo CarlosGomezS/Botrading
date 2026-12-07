@@ -105,6 +105,8 @@ export const soloIS = (z) => ({ n: z.n, nota: z.nota, casi: z.casi ? 1 : 0, ante
 async function cripto(MS, prev) {
   const cl = await raw("caza-lab", "caza-lab.json"); const { FILTROS } = await import("./caza-hl2.mjs"), FN = Object.keys(FILTROS);
   const resIA = (cl && cl.ia) || {}, mias = (prev && prev.recetas) || [];
+  /* v1.0 · #527 · 📥 lo que el usuario enseña en el chat «Enseña al laboratorio» (solo ideas y conocimiento, nunca sus mensajes) */
+  const ap = await raw("aportes", "aportes-lab.json"), apTxt = ap ? JSON.stringify({ conocimiento: (ap.saber || []).slice(0, 15).map((x) => String(x.txt).slice(0, 250)), ideas: (ap.ideas || []).slice(0, 12).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 250) })) }) : "";
   // v467 · 🔒 LISTA BLANCA: a la IA solo le llega lo calculado ANTES de los 90 días ocultos (veces probada, nota de búsqueda y si quedó entre las «casi»)
   const fb = mias.map((r) => ({ r, s: resIA[r.id] ? soloIS(resIA[r.id]) : null })).filter((x) => x.s && x.s.n);
   const mejores = fb.slice().sort((a, b) => (b.s.nota || 0) - (a.s.nota || 0)).slice(0, 8), peores = fb.slice().sort((a, b) => (a.s.nota || 0) - (b.s.nota || 0)).slice(0, 5);
@@ -115,7 +117,8 @@ Hasta ahora casi nada aprueba: las señales clásicas solas (RSI, Bollinger, Don
 
 Familias con más peso aprendido (más alto = se ha acercado más): ${JSON.stringify((cl && cl.pesosVista) || {})}
 Las que más se han acercado (solo con datos ANTERIORES a los 90 días que se reservan para el examen): ${JSON.stringify(((cl && cl.mejoresCasi) || []).slice(0, 5).map((x) => ({ n: x.n, antes_del_examen: x.is ? +(x.is.ret * 100).toFixed(1) : null, pf: x.is ? +(+x.is.pf).toFixed(2) : null })))}
-Ideas recientes leídas (títulos): ${JSON.stringify(((cl && cl.ideas) || []).slice(0, 15).map((x) => x.tit))}
+${apTxt ? `LO QUE TE HA ENSEÑADO EL USUARIO (de estudios, webs, vídeos y capturas que ha leído para ti; conviértelo en recetas o en familias NUEVAS cuando encaje): ${apTxt}
+` : ""}Ideas recientes leídas (títulos): ${JSON.stringify(((cl && cl.ideas) || []).slice(0, 15).map((x) => x.tit))}
 ${mejores.length ? `TUS recetas anteriores que MEJOR fueron (mejóralas o combínalas): ${JSON.stringify(mejores.map((x) => ({ nombre: x.r.nombre, regla: describe(x.r), resultado: x.s })))}` : ""}
 ${peores.length ? `TUS recetas anteriores que PEOR fueron (no repitas esa idea): ${JSON.stringify(peores.map((x) => ({ nombre: x.r.nombre, regla: describe(x.r), resultado: x.s })))}` : ""}
 
