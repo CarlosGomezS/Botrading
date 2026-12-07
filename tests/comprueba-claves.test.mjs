@@ -30,7 +30,7 @@ test("#545 cada servicio: funciona, rechaza o saturada, sin enseñar la clave", 
   const J = await compruebaTodo(E, f, deps), r = J.r;
   assert.equal(r.GEMINI_KEY.e, "mal"); assert.equal(r.GROQ_KEY.e, "ok"); assert.equal(r.OPENROUTER_KEY.e, "mal");
   assert.equal(r.NVIDIA_KEY.e, "aviso"); assert.equal(r.ZAI_KEY.e, "ok"); assert.equal(r.CF_AI_TOKEN.e, "ok"); assert.equal(r.CF_ACCOUNT_ID.e, "ok");
-  assert.equal(r.SAMBANOVA_KEY.e, "mal"); assert.equal(llamadas.filter((u) => u.includes("sambanova")).length, 3);
+  assert.equal(r.SAMBANOVA_KEY.e, "aviso"); assert.equal(llamadas.filter((u) => u.includes("sambanova")).length, 3);
   assert.equal(r.TELEGRAM_TOKEN.e, "ok"); assert.equal(r.TELEGRAM_CHAT.e, "mal"); assert.match(r.TELEGRAM_CHAT.m, /start/);
   assert.equal(r.HL_WALLET.e, "ok"); assert.equal(r.HL_AGENT_KEY.e, "aviso"); assert.match(r.HL_AGENT_KEY.m, /caduca en 5/);
   assert.equal(r.ALPHAVANTAGE_KEY.e, "mal"); assert.equal(r.TWELVEDATA_KEY.e, "aviso"); assert.equal(r.POLYGON_KEY.e, "mal"); assert.match(r.POLYGON_KEY.m, /conexión/);
@@ -65,4 +65,10 @@ test("#545 Ajustes enseña el estado de cada clave y deja comprobarlas", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(h.includes('<div class="ck-panel"></div>')); assert.match(h, /hx-card ck-panel/); assert.ok(h.includes('["SAMBANOVA_KEY","IA · SambaNova')); assert.ok(h.includes("ckChip(s[0])")); assert.match(h, /claves-estado\/estado\.json/);
   assert.ok(h.includes('"comprueba-claves.yml"')); assert.match(h, /🔎 Comprobar ahora/); assert.ok(h.includes('data-ckgo'));
+});
+
+test("#545 un modelo de prueba retirado (HTTP 410) no hace parecer mala la clave", async () => {
+  let n = 0; const f = async () => { n++; return resp(410); };
+  const J = await compruebaTodo({ NVIDIA_KEY: "n" }, f, deps); assert.equal(J.r.NVIDIA_KEY.e, "aviso"); assert.ok(n >= 3, "prueba varios modelos");
+  let k = 0; const g = async () => (++k < 3 ? resp(410) : resp(200)); const J2 = await compruebaTodo({ NVIDIA_KEY: "n" }, g, deps); assert.equal(J2.r.NVIDIA_KEY.e, "ok");
 });

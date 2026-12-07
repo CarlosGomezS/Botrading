@@ -14,14 +14,16 @@ const T = (ms = 20000) => AbortSignal.timeout(ms);
 const porCodigo = (s, okTxt = "funciona") => (s >= 200 && s < 300 ? R("ok", okTxt) : s === 401 || s === 403 ? R("mal", `rechaza la clave (HTTP ${s})`) : s === 429 ? R("aviso", "la clave vale, pero ahora está saturada (HTTP 429)") : s === 402 ? R("aviso", "la clave vale, pero pide pago o se acabó el cupo (HTTP 402)") : R("mal", `no responde bien (HTTP ${s})`));
 async function http(f, url, o = {}) { try { const r = await f(url, { ...o, signal: T(o.ms) }); let j = null; try { j = await r.json(); } catch (e) {} return { s: r.status, j }; } catch (e) { return { s: 0, j: null, err: /abort|timeout/i.test(String(e && e.message)) ? "no contesta (tarda demasiado)" : "sin conexión" }; } }
 const chat = (f, url, key, model) => http(f, url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key }, body: JSON.stringify({ model, messages: [{ role: "user", content: "di ok" }], max_tokens: 5 }), ms: 40000 });
-async function chatVarios(f, url, key, modelos) { let u = null; for (const m of modelos) { const x = await chat(f, url, key, m); if (x.err) return R("mal", x.err); u = x; if ([200, 401, 403, 429, 402].includes(x.s)) break; } return porCodigo(u.s); }
+async function chatVarios(f, url, key, modelos) { let u = null; for (const m of modelos) { const x = await chat(f, url, key, m); if (x.err) return R("mal", x.err); u = x; if ([200, 401, 403, 429, 402].includes(x.s)) break; }
+  // un modelo retirado (404/410) no es culpa de la clave: si ninguno de prueba existe ya, se avisa sin decir que la clave falla
+  return u.s === 404 || u.s === 410 ? R("aviso", `no he podido probarla: los modelos de prueba ya no existen (HTTP ${u.s})`) : porCodigo(u.s); }
 
 // cada comprobación recibe (valor, E, f, deps) y devuelve R(...); si la clave no está puesta no se llama
 export const PRUEBAS = {
   GEMINI_KEY: async (k, E, f) => { const x = await http(f, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": k } }); return x.err ? R("mal", x.err) : x.s === 400 ? R("mal", "Google dice que la clave no es válida (HTTP 400)") : porCodigo(x.s); },
   GROQ_KEY: async (k, E, f) => { const x = await http(f, "https://api.groq.com/openai/v1/models", { headers: { Authorization: "Bearer " + k } }); return x.err ? R("mal", x.err) : porCodigo(x.s); },
   OPENROUTER_KEY: async (k, E, f) => { const x = await http(f, "https://openrouter.ai/api/v1/key", { headers: { Authorization: "Bearer " + k } }); return x.err ? R("mal", x.err) : porCodigo(x.s); },
-  NVIDIA_KEY: async (k, E, f) => chatVarios(f, "https://integrate.api.nvidia.com/v1/chat/completions", k, ["meta/llama-3.1-8b-instruct", "meta/llama-3.3-70b-instruct"]),
+  NVIDIA_KEY: async (k, E, f) => chatVarios(f, "https://integrate.api.nvidia.com/v1/chat/completions", k, ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "meta/llama-3.3-70b-instruct", "qwen/qwen3-235b-a22b", "meta/llama-4-maverick-17b-128e-instruct", "meta/llama-3.1-8b-instruct"]),
   ZAI_KEY: async (k, E, f) => chatVarios(f, "https://api.z.ai/api/paas/v4/chat/completions", k, ["glm-4.5-flash", "glm-4.7-flash"]),
   CF_ACCOUNT_ID: async (k, E) => (/^[a-f0-9]{32}$/i.test(k) ? (env0(E, "CF_AI_TOKEN") ? R("ok", "formato correcto (la conexión se prueba con el token)") : R("aviso", "falta el token de Cloudflare (CF_AI_TOKEN)")) : R("mal", "no parece un número de cuenta de Cloudflare (son 32 letras y números)")),
   CF_AI_TOKEN: async (k, E, f) => { const a = env0(E, "CF_ACCOUNT_ID"); if (!/^[a-f0-9]{32}$/i.test(a)) return R("aviso", "falta o está mal el número de cuenta (CF_ACCOUNT_ID)");
