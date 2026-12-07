@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script id="errores">
 /* v1.0 · ⚠️ RECOGEDOR DE ERRORES de la app: todo lo que falla (errores sin capturar, promesas rechazadas, console.error y los «catch» que antes
    se callaban) se apunta aquí, sin repetir (×n), y se guarda en ESTE móvil (últimos 300). Se ve en 📋 Informes › Errores y va en el informe descargable. */
-(function(){var K="errlog1",M=300,L=[],VB="516";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
+(function(){var K="errlog1",M=300,L=[],VB="517";try{L=JSON.parse(localStorage.getItem(K)||"[]")||[];if(!Array.isArray(L))L=[];L=L.filter(function(x){return x&&x.vb===VB})}catch(e){L=[]}   /* v1.0 · #485 · al cambiar de versión se olvidan los errores de la anterior (ya arreglados): antes seguían saliendo 24 h */
  var pend=0,guarda=function(){if(pend)return;pend=setTimeout(function(){pend=0;try{localStorage.setItem(K,JSON.stringify(L.slice(0,M)))}catch(e){}},2000)};
  var donde=function(st){var ls=String(st||"").split("\n");for(var i=0;i<ls.length;i++){var x=ls[i].trim();if(/__errC|id=.errores/.test(x))continue;var m=x.match(/([\w.-]+\.(?:html|js|mjs)):(\d+)(?::(\d+))?/);if(m)return m[1]+":"+m[2]+(m[3]?":"+m[3]:"")}return""};
  globalThis.__errC=function(e,src){try{var msg=String((e&&(e.message||e.reason))||e||"?").replace(/\s+/g," ").slice(0,300),lu=donde(e&&e.stack)||(e&&e.lu)||"",tipo=src||"capturado",id=tipo+"|"+msg+"|"+lu,t=Date.now(),x=null,i=0;
@@ -641,7 +641,7 @@ function SKN(big){return '<span class="sk'+(big?" big":"")+'" aria-label="Cargan
  setTimeout(function(){clearInterval(mira);window.__quitaSplash&&__quitaSplash()},12000);
 })();
 </script></div><div class="w">
-<header class="top"><div class="brand"><h1>CriptoBot<span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#516</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
+<header class="top"><div class="brand"><h1><span class="cb-marca"><svg class="cb-logo" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><defs><linearGradient id="cbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6b6"/><stop offset="1" stop-color="#7c5cff"/></linearGradient><linearGradient id="cbs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="url(#cbg)"/><rect x="1" y="1" width="38" height="19" rx="11" fill="url(#cbs)"/><g stroke="#0b1020" stroke-width="2" stroke-linecap="round"><path d="M11 13v14M20 9v16M29 15v12"/></g><g fill="#0b1020"><rect x="8.5" y="16" width="5" height="7" rx="1.3"/><rect x="17.5" y="12" width="5" height="9" rx="1.3"/><rect x="26.5" y="18" width="5" height="6" rx="1.3"/></g><path d="M8 31l8-5 6 3 10-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="21" r="2.2" fill="#fff"/></svg><span class="cb-word"><span>Cripto<b>Bot</b></span><i>trading con IA</i></span></span><span class="tag vtag" title="Versión estable v1.0 «Ancla» · compilación 484 · martes 24 de noviembre de 2026">✦ v1.0 «Ancla» <small>#517</small></span><button id="salirB" type="button" data-nobusy title="Cerrar sesión" aria-label="Cerrar sesión">🔒</button></h1></div><button id="simpleB" type="button" data-nobusy aria-pressed="true">👓 Ver todo</button></header>
 <section class="tab" id="t-hoy">
 <div class="p hero"><h2>Cartera ficticia · <span class="capT">500 €</span> por método</h2><div id="sel-hoy"></div><div class="big" id="eq">—</div><div id="pl"></div><div class="m" id="bench"></div></div>
 <div class="p"><h2>🏆 Qué método va ganando</h2><div id="hoy-rank"></div></div>
@@ -5447,6 +5447,36 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
 #nav.hx-nav button span{font-size:19px;transition:transform .2s,filter .2s}
 #nav.hx-nav button.on{background:linear-gradient(160deg,rgba(46,230,182,.16),rgba(124,92,255,.2))!important}
 #nav.hx-nav button.on span{transform:translateY(-1px) scale(1.08)}
+/* v1.0 · #517 · logo propio y menú nuevo */
+.top .brand h1 .cb-marca{display:flex;align-items:center;gap:10px;min-width:0}
+.top .brand h1 svg.cb-logo{display:block!important;flex:none;width:38px!important;height:38px!important;max-width:38px!important;margin:0!important;filter:drop-shadow(0 6px 14px rgba(46,230,182,.35));border-radius:11px}
+.cb-word{display:flex;flex-direction:column;line-height:1;font:800 21px "Inter",system-ui;letter-spacing:-.4px;color:#fff}
+.cb-word>span{white-space:nowrap}.top .brand h1 .cb-marca{flex:1 1 auto}.top .brand h1{font-size:inherit}
+.cb-word b{background:linear-gradient(90deg,#2ee6b6,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cb-word i{font:600 9.5px "Inter",system-ui;font-style:normal;letter-spacing:1.6px;text-transform:uppercase;color:#7d88a6;margin-top:4px}
+#nav.hx-nav{display:flex!important;gap:2px}
+#nav.hx-nav button{display:flex!important;align-items:center;justify-content:center;color:#7d88a6!important;letter-spacing:.1px}
+#nav.hx-nav button span.hx-ic{display:grid;place-items:center;width:34px;height:26px;border-radius:13px;filter:none!important;font-size:0;margin:0 auto 1px;transition:background .25s,color .25s,transform .25s}
+#nav.hx-nav button span.hx-ic svg{display:block!important}
+#nav.hx-nav button.on{background:none!important;color:#fff!important}
+#nav.hx-nav button.on:after{display:none}
+#nav.hx-nav button.on span.hx-ic{color:#0b1020;background:linear-gradient(135deg,#2ee6b6,#8f7bff);box-shadow:0 6px 16px -4px rgba(46,230,182,.6);transform:translateY(-2px)}
+#nav.hx-nav button:active span.hx-ic{transform:scale(.92)}
+/* guía y explicaciones del laboratorio */
+.hx-guia{margin:10px 0 6px;border:1px solid rgba(143,123,255,.25);border-radius:18px;background:linear-gradient(160deg,rgba(46,230,182,.06),rgba(124,92,255,.08));overflow:hidden}
+.hx-guia>summary{cursor:pointer;list-style:none;padding:13px 15px;font:700 14px "Inter",system-ui;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.hx-guia>summary::-webkit-details-marker,.hx-que>summary::-webkit-details-marker{display:none}
+.hx-guia>summary:after,.hx-que>summary:after{content:"＋";color:#8f7bff;font-weight:800}
+.hx-guia[open]>summary:after,.hx-que[open]>summary:after{content:"－"}
+.hx-guia .gb{padding:0 15px 12px;font-size:12.8px;line-height:1.55;color:#c9d1e6}
+.hx-guia details{border-top:1px solid rgba(255,255,255,.07);padding:9px 0}
+.hx-guia details>summary{cursor:pointer;font-weight:700;color:#e9edf7}
+.hx-guia details p{margin:6px 0 0}
+.hx-guia b{color:#fff}
+.hx-que{margin-top:8px;border-top:1px dashed rgba(255,255,255,.1);padding-top:7px}
+.hx-que>summary{cursor:pointer;list-style:none;font:700 12px "Inter",system-ui;color:#9fb0d6;display:flex;justify-content:space-between}
+.hx-que .qb{font-size:12.4px;line-height:1.55;color:#c9d1e6;margin-top:6px}
+.hx-que .qb p{margin:0 0 6px}
 #nav.hx-nav button.on:after{display:none}
 .hx{padding-bottom:120px}
 /* control del bot */
@@ -5499,10 +5529,13 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
  const pw=()=>(typeof pwGet==="function"&&pwGet())||"";
  const nomM=n=>String(n||"").split(" · ")[0].replace(/\{[^}]*\}?/g,"").replace(/🤖\s*IA\s*/g,"🤖 ").replace(/\s*\+\s*confirma\s*/g," + ").replace(/\s+/g," ").replace(/\s*\+\s*$/,"").trim().slice(0,80);
  /* ---------- menú: solo 4 pantallas ---------- */
- const TABS=[["hxreal","💧","Real"],["hxmer","🌡️","Mercado"],["hxres","📊","Resultados"],["hxlab","🤖","Laboratorio"],["hxinf","📋","Informes"],["hxaj","⚙️","Ajustes"]];
+ const TABS=[["hxreal","real","Real"],["hxmer","mer","Mercado"],["hxres","res","Resultados"],["hxlab","lab","Laboratorio"],["hxinf","inf","Informes"],["hxaj","aj","Ajustes"]];
+ /* v1.0 · #517 · iconos propios dibujados (líneas), en vez de emojis */
+ const ICO={real:'<path d="M3.5 8h15a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5V8.5"/><path d="M3.5 8.5 15 4.2V8"/><circle cx="16.5" cy="14" r="1.4"/>',mer:'<path d="M3 12.5h3.6l2.6-6.5 4.2 13 2.8-6.5H21"/>',res:'<path d="M4 20h16"/><path d="M7 16v-4M12 16V6M17 16v-7"/>',lab:'<path d="M9.5 3.5h5M10.5 3.5v5.2L5 18.2A1.8 1.8 0 0 0 6.6 21h10.8a1.8 1.8 0 0 0 1.6-2.8l-5.5-9.5V3.5"/><path d="M7.6 15h8.8"/><circle cx="11" cy="18" r=".6"/><circle cx="14" cy="17.2" r=".6"/>',inf:'<path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5M10 12.5h5.5M10 16.5h5.5"/>',aj:'<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'};
+ const ico=k=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[k]||"")+'</svg>';
  function monta(){const nav=document.getElementById("nav");if(!nav)return;
   for(const [t] of TABS)if(!document.getElementById("t-"+t)){const s=document.createElement("section");s.className="tab";s.id="t-"+t;s.innerHTML='<div class="hx" id="hx-'+t+'"></div>';{const ref=document.getElementById("t-memes");(ref&&ref.parentNode||document.body).appendChild(s)}}
-  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'"><span>'+i+'</span>'+n+'</button>').join("");
+  if(nav.dataset.hx!=="1"||nav.querySelectorAll("button").length!==TABS.length||[...nav.querySelectorAll("button")].some(b=>!/^hx/.test(b.dataset.t||""))){nav.dataset.hx="1";nav.classList.add("hx-nav");nav.innerHTML=TABS.map(([t,i,n])=>'<button data-nobusy data-t="'+t+'" aria-label="'+n+'"><span class="hx-ic">'+ico(i)+'</span>'+n+'</button>').join("");
    nav.querySelectorAll("button").forEach(b=>b.onclick=()=>ir(b.dataset.t))}}
  function ir(t){try{localStorage.setItem("hxtab",t)}catch(e){globalThis.__errC&&__errC(e)}document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id==="t-"+t));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));try{scrollTo(0,0)}catch(e){globalThis.__errC&&__errC(e)}pinta(t,1)}
  const vis=t=>{const s=document.getElementById("t-"+t);return!!(s&&s.classList.contains("on"))};
@@ -5678,19 +5711,64 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
   /* v1.0 · #514 · igual que el bot: fuera los que usan una receta de IA que ya no existe (el bot no los puede calcular) */
   const iaOk=x=>!X.iaIds||((!x.g||!x.g.ia||X.iaIds.has(x.g.ia))&&(!x.g||!x.g.iab||X.iaIds.has(x.g.iab)));
   /* v1.0 · #515 · 🎲 podio ÚNICO: los inventos del investigador compiten con los del laboratorio (igual que el bot) */
-  const casiI=((X.inv&&X.inv.casi)||[]).filter(c=>c&&c.a&&c.b&&c.o&&+c.o.ret>0&&c.g).map(c=>({n:"🧠 "+(c.titulo||(c.idea?c.idea.split(":")[0].slice(0,60):c.nom)),g:c.g,a:c.a,b:c.b,o:c.o,is:c.is,inv:1}));
+  const casiI=((X.inv&&X.inv.casi)||[]).filter(c=>c&&c.a&&c.b&&c.o&&+c.o.ret>0&&c.g).map(c=>({n:"🧠 "+(c.titulo||(c.idea?c.idea.split(":")[0].slice(0,60):c.nom)),g:c.g,a:c.a,b:c.b,o:c.o,is:c.is,inv:1,idea:c.idea||"",txt:c.titulo&&c.nom?String(c.nom).slice(0,300):""}));
   let pod,tipo;if(apr.length){pod=apr.slice(0,3);tipo="apr"}else{pod=elige([...casi,...casiI].filter(espOk).filter(iaOk).sort((p,q)=>q.b.ret-p.b.ret),3,new Set());tipo="esp"}
   const fuera=new Set(pod.map(x=>x.n)),sig=[...apr.slice(3),...casi,...casiI].filter(x=>!fuera.has(x.n)).sort((p,q)=>(+q.b.ret)-(+p.b.ret)).filter((x,i,a)=>a.findIndex(y=>y.n===x.n)===i).slice(0,10);
   const sigue=j=>tipo==="apr"?j===k.puesto-1:k.esp,mx=Math.max(0.01,...sig.map(x=>+x.b.ret));
   let h='<div class="hx-top" style="padding-top:6px"><div class="lbl">🤖 Laboratorio Hyperliquid · '+hace(Date.parse(c.t||c.fecha||0))+'</div></div><div class="hx-labh" style="margin-top:10px"><div>Métodos probados<b>'+(+(c.totalVistas||c.n||0)).toLocaleString("es-ES")+'</b></div><div>Monedas<b>'+(c.criptos||[]).length+'</b></div><div>Estado<b style="font-size:14px;margin-top:4px">'+(tipo==="apr"?"✅ aprobados":"🎲 casi")+'</b></div></div>';
-  h+='<h2>🏆 Podio</h2>';
+  h+=guiaLab(tipo)+'<h2>🏆 Podio</h2>';
   pod.forEach((x,j)=>{h+='<div class="hx-card'+(j===0?" hx-gold":"")+'"><div class="hx-pod"><div class="hx-med">'+["🥇","🥈","🥉"][j]+'</div><div style="flex:1;min-width:0"><div class="hx-pn">'+esc(nomM(x.n))+'</div>'+(sigue(j)?'<span class="hx-pill hx-on" style="margin-top:3px">💰 lleva tu dinero</span>':"")+'</div><div class="hx-pbig '+cl(x.b.ret)+'">'+pc(x.b.ret*100)+'<div class="hx-mut" style="font:600 10.5px var(--fb)">últimos 6 meses</div></div></div>'+
-   '<div class="hx-chips">'+(x.o&&x.o.n!=null?'<span class="hx-chip">examen oculto (3 meses) <b class="'+cl(x.o.ret)+'">'+pc(x.o.ret*100)+'</b> · '+x.o.n+' op.</span>':"")+'<span class="hx-chip">historia <b class="'+cl(x.a.ret)+'">'+pc(x.a.ret*100,0)+'</b></span><span class="hx-chip"><b>'+x.b.n+'</b> operaciones</span><span class="hx-chip">caída <b>'+pc(-x.b.dd*100,0)+'</b></span><span class="hx-chip">dura <b>'+x.g.h+' h</b></span><span class="hx-chip">stop <b>'+(x.g.sl?pc(-x.g.sl*100,0):"emergencia")+'</b></span></div></div>'});
+   '<div class="hx-chips">'+(x.o&&x.o.n!=null?'<span class="hx-chip">examen oculto (3 meses) <b class="'+cl(x.o.ret)+'">'+pc(x.o.ret*100)+'</b> · '+x.o.n+' op.</span>':"")+'<span class="hx-chip">historia <b class="'+cl(x.a.ret)+'">'+pc(x.a.ret*100,0)+'</b></span><span class="hx-chip"><b>'+x.b.n+'</b> operaciones</span><span class="hx-chip">caída <b>'+pc(-x.b.dd*100,0)+'</b></span><span class="hx-chip">dura <b>'+x.g.h+' h</b></span><span class="hx-chip">stop <b>'+(x.g.sl?pc(-x.g.sl*100,0):"emergencia")+'</b></span></div>'+queHace(x)+'</div>'});
   if(!pod.length)h+='<div class="hx-card hx-empty"><div>🔬</div><b>Aún no hay candidatos</b></div>';
   if(tipo==="esp"&&pod.length)h+='<div class="hx-mut" style="margin:-2px 4px 6px">Ganan en los últimos meses pero aún no han superado todo el examen (entre otras cosas, la prueba contra la suerte). Si uno aprueba del todo, el bot pasa a seguir a ese.</div>';
   if(sig.length)h+='<h2>Los 10 siguientes <small>% últimos 6 meses</small></h2><div class="hx-card hx-list" style="padding:4px 12px">'+sig.map((x,j)=>'<div><div class="hx-rk" style="width:100%"><span class="no">'+(j+4)+'</span><div style="min-width:0"><div class="nm">'+esc(nomM(x.n))+'</div><div class="mb" style="width:'+Math.max(4,Math.round(+x.b.ret/mx*100))+'%"></div></div><span style="text-align:right;white-space:nowrap"><b class="'+cl(x.b.ret)+'">'+pc(x.b.ret*100)+'</b><div class="hx-mut" style="font-size:10.5px">'+x.b.n+' op.</div></span></div></div>').join("")+'</div>';
   h+=investigadorHtml();
   if(X.labHtml!==h){X.labHtml=h;el.innerHTML=h}}   /* v1.0 · #508 · solo se redibuja si algo ha cambiado (antes parpadeaba cada 5 s) */
+ /* v1.0 · #517 · 📘 todo explicado al detalle: qué hace cada familia de métodos y cómo funciona el laboratorio */
+ const FAM={"RSI rebote":"Mira si una moneda ha caído (o subido) demasiado y demasiado rápido. Cuando está «agotada», apuesta a que rebota.",
+  "Bollinger rebote":"Las bandas de Bollinger marcan la zona normal del precio. Si el precio se sale mucho de ellas, apuesta a que vuelve dentro.",
+  "Bollinger ruptura":"Si el precio rompe las bandas de Bollinger con fuerza, apuesta a que el movimiento sigue en esa dirección.",
+  "Donchian ruptura":"Si el precio supera el máximo (o baja del mínimo) de las últimas horas o días, sigue esa ruptura.",
+  "Cruce de medias":"Compara una media rápida con una lenta. Cuando se cruzan, suele empezar una tendencia nueva y entra a favor.",
+  "MACD":"Mide el impulso del precio. Cuando el impulso cambia de sentido, entra en la nueva dirección.",
+  "VWAP rebote":"El VWAP es el precio medio al que se ha negociado (según el volumen). Si el precio se aleja mucho de él, apuesta a que vuelve.",
+  "Ruptura de volatilidad":"Tras un rato tranquilo, aparece un movimiento muy grande. Apuesta a que continúa.",
+  "Volatilidad, contra":"Tras un movimiento exagerado, apuesta a lo contrario (el precio se pasó de frenada).",
+  "Pico de volumen":"Se negocia muchísimo más de lo normal mientras el precio se mueve. Sigue ese movimiento: hay mucha gente detrás.",
+  "Pico de volumen, contra":"Volumen enorme de golpe suele marcar el final de un movimiento (todos ya han entrado). Apuesta a que se da la vuelta.",
+  "Sesión (hora UTC), a favor":"Solo opera a ciertas horas del día en las que, históricamente, el precio se mueve en una dirección.",
+  "Sesión (hora UTC), contra":"Opera a ciertas horas del día apostando contra el movimiento habitual de esa hora.",
+  "Supertrend":"Indicador de tendencia que se pone «verde» o «rojo». Entra cuando cambia de color, a favor de la tendencia.",
+  "Arbitraje contra BTC":"Si una moneda se separa mucho de lo que hace el Bitcoin, apuesta a que vuelve a ir con él.",
+  "Financiación extrema, contra":"La financiación indica de qué lado están los apalancados. Cuando es extrema, casi todos apuestan igual; este método apuesta al contrario.",
+  "🤖 IA":"Una receta inventada por una inteligencia artificial y comprobada con los mismos exámenes que las demás.",
+  "Primeras horas predicen el final del día":"Si el día empieza subiendo (o bajando) con fuerza, apuesta a que termina igual.",
+  "Giro tras liquidaciones":"Una caída o subida brusca que obliga a cerrar a muchos apalancados suele ir seguida de un rebote. Entra en ese rebote.",
+  "BTC manda, la cripto sigue":"El Bitcoin se mueve primero y las demás le siguen con un poco de retraso. Entra en la moneda que aún no se ha movido.",
+  "Ruptura del rango de Asia":"Mira entre qué precios se movió durante la noche europea (horario de Asia) y sigue la ruptura de ese rango.",
+  "Tendencia en tres plazos":"Solo entra cuando el corto, el medio y el largo plazo apuntan en la misma dirección.",
+  "Rebote tras un día extremo":"Tras un día de subida o bajada fuera de lo normal, apuesta a un rebote."};
+ function queHace(x){const n=String(x.n||""),g=x.g||{};let p=[];
+  if(x.inv){p.push("🧠 <b>Método inventado por el investigador</b> (la IA y el ordenador combinando datos a su manera, no una familia clásica).");if(x.idea)p.push("💡 "+esc(x.idea));if(x.txt)p.push("🧮 Regla exacta: "+esc(x.txt))}
+  else{const fs=Object.keys(FAM).filter(f=>n.includes(f));const [a,...r]=fs.sort((u,v)=>n.indexOf(u)-n.indexOf(v));
+   if(a)p.push("<b>"+esc(a)+"</b>: "+FAM[a]);for(const f of r)p.push("➕ <b>Confirmación · "+esc(f)+"</b>: solo entra si además se cumple esto. "+FAM[f]);
+   if(!a)p.push("Combina indicadores clásicos con reglas propias del laboratorio.")}
+  p.push("⏱️ Cada operación dura como mucho <b>"+(g.h||"?")+" h</b>"+(g.sl?" y se cierra antes si pierde un <b>"+Math.round(g.sl*100)+" %</b> (stop).":"; tiene un stop de emergencia por si algo va muy mal."));
+  if(x.b)p.push("📊 En los últimos 6 meses hizo <b>"+x.b.n+"</b> operaciones; por cada euro perdido ganó <b>"+(+x.b.pf||0).toFixed(2).replace(".",",")+" €</b>"+(x.b.dd!=null?" y su peor caída fue del <b>"+Math.round(x.b.dd*100)+" %</b>.":"."));
+  if(x.o&&x.o.n!=null)p.push("🔒 En el <b>examen oculto</b> (los últimos 3 meses, que nadie usó para elegirlo) hizo <b>"+pc(x.o.ret*100)+"</b> con "+x.o.n+" operaciones.");
+  return '<details class="hx-que"><summary>¿Qué hace este método?</summary><div class="qb">'+p.map(t=>"<p>"+t+"</p>").join("")+'</div></details>'}
+ function guiaLab(tipo){const S=(t,b)=>'<details><summary>'+t+'</summary><p>'+b+'</p></details>';
+  return '<details class="hx-guia"><summary>📘 Cómo funciona el laboratorio</summary><div class="gb">'+
+   '<p>El laboratorio es una fábrica de métodos: inventa miles cada día, los pone a prueba con datos reales de Hyperliquid y <b>solo deja pasar a los que ganan de verdad</b>. El bot sigue al primero del podio.</p>'+
+   S("🔬 ¿Cómo prueba cada método?","Usa el historial hora a hora de todas las monedas. Simula cada operación como si fuera real: entra al cierre de la vela, paga comisiones y financiación, usa el stop y nunca puede «mirar el futuro». Además lo prueba con costes dobles y con pequeñas variaciones de sus números (si solo gana con un número exacto, era suerte).")+
+   S("📅 Las partes del examen","<b>Historia</b>: todo el pasado disponible. <b>Últimos 6 meses</b>: cómo le habría ido hace poco (la cifra grande del podio). <b>Examen oculto</b>: los últimos 3 meses se guardan bajo llave; el laboratorio y las IAs <b>nunca los ven</b> al buscar. Solo al final se mira si el método también gana ahí. Es como un examen sorpresa: si lo aprueba, no lo ha «memorizado».")+
+   S("🎲 La prueba contra la suerte","Se compara el método con miles de métodos al azar que operan igual de a menudo. Solo aprueba si gana a más del 95 % de ellos. Así se descartan los que han tenido suerte.")+
+   S("🧪 Cuarentena","Los inventos del investigador que aprueban esperan 21 días con datos nuevos que nunca vieron. Si siguen ganando, se confirman.")+
+   S("📏 Qué significan las cifras","<b>% grande</b>: lo que habría ganado la cartera en 6 meses. <b>Examen oculto</b>: lo que ganó en los 3 meses secretos. <b>Operaciones</b>: cuántas veces entró. <b>Caída</b>: la peor racha desde un máximo. <b>Dura</b>: cuánto tiempo como mucho mantiene cada operación. <b>Stop</b>: pérdida máxima por operación antes de cerrar.")+
+   S("🏆 El podio y tu dinero",(tipo==="apr"?"Ahora mismo hay métodos <b>aprobados del todo</b>: el bot sigue al primero.":"Ahora mismo ningún método ha aprobado todas las pruebas, así que el bot está en <b>modo especulativo</b>: usa a los mejores «casi aprobados» con prudencia.")+" Hay un <b>único podio</b>: compiten juntos los métodos del laboratorio clásico y los inventos del investigador; el mejor se pone primero.")+
+   S("🧠 El investigador (la IA)","Cada 2 horas una IA estudia el mercado de Hyperliquid, lee estudios, repasa <b>todo lo que ya sabe</b> (su libro de conocimiento, sus lecciones, lo que funcionó y lo que no, y lo que ha descubierto el laboratorio clásico) y <b>inventa fórmulas nuevas</b>, incluso familias que no existían. El ordenador las examina; la IA solo ve los resultados de <b>antes</b> del examen oculto, para no hacer trampas. De cada ronda saca lecciones que guarda para la siguiente.")+
+   S("⚠️ Importante","Que un método ganara en el pasado no garantiza que gane en el futuro. Por eso hay exámenes, stops y frenos. Usa solo dinero que puedas permitirte perder.")+
+   '</div></details>'}
  /* v1.0 · #505 · 🧠 EL INVESTIGADOR: inventa fórmulas, lee estudios, estudia Hyperliquid y aprende (solo datos; nada de dinero) */
  function investigadorHtml(){const v=X.inv;let h='<h2>🧠 Investigador <small>'+(v&&v.t?hace(Date.parse(v.t)):"empieza en su primera ronda")+'</small></h2>';
   if(!v)return h+'<div class="hx-card hx-mut" style="font-size:12.5px">Inventa sus propias fórmulas, lee estudios recientes, estudia el mercado de Hyperliquid y aprende de cada ronda. Cada 4 horas.</div>';
@@ -5812,7 +5890,7 @@ body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;backg
    '<button class="hx-btn" data-nobusy id="hx-exp">📤 Descargar archivo</button> <button class="hx-btn" data-nobusy id="hx-expc" style="background:rgba(255,255,255,.08)!important;color:#fff!important">📋 Copiar como código</button><div class="hx-mut" id="hx-exp-st" style="margin-top:8px"></div><textarea id="hx-expt" readonly style="display:none;width:100%;height:90px;margin-top:8px;border-radius:12px;background:rgba(255,255,255,.04);color:#c9d1d9;border:1px solid rgba(255,255,255,.08);font:11px JetBrains Mono,monospace;padding:8px"></textarea>'+
    '<div style="height:1px;background:rgba(255,255,255,.07);margin:14px 0"></div><label class="k">📥 Importar una copia</label><input type="file" accept=".json,application/json" id="hx-impf"><textarea id="hx-impt" placeholder="…o pega aquí el código de la copia" style="width:100%;height:70px;margin:4px 0 6px;border-radius:12px;background:rgba(255,255,255,.04);color:#fff;border:1px solid rgba(255,255,255,.08);font:11px JetBrains Mono,monospace;padding:8px"></textarea><input type="password" autocomplete="off" id="hx-impp" placeholder="clave de la app con la que se exportó">'+
    '<button class="hx-btn" data-nobusy id="hx-imp">📥 Importar claves</button><div class="hx-mut" id="hx-imp-st" style="margin-top:8px"></div></div>';
-  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #516</div>';el.innerHTML=h}
+  h+='<div class="hx-mut" style="text-align:center;margin:14px 0">CriptoBot · Hyperliquid · v1.0 «Ancla» #517</div>';el.innerHTML=h}
  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("#hx-savek");if(!b)return;e.preventDefault();try{envuelve()}catch(x){globalThis.__errC&&__errC(x)}const st=$("#hx-savek-st"),c=window.__CLOUD;
   /* v1.0 · #502 · sin permiso de GitHub en este móvil: antes solo decía «Primero entra con tu clave» y no guardaba nada. Ahora: se intenta abrir el permiso
      con la clave de la app; si este móvil no lo tiene, las claves se guardan igualmente (cifradas) EN ESTE MÓVIL para poder exportarlas, y se explica qué falta */

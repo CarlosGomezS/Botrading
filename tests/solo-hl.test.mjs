@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), WF = (f) => new URL("../.github/workflows/" + f, import.meta.url);
 
 test("menú de 4 pantallas: Real, Laboratorio, Informes y Ajustes (todo de Hyperliquid)", () => {
-  assert.match(H, /const TABS=\[\["hxreal","💧","Real"\],\["hxmer","🌡️","Mercado"\],\["hxres","📊","Resultados"\],\["hxlab","🤖","Laboratorio"\],\["hxinf","📋","Informes"\],\["hxaj","⚙️","Ajustes"\]\]/);
+  assert.match(H, /const TABS=\[\["hxreal","real","Real"\],\["hxmer","mer","Mercado"\],\["hxres","res","Resultados"\],\["hxlab","lab","Laboratorio"\],\["hxinf","inf","Informes"\],\["hxaj","aj","Ajustes"\]\]/);
   for (const f of ["function real\\(\\)", "function lab\\(\\)", "function informes\\(\\)", "function ajustes\\(\\)"]) assert.match(H, new RegExp(f));
 });
 test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, precio ahora, stop, cierre y método", () => {

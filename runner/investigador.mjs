@@ -91,6 +91,13 @@ export function resumenMercado(mem) {
   return `Ahora: Bitcoin 7 días ${u.btc7}% · 30 días ${u.btc30}% · financiación media ${u.fin}%/año · suben ${u.suben}% de las 60 más líquidas · interés abierto ${u.oi} M$ (24 h ${cambio(u, d1, "oi")}, 7 días ${cambio(u, d7, "oi")}) · volumen ${u.vol} M$/día (vs hace 7 días ${cambio(u, d7, "vol")}) · financiación más alta: ${(u.finAlta || []).join(", ")} · más baja: ${(u.finBaja || []).join(", ")}. Observaciones guardadas: ${mem.mercado.length}.`;
 }
 
+// ---------- 🔬 v1.0 · #517 · lo que ha descubierto el LABORATORIO CLÁSICO (para que la IA aprenda de TODO). Solo datos de ANTES del examen oculto ----------
+export async function leeLab(f = (...a) => globalThis.fetch(...a)) {
+  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; return resumenLab(await r.json()); } catch (e) { return null; } }
+export function resumenLab(j) { if (!j || typeof j !== "object") return null; const fam = Object.entries(j.pesos || {}).sort((a, b) => b[1] - a[1]);
+  const casi = (j.casi || []).filter((x) => x && x.is && x.n).sort((a, b) => (+b.is.ret || 0) - (+a.is.ret || 0)).slice(0, 10)
+    .map((x) => ({ metodo: String(x.n).split(" · ")[0].slice(0, 120), antes_del_examen: { ret: +((+x.is.ret || 0) * 100).toFixed(1), pf: +(+x.is.pf || 0).toFixed(2), op_dia: +(+x.is.opsDia || 0).toFixed(2) }, dura_h: x.g && x.g.h, stop: x.g && x.g.sl }));
+  return { probadas: j.totalVistas || 0, familias_que_mejor_funcionan: fam.slice(0, 8).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), familias_que_peor: fam.slice(-5).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), mejores_candidatos: casi }; }
 // ---------- 🤖 la IA investigadora (las IA gratuitas que haya; si no hay ninguna, sigue sin ella) ----------
 const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
 async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
@@ -134,6 +141,8 @@ RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su c
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
 TUS MEJORES FÓRMULAS HASTA AHORA (entrenamiento y validación; el examen final es secreto): ${JSON.stringify(top)}
+LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (familias de indicadores clásicos con su peso aprendido y sus mejores candidatos ANTES del examen; aprende de ello, pero INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
+TUS INVENTOS QUE COMPITEN EN EL PODIO (antes del examen): ${JSON.stringify((mem.casi || []).slice(0, 6).map((c) => ({ idea: c.titulo || c.idea || c.nom, antes_del_examen: c.is ? { ret: +((+c.is.ret || 0) * 100).toFixed(1), pf: +(+c.is.pf || 0).toFixed(2), op_dia: +(+c.is.opsDia || 0).toFixed(2) } : null })))}
 TU LIBRO DE CONOCIMIENTO (lo escribiste tú; es tu memoria a largo plazo): ${mem.saber || "(vacío: es tu primera vez)"}
 TU ARCHIVO COMPLETO: ${resumenArchivo(mem.archivo)}
 TUS ÚLTIMAS HIPÓTESIS, SU RESULTADO Y POR QUÉ FALLARON: ${JSON.stringify(hip)}
@@ -173,7 +182,7 @@ export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [
   const z = cartera([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P);
   return { ok: z.ret > 0 && z.pf >= 1 && z.n >= 5, dias: Math.floor(dias), ret: +(z.ret * 100).toFixed(1), n: z.n, t: new Date().toISOString() }; }
 // ---------- una ronda completa ----------
-export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
+export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, labFn = leeLab, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
   const ctx = { M, U, n, T }, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, I0 = 260, w = { CUT, V0, I0 };
   if (V0 - I0 < 2000) throw new Error("pocos datos para investigar");
@@ -182,6 +191,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   const mk = await mercadoFn(M).catch(() => ({ t: new Date().toISOString(), err: "sin mercado" })); mem.mercado = [...mem.mercado, mk].slice(-500); const mercadoTxt = resumenMercado(mem);
   let fu = []; try { const L = await fuentesFn(); fu = (L.items || []).filter((x) => /crypto|bitcoin|perpetual|funding|futures|momentum|reversal|volatil|liquidity|order.?flow|intraday|high.?frequency|microstructure/i.test(x.titulo + " " + x.resumen)); } catch (e) {}
   const vistos = new Set(mem.fuentes.map((x) => x.link)); for (const x of fu) if (x.link && !vistos.has(x.link)) mem.fuentes.unshift({ fuente: x.fuente, titulo: x.titulo, link: x.link, visto: new Date().toISOString() }); mem.fuentes = mem.fuentes.slice(0, 60);
+  try { const lb = await labFn(); if (lb) mem.lab = lb; } catch (e) {}
   log(`🌡️ Mercado estudiado (${mem.mercado.length} observaciones) · 📚 ${fu.length} lecturas útiles`);
   // datos de retornos para la nota rápida
   const R = futuros(M, U, n), probadas = new Set(), pobl = [], Pz = mem.pesos, cont = { serie: {}, op: {}, vent: {} }, exito = { serie: {}, op: {}, vent: {} };
