@@ -115,3 +115,17 @@ test("#512 · respuestas rotas de la IA: se repara el JSON y, si viene cortado, 
   const b = jsonSuelto('{"hipotesis":[{"idea":"una {rara}","receta":{"f":["z",["s","cierre"],24],"q":1}},{"idea":"dos","receta":{"f":["s","vol'); assert.equal(b.hipotesis.length, 1); assert.equal(b.hipotesis[0].idea, "una {rara}");
   assert.equal(jsonSuelto("no hay nada"), null);
 });
+import { casiInv, eligeEspeculativos } from "../runner/hl-real.mjs";
+import { SEMILLAS_USUARIO } from "../runner/investigador.mjs";
+test("#515 · podio único: los inventos del investigador compiten con el laboratorio (solo si ganan su examen de 3 meses) y el bot los calcula", () => {
+  const r = F.valida(SEMILLAS_USUARIO[0].r); assert.ok(r, "la idea del usuario es una fórmula válida"); assert.equal(r.u, 0.5); assert.match(F.describe(r), /^CORTO .*≥ 0\.5 · 72 h/);
+  assert.deepEqual(F.umbralesR([[1], [2]], r, 0, 1), [0.5, 0.5]);
+  const c = (ret, o, extra = {}) => ({ r: SEMILLAS_USUARIO[0].r, th: { AAA: 0.5 }, a: { ret: 2 }, b: { ret, n: 90, pf: 2.5, dd: 0.1 }, o: { ret: o }, ...extra });
+  assert.equal(casiInv({ casi: [c(0.43, 0.36)] }).length, 1); assert.equal(casiInv({ casi: [c(0.43, -0.1)] }).length, 0, "pierde en el examen de 3 meses → no compite");
+  assert.equal(casiInv({ casi: [c(0.43, 0.36, { r: { f: ["eval", "x"] } })] }).length, 0); assert.equal(casiInv({ casi: [c(0.43, 0.36, { th: { AAA: "x" } })] }).length, 0);
+  const lab = [{ n: "Bollinger ruptura + x", g: { a: 1 }, a: { ret: 1.8 }, b: { ret: 0.338, n: 73, pf: 1.84, dd: 0.15 } }, { n: "VWAP rebote + y", g: { a: 2 }, a: { ret: 2.6 }, b: { ret: 0.272, n: 75, pf: 1.54, dd: 0.19 } }];
+  const xs = eligeEspeculativos([...lab, ...casiInv({ casi: [c(0.432, 0.359)] })]); assert.ok(xs[0].n.startsWith("🧠 CORTO"), "el mejor en 6 meses va primero"); assert.equal(xs.length, 3); assert.ok(xs[0].g.inv && xs[0].g.th.AAA === 0.5);
+  const n = 300, mk = (sube) => { const C = Float64Array.from({ length: n }, (_, i) => 100 + i * 0.01); if (sube) { C[n - 1] = C[n - 2] * 1.01; } return { C, F: new Float64Array(n), V: new Float64Array(n).fill(1), Hi: Float64Array.from(C, (x) => x * 1.0001), Lo: Float64Array.from(C, (x) => x * 0.97), O: C, ultima: true }; };
+  const T = Array.from({ length: n }, (_, i) => Date.UTC(2026, 11, 1, 0) + (i - (n - 1) + 5) * 3600e3), D = { U: ["BTC", "AAA"], M: { BTC: mk(true), AAA: mk(false) }, T };
+  const s = senalesInv({ x: xs[0] }, D); assert.deepEqual(s.quiere.map((q) => [q.c, q.dir]), [["AAA", -1]], "05 h UTC, BTC +1 % en 1 h y fuerte en 24 h, AAA en máximos → corto");
+});

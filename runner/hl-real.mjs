@@ -201,6 +201,13 @@ export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.apro
     const th = limpia(a.th); const r = FX.valida(a.r); if (!r || !th) continue;
     out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, cuar: a.cuar }); }
   return out; }
+// v1.0 · #515 · 🎲 PODIO ÚNICO del modo especulativo: los «casi» del INVESTIGADOR compiten con los del laboratorio con las mismas cifras
+//   (solo los que también ganan en su examen oculto de 3 meses). Fórmula y umbrales validados igual que un aprobado.
+export function casiInv(j) { const A = j && Array.isArray(j.casi) ? j.casi : [], out = [];
+  for (const c of A) { if (!c || !c.a || !c.b || !c.o || !(+c.o.ret > 0)) continue; const r = FX.valida(c.r); if (!r || !c.th || typeof c.th !== "object") continue;
+    const th = {}; for (const [k, v] of Object.entries(c.th)) if (Number.isFinite(v)) th[k] = v; if (!Object.keys(th).length) continue;
+    out.push({ n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1 }); }
+  return out; }
 // señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
 export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
@@ -213,9 +220,9 @@ async function metodo(puesto = 1, esp = false) {
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
   const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas);
   // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
-  let inv = []; if (!lista.length) { try { inv = listaInv(await get("investigador", "investigador.json")); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = listaInv(invJ); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
-  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos(L.casi, ESP_N, iaUsable(IA)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
+  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos([...(L.casi || []), ...casiInv(invJ)], ESP_N, iaUsable(IA)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }

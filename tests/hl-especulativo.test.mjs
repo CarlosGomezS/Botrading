@@ -49,5 +49,5 @@ test("#514 · si un casi usa una receta de IA que ya no existe, el bot elige el 
   const casi = [mk("A + x", 0.5, { a: 1, ia: "viejo" }), mk("B + y", 0.4, { a: 2 }), mk("C + z", 0.3, { a: 3, iab: "ia_ok" }), mk("D + w", 0.2, { a: 4 })];
   assert.deepEqual(eligeEspeculativos(casi, 3, iaUsable([{ id: "ia_ok" }])).map((x) => x.n[0]), ["B", "C", "D"]);
   assert.deepEqual(eligeEspeculativos(casi, 3).map((x) => x.n[0]), ["A", "B", "C"], "sin filtro, como antes");
-  const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /casi\.filter\(espOk\)\.filter\(iaOk\)/);
+  const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /\.filter\(espOk\)\.filter\(iaOk\)/);
 });

@@ -11,7 +11,7 @@ export const OP1W = ["media", "desv", "max", "min", "retraso", "cambio", "z", "e
 export const OP1 = ["abs", "neg", "log", "signo", "rango"];
 export const OP2 = ["+", "-", "*", "/", "mayor", "menor", "y"];
 export const HS = [1, 2, 4, 6, 8, 12, 24, 48, 72], SLS = [0, 0.01, 0.02, 0.04, 0.08], QS = [0.02, 0.05, 0.1, 0.2, 0.8, 0.9, 0.95, 0.98];
-export const MAX_NODOS = 25, MAX_PROF = 7;
+export const MAX_NODOS = 30, MAX_PROF = 7;   // #515 · 30 (antes 25): caben ideas con 4 condiciones
 
 // ---------- validar (lo que venga de la IA o de la memoria pasa SIEMPRE por aquí) ----------
 export function validaNodo(x, prof = 0, cuenta = { n: 0 }) {
@@ -54,11 +54,13 @@ export function valida(r) {
   const lado = r.lado ? 1 : 0, q = Number.isInteger(r.q) && r.q >= 0 && r.q < QS.length ? r.q : null, dir = r.dir === -1 ? -1 : r.dir === 1 ? 1 : null;
   const h = Number.isInteger(r.h) && r.h >= 0 && r.h < HS.length ? r.h : null, s = Number.isInteger(r.s) && r.s >= 0 && r.s < SLS.length ? r.s : null;
   if (q == null || dir == null || h == null || s == null) return null;
-  return { f, lado, q, dir, h, s };
+  // v1.0 · #515 · «u»: umbral FIJO (p. ej. una fórmula que da 1 o 0 entra si vale ≥ 0,5); si no, el cuantil q de entrenamiento
+  const u = typeof r.u === "number" && Number.isFinite(r.u) && Math.abs(r.u) <= 1e6 ? +r.u.toPrecision(6) : undefined;
+  return u === undefined ? { f, lado, q, dir, h, s } : { f, lado, q, dir, h, s, u };
 }
 export const nodos = (x) => (Array.isArray(x) ? (x[0] === "s" ? 1 : 1 + x.slice(1).reduce((a, y, i) => a + (OP1W.includes(x[0]) && i === 1 ? 0 : nodos(y)), 0)) : 1);
 const hsh = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const clave = (r) => hsh(JSON.stringify([r.f, r.lado, r.q, r.dir, r.h, r.s]));
+export const clave = (r) => hsh(JSON.stringify(r.u === undefined ? [r.f, r.lado, r.q, r.dir, r.h, r.s] : [r.f, r.lado, r.q, r.dir, r.h, r.s, r.u]));
 
 // ---------- describir en castellano (para la app y para la IA) ----------
 const NS = { cierre: "precio", apertura: "apertura", maximo: "máximo", minimo: "mínimo", volumen: "volumen", financiacion: "financiación", btc: "Bitcoin", hora: "hora", rent: "subida de 1 h" };
@@ -70,7 +72,7 @@ export function texto(x) {
   if (OP1.includes(op)) return `${op}(${texto(a)})`;
   return `(${texto(a)} ${op} ${texto(b)})`;
 }
-export const describe = (r) => `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} está ${r.lado ? "por encima" : "por debajo"} de su ${Math.round(QS[r.q] * 100)} % · ${HS[r.h]} h · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
+export const describe = (r) => `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} ${r.u !== undefined ? (r.lado ? "≥ " : "≤ ") + r.u : `está ${r.lado ? "por encima" : "por debajo"} de su ${Math.round(QS[r.q] * 100)} %`} · ${HS[r.h]} h · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
 
 // ---------- calcular: devuelve una serie por cripto (mismo orden que U); solo usa el pasado ----------
 const vacio = (n) => new Float64Array(n).fill(NaN);
@@ -110,6 +112,7 @@ export function calcula(x, ctx, cache = new Map()) {
   cache.set(k, out); return out;
 }
 // umbral de cada cripto: el cuantil QS[q] de la fórmula SOLO en entrenamiento [i0, i1)
+export const umbralesR = (V, r, i0, i1) => (r.u !== undefined ? V.map(() => r.u) : umbrales(V, r.q, i0, i1));
 export function umbrales(V, q, i0, i1) {
   return V.map((s) => { const v = []; for (let i = i0; i < i1; i += 2) { const x = s[i]; if (x === x) v.push(x); } if (v.length < 100) return NaN; v.sort((a, b) => a - b); return v[Math.floor(QS[q] * (v.length - 1))]; });
 }
