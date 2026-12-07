@@ -241,6 +241,9 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
     // #548 · una sola vez: las ideas del chat que ya ganaron en entrenamiento pero nunca llegaron a validación se vuelven a examinar (ahora sí se validan)
     if (!mem.ap548) { const AR0 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev = Object.keys(AR0).filter((k) => AR0[k] && AR0[k].gana && !/validación/.test(AR0[k].res || ""));
       mem.apVistos = mem.apVistos.filter((k) => !rev.includes(k)); for (const k of rev) delete AR0[k]; mem.ap548 = 1; if (rev.length) log(`📥 ${rev.length} ideas de tus aportes que ganaban se vuelven a examinar, ahora con validación`); }
+    // #554 · una sola vez: las que ya pasaron la validación ANTES de que existiera el examen para las ideas del chat (#553) se vuelven a examinar para que lo hagan
+    if (!mem.ap553) { const AR1 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev2 = Object.keys(AR1).filter((k) => { const m = String((AR1[k] && AR1[k].res) || "").match(/validación (-?[\d.]+) %/); return m && +m[1] > 0; });
+      mem.apVistos = mem.apVistos.filter((k) => !rev2.includes(k)); for (const k of rev2) delete AR1[k]; mem.ap553 = 1; if (rev2.length) log(`📥 ${rev2.length} ideas de tus aportes que ya pasaron la validación van ahora al examen oculto`); }
     // v1.0 · #542 · cada idea del chat se prueba también en sus VARIANTES SENSATAS, por si la IA la escribió mal: la dirección contraria, sin «abs»
     //   (con su signo, en las dos direcciones) y, si es una condición de sí/no, entrando justo cuando se cumple (u = 0,5)
     const variantes = (r0) => { const out = [r0, { ...r0, dir: -r0.dir }], sinAbs = (f) => (Array.isArray(f) ? (f[0] === "abs" ? sinAbs(f[1]) : f.map(sinAbs)) : f);
