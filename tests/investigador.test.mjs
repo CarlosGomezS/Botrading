@@ -165,6 +165,24 @@ test("#548 · una idea del chat que gana en entrenamiento pasa SIEMPRE a validac
   assert.match(mem.apRes[k].res, /validación -?\d/, "y llega a validación: " + mem.apRes[k].res);
 });
 
+test("#553 · una idea del chat que pasa la validación hace SIEMPRE el examen oculto (y su resultado no se le cuenta a la IA)", { timeout: 600000 }, async () => {
+  // datos con ventaja real: la financiación alta de una hora anticipa bajada en las siguientes
+  const n = 9000; let s = 11; const rr = () => ((s = (s * 16807) % 2147483647) / 2147483647), M = {}, U = [];
+  for (let k = 0; k < 8; k++) { const c = k === 0 ? "BTC" : "C" + k, C = new Float64Array(n), Hi = new Float64Array(n), Lo = new Float64Array(n), O = new Float64Array(n), V = new Float64Array(n), Fd = new Float64Array(n); let p = 100, f = 0;
+    for (let i = 0; i < n; i++) { O[i] = p; p *= Math.exp((rr() - 0.5) * 0.01 - f * 400); f = 0.97 * f + (rr() - 0.5) * 2e-6; C[i] = p; Hi[i] = Math.max(O[i], p) * 1.001; Lo[i] = Math.min(O[i], p) * 0.999; V[i] = 1000 * (0.5 + rr()); Fd[i] = f; }
+    M[c] = { C, Hi, Lo, O, V, F: Fd }; U.push(c); }
+  const D = { M, U, T: Array.from({ length: n }, (_, i) => 1.7e12 + i * 3600e3) };
+  const r = { f: ["rango", ["s", "financiacion"]], lado: 1, q: 6, dir: -1, h: 3, s: 0 }, k = F.clave(F.valida(r));
+  const ap = { ideas: [{ id: "x", titulo: "Corto con financiación alta", idea: "los largos pagan", r, k }], saber: [] };
+  const logs = [], cl = console.log; console.log = (...a) => { logs.push(a.join(" ")); };
+  let mem; try { ({ mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd })); } finally { console.log = cl; }
+  assert.ok(mem.apRes[k], "examinada"); assert.ok(mem.apRes[k].gana, "con ventaja real gana en entrenamiento: " + mem.apRes[k].res);
+  const v = mem.apRes[k].res.match(/validación (-?[\d.]+)/); assert.ok(v, mem.apRes[k].res);
+  assert.ok(+v[1] > 0, "con esta ventaja real, la validación sale positiva: " + v[1]);
+  assert.ok(logs.some((l) => /pasó la validación y ha hecho el examen oculto/.test(l)), "y por eso hace el examen oculto");
+  assert.doesNotMatch(JSON.stringify(mem.hipotesis.map((h) => h.res)), /examen oculto|aprueba/, "el resultado del examen no va al texto que ve la IA");
+});
+
 test("#548 · las ideas del chat que ya ganaban sin validar se vuelven a examinar UNA vez", async () => {
   const m0 = nuevaMemoria(); m0.apVistos = ["a", "b"]; m0.apRes = { a: { t: "x", res: "pulida: gana (10 %)", gana: true }, b: { t: "x", res: "no gana", gana: false } };
   const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });

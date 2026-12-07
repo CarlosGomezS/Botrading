@@ -280,8 +280,16 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue;
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue; usadas.push(S);
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
+    if (apGan.some((y) => y.k === it.k)) log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`);
     if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
     else mem.descartes.unshift(it.k); }
+  // v1.0 · #553 · 📥 las ideas del chat que pasan la validación van SIEMPRE al examen oculto (antes solo las 5 mejores de toda la ronda).
+  //   El examen es el mismo (con la prueba contra la suerte) y una sola vez por fórmula; si aprueba, luego tiene que pasar la cuarentena.
+  { const apK = new Set(apGan.map((x) => x.k)), hechos = new Set(exams.map((e) => e.it.k));
+    for (const it of val) { if (!apK.has(it.k) || hechos.has(it.k) || desc.has(it.k) || apr.has(it.k)) continue;
+      const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); hechos.add(it.k); mem.examinadas = (mem.examinadas || 0) + 1;
+      if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
+      else mem.descartes.unshift(it.k); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
   // 👥 EQUIPOS de inventos: los mejores de validación que NO se parecen entre sí (comparten < 50 % de operaciones), de 2 a 4.
   //   Se eligen solo con entrenamiento + validación; luego, el mismo examen oculto completo.
   { const base = []; for (const it of val) { if (base.length >= 6) break; const S = new Set(it.ov || []); if (base.some((b) => { let c = 0; for (const x of S) if (b.S.has(x)) c++; return c > 0.5 * Math.min(S.size, b.S.size); })) continue; base.push({ it, S }); }
