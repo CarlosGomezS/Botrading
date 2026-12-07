@@ -56,7 +56,7 @@ test("el investigador examina las ideas aportadas y la app tiene el chat con bot
 test("#522 · el chat tiene pestañas (Chat · Lo aprendido · Ideas), días plegados y baja solo al final", () => {
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /\["chat","💬 Chat",H\.length\],\["saber","🧠 Lo aprendido",saber\.length\],\["ideas","🧪 Ideas",ideas\.length\]/);
-  assert.match(H, /ocultos=AP\.todo\?\[\]:dias\.slice\(0,-2\)/); assert.match(H, /if\(abajo&&v==="chat"\)\{el\.scrollTop=el\.scrollHeight/);
+  assert.match(H, /ocultos=AP\.todo\|\|qq\?\[\]:dias\.slice\(0,-2\)/); assert.match(H, /if\(abajo&&v==="chat"\)\{el\.scrollTop=el\.scrollHeight/);
 });
 
 test("#524/#527 · cada mensaje: copiar, preguntar/reutilizar y «⋯ Más» (WhatsApp, Telegram, correo, compartir, .txt, .md, archivo, volver a analizar); exportar todo desde la cabecera", () => {
@@ -89,4 +89,10 @@ test("#530 · los mensajes largos se guardan y se analizan ENTEROS, y en el chat
   const largo = "x".repeat(20000) + "FINAL"; assert.match(A.promptAporte(largo, [], ""), /FINAL/);
   const src = fs.readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(src, /yo: \{ txt: String\(m\.txt \|\| ""\)\.slice\(0, 60000\)/); assert.match(H, /data-act="vermas"/); assert.match(H, /\.hc-tx\.plegado\{max-height:9\.5em/);
+});
+
+test("#531 · chat cómodo: botón «ir abajo», sin recargar al deslizar (y se reabre solo), borrador guardado, atajos y búsqueda", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /id="hc-abajo"/); assert.match(H, /overscroll-behavior:contain/); assert.match(H, /sessionStorage\.getItem\("hxchat"\)==="1"\)setTimeout\(chatAbre,300\)/);
+  assert.match(H, /localStorage\.setItem\("hxapBorr",ta\.value\)/); assert.match(H, /data-rap="pegar"/); assert.match(H, /capture="environment"/); assert.match(H, /id="hc-q"/); assert.match(H, /f\.classList\.add\("listo"\)/);
 });
