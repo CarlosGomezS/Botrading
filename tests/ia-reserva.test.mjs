@@ -95,3 +95,8 @@ test("#549 las imágenes se describen primero con la clave de Gemini (Flash-Lite
     assert.ok(vistos.some(([m, img, js]) => m.startsWith("gemma") && img && !js), "describe la imagen con Gemma sin modo JSON: " + JSON.stringify(vistos));
   } finally { A.deps.fetch = viejo; A.deps.espera = ve; if (vk === undefined) delete process.env.GEMINI_KEY; else process.env.GEMINI_KEY = vk; if (vg !== undefined) process.env.GROQ_KEY = vg; }
 });
+
+test("#550 el chat revisa TODO el mensaje (no solo las webs), no añade afirmaciones propias y no pone stops pequeños a operaciones de días", async () => {
+  const A = await import("../runner/aporta.mjs"); const P = A.promptAporte("1) idea A 2) idea B", [], "");
+  assert.match(P, /revísalos TODOS/); assert.match(P, /webs enlazadas son fuentes de apoyo/); assert.match(P, /NO AÑADAS NADA QUE NO ESTÉ/); assert.match(P, /no le pongas un stop pequeño/);
+});
