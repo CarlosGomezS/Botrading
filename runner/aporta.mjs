@@ -1,0 +1,183 @@
+// ============================================================================================
+// v1.0 · #521 · 📥 ENSEÑA AL LABORATORIO (07/12/2026, pedido del usuario: «un chat donde le paso información… que la IA lea TODO y
+//   se quede con lo que de verdad vale para el laboratorio»).
+// La app manda cada mensaje (texto, enlaces a webs y a YouTube, capturas, imágenes, PDF, archivos de texto) CIFRADO con la clave de la
+// app y troceado (GitHub solo deja mandar ~64 KB por aviso). Este programa:
+//   1) guarda el trozo en la rama «aportes»; el que completa el mensaje lo procesa (solo uno: se lo «pide» con una marca)
+//   2) lee las webs y los vídeos (desde GitHub, que sí puede abrirlas), las imágenes y los archivos
+//   3) una IA lo analiza con ojo crítico: qué es, si vale, qué ideas saca (escritas como fórmulas del investigador cuando se puede),
+//      qué conocimiento útil guarda y qué descarta. Siempre contesta.
+//   4) guarda la conversación CIFRADA (aportes.json) y, en abierto, SOLO las ideas y el conocimiento útil (aportes-lab.json) para que el
+//      investigador las examine con los exámenes de siempre (sin datos personales ni importes).
+// Nunca toca dinero ni claves de exchanges. En los registros (públicos) no se escribe nada del contenido: solo recuentos.
+// ============================================================================================
+import { execSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { encrypt, decrypt } from "./real-cfg.mjs";
+import * as F from "./formula.mjs";
+import { consultaIA, jsonSuelto } from "./investigador.mjs";
+const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
+export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
+const log = (...a) => console.log("📥", ...a);
+export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => new Promise((r) => setTimeout(r, ms)) };
+
+// ---------- utilidades ----------
+export const idOk = (id) => /^[a-z0-9-]{6,48}$/.test(String(id || ""));
+export function extraeUrls(t) { return [...new Set((String(t || "").match(/https?:\/\/[^\s<>"')]+/g) || []).map((u) => u.replace(/[.,;:!?]+$/, "")))].slice(0, URLS_MAX); }
+export function idYoutube(u) { const m = String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; }
+export function textoDeHtml(h) { const s = String(h || ""), tit = (s.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "";
+  const cuerpo = s.replace(/<(script|style|noscript|svg|nav|footer|header|form|iframe)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|li|h\d|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  return { titulo: tit.replace(/\s+/g, " ").trim().slice(0, 200), texto: cuerpo.slice(0, 30000) }; }
+const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" };
+
+// ---------- leer una web ----------
+export async function leeWeb(u) {
+  try { const r = await deps.fetch(u, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(25000) }); if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
+    const ct = r.headers.get("content-type") || "";
+    if (/pdf/i.test(ct)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 15e6) return { url: u, error: "PDF demasiado grande" }; return { url: u, pdf: b.toString("base64") }; }
+    const { titulo, texto } = textoDeHtml(await r.text()); return texto.length < 200 ? { url: u, titulo, error: "la web casi no tiene texto (puede necesitar iniciar sesión)" } : { url: u, titulo, texto };
+  } catch (e) { return { url: u, error: "no se ha podido abrir (" + String(e.message).slice(0, 50) + ")" }; } }
+// ---------- YouTube: título y subtítulos (si los tiene). Gemini, además, puede VER el vídeo entero ----------
+export async function leeYoutube(u) { const id = idYoutube(u), out = { url: u, youtube: id };
+  try { const r = await deps.fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent("https://www.youtube.com/watch?v=" + id)}&format=json`, { signal: AbortSignal.timeout(15000) }); if (r.ok) { const j = await r.json(); out.titulo = j.title; out.canal = j.author_name; } } catch (e) {}
+  try { const r = await deps.fetch("https://www.youtube.com/watch?v=" + id, { headers: UA, signal: AbortSignal.timeout(20000) }); const h = await r.text();
+    const d = (h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/) || [])[1]; if (d) try { out.descripcion = JSON.parse('"' + d + '"').slice(0, 4000); } catch (e) {}
+    const m = h.match(/"captionTracks":(\[.*?\])/); if (m) { const tr = JSON.parse(m[1]), el = tr.find((x) => /^es/.test(x.languageCode)) || tr.find((x) => /^en/.test(x.languageCode)) || tr[0];
+      if (el && el.baseUrl) { const x = await (await deps.fetch(el.baseUrl, { headers: UA, signal: AbortSignal.timeout(20000) })).text(); out.subtitulos = textoDeHtml(x.replace(/<\/text>/g, " </text>")).texto.slice(0, 30000); } }
+  } catch (e) {}
+  return out; }
+
+// ---------- lo que la IA tiene que hacer ----------
+export function promptAporte(txt, mat, ctxLab) {
+  const web = mat.filter((m) => m.texto || m.error || m.subtitulos || m.descripcion).map((m) => `### ${m.youtube ? "VÍDEO DE YOUTUBE" : m.archivo ? "ARCHIVO «" + m.archivo + "»" : "WEB"} ${m.url || ""}${m.titulo ? " · " + m.titulo : ""}${m.canal ? " · canal " + m.canal : ""}
+${m.error ? "(" + m.error + ")" : ""}${m.descripcion ? "Descripción: " + m.descripcion + "\n" : ""}${m.subtitulos ? "Lo que se dice en el vídeo: " + m.subtitulos : ""}${m.texto || ""}`).join("\n\n").slice(0, 60000);
+  const vis = mat.filter((m) => m.vista).map((m) => `### Lo que se ve en «${m.archivo}»: ${m.vista}`).join("\n");
+  return `Eres el jefe de investigación de un laboratorio que busca métodos para ganar dinero operando futuros perpetuos de criptomonedas en Hyperliquid
+(velas de 1 hora, unas 50 criptos, cartera de 5 operaciones a la vez, largos y cortos, costes reales 0,19 % por operación más financiación).
+El dueño del laboratorio te pasa material (noticias, webs, vídeos, capturas, métodos que ha visto, ideas…) para que el laboratorio sea más listo.
+Tu trabajo: leerlo TODO con ojo crítico de profesional y quedarte SOLO con lo que de verdad puede servir. La mayoría de lo que circula por
+internet es humo (promesas de ganancias seguras, «señales», capturas de una operación suelta…): dilo sin rodeos. Lo bueno: ideas con una razón
+de fondo (quién está obligado a comprar o vender, liquidaciones, financiación, flujos entre Bitcoin y el resto, horarios, noticias que mueven el
+mercado de forma repetible…). Todo lo que extraigas se EXAMINARÁ con datos históricos reales antes de tocar dinero: tú no decides si gana.
+${ctxLab ? "LO QUE YA SABE EL LABORATORIO: " + ctxLab + "\n" : ""}
+GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} · números sueltos.
+RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
+Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
+
+MENSAJE DEL DUEÑO: ${String(txt || "(sin texto)").slice(0, 6000)}
+${web}
+${vis}
+
+Responde SOLO con este JSON (todo en castellano sencillo, para alguien que empieza):
+{"tipo":"metodo|noticia|datos|opinion|educativo|otro","resumen":"qué es, en 1-3 frases","valido":true o false (¿aporta algo útil y comprobable al laboratorio?),
+ "por_que":"por qué vale o no vale (sé crítico)","aprendido":["frases cortas de conocimiento útil que guardas para siempre (máx. 6)"],
+ "ideas":[{"titulo":"nombre corto","idea":"qué haría y por qué podría funcionar","receta": RECETA o null si no se puede escribir con la gramática}],
+ "descartado":["lo que no te quedas y por qué (máx. 4)"],"respuesta":"lo que le contestas al dueño: 2-5 frases claras con lo que te quedas y lo que no"}
+Reglas: nunca incluyas datos personales, saldos, importes, direcciones ni nombres de cuentas que aparezcan en capturas. No inventes datos que no
+están en el material. Si no puedes leer algo (web cerrada, vídeo sin acceso), dilo en la respuesta. Como mucho 5 ideas, solo las que tengan sentido.`; }
+
+// ---------- Gemini (puede ver imágenes, PDF y vídeos de YouTube) ----------
+async function modelosGemini(KEY) {
+  try { const r = await deps.fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": KEY }, signal: AbortSignal.timeout(20000) }); const j = await r.json();
+    const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /gemini/i.test(n) && /flash|pro/i.test(n) && !/image|tts|audio|live|embed|vision|thinking-exp|computer|robotics|nano|banana/i.test(n));
+    const ver = (n) => +((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0), lite = (n) => (/lite/.test(n) ? 1 : 0), pre = (n) => (/preview|exp/.test(n) ? 1 : 0), pro = (n) => (/pro/.test(n) ? 0 : 1);
+    ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b)); if (ms.length) return [...ms.filter((n) => /pro/.test(n)).slice(0, 2), ...ms.filter((n) => !/pro/.test(n)).slice(0, 3)];
+  } catch (e) {}
+  return ["gemini-2.5-flash", "gemini-2.0-flash"]; }
+export async function gemini(KEY, parts, json = true) {
+  for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) {
+    try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(240000),
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
+      if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); await deps.espera(6000); continue; }
+      if (!r.ok) { log(`Gemini ${m}: HTTP ${r.status}`); break; }
+      const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || "").join("") || "";
+      if (!json) return { modelo: m, txt }; const js = jsonSuelto(txt); if (js) return { modelo: m, json: js }; log(`Gemini ${m}: respuesta sin JSON`); break;
+    } catch (e) { log(`Gemini ${m}: ${String(e.message).slice(0, 50)}`); } }
+  return null; }
+// ---------- sin Gemini: describir imágenes con un modelo de visión de Groq ----------
+async function describeImagen(b64, mime) { const G = env("GROQ_KEY"); if (!G) return null;
+  for (const m of ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"]) {
+    try { const r = await deps.fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + G }, signal: AbortSignal.timeout(90000),
+        body: JSON.stringify({ model: m, max_tokens: 1500, messages: [{ role: "user", content: [{ type: "text", text: "Describe con detalle, en castellano, todo lo que se ve en esta imagen que pueda servir para operar con criptomonedas (gráficos, indicadores, niveles, textos, reglas de un método, datos). No copies saldos, importes ni datos personales." }, { type: "image_url", image_url: { url: `data:${mime};base64,${b64}` } }] }] }) });
+      if (!r.ok) continue; const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").trim(); if (t) return t; } catch (e) {} }
+  return null; }
+
+// ---------- analizar un mensaje completo ----------
+export function limpiaRes(J, modelo) { const L = (a, n, m) => (Array.isArray(a) ? a : []).map((x) => String(x || "").slice(0, m)).filter(Boolean).slice(0, n);
+  const ideas = (Array.isArray(J.ideas) ? J.ideas : []).slice(0, 5).map((x) => { const r = x && x.receta ? F.valida(F.normaliza(x.receta)) : null;
+    return { titulo: String((x && x.titulo) || "Idea").slice(0, 80), idea: String((x && x.idea) || "").slice(0, 500), r: r || null, k: r ? F.clave(r) : null, nom: r ? F.describe(r) : null, recetaMal: !!(x && x.receta && !r) }; }).filter((x) => x.idea || x.r);
+  return { tipo: String(J.tipo || "otro").slice(0, 20), resumen: String(J.resumen || "").slice(0, 600), valido: J.valido === true || J.valido === "true", por_que: String(J.por_que || J.porque || "").slice(0, 800),
+    aprendido: L(J.aprendido, 6, 300), ideas, descartado: L(J.descartado, 4, 300), respuesta: String(J.respuesta || J.resumen || "").slice(0, 1500), modelo }; }
+export async function analiza(m, ctxLab = "") {
+  const txt = String(m.txt || ""), urls = extraeUrls(txt), mat = [], adj = Array.isArray(m.adj) ? m.adj.slice(0, 8) : [];
+  for (const u of urls) mat.push(idYoutube(u) ? await leeYoutube(u) : await leeWeb(u));
+  for (const a of adj) { const mime = String(a.tipo || ""), nom = String(a.nombre || "archivo").slice(0, 80);
+    if (/^text\/|json|csv|xml/.test(mime) || /\.(txt|md|csv|json|xml|log)$/i.test(nom)) { try { mat.push({ archivo: nom, texto: Buffer.from(String(a.b64 || ""), "base64").toString("utf8").slice(0, 40000) }); } catch (e) {} }
+    else if (/^image\/|pdf/.test(mime)) mat.push({ archivo: nom, mime, b64: String(a.b64 || "") });
+    else mat.push({ archivo: nom, error: "tipo de archivo que no sé leer (" + mime + ")" }); }
+  const KEY = env("GEMINI_KEY"); let res = null;
+  if (KEY) { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
+    for (const x of mat) { if (x.b64) parts.push({ text: `Archivo adjunto «${x.archivo}»:` }, { inline_data: { mime_type: x.mime, data: x.b64 } }); if (x.pdf) parts.push({ text: `PDF de ${x.url}:` }, { inline_data: { mime_type: "application/pdf", data: x.pdf } }); }
+    for (const x of mat.filter((y) => y.youtube).slice(0, 2)) parts.push({ text: `Vídeo ${x.url} (míralo entero):` }, { file_data: { mime_type: "video/*", file_uri: "https://www.youtube.com/watch?v=" + x.youtube } });
+    let g = await gemini(KEY, parts); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data));   // si el vídeo no se deja ver, sin él
+    if (g && g.json) res = limpiaRes(g.json, g.modelo); }
+  if (!res) {   // sin Gemini (o si ha fallado): las imágenes se describen con otra IA y el resto lo analizan las IAs del investigador
+    for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(no he podido ver la imagen)";
+    for (const x of mat) if (x.pdf || (x.b64 && /pdf/.test(x.mime))) x.error = "PDF: solo lo puedo leer con la clave de Gemini";
+    let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab)); } catch (e) {}
+    const buenos = Rs.filter((x) => x.json && (x.json.respuesta || x.json.resumen)).sort((a, b) => ((b.json.ideas || []).length - (a.json.ideas || []).length));
+    if (buenos[0]) res = limpiaRes(buenos[0].json, buenos[0].modelo); }
+  const leido = mat.map((x) => ({ que: x.youtube ? "vídeo" : x.archivo ? "archivo" : "web", nombre: (x.archivo || x.titulo || x.url || "").slice(0, 120), ok: !x.error, nota: x.error || (x.youtube && !x.subtitulos ? "sin subtítulos" : undefined) }));
+  if (!res) return { error: true, respuesta: "No he podido analizarlo ahora mismo (ninguna IA ha contestado). Vuelve a enviármelo en un rato.", leido };
+  return { ...res, leido }; }
+
+// ---------- rama «aportes»: cada cambio se rehace sobre lo último (si dos llegan a la vez, el segundo reintenta) ----------
+const sh = (c, cwd) => execSync(c, { cwd, stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
+const URL_GIT = () => env("APORTES_GIT") || `https://x-access-token:${TOKEN}@github.com/${REPO}.git`;   // APORTES_GIT: solo para las pruebas (un repositorio local)
+export async function conRepo(fn, intentos = 10) {
+  for (let i = 0; i < intentos; i++) { const dir = path.join(process.cwd(), ".aportes-" + process.pid + "-" + i); rmSync(dir, { recursive: true, force: true });
+    try { try { sh(`git clone -q --depth 1 -b ${RAMA} ${URL_GIT()} "${dir}"`); } catch (e) { mkdirSync(dir, { recursive: true }); sh(`git init -q -b ${RAMA}`, dir); sh(`git remote add origin ${URL_GIT()}`, dir); }
+      sh('git config user.name "bot-trading"', dir); sh('git config user.email "bot-trading@users.noreply.github.com"', dir);
+      const r = await fn(dir); if (r === false) return false;
+      sh("git add -A", dir); try { sh(`git commit -q -m "aportes ${new Date().toISOString()}"`, dir); } catch (e) { return r; }
+      sh(`git push -q origin ${RAMA}`, dir); return r;
+    } catch (e) { log(`rama de aportes ocupada, reintento (${i + 1})`); await deps.espera(1500 + Math.random() * 4000); } finally { rmSync(dir, { recursive: true, force: true }); } }
+  throw new Error("no he podido guardar en la rama de aportes"); }
+const PASS = () => [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")].filter(Boolean);
+async function abre(o) { for (const pw of PASS()) { try { return JSON.parse(await decrypt(o, pw)); } catch (e) {} } throw new Error("no puedo descifrar el mensaje con la clave de la app (REAL_VIEW_PASS)"); }
+const leeJ = (f) => { try { return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null; } catch (e) { return null; } };
+
+// junta lo que se guarda en abierto para el investigador (SIN el mensaje, sin capturas: solo ideas y conocimiento)
+export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "object" ? lab : { v: 1, ideas: [], saber: [] }; L.ideas = Array.isArray(L.ideas) ? L.ideas : []; L.saber = Array.isArray(L.saber) ? L.saber : [];
+  const t = new Date().toISOString();
+  if (res && !res.error) { for (const x of res.ideas || []) if (!L.ideas.some((y) => (x.k && y.k === x.k) || (y.id === id && y.titulo === x.titulo))) L.ideas.unshift({ id, t, titulo: x.titulo, idea: x.idea, r: x.r || null, k: x.k || null, valido: !!res.valido });
+    if (res.valido) for (const s of res.aprendido || []) if (!L.saber.some((y) => y.txt.slice(0, 60) === s.slice(0, 60))) L.saber.unshift({ id, t, txt: s }); }
+  L.ideas = L.ideas.slice(0, 200); L.saber = L.saber.slice(0, 300); L.t = t; L.n = (L.n || 0) + 1; return L; }
+
+export async function main() {
+  const id = env("INPUT_ID"), k = +env("INPUT_K"), n = +env("INPUT_N"), trozo = process.env.INPUT_TROZO || "";
+  if (!idOk(id) || !(n >= 1 && n <= TROZOS_MAX) || !(k >= 0 && k < n) || !trozo || trozo.length > TROZO_MAX + 100) throw new Error("mensaje mal formado");
+  if (!PASS().length) throw new Error("falta REAL_VIEW_PASS (la clave de la app) en los secretos");
+  await conRepo((dir) => { const d = path.join(dir, "entrada", id); mkdirSync(d, { recursive: true }); writeFileSync(path.join(d, String(k).padStart(3, "0")), trozo); return true; });
+  log(`trozo ${k + 1} de ${n} guardado`);
+  // ¿está completo? solo UNO lo procesa: el que consigue poner la marca «proceso»
+  let partes = null; const yo = await conRepo((dir) => { const d = path.join(dir, "entrada", id); if (!existsSync(d)) return false; const fs = readdirSync(d).filter((f) => /^\d{3}$/.test(f)).sort();
+    if (fs.length < n || existsSync(path.join(d, "proceso"))) return false; partes = fs.map((f) => readFileSync(path.join(d, f), "utf8")); writeFileSync(path.join(d, "proceso"), new Date().toISOString()); return true; });
+  if (!yo || !partes) { log("faltan trozos o ya lo procesa otro: termino"); return; }
+  const m = await abre(JSON.parse(partes.join("")));
+  // contexto del laboratorio (lo que ya sabe), para no repetir
+  let ctxLab = ""; try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) ctxLab = JSON.stringify({ familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor }); } catch (e) {}
+  const res = await analiza(m, ctxLab);
+  log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`}`);
+  const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 4000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
+  await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
+    if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H = H.slice(-200);
+    writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
+    writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
+    rmSync(path.join(dir, "entrada", id), { recursive: true, force: true }); return true; });
+  log("respuesta guardada (cifrada)");
+}
+if (process.argv[1] && process.argv[1].endsWith("aporta.mjs")) main().catch((e) => { console.error("📥 " + String(e.message).slice(0, 200)); process.exit(1); });

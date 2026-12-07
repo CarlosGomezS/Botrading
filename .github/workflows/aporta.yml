@@ -1,0 +1,39 @@
+name: Cripto · 📥 enseña al laboratorio (lee lo que le mandas)
+# v1.0 · #521 · la app manda cada mensaje del chat «Enseña al laboratorio» cifrado y en trozos (GitHub solo deja ~64 KB por aviso).
+# Cada trozo se guarda en la rama «aportes»; el que completa el mensaje lo lee (webs, YouTube, imágenes, PDF…), lo analiza con IA
+# y deja la respuesta cifrada. Nunca toca dinero. En el registro (público) no se escribe nada del contenido.
+on:
+  workflow_dispatch:
+    inputs:
+      id: { description: "identificador del mensaje", required: true }
+      k: { description: "número de trozo (desde 0)", required: true }
+      n: { description: "trozos en total", required: true }
+      trozo: { description: "trozo cifrado", required: true }
+permissions:
+  contents: write
+jobs:
+  aporta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Leer y aprender
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          INPUT_ID: ${{ inputs.id }}
+          INPUT_K: ${{ inputs.k }}
+          INPUT_N: ${{ inputs.n }}
+          INPUT_TROZO: ${{ inputs.trozo }}
+        run: timeout 1100 node runner/aporta.mjs

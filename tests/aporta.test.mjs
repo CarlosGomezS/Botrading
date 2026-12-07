@@ -1,0 +1,54 @@
+// v1.0 · #521 · 📥 «Enseña al laboratorio»: trozos cifrados → la rama «aportes» → una IA lo analiza → respuesta CIFRADA + ideas en abierto (sin el mensaje)
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execSync } from "node:child_process";
+import { encrypt, decrypt } from "../runner/real-cfg.mjs";
+const A = await import("../runner/aporta.mjs");
+
+test("utilidades: enlaces, YouTube y texto de una web", () => {
+  assert.deepEqual(A.extraeUrls("mira https://a.com/x, y https://youtu.be/abcdefghijk."), ["https://a.com/x", "https://youtu.be/abcdefghijk"]);
+  assert.equal(A.idYoutube("https://www.youtube.com/watch?v=abcdefghijk&t=3"), "abcdefghijk"); assert.equal(A.idYoutube("https://youtube.com/shorts/abcdefghijk"), "abcdefghijk"); assert.equal(A.idYoutube("https://a.com"), null);
+  const w = A.textoDeHtml("<html><title> Hola </title><script>malo()</script><p>uno &amp; dos</p><style>x{}</style></html>"); assert.equal(w.titulo, "Hola"); assert.match(w.texto, /uno & dos/); assert.doesNotMatch(w.texto, /malo/);
+  assert.equal(A.idOk("mxd4u1xo-j3l725"), true); assert.equal(A.idOk("../x"), false);
+});
+
+test("las recetas de la IA se validan; lo que va en abierto para el investigador NO lleva el mensaje", () => {
+  const r = A.limpiaRes({ valido: true, respuesta: "ok", aprendido: ["la financiación alta anticipa giros"], ideas: [{ titulo: "A", idea: "corto", receta: { f: ["s", "financiacion"], lado: 1, q: 6, dir: -1, h: 3, s: 2 } }, { titulo: "B", idea: "mala", receta: { f: ["rm", "-rf"] } }] }, "m");
+  assert.ok(r.ideas[0].r && r.ideas[0].k); assert.equal(r.ideas[1].r, null); assert.equal(r.ideas[1].recetaMal, true);
+  const L = A.mezclaLab(null, "id1", r), s = JSON.stringify(L); assert.equal(L.ideas.length, 2); assert.equal(L.saber.length, 1); assert.doesNotMatch(s, /respuesta|"txt":"ok"/);
+  assert.equal(A.mezclaLab(L, "id1", r).ideas.length, 2, "sin repetir");
+});
+
+test("de punta a punta: 2 trozos → solo uno lo procesa → respuesta cifrada en la rama y la entrada se borra", async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aportes-")), bare = path.join(tmp, "r.git"); execSync(`git init -q --bare "${bare}"`);
+  const pass = "clave-de-prueba-123", m = { id: "mxd4u1xo-j3l725", t: Date.now(), txt: "mira https://web.de/prueba", adj: [{ nombre: "n.txt", tipo: "text/plain", b64: Buffer.from("subidas con financiación alta").toString("base64") }] };
+  const S = JSON.stringify({ enc: 1, ...(await encrypt(JSON.stringify(m), pass)) }), N = 2, h = Math.ceil(S.length / 2);
+  const viejo = { ...process.env }, cwd = process.cwd(); process.chdir(tmp); let gem = 0;
+  Object.assign(process.env, { APORTES_GIT: bare, REAL_VIEW_PASS: pass, GEMINI_KEY: "g", GITHUB_TOKEN: "" });
+  A.deps.espera = async () => {};
+  A.deps.fetch = async (u, o) => { u = String(u);
+    if (u.includes("web.de")) return new Response("<title>Estudio</title><p>" + "La financiación extrema precede a giros del precio. ".repeat(20) + "</p>", { headers: { "content-type": "text/html" } });
+    if (u.includes("/models?")) return new Response(JSON.stringify({ models: [] }));
+    if (u.includes(":generateContent")) { gem++; const b = JSON.parse(o.body); assert.ok(b.contents[0].parts[0].text.includes("La financiación extrema"), "la IA recibe la web");
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ tipo: "educativo", valido: true, resumen: "r", respuesta: "Me quedo con la idea", aprendido: ["a"], ideas: [{ titulo: "T", idea: "I", receta: { f: ["s", "financiacion"], lado: 1, q: 6, dir: -1, h: 3, s: 2 } }] }) }] } }] })); }
+    return new Response("", { status: 404 }); };
+  try {
+    for (const k of [1, 0]) { Object.assign(process.env, { INPUT_ID: m.id, INPUT_K: String(k), INPUT_N: String(N), INPUT_TROZO: S.slice(k * h, (k + 1) * h) }); await A.main(); }
+    assert.equal(gem, 1, "lo analiza UNA vez, el que completa el mensaje");
+    const w = path.join(tmp, "w"); execSync(`git clone -q -b aportes "${bare}" "${w}"`);
+    const o = JSON.parse(fs.readFileSync(path.join(w, "aportes.json"), "utf8")); assert.equal(o.enc, 1); assert.doesNotMatch(JSON.stringify(o), /financiaci|Me quedo/, "cifrado");
+    const H = JSON.parse(await decrypt(o, pass)).hilo; assert.equal(H.length, 1); assert.equal(H[0].ia.respuesta, "Me quedo con la idea"); assert.equal(H[0].yo.adj[0].nombre, "n.txt"); assert.equal(H[0].ia.leido[0].ok, true);
+    const L = JSON.parse(fs.readFileSync(path.join(w, "aportes-lab.json"), "utf8")); assert.equal(L.ideas[0].titulo, "T"); assert.ok(L.ideas[0].r); assert.doesNotMatch(JSON.stringify(L), /web\.de|n\.txt/);
+    assert.equal(fs.existsSync(path.join(w, "entrada", m.id)), false, "la entrada se borra");
+  } finally { process.chdir(cwd); for (const k of Object.keys(process.env)) if (!(k in viejo)) delete process.env[k]; Object.assign(process.env, viejo); fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("el investigador examina las ideas aportadas y la app tiene el chat con botón flotante", () => {
+  const inv = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(inv, /ideas de tus aportes examinadas/); assert.match(inv, /mem\.apRes = /); assert.match(inv, /LO QUE TE HA ENSEÑADO EL USUARIO/);
+  assert.match(H, /function chatMonta\(\)/); assert.match(H, /actions\/workflows\/aporta\.yml\/dispatches/); assert.match(H, /await cifra\(JSON\.stringify\(\{id,t:pe\.t,txt,adj\}\),p\)/);
+  const y = fs.readFileSync(new URL("../.github/workflows/aporta.yml", import.meta.url), "utf8"); assert.match(y, /INPUT_TROZO: \$\{\{ inputs\.trozo \}\}/); assert.doesNotMatch(y, /run:.*\$\{\{ inputs/, "los datos nunca se meten en el comando");
+});
