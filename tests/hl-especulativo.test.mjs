@@ -69,3 +69,14 @@ test("#540 · cada posición guarda el NOMBRE del método que la abrió (la app 
   assert.equal(S.pm.BTC.n, "Bollinger ruptura + confirma Arbitraje contra BTC");
   const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /q\.n\?esc\(nomM\(q\.n\)\):"método que ya no está en el laboratorio"/);
 });
+
+test("#543 · podio que no salta: los que ya estaban siguen mientras valgan; uno nuevo solo entra si supera al peor en más de 3 puntos", () => {
+  const c = (n, ret) => ({ n: n + " · x", g: { a: n }, a: { ret: 0.5 }, b: { ret, n: 60, pf: 2, dd: 0.1 } }), id = (n) => "esp:" + JSON.stringify({ a: n });
+  const nom = (L) => L.map((x) => x.n.split(" ")[0]);
+  assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.30), c("C", 0.29), c("E", 0.31)], 3, undefined, [id("A"), id("B"), id("C")])), ["A", "B", "C"], "E (0,31) no supera a C (0,29) por 3 puntos: no entra");
+  assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.30), c("C", 0.29), c("D", 0.40)], 3, undefined, [id("A"), id("B"), id("C")])), ["D", "A", "B"], "D supera claramente al peor: entra y sale C");
+  assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.05), c("C", 0.29), c("E", 0.31)], 3, undefined, [id("A"), id("B"), id("C")])), ["A", "E", "C"], "B deja de valer: su hueco lo ocupa el mejor de los nuevos");
+  assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.30), c("C", 0.29), c("E", 0.31)], 3)), ["A", "E", "B"], "sin historia: los que más ganan, como antes");
+  const src = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /\(prev && prev\.espK\) \|\| \[\]/); assert.match(src, /espK: M0 && M0\.xs/);
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /eligeFijo\(\[\.\.\.casi,\.\.\.casiI\]\.filter\(espOk\)\.filter\(iaOk\)\.sort\(\(p,q\)=>q\.b\.ret-p\.b\.ret\),3,\(X\.R&&X\.R\.espK\)\|\|\[\]\)/);
+});

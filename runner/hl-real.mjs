@@ -186,11 +186,22 @@ export function iaUsable(IA) { const ids = new Set((IA || []).map((r) => r && r.
 // v1.0 · #520 · 🔄 de las «casi» del laboratorio solo valen las examinadas con datos de los últimos 3 días (cifras frescas, no las del día en que se encontraron)
 export const CASI_FRESCA_MS = 3 * 864e5;
 export const casiFresca = (x, ahora = Date.now()) => !(x && +x.v >= 466) || (!!x.tb && ahora - Date.parse(x.tb) < CASI_FRESCA_MS);
-export function eligeEspeculativos(casi, n = ESP_N, usable = () => true) {
+// v1.0 · #543 · 🏆 PODIO QUE NO SALTA POR NADA: cada ronda mira lo que hay y solo cambia un método si otro lo SUPERA claramente (+3 puntos en los
+//   últimos 6 meses). Los que ya estaban siguen mientras sigan siendo válidos. «ant» = los que se usaron la última vez (lo guarda el bot en su estado).
+export const ESP_MARGEN = 0.03;
+export const identEsp = (x) => (x && x.ik) || "esp:" + JSON.stringify(x && x.g);
+export function eligeEspeculativos(casi, n = ESP_N, usable = () => true, ant = []) {
   const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && casiFresca(x) && usable(x))
-    .sort((p, q) => q.b.ret - p.b.ret), out = [], ideas = new Set();
-  for (const x of L) { const idea = String(x.n).split(" + ")[0]; if (ideas.has(idea) || out.some((y) => JSON.stringify(y.g) === JSON.stringify(x.g))) continue; ideas.add(idea); out.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); if (out.length >= n) break; }
-  return out; }
+    .sort((p, q) => q.b.ret - p.b.ret), C = [], vistas = new Set();
+  for (const x of L) { const id = identEsp(x); if (vistas.has(id)) continue; vistas.add(id); C.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); }
+  const idea = (x) => String(x.n).split(" + ")[0], choca = (L2, x) => L2.some((y) => idea(y) === idea(x) || JSON.stringify(y.g) === JSON.stringify(x.g));
+  const A = new Set(Array.isArray(ant) ? ant : []), out = [];
+  for (const x of C) if (A.has(identEsp(x)) && out.length < n && !choca(out, x)) out.push(x);   // 1) los que ya estaban y siguen valiendo
+  for (const x of C) { if (out.includes(x) || A.has(identEsp(x))) continue;   // 2) los nuevos: entran en un hueco libre, o si superan claramente al peor
+    if (out.length < n) { if (!choca(out, x)) out.push(x); continue; }
+    const w = out.reduce((m, y) => (+y.b.ret < +m.b.ret ? y : m), out[0]);
+    if (A.size && +x.b.ret > +w.b.ret + ESP_MARGEN && !choca(out.filter((y) => y !== w), x)) out[out.indexOf(w)] = x; }
+  return out.sort((p, q) => q.b.ret - p.b.ret); }
 export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) return null; const ns = Array.isArray(x.ns) ? x.ns : [];
   if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
@@ -209,7 +220,7 @@ export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.apro
 export function casiInv(j) { const A = j && Array.isArray(j.casi) ? j.casi : [], out = [];
   for (const c of A) { if (!c || !c.a || !c.b || !c.o || !(+c.o.ret > 0)) continue; const r = FX.valida(c.r); if (!r || !c.th || typeof c.th !== "object") continue;
     const th = {}; for (const [k, v] of Object.entries(c.th)) if (Number.isFinite(v)) th[k] = v; if (!Object.keys(th).length) continue;
-    out.push({ n: (c.ap || /^📥/.test(String(c.idea || "")) ? "📥 " : "") + "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1 }); }
+    out.push({ ik: "inv:" + c.k, n: (c.ap || /^📥/.test(String(c.idea || "")) ? "📥 " : "") + "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1 }); }
   return out; }
 // señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
 export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
@@ -218,14 +229,14 @@ export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   const i = ctx.n - 1, quiere = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
   D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0 }); } });
   return { quiere, st }; }
-async function metodo(puesto = 1, esp = false) {
+async function metodo(puesto = 1, esp = false, ant = []) {
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
   const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas);
   // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
   let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = listaInv(invJ); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
-  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos([...(L.casi || []), ...casiInv(invJ)], ESP_N, iaUsable(IA)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
+  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos([...(L.casi || []), ...casiInv(invJ)], ESP_N, iaUsable(IA), ant) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
@@ -368,7 +379,7 @@ async function ronda0() { PUESTOS.length = 0;
   const lc = await leeCtl(), prevCtl = prev && prev.ctl && ["on", "pausa", "parado"].includes(prev.ctl.estado) ? validaCtl({}, prev.ctl) : null;
   const CTL = lc.ok ? lc.ctl : prevCtl ? { ...prevCtl, estado: prevCtl.estado === "on" ? "pausa" : prevCtl.estado } : { ...CTL0, estado: "pausa" };
   if (!lc.ok) { log(`Hyperliquid real: ${lc.motivo}. Por seguridad NO abro nada esta hora; lo abierto sigue con su stop y su tiempo.`); if (!prev || !prev.ctlNoLeido) await aviso(`⚠️ Hyperliquid: ${lc.motivo}. Mientras tanto no abro operaciones nuevas (lo abierto sigue con su stop). Si sigue así, vuelve a guardar los ajustes desde la app.`); }
-  const M0 = await (deps.metodo || metodo)(CTL.puesto, CTL.esp === true).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h : 16;
+  const M0 = await (deps.metodo || metodo)(CTL.puesto, CTL.esp === true, (prev && prev.espK) || []).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h : 16;
   // v456 · cada posición recuerda SU método (duración y stop): si el método cambia, las abiertas siguen con sus reglas. Las que no lo tienen
   //   apuntado (abiertas antes de esta versión) son del método en uso.
   const pm = (prev && prev.pm) || {};
@@ -437,7 +448,7 @@ async function ronda0() { PUESTOS.length = 0;
     else if (ag && !a) { log("⚠️ La clave del bot no aparece entre los agentes autorizados de tu cuenta."); if (new Date().getUTCMinutes() < 10) await aviso("🔑 Hyperliquid: la clave del bot ya no está autorizada en tu cuenta (caducada o borrada). El bot no puede operar: crea otra en app.hyperliquid.xyz/API y pégala en la app (HL_AGENT_KEY)."); } } catch (e) {}
   if (netoMal) { log("Lo ingresado neto en Hyperliquid no es positivo: el freno no tiene una base fiable y esta hora no abro nada."); if (!(prev && prev.netoMal)) await aviso("⚠️ Hyperliquid: según el historial, lo ingresado neto (ingresos − retiradas) no es positivo, así que el freno no puede calcularse. No abriré operaciones nuevas hasta que vuelva a serlo; lo abierto sigue con su stop."); }
   const FM = await marcasFreno(); if (!FM.ok) log("No he podido leer la marca del freno: esta hora no abro nada.");
-  const hechos = [], estado = { enfria: Object.keys(enfria).length ? enfria : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm };
+  const hechos = [], estado = { espK: M0 && M0.xs && M0.xs.some((y) => y.esp) ? M0.xs.filter((y) => y.esp).map(identEsp) : undefined, enfria: Object.keys(enfria).length ? enfria : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm };
   { const nuevas = Object.keys(ajenasPos).filter((c) => !ajenasPrev[c]); if (Object.keys(ajenasPos).length) log(`Posiciones que el bot no tiene apuntadas: ${Object.keys(ajenasPos).length} (no las toco).`);
     if (nuevas.length) await aviso(`ℹ️ Hyperliquid: hay ${nuevas.length === 1 ? "una posición" : nuevas.length + " posiciones"} en la cuenta que el bot no ha abierto (${nuevas.join(", ")}). No ${nuevas.length === 1 ? "la" : "las"} toco: ni stop ni cierre por tiempo, y ocupa${nuevas.length === 1 ? "" : "n"} plaza. Si es del bot, vuelve a guardar los ajustes de Hyperliquid en la app y la gestionará.`); }
   log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.x ? (M0.eq ? "👥 equipo n.º " + CTL.puesto + " del podio (" + M0.xs.length + " métodos a la vez)" : M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
