@@ -61,3 +61,11 @@ test("#520 · 🔄 el bot solo usa «casi» del laboratorio examinadas con datos
   const lab = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
   assert.match(lab, /«Casi» reexaminadas con los datos de hoy/); assert.match(lab, /Object\.assign\(x, \{ g: g2, nota: r\.nota, is: .*a: r\.a, b: r\.b, t: r\.t, o: r\.o, tb: new Date\(\)\.toISOString\(\) \}\)/);
 });
+
+test("#540 · cada posición guarda el NOMBRE del método que la abrió (la app lo enseña aunque el método salga luego del laboratorio)", async () => {
+  const W = mundo({ quiere: [{ c: "BTC", dir: 1, g: { h: 12, sl: 0.03 }, k: "esp:a", n: "Bollinger ruptura + confirma Arbitraje contra BTC · sin filtro" }] }); conecta(W);
+  await silencio(() => HL.ronda());
+  const S = JSON.parse(await decrypt(W.guardado, process.env.REAL_VIEW_PASS));
+  assert.equal(S.pm.BTC.n, "Bollinger ruptura + confirma Arbitraje contra BTC");
+  const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /q\.n\?esc\(nomM\(q\.n\)\):"método que ya no está en el laboratorio"/);
+});

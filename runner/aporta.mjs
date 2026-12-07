@@ -73,6 +73,13 @@ ${ctxLab ? "LO QUE YA SABE EL LABORATORIO: " + ctxLab + "\n" : ""}
 GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} · números sueltos.
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
+CÓMO ESCRIBIR BIEN LAS RECETAS (la fórmula tiene que hacer EXACTAMENTE lo que dice la idea):
+· VWAP de 24 h = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]]; distancia al VWAP = ["/",["-",["s","cierre"],VWAP],VWAP] (con signo: positivo = por encima).
+· Máximo de las últimas 20 h = ["max",["s","maximo"],24] (usa la ventana más cercana); «rompe el máximo» = ["mayor",["s","cierre"],["retraso",["max",["s","maximo"],24],1]].
+· Hora del día (UTC 0-23) = ["s","hora"]; «solo de 13 a 16 h» = ["y",["mayor",["s","hora"],12.5],["menor",["s","hora"],16.5]]. Únelo con «y» a la condición de precio (la hora sola no vale). Si la idea habla de horas, la fórmula TIENE que usar "hora".
+· Si la fórmula es una condición que vale 1 (sí) o 0 (no) —con "y", "mayor", "menor"—, añade "u":0.5 a la receta para que entre justo cuando se cumple.
+· La dirección (dir) tiene que salir de la idea: NO uses "abs" si luego eliges largo o corto (con abs no sabes hacia dónde va). Para «financiación muy alta → corto» usa la financiación con su signo, lado 1, dir -1.
+· El laboratorio clásico YA prueba a fondo los indicadores de manual (RSI, Bollinger, Donchian, cruces de medias, MACD, VWAP, Supertrend, sesiones, volumen). No los copies tal cual: aporta lo NUEVO del material o combínalo con algo que esos no usan (financiación, BTC, posición entre todas las criptos con "rango", hora).
 
 MENSAJE DEL DUEÑO (entero): ${String(txt || "(sin texto)").slice(0, 30000)}
 ${web}

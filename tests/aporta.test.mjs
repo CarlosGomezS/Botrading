@@ -154,3 +154,11 @@ test("#539 · si todas las IAs están saturadas: espera, lo reintenta más corto
   } finally { process.chdir(cwd); for (const k of Object.keys(process.env)) if (!(k in viejo)) delete process.env[k]; Object.assign(process.env, viejo); fs.rmSync(tmp, { recursive: true, force: true }); }
   const sh = fs.readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(sh, /inputs\[id\]=reintentos/);
 });
+
+test("#540 · la IA del chat tiene ejemplos correctos (VWAP, máximos, horas, sin «abs» con dirección) y no copia los indicadores de manual; los ejemplos son recetas válidas", async () => {
+  const p = A.promptAporte("x", [], ""), F = await import("../runner/formula.mjs");
+  assert.match(p, /NO uses "abs" si luego eliges largo o corto/); assert.match(p, /YA prueba a fondo los indicadores de manual/);
+  const v = ["/", ["suma", ["*", ["s", "cierre"], ["s", "volumen"]], 24], ["suma", ["s", "volumen"], 24]];
+  assert.ok(F.valida({ f: ["/", ["-", ["s", "cierre"], v], v], lado: 1, q: 6, dir: -1, h: 3, s: 2 }));
+  assert.ok(F.valida({ f: ["y", ["mayor", ["s", "cierre"], ["retraso", ["max", ["s", "maximo"], 24], 1]], ["y", ["mayor", ["s", "hora"], 12.5], ["menor", ["s", "hora"], 16.5]]], lado: 1, q: 4, dir: 1, h: 3, s: 2, u: 0.5 }));
+});
