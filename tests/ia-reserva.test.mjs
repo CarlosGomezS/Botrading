@@ -76,3 +76,22 @@ test("#547 el chat no espera a la IA lenta: en cuanto una responde bien, se cort
   } finally { globalThis.fetch = viejo; const m = { G: "GROQ_KEY", Z: "ZAI_KEY", N: "NVIDIA_KEY", O: "OPENROUTER_KEY", CA: "CF_ACCOUNT_ID", CT: "CF_AI_TOKEN" }; for (const k in m) { if (vE[k] === undefined) delete process.env[m[k]]; else process.env[m[k]] = vE[k]; } }
 });
 
+
+test("#549 el chat es honesto: pesos ≠ probado, signo de la financiación, preguntas sin promesas, no pide lanzar nada", async () => {
+  const A = await import("../runner/aporta.mjs"); const P = A.promptAporte("¿ganaré dinero?", [{ archivo: "x.jpg", vista: "algo" }], "");
+  assert.match(P, /pesos de las familias NO son pruebas/); assert.match(P, /POSITIVA = los LARGOS pagan a los cortos/); assert.match(P, /gran mayoría de métodos NO aprueba el examen oculto/);
+  assert.match(P, /No le pidas al dueño que lance/); assert.match(P, /no digas que está corrupta/); assert.match(P, /cópialo EXACTO/);
+  const src = readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8"); assert.match(src, /familias_donde_busca_mas/); assert.doesNotMatch(src, /familias_que_funcionan:/);
+});
+
+test("#549 las imágenes se describen primero con la clave de Gemini (Flash-Lite/Gemma) si Gemini no las pudo analizar", async () => {
+  const A = await import("../runner/aporta.mjs"); const viejo = A.deps.fetch, ve = A.deps.espera, vk = process.env.GEMINI_KEY, vg = process.env.GROQ_KEY; const vistos = [];
+  process.env.GEMINI_KEY = "k"; delete process.env.GROQ_KEY; A.deps.espera = async () => {};
+  A.deps.fetch = async (url, o = {}) => { url = String(url); if (url.includes("/models?")) return { ok: true, status: 200, json: async () => ({ models: [{ name: "models/gemini-3.8-flash", supportedGenerationMethods: ["generateContent"] }, { name: "models/gemma-4-31b-it", supportedGenerationMethods: ["generateContent"] }] }) };
+    const b = JSON.parse(o.body), m = url.match(/models\/([^:]+):/)[1]; const img = b.contents[0].parts.some((p) => p.inline_data); vistos.push([m, img, !!b.generationConfig.responseMimeType]);
+    if (img && m.startsWith("gemma") && !b.generationConfig.responseMimeType) return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "un gráfico de velas" }] } }] }) };
+    return { ok: false, status: 429, json: async () => ({}) }; };
+  try { const r = await A.analiza({ txt: "mira", adj: [{ nombre: "a.jpg", tipo: "image/jpeg", b64: "AAAA" }] }, "", { sinEspera: true });
+    assert.ok(vistos.some(([m, img, js]) => m.startsWith("gemma") && img && !js), "describe la imagen con Gemma sin modo JSON: " + JSON.stringify(vistos));
+  } finally { A.deps.fetch = viejo; A.deps.espera = ve; if (vk === undefined) delete process.env.GEMINI_KEY; else process.env.GEMINI_KEY = vk; if (vg !== undefined) process.env.GROQ_KEY = vg; }
+});

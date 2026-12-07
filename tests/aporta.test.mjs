@@ -68,7 +68,7 @@ test("#524/#527 · cada mensaje: copiar, preguntar/reutilizar y «⋯ Más» (Wh
 
 test("#526 · la IA de aportes sabe qué puede medir el laboratorio, desconfía de cifras sin fuente y no confunde el peso de una familia con un Sharpe", () => {
   const p = A.promptAporte("x", [], "{}"), src = fs.readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
-  assert.match(p, /NO tiene: open interest, liquidaciones/); assert.match(p, /pueden estar exageradas o inventadas/); assert.match(src, /NO es un Sharpe ni una rentabilidad/);
+  assert.match(p, /NO tiene: open interest, liquidaciones/); assert.match(p, /pueden estar exageradas o inventadas/); assert.match(src, /NO es una prueba de que gane, ni un Sharpe, ni una rentabilidad/);
 });
 
 test("#528 · si el flujo falla, apunta SOLO el identificador y la app avisa al momento", () => {

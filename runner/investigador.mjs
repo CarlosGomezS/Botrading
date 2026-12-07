@@ -222,7 +222,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const x of mem.salon) { const r = F.valida(x.r); if (r) evalua(r, "salón"); }
   for (const x of SEMILLAS_USUARIO) { const r = F.valida(x.r); if (r) evalua(r, "usuario", x.idea); }
   // 🤖 LA IA DIRIGE: dos vueltas. Propone → se prueba al momento (con diagnóstico y PULIDO alrededor de su idea) → ve los resultados → corrige
-  const semillas = [], resIA = []; let modelos = [];
+  const semillas = [], resIA = [], apGan = []; let modelos = [];
   const notaDe = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); return nota(r, V, th, R, n, I0, V0); };
   const rango = (it) => (it.sc > -99 ? it.sc : -100 + Math.max(-1, it.z.ret));
   const pule = (it, ms) => { let mejor = it; const fin2 = Date.now() + ms; while (Date.now() < fin2) { const c = evalua(F.muta(mejor.r, rnd, Pz), "IA pulida", it.idea); if (c && rango(c) > rango(mejor)) mejor = c; } return mejor; };
@@ -238,6 +238,9 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   let vuelta = null;
   // 📥 v1.0 · #521 · las ideas con fórmula que sacó la IA de tus aportes se examinan una vez (entrenamiento, pulido, validación y, si llegan, examen oculto)
   { mem.apVistos = Array.isArray(mem.apVistos) ? mem.apVistos : [];
+    // #548 · una sola vez: las ideas del chat que ya ganaron en entrenamiento pero nunca llegaron a validación se vuelven a examinar (ahora sí se validan)
+    if (!mem.ap548) { const AR0 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev = Object.keys(AR0).filter((k) => AR0[k] && AR0[k].gana && !/validación/.test(AR0[k].res || ""));
+      mem.apVistos = mem.apVistos.filter((k) => !rev.includes(k)); for (const k of rev) delete AR0[k]; mem.ap548 = 1; if (rev.length) log(`📥 ${rev.length} ideas de tus aportes que ganaban se vuelven a examinar, ahora con validación`); }
     // v1.0 · #542 · cada idea del chat se prueba también en sus VARIANTES SENSATAS, por si la IA la escribió mal: la dirección contraria, sin «abs»
     //   (con su signo, en las dos direcciones) y, si es una condición de sí/no, entrando justo cuando se cumple (u = 0,5)
     const variantes = (r0) => { const out = [r0, { ...r0, dir: -r0.dir }], sinAbs = (f) => (Array.isArray(f) ? (f[0] === "abs" ? sinAbs(f[1]) : f.map(sinAbs)) : f);
@@ -245,7 +248,10 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
       if (["y", "o", "mayor", "menor"].includes(r0.f[0]) && r0.u === undefined) out.push({ ...r0, u: 0.5 }, { ...r0, u: 0.5, dir: -r0.dir });
       return out.map((r) => F.valida(r)).filter(Boolean).filter((r, n, A) => A.findIndex((z) => F.clave(z) === F.clave(r)) === n); };
     const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).slice(0, 8).flatMap((x) => { const r0 = F.valida(x.r); return r0 ? variantes(r0).map((r, n) => ({ r, idea: `📥 ${x.titulo}${n ? " (variante)" : ""}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })) : []; });
-    if (apP.length) { semillas.push(...apP); resIA.push(...prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length))); mem.apVistos = [...new Set(apP.map((x) => x.ap)), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
+    if (apP.length) { semillas.push(...apP); const rAp = prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length)); resIA.push(...rAp);
+      // v1.0 · #548 · las ideas del chat que ganan en entrenamiento (tal cual o pulidas) van SIEMPRE a validación: antes solo se validaban las 60 mejores
+      //   de toda la ronda y las del chat se quedaban fuera aunque ganaran. Los umbrales de validación y del examen oculto son los mismos de siempre.
+      for (const x of rAp) for (const c of [x.it, x.pu]) if (c && pasaNota(c.z) && !apGan.some((y) => y.k === c.k)) apGan.push(c); mem.apVistos = [...new Set(apP.map((x) => x.ap)), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
   for (let v = 0; v < 2 && Date.now() < t0 + minutos * 60e3 * 0.5; v++) {
     let Rs = []; try { Rs = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt, vuelta)); } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
     for (const x of Rs) if (!modelos.includes(x.modelo)) modelos.push(x.modelo);
@@ -264,7 +270,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
     if (gen % 2000 === 0) log(`🧬 ${probadas.size} fórmulas · ${pobl.length} buenas en entrenamiento · mejor nota ${pobl[0] ? pobl[0].sc.toFixed(2) : "-"}`); }
   // ✅ validación (3 meses siguientes, todavía antes del examen oculto)
   const val = [], ideas = new Set();
-  for (const it of pobl.slice(0, 60)) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
+  const aValidar = [...pobl.slice(0, 60)]; for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
+  for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
@@ -305,7 +312,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   mem.salon = [...salon.values()].sort((a, b) => ((b.va && b.va.t) || -9) - ((a.va && a.va.t) || -9) || b.tr.t - a.tr.t).slice(0, 40);
   // resultado de cada hipótesis de la IA (solo entrenamiento y validación: el examen oculto nunca se le cuenta)
   mem.archivo = mem.archivo || [];
-  for (const { s, it, dg, pu } of resIA) { const v = it && pobl.find((x) => x.k === it.k), vp = pu && pobl.find((x) => x.k === pu.k);
+  for (const { s, it, dg, pu } of resIA) { const v = it && (pobl.find((x) => x.k === it.k) || apGan.find((x) => x.k === it.k)), vp = pu && (pobl.find((x) => x.k === pu.k) || apGan.find((x) => x.k === pu.k));
     const res = !it ? "repetida" : (!pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : ""))
       + (pu ? ` · pulida: ${pasaNota(pu.z) ? "gana" : "no gana"} (${(pu.z.ret * 100).toFixed(1)} %, ${pu.z.od.toFixed(2)} op/día)${vp && vp.va ? ` · validación ${vp.va.ret} %` : ""}` : "");
     mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r, res, dg: dg || [], ...(s.ap ? { ap: s.ap, gana: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) } : {}) });

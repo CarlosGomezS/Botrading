@@ -74,7 +74,7 @@ GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 CÓMO ESCRIBIR BIEN LAS RECETAS (la fórmula tiene que hacer EXACTAMENTE lo que dice la idea):
-· VWAP de 24 h = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]]; distancia al VWAP = ["/",["-",["s","cierre"],VWAP],VWAP] (con signo: positivo = por encima).
+· VWAP de 24 h (cópialo EXACTO, no lo reescribas) = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]]; distancia al VWAP = ["/",["-",["s","cierre"],VWAP],VWAP] (con signo: positivo = por encima).
 · Máximo de las últimas 20 h = ["max",["s","maximo"],24] (usa la ventana más cercana); «rompe el máximo» = ["mayor",["s","cierre"],["retraso",["max",["s","maximo"],24],1]].
 · Hora del día (UTC 0-23) = ["s","hora"]; «solo de 13 a 16 h» = ["y",["mayor",["s","hora"],12.5],["menor",["s","hora"],16.5]]. Únelo con «y» a la condición de precio (la hora sola no vale). Si la idea habla de horas, la fórmula TIENE que usar "hora".
 · Si la fórmula es una condición que vale 1 (sí) o 0 (no) —con "y", "mayor", "menor"—, añade "u":0.5 a la receta para que entre justo cuando se cumple.
@@ -92,6 +92,14 @@ Responde SOLO con este JSON (todo en castellano sencillo, para alguien que empie
  "descartado":["lo que no te quedas y por qué (máx. 4)"],"respuesta":"lo que le contestas al dueño: 2-5 frases claras con lo que te quedas y lo que no"}
 LO QUE ESTE LABORATORIO YA HA COMPROBADO CON SUS DATOS (no lo contradigas sin pruebas): los cierres fijos en ganancia (+2 % a +20 %) y los stops que persiguen al precio NO mejoraron sus métodos (estudio del 7/12/2026: cortaban las operaciones buenas); los indicadores clásicos solos casi nunca ganan después de costes; la financiación horaria de Hyperliquid se mide en tanto por uno por hora (0,0001 = 0,01 %/h ya es alta; 0,001 casi nunca ocurre), así que usa cuantiles ("q") mejor que números fijos.
 LO QUE EL LABORATORIO PUEDE MEDIR: precio (apertura, máximo, mínimo, cierre), volumen, financiación, Bitcoin y la hora, en velas de 1 hora, con ventanas de hasta 168 h (7 días), cada cripto por separado o comparada con las demás (rango). NO tiene: open interest, liquidaciones, libro de órdenes, flujos de ETF, datos on-chain, spot ni pares cointegrados. Si una idea necesita eso, dilo y propón la aproximación más cercana con lo que sí hay.
+HONESTIDAD (muy importante; el dueño es principiante y decide con lo que le digas):
+· Los pesos de las familias NO son pruebas: nunca digas «probado», «filtro probado», «mayor predictor» ni «lo que funciona» por un peso. Di «el laboratorio busca más ahí».
+· Financiación POSITIVA = los LARGOS pagan a los cortos (hay mucha gente comprada con apalancamiento). NEGATIVA = los CORTOS pagan a los largos. No lo confundas.
+· Costes: 0,19 % por operación (ida y vuelta) más la financiación. No inventes otras cifras de costes ni porcentajes que no estén en el material o aquí.
+· Si el dueño te hace una PREGUNTA (por ejemplo «¿ganaré dinero?»), contéstala en «respuesta» de forma directa y honesta, con tipo "opinion" y "valido" false (salvo que traiga una idea nueva): la gran mayoría de métodos NO aprueba el examen oculto, no hay ninguna garantía de ganar, y el dinero solo se arriesga con lo que lo aprueba. No le prometas nada ni le des una seguridad que no tienes.
+· No le pidas al dueño que lance, pruebe o confirme nada: el laboratorio examina solo tus recetas en su siguiente ronda (cada 2 horas).
+· Toda cifra que venga del material (Sharpe, % de aciertos, rentabilidades, «X de Y estrategias») va con «Según el material:» también en «resumen» y «por_que».
+· Si una imagen no se ha podido ver, di solo «no he podido ver la imagen, mándamela otra vez»: no digas que está corrupta ni adivines lo que tenía.
 Las cifras de estudios, webs, vídeos e informes (Sharpe, rentabilidades, «backtests») pueden estar exageradas o inventadas, sobre todo si no hay enlace a la fuente: dilo en «por_que» y no las des por buenas; el laboratorio las comprobará con datos reales.
 Reglas: nunca incluyas datos personales, saldos, importes, direcciones ni nombres de cuentas que aparezcan en capturas. No inventes datos que no
 están en el material. Si no puedes leer algo (web cerrada, vídeo sin acceso), dilo en la respuesta. Como mucho 5 ideas, solo las que tengan sentido.`; }
@@ -121,7 +129,10 @@ export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 6
     } catch (e) { log(`Gemini ${m}: ${String(e.message).slice(0, 50)}`); } }
   return null; }
 // ---------- sin Gemini: describir imágenes con un modelo de visión de Groq ----------
-async function describeImagen(b64, mime) { const G = env("GROQ_KEY"); if (!G) return null;
+async function describeImagen(b64, mime) { const K = env("GEMINI_KEY"), G = env("GROQ_KEY");
+  // #549 · primero con la clave de Gemini (Flash-Lite y Gemma tienen cupo aparte y ven imágenes); si no, con Groq
+  if (K) { try { const g = await gemini(K, [{ text: "Describe con detalle, en castellano, todo lo que se ve en esta imagen que pueda servir para operar con criptomonedas (gráficos, indicadores, niveles, textos, reglas de un método, datos). No copies saldos, importes ni datos personales." }, { inline_data: { mime_type: mime, data: b64 } }], false, Date.now() + 90e3); if (g && g.txt && g.txt.trim()) return g.txt.trim(); } catch (e) {} }
+  if (!G) return null;
   for (const m of ["meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"]) {
     try { const r = await deps.fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + G }, signal: AbortSignal.timeout(90000),
         body: JSON.stringify({ model: m, max_tokens: 1500, messages: [{ role: "user", content: [{ type: "text", text: "Describe con detalle, en castellano, todo lo que se ve en esta imagen que pueda servir para operar con criptomonedas (gráficos, indicadores, niveles, textos, reglas de un método, datos). No copies saldos, importes ni datos personales." }, { type: "image_url", image_url: { url: `data:${mime};base64,${b64}` } }] }] }) });
@@ -171,7 +182,7 @@ export async function analiza(m, ctxLab = "", opciones = {}) {
     const hasta = Date.now() + 7 * 60e3; let g = await gemini(KEY, parts, true, hasta); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta);   // si el vídeo no se deja ver, sin él
     if (g && g.json) res = limpiaRes(g.json, g.modelo); }
   if (!res) {   // sin Gemini (o si ha fallado): las imágenes se describen con otra IA y el resto lo analizan las IAs del investigador
-    for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(no he podido ver la imagen)";
+    for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(NO SE HA PODIDO VER: ninguna IA con visión estaba libre; el archivo está bien, no digas que está corrupto)";
     for (const x of mat) if (x.pdf || (x.b64 && /pdf/.test(x.mime))) x.error = "PDF: solo lo puedo leer con la clave de Gemini";
     let Rs = []; try { Rs = await consultaIA(promptAporte(txt, mat, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen) }); } catch (e) {}
     const buenos = Rs.filter((x) => x.json && (x.json.respuesta || x.json.resumen)).sort((a, b) => ((b.json.ideas || []).length - (a.json.ideas || []).length));
@@ -221,7 +232,8 @@ async function guardaRespuesta(id, m, res, extra) { const entrada = { id, t: new
     writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
     writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
     if (extra) extra(dir); return true; }); }
-async function contexto() { try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) return JSON.stringify({ que_son_los_numeros: "peso aprendido de cada familia de indicadores clásicos (1 = normal, más alto = más prometedora, más bajo = suele fallar). NO es un Sharpe ni una rentabilidad", familias_que_funcionan: lb.familias_que_mejor_funcionan, familias_que_no: lb.familias_que_peor }); } catch (e) {} return ""; }
+// #549 · antes se llamaban «familias_que_funcionan» y la IA las daba por probadas
+async function contexto() { try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) return JSON.stringify({ que_son_los_numeros: "cuánto busca el laboratorio en cada familia de indicadores clásicos (1 = normal, más alto = busca más ahí porque salen más candidatos, más bajo = salen menos). NO es una prueba de que gane, ni un Sharpe, ni una rentabilidad: lo único probado es lo que aprueba el examen oculto", familias_donde_busca_mas: lb.familias_que_mejor_funcionan, familias_donde_busca_menos: lb.familias_que_peor }); } catch (e) {} return ""; }
 export async function reintentos() { let L = [];
   await conRepo((dir) => { const d = path.join(dir, "reintentos"); if (existsSync(d)) L = readdirSync(d).filter((f) => /^[a-z0-9-]{6,48}\.json$/.test(f)).map((f) => ({ id: f.slice(0, -5), j: leeJ(path.join(d, f)) })).filter((x) => x.j && x.j.enc); return false; });
   if (!L.length) { log("no hay mensajes pendientes de reintentar"); return; }
