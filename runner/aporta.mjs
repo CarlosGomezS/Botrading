@@ -123,10 +123,33 @@ async function describeImagen(b64, mime) { const G = env("GROQ_KEY"); if (!G) re
       if (!r.ok) continue; const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").trim(); if (t) return t; } catch (e) {} }
   return null; }
 
+// ---------- 🔧 arreglar recetas que la IA escribió mal ----------
+export async function arregla(res, KEY = env("GEMINI_KEY")) { const malas = res.ideas.filter((x) => !x.r).slice(0, 4); if (!malas.length) return;
+  const P = `Eres el investigador del laboratorio. Estas ideas son buenas pero su RECETA no se puede usar. Escríbelas bien con la gramática (respeta EXACTAMENTE la idea: dirección, horas, condiciones).
+GRAMÁTICA: ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} · [OP,x] con OP en ${JSON.stringify(F.OP1)} · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} · números.
+RECETA: {"f":fórmula,"lado":1 o 0,"q":índice en ${JSON.stringify(F.QS)},"dir":1 o -1,"h":índice en ${JSON.stringify(F.HS)} (horas),"s":índice en ${JSON.stringify(F.SLS)} (stop)} y, si la fórmula es una condición de sí/no, "u":0.5. Máximo ${F.MAX_NODOS} piezas.
+Ejemplos: VWAP 24 h = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]] · financiación muy negativa = ["menor",["s","financiacion"],-0.0002] · de 13 a 17 h UTC = ["y",["mayor",["s","hora"],12.5],["menor",["s","hora"],17.5]] · volumen alto = ["mayor",["s","volumen"],["*",2,["media",["s","volumen"],24]]].
+IDEAS: ${JSON.stringify(malas.map((x, i) => ({ n: i, titulo: x.titulo, idea: x.idea, receta_mala: x.mal || null, fallos: x.mal ? porQueMal(x.mal) : ["no tiene receta"] })))}
+Responde SOLO JSON: {"recetas":[{"n":número de la idea,"receta":RECETA}]}`;
+  let J = null; if (KEY) { const g = await gemini(KEY, [{ text: P }], true, Date.now() + 2 * 60e3); if (g) J = g.json; }
+  if (!J) { let Rs = []; try { Rs = await consultaIA(P); } catch (e) {} const b = Rs.find((x) => x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; }
+  let ok = 0; for (const z of (J && Array.isArray(J.recetas) ? J.recetas : [])) { const x = malas[+z.n]; if (!x || x.r) continue; const r = F.valida(F.normaliza(z.receta)); if (!r) continue; x.r = r; x.k = F.clave(r); x.nom = F.describe(r); x.recetaMal = false; x.arreglada = true; ok++; }
+  log(`🔧 recetas arregladas: ${ok} de ${malas.length}`); }
 // ---------- analizar un mensaje completo ----------
+// v1.0 · #544 · 🔧 por qué una receta NO vale (para pedirle a la IA que la arregle en vez de perder la idea)
+export function porQueMal(r0) { const r = F.normaliza(r0), e = []; if (!r || typeof r !== "object") return ["no es un objeto JSON"];
+  if (!(r.dir === 1 || r.dir === -1)) e.push(`"dir" tiene que ser 1 o -1`); if (!(Number.isInteger(r.q) && r.q >= 0 && r.q < F.QS.length)) e.push(`"q" tiene que ser un índice de 0 a ${F.QS.length - 1}`);
+  if (!(Number.isInteger(r.h) && r.h >= 0 && r.h < F.HS.length)) e.push(`"h" tiene que ser un índice de 0 a ${F.HS.length - 1}`); if (!(Number.isInteger(r.s) && r.s >= 0 && r.s < F.SLS.length)) e.push(`"s" tiene que ser un índice de 0 a ${F.SLS.length - 1}`);
+  const mira = (x, d) => { if (e.length > 8) return; if (typeof x === "number") return; if (!Array.isArray(x)) return e.push(`no entiendo ${JSON.stringify(x).slice(0, 40)}`); const op = x[0];
+    if (op === "s") { if (!F.SERIES.includes(x[1])) e.push(`serie desconocida «${x[1]}» (valen: ${F.SERIES.join(", ")})`); return; }
+    if (F.OP1W.includes(op)) { if (!F.VENT.includes(x[2])) e.push(`ventana ${x[2]} no permitida en «${op}» (valen: ${F.VENT.join(", ")})`); return mira(x[1], d + 1); }
+    if (F.OP1.includes(op)) { if (x.length !== 2) e.push(`«${op}» lleva 1 cosa`); return mira(x[1], d + 1); }
+    if (F.OP2.includes(op)) { if (x.length !== 3) e.push(`«${op}» lleva 2 cosas`); mira(x[1], d + 1); return mira(x[2], d + 1); }
+    e.push(`operación desconocida «${op}»`); };
+  mira(r.f, 0); if (!e.length && !F.valida(r)) e.push(`fórmula demasiado larga (máx. ${F.MAX_NODOS} piezas) o sin ninguna serie de precio, volumen, financiación o BTC`); return e; }
 export function limpiaRes(J, modelo) { const L = (a, n, m) => (Array.isArray(a) ? a : []).map((x) => String(x || "").slice(0, m)).filter(Boolean).slice(0, n);
   const ideas = (Array.isArray(J.ideas) ? J.ideas : []).slice(0, 5).map((x) => { const r = x && x.receta ? F.valida(F.normaliza(x.receta)) : null;
-    return { titulo: String((x && x.titulo) || "Idea").slice(0, 80), idea: String((x && x.idea) || "").slice(0, 500), r: r || null, k: r ? F.clave(r) : null, nom: r ? F.describe(r) : null, recetaMal: !!(x && x.receta && !r) }; }).filter((x) => x.idea || x.r);
+    return { titulo: String((x && x.titulo) || "Idea").slice(0, 80), idea: String((x && x.idea) || "").slice(0, 500), r: r || null, k: r ? F.clave(r) : null, nom: r ? F.describe(r) : null, recetaMal: !!(x && x.receta && !r), mal: x && x.receta && !r ? x.receta : undefined }; }).filter((x) => x.idea || x.r);
   return { tipo: String(J.tipo || "otro").slice(0, 20), resumen: String(J.resumen || "").slice(0, 600), valido: J.valido === true || J.valido === "true", por_que: String(J.por_que || J.porque || "").slice(0, 800),
     aprendido: L(J.aprendido, 6, 300), ideas, descartado: L(J.descartado, 4, 300), respuesta: String(J.respuesta || J.resumen || "").slice(0, 1500), modelo }; }
 export async function analiza(m, ctxLab = "", opciones = {}) {
@@ -153,6 +176,9 @@ export async function analiza(m, ctxLab = "", opciones = {}) {
     const corto = mat.map((x) => ({ ...x, texto: x.texto ? x.texto.slice(0, 3500) : x.texto, subtitulos: x.subtitulos ? x.subtitulos.slice(0, 3500) : x.subtitulos, b64: undefined, pdf: undefined })), P2 = promptAporte(String(txt).slice(0, 9000), corto, ctxLab);
     if (KEY) { const g = await gemini(KEY, [{ text: P2 }], true, Date.now() + 3 * 60e3); if (g && g.json) res = limpiaRes(g.json, g.modelo); }
     if (!res) { let Rs = []; try { Rs = await consultaIA(P2); } catch (e) {} const b = Rs.find((x) => x.json && (x.json.respuesta || x.json.resumen)); if (b) res = limpiaRes(b.json, b.modelo); } }
+  // v1.0 · #544 · 🔧 si alguna idea trae receta pero NO vale (o no trae receta), se le pide a la IA que la escriba bien, diciéndole el fallo exacto
+  if (res && (res.ideas || []).some((x) => !x.r)) { try { await arregla(res, KEY); } catch (e) { log("arreglo de recetas: " + String(e.message).slice(0, 60)); } }
+  for (const x of (res && res.ideas) || []) delete x.mal;
   const leido = mat.map((x) => ({ que: x.youtube ? "vídeo" : x.archivo ? "archivo" : "web", nombre: (x.archivo || x.titulo || x.url || "").slice(0, 120), ok: !x.error, nota: x.error || (x.youtube && !x.subtitulos ? "sin subtítulos" : undefined) }));
   if (!res) return { error: true, reintento: true, respuesta: "Ahora mismo todas las IAs están saturadas (han llegado a su límite de uso gratis). No hace falta que lo reenvíes: lo vuelvo a intentar yo solo cada 20 minutos y te contesto aquí.", leido };
   return { ...res, leido }; }

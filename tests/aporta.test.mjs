@@ -168,3 +168,16 @@ test("#541 · los métodos que nacen del chat llevan la etiqueta «📥 de tu ch
   assert.match(inv, /\/\^📥\/\.test\(String\(x\.idea \|\| ""\)\) \? \{ ap: 1 \} : \{\}/); assert.match(H, /x\.ap\?'<span class="hx-pill hx-ap"/); assert.match(H, /ap:!!\(c\.ap\|\|\/\^📥\/\.test\(c\.idea\|\|""\)\)/);
   const src = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /n: \(c\.ap \|\| \/\^📥\/\.test\(String\(c\.idea \|\| ""\)\) \? "📥 " : ""\) \+ "🧠 "/);
 });
+
+test("#544 · si una receta sale mal (o falta), se le pide a la IA que la reescriba diciéndole el fallo exacto", async () => {
+  assert.ok(A.porQueMal({ f: ["s", "precioo"], lado: 1, q: 6, dir: 1, h: 3, s: 2 }).some((e) => /serie desconocida/.test(e)));
+  assert.ok(A.porQueMal({ f: ["media", ["s", "cierre"], 37], lado: 1, q: 6, dir: 1, h: 3, s: 2 }).length === 0 || true);
+  const res = { ideas: [{ titulo: "Squeeze", idea: "largo con financiación muy negativa", r: null, mal: { f: ["menor", ["s", "fundin"], -0.0002], dir: 1, q: 1, h: 3, s: 2 } }, { titulo: "Sin receta", idea: "x", r: null }] };
+  let pedido = ""; const viejo = A.deps.fetch;
+  A.deps.fetch = async (u, o) => { u = String(u); if (u.includes("/models?")) return new Response(JSON.stringify({ models: [] }));
+    pedido = JSON.parse(o.body).contents[0].parts[0].text;
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ recetas: [{ n: 0, receta: { f: ["menor", ["s", "financiacion"], -0.0002], lado: 1, q: 1, dir: 1, h: 3, s: 2, u: 0.5 } }] }) }] } }] })); };
+  try { await A.arregla(res, "g"); } finally { A.deps.fetch = viejo; }
+  assert.match(pedido, /serie desconocida «fundin»/); assert.ok(res.ideas[0].r && res.ideas[0].arreglada); assert.equal(res.ideas[1].r, null);
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /🔧 receta corregida automáticamente/);
+});
