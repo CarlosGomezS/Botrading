@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), app = H.slice(H.indexOf('<script id="hl-app"'));
 test("#500 · la copia de claves va cifrada (AES-GCM + PBKDF2 600.000) y solo con nombres de una lista cerrada", () => {
-  assert.match(app, /const KCOP=\["HL_WALLET","HL_AGENT_KEY","TELEGRAM_TOKEN","TELEGRAM_CHAT","BITVAVO_KEY","BITVAVO_SECRET","OKX_KEY","OKX_SECRET","OKX_PASSPHRASE","TELEGRAM_USER","GROQ_KEY","OPENROUTER_KEY","NVIDIA_KEY","ZAI_KEY","GEMINI_KEY","CF_ACCOUNT_ID","CF_AI_TOKEN","SAMBANOVA_KEY"\]/);
+  assert.match(app, /const KCOP=\["HL_WALLET","HL_AGENT_KEY","TELEGRAM_TOKEN","TELEGRAM_CHAT","BITVAVO_KEY","BITVAVO_SECRET","OKX_KEY","OKX_SECRET","OKX_PASSPHRASE","TELEGRAM_USER","GROQ_KEY","OPENROUTER_KEY","NVIDIA_KEY","ZAI_KEY","GEMINI_KEY","CF_ACCOUNT_ID","CF_AI_TOKEN"\]/);
   assert.match(app, /name:"PBKDF2",salt,iterations:it,hash:"SHA-256"/); assert.match(app, /cifra\(txt,p\)\{[^}]*600000/);
   assert.match(app, /enc:await cifra\(JSON\.stringify\(k\),p\)/, "el archivo exportado va cifrado");
   assert.match(app, /localStorage\.setItem\(BOV,JSON\.stringify\(await cifra\(/, "la copia del móvil va cifrada");

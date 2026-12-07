@@ -101,14 +101,19 @@ async function modelosGemini(KEY) {
   try { const r = await deps.fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": KEY }, signal: AbortSignal.timeout(20000) }); const j = await r.json();
     const ms = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /gemini/i.test(n) && /flash|pro/i.test(n) && !/image|tts|audio|live|embed|vision|thinking-exp|computer|robotics|nano|banana/i.test(n));
     const ver = (n) => +((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0), lite = (n) => (/lite/.test(n) ? 1 : 0), pre = (n) => (/preview|exp/.test(n) ? 1 : 0), pro = (n) => (/pro/.test(n) ? 0 : 1);
-    ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b)); if (ms.length) return [...ms.filter((n) => !/pro/.test(n)).slice(0, 3), ...ms.filter((n) => /pro/.test(n)).slice(0, 1)];   // v1.0 · #523 · primero «flash»: con la clave gratis los «pro» casi siempre contestan 429 y se perdía tiempo
+    ms.sort((a, b) => pro(a) - pro(b) || lite(a) - lite(b) || ver(b) - ver(a) || pre(a) - pre(b));
+    // v1.0 · #546 · con la MISMA clave gratis, Google da cupo aparte a «flash-lite» y a Gemma: cuando los flash están saturados (429), suelen seguir libres
+    const todos = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, ""));
+    const gm = todos.filter((n) => /^gemma-\d/.test(n) && /-it$/.test(n)).sort((a, b) => (+((b.match(/gemma-(\d+)/) || [])[1]) - +((a.match(/gemma-(\d+)/) || [])[1])) || (+((b.match(/-(\d+)b-/) || [])[1] || 0) - +((a.match(/-(\d+)b-/) || [])[1] || 0)));
+    const extra = [...ms.filter((n) => /lite/.test(n) && !/pro/.test(n)).slice(0, 1), ...gm.slice(0, 1)];
+    if (ms.length) return [...new Set([...ms.filter((n) => !/pro/.test(n) && !/lite/.test(n)).slice(0, 3), ...ms.filter((n) => /pro/.test(n)).slice(0, 1), ...extra])];   // v1.0 · #523 · primero «flash»: con la clave gratis los «pro» casi siempre contestan 429 y se perdía tiempo
   } catch (e) {}
   return ["gemini-2.5-flash", "gemini-2.0-flash"]; }
 // v1.0 · #529 · con TOPE de tiempo: antes, si Gemini iba lento, cada modelo esperaba hasta 4 min y el mensaje tardaba muchísimo en contestarse
 export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 60e3) {
   for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) { const queda = hasta - Date.now(); if (queda < 20000) { log("Gemini: sin tiempo, paso a las otras IAs"); return null; }
     try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(Math.min(150000, queda)),
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
+        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json && !/^gemma/.test(m) ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
       if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); if (t) break; await deps.espera(4000); continue; }
       if (!r.ok) { log(`Gemini ${m}: HTTP ${r.status}`); break; }
       const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || "").join("") || "";

@@ -30,7 +30,6 @@ export const PRUEBAS = {
   CF_ACCOUNT_ID: async (k, E) => (/^[a-f0-9]{32}$/i.test(k) ? (env0(E, "CF_AI_TOKEN") ? R("ok", "formato correcto (la conexión se prueba con el token)") : R("aviso", "falta el token de Cloudflare (CF_AI_TOKEN)")) : R("mal", "no parece un número de cuenta de Cloudflare (son 32 letras y números)")),
   CF_AI_TOKEN: async (k, E, f) => { const a = env0(E, "CF_ACCOUNT_ID"); if (!/^[a-f0-9]{32}$/i.test(a)) return R("aviso", "falta o está mal el número de cuenta (CF_ACCOUNT_ID)");
     return chatVarios(f, `https://api.cloudflare.com/client/v4/accounts/${a}/ai/v1/chat/completions`, k, ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/openai/gpt-oss-20b", "@cf/qwen/qwen3-30b-a3b-fp8"]); },
-  SAMBANOVA_KEY: async (k, E, f) => chatVarios(f, "https://api.sambanova.ai/v1/chat/completions", k, ["gpt-oss-120b", "MiniMax-M3.1-Flash", "GLM-5.3"]),
   ALPACA_KEY: async (k, E, f) => { const i = k.indexOf(":"); if (i < 1) return R("mal", "debe tener el formato ID:SECRETO");
     const x = await http(f, "https://data.alpaca.markets/v2/stocks/AAPL/bars/latest?feed=iex", { headers: { "APCA-API-KEY-ID": k.slice(0, i), "APCA-API-SECRET-KEY": k.slice(i + 1) } }); return x.err ? R("mal", x.err) : porCodigo(x.s); },
   TWELVEDATA_KEY: async (k, E, f) => { const x = await http(f, "https://api.twelvedata.com/api_usage?apikey=" + encodeURIComponent(k)); if (x.err) return R("mal", x.err);

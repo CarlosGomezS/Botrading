@@ -22,5 +22,5 @@ test("nunca la contraseña de la app ni claves en el registro", () => {
 test("la app: llave de un solo uso con la parte privada NO extraíble, y solo guarda nombres de la lista", () => {
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /generateKey\(\{name:"RSA-OAEP",modulusLength:2048,publicExponent:new Uint8Array\(\[1,0,1\]\),hash:"SHA-256"\},false,/);
-  assert.match(H, /if\(KCOP\.includes\(k\)&&typeof v==="string"&&v\.trim\(\)\)/); assert.match(H, /id="hx-trae"/); assert.match(H, /"GROQ_KEY","OPENROUTER_KEY","NVIDIA_KEY","ZAI_KEY","GEMINI_KEY","CF_ACCOUNT_ID","CF_AI_TOKEN","SAMBANOVA_KEY"\],BOV=/);
+  assert.match(H, /if\(KCOP\.includes\(k\)&&typeof v==="string"&&v\.trim\(\)\)/); assert.match(H, /id="hx-trae"/); assert.match(H, /"GROQ_KEY","OPENROUTER_KEY","NVIDIA_KEY","ZAI_KEY","GEMINI_KEY","CF_ACCOUNT_ID","CF_AI_TOKEN"\],BOV=/);
 });

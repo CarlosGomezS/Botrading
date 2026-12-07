@@ -123,15 +123,13 @@ async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000) {
 // v1.0 · #545 · Groq gratis cuenta la pregunta Y la respuesta máxima pedida en su límite de ~8.000 tokens por minuto: antes se pedían
 //   ~4.000 de pregunta + 7.000 de respuesta y daba «saturado» (429) siempre. Ahora va una pregunta más corta y una respuesta máxima que caben.
 export const GROQ_CHARS = 10000, GROQ_MAXTOK = 4000;
-// v1.0 · #545 · 🆕 IAs de reserva SOLO para el chat «Enseña al laboratorio» (o.reserva): Cloudflare Workers AI y SambaNova, gratis y sin tarjeta.
+// v1.0 · #545 · 🆕 IA de reserva SOLO para el chat «Enseña al laboratorio» (o.reserva): Cloudflare Workers AI, gratis y sin tarjeta. (#546: SambaNova quitada, ya no es gratis)
 //   Tienen cupo diario pequeño, así que no las gasta el investigador: el chat tiene prioridad.
 export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/qwen/qwen3.8-27b", "@cf/qwen/qwen3-30b-a3b-fp8"];
-export const SN_MODELOS = ["GLM-5.3", "gpt-oss-120b", "MiniMax-M3.1-Flash"];
 export async function consultaIA(prompt, o = {}) {
   const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [];
-  if (o.reserva) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN"), SN = env("SAMBANOVA_KEY");
-    if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000));
-    if (SN) T.push(pregunta("https://api.sambanova.ai/v1/chat/completions", SN, SN_MODELOS, prompt, {}, 6000)); }
+  if (o.reserva) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN");
+    if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000)); }
   if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK)));
   if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" })));
   if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt) : null)));

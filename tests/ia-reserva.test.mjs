@@ -14,13 +14,13 @@ async function conFetch(envs, fn) {
 }
 const CA = "0123456789abcdef0123456789abcdef";
 
-test("#545 el chat (reserva) usa Cloudflare y SambaNova", async () => {
+test("#545/#546 el chat (reserva) usa Cloudflare y ya NO SambaNova (dejó de ser gratis)", async () => {
   const { r, llamadas } = await conFetch({ CF_ACCOUNT_ID: CA, CF_AI_TOKEN: "t", SAMBANOVA_KEY: "s" }, () => consultaIA("pregunta", { reserva: true }));
   const cf = llamadas.find((x) => x.url === `https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`);
   const sn = llamadas.find((x) => x.url === "https://api.sambanova.ai/v1/chat/completions");
-  assert.ok(cf && sn, "llama a las dos");
+  assert.ok(cf, "llama a Cloudflare"); assert.equal(sn, undefined, "SambaNova ya no");
   assert.match(cf.body.model, /^@cf\//); assert.equal(cf.h.Authorization, "Bearer t");
-  assert.equal(r.length, 2); assert.ok(r.every((x) => x.json.respuesta === "hola"));
+  assert.equal(r.length, 1); assert.ok(r.every((x) => x.json.respuesta === "hola"));
 });
 
 test("#545 el investigador (sin reserva) NO gasta el cupo de Cloudflare ni SambaNova", async () => {
@@ -44,8 +44,24 @@ test("#545 Groq: pregunta + respuesta máxima caben en su límite gratis (~8.000
 
 test("#545 la app tiene sitio para las claves nuevas y el chat las recibe", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), y = readFileSync(new URL("../.github/workflows/aporta.yml", import.meta.url), "utf8");
-  for (const k of ["CF_ACCOUNT_ID", "CF_AI_TOKEN", "SAMBANOVA_KEY"]) { assert.ok(h.includes(`secField(["${k}"`), k); assert.ok(y.includes(`${k}: \${{ secrets.${k} }}`), k); }
-  assert.match(h, /ZAI_KEY\|CF_ACCOUNT_ID\|CF_AI_TOKEN\|SAMBANOVA_KEY/);
+  for (const k of ["CF_ACCOUNT_ID", "CF_AI_TOKEN"]) { assert.ok(h.includes(`secField(["${k}"`), k); assert.ok(y.includes(`${k}: \${{ secrets.${k} }}`), k); }
+  assert.match(h, /ZAI_KEY\|CF_ACCOUNT_ID\|CF_AI_TOKEN\|ALPACA/); assert.ok(!/SAMBANOVA/.test(h) && !/SAMBANOVA/.test(y));
   const a = readFileSync(new URL("../runner/aporta.mjs", import.meta.url), "utf8");
   assert.equal((a.match(/consultaIA\([^)]*\)?[^;]*\{ reserva: true \}/g) || []).length, 3);
 });
+
+test("#546 Gemini: con la misma clave también prueba Flash-Lite y Gemma (cupo aparte) y a Gemma no le pide «modo JSON»", async () => {
+  const A = await import("../runner/aporta.mjs"); const viejo = A.deps.fetch, ve = A.deps.espera, pedidos = [];
+  const lista = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.8-flash-lite", "gemini-3.1-pro-preview", "gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemma-3-27b-it"].map((n) => ({ name: "models/" + n, supportedGenerationMethods: ["generateContent"] }));
+  A.deps.espera = async () => {};
+  A.deps.fetch = async (url, o = {}) => { url = String(url); if (url.includes("/models?")) return { ok: true, status: 200, json: async () => ({ models: lista }) };
+    const m = url.match(/models\/([^:]+):/)[1]; pedidos.push({ m, b: JSON.parse(o.body) });
+    if (m.startsWith("gemma")) return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"respuesta":"hola"}' }] } }] }) };
+    return { ok: false, status: 429, json: async () => ({}), text: async () => "" }; };
+  try { const r = await A.gemini("k", [{ text: "x" }]); assert.equal(r.modelo, "gemma-4-31b-it"); assert.equal(r.json.respuesta, "hola");
+    assert.ok(pedidos.some((p) => p.m === "gemini-3.8-flash-lite"), "prueba Flash-Lite");
+    const g = pedidos.find((p) => p.m === "gemma-4-31b-it"); assert.equal(g.b.generationConfig.responseMimeType, undefined);
+    assert.equal(pedidos.find((p) => p.m === "gemini-3.8-flash").b.generationConfig.responseMimeType, "application/json");
+  } finally { A.deps.fetch = viejo; A.deps.espera = ve; }
+});
+

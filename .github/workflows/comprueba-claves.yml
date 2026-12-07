@@ -33,7 +33,6 @@ jobs:
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
-          SAMBANOVA_KEY: ${{ secrets.SAMBANOVA_KEY }}
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
           POLYGON_KEY: ${{ secrets.POLYGON_KEY }}
