@@ -118,3 +118,9 @@ test("#535 · entrada nueva: logo, lema y aviso de cifrado (la comprobación de 
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /<div class="g-logo">/); assert.match(H, /<h2>CriptoBot<\/h2><div class="g-lema">Trading con IA<\/div>/); assert.match(H, /id="gate-pw" type="password"/); assert.match(H, /<button id="gate-go" type="submit">Entrar<\/button>/);
 });
+
+test("#536 · tamaño de toda la app (4 tamaños), aplicado antes de pintar; con letra grande todo cabe a lo ancho; margen bajo los atajos del chat", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /if\(z>=0\.8&&z<=1\.3&&z!==1\)\{r\.style\.zoom=z;/); for (const z of ["0.88", "1", "1.12", "1.25"]) assert.match(H, new RegExp("\\[" + z.replace(".", "\\.") + ',"A","'));
+  assert.match(H, /html\.zoom-g \.top \.brand h1 \.vtag\{font-size:0!important/); assert.match(H, /#hx-chat \.hc-rap\{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 8px;/);
+});
