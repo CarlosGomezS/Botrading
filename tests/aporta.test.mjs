@@ -124,3 +124,8 @@ test("#536 · tamaño de toda la app (4 tamaños), aplicado antes de pintar; con
   assert.match(H, /if\(z>=0\.8&&z<=1\.3&&z!==1\)\{r\.style\.zoom=z;/); for (const z of ["0.88", "1", "1.12", "1.25"]) assert.match(H, new RegExp("\\[" + z.replace(".", "\\.") + ',"A","'));
   assert.match(H, /html\.zoom-g \.top \.brand h1 \.vtag\{font-size:0!important/); assert.match(H, /#hx-chat \.hc-rap\{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 8px;/);
 });
+
+test("#537 · mientras la IA piensa, el botón dice «Pensando…» (antes un «1» rojo parecía un mensaje sin leer); al llegar, «✓ Respuesta lista»", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /t\.textContent=listo\?"Respuesta lista":k\?"Pensando":"Chat IA"/); assert.match(H, /const n=document\.getElementById\("hx-fab-n"\);if\(n\)n\.hidden=true\}/);
+});
