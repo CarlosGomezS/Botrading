@@ -180,8 +180,11 @@ export function listaReal(aprobadas) {
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.
 export const ESP_N = 3;
-export function eligeEspeculativos(casi, n = ESP_N) {
-  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3)
+// v1.0 · #514 · «usable»: un método cuya receta de IA ya no existe NO se puede calcular → antes se saltaba en silencio y el bot vigilaba con 2 de 3;
+//   ahora se elige el siguiente, para vigilar SIEMPRE con 3 que funcionen
+export function iaUsable(IA) { const ids = new Set((IA || []).map((r) => r && r.id)); return (x) => !!x && !!x.g && (!x.g.ia || ids.has(x.g.ia)) && (!x.g.iab || ids.has(x.g.iab)); }
+export function eligeEspeculativos(casi, n = ESP_N, usable = () => true) {
+  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && usable(x))
     .sort((p, q) => q.b.ret - p.b.ret), out = [], ideas = new Set();
   for (const x of L) { const idea = String(x.n).split(" + ")[0]; if (ideas.has(idea) || out.some((y) => JSON.stringify(y.g) === JSON.stringify(x.g))) continue; ideas.add(idea); out.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); if (out.length >= n) break; }
   return out; }
@@ -211,10 +214,11 @@ async function metodo(puesto = 1, esp = false) {
   const L = await get("caza-lab", "caza-lab.json"), lista = listaReal(L.aprobadas);
   // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
   let inv = []; if (!lista.length) { try { inv = listaInv(await get("investigador", "investigador.json")); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
-  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos(L.casi) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
+  let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
+  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos(L.casi, ESP_N, iaUsable(IA)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
-  let IA = []; try { const RX = await import("./ia-receta.mjs"), j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RX.validaReceta(r, FNk)).filter(Boolean); x.RX = RX; if (xs) for (const y of xs) y.RX = RX; } catch (e) {}
+  if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
   return { x, xs, eq, IA, U: L.criptos || [] };
 }
 // construye la señal de una pieza (a o b) del método: receta de la IA por su id, o señal clásica por su posición en la lista (se comprueba con el nombre)
