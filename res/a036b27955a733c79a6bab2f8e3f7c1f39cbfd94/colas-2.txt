@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"colas","seed":6,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"colas","seed":7,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"colas","seed":8,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"colas","seed":9,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"colas","seed":10,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
