@@ -56,14 +56,14 @@ async function velasHl(c, desde, fin, k) { for (let t = desde; t < fin; t += 400
 async function financiacion(c, desde, fin, f) { let t = desde; for (let g = 0; g < 40 && t < fin; g++) { const r = await post({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) f.set(Math.floor(+x.time / H) * H, +x.fundingRate); const last = +r[r.length - 1].time; if (last <= t) break; t = last + 1; await deps.espera(250); } }
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
-  const U0 = universo(meta, ctxs), fin = Math.floor(Date.now() / H) * H, ini = fin - 540 * 864e5, D = {}, CA = await leeCache(log), nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
+  const U0 = universo(meta, ctxs), fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = await leeCache(log), nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
   const U = []; let nuevas = 0, esperan = 0;
   for (const c of U0) {
     const e = CA.c[c]; let k, f, s;
     if (e) {   // ya en la caché: solo lo nuevo (y las últimas REFRESCO_H horas otra vez)
       ({ k, f } = desdeCache(e)); s = e.s; for (const t of [...k.keys()]) if (t < ini) k.delete(t); for (const t of [...f.keys()]) if (t < ini) f.delete(t);
       const ultK = k.size ? Math.max(...k.keys()) : ini, ultF = f.size ? Math.max(...f.keys()) : ini, dk = Math.max(ini, ultK - REFRESCO_H * H), df = Math.max(ini, ultF - REFRESCO_H * H);
-      try { if (s === "okx") await velasOkx(c, dk, k); else await velasHl(c, dk, fin, k); await financiacion(c, df, fin, f); } catch (er) { nueva.c[c] = e; log(`  ${c}: no se ha podido actualizar (${String(er.message).slice(0, 40)}), fuera esta ronda`); continue; }
+      try { if (ultK >= fin - H && ultF >= fin - H) { /* #573 · 2B: la caché ya cubre hasta «fin» (walk-forward con el reloj atrás): nada que descargar */ } else { if (s === "okx") await velasOkx(c, dk, k); else await velasHl(c, dk, fin, k); await financiacion(c, df, fin, f); } } catch (er) { nueva.c[c] = e; log(`  ${c}: no se ha podido actualizar (${String(er.message).slice(0, 40)}), fuera esta ronda`); continue; }
     } else {
       if (c !== "BTC" && nuevas >= NUEVAS_MAX) { esperan++; continue; } nuevas++;
       // v360 · Hyperliquid solo da las últimas 5.000 velas (~208 días): la historia larga de precios sale de OKX (mismo contrato perpetuo
@@ -74,6 +74,7 @@ export async function datos(log) {
       try { if (k.size < 24 * 300) { s = "hl"; await velasHl(c, ini, fin, k); } await financiacion(c, ini, fin, f); } catch (er) { log(`  ${c}: no se ha podido descargar (${String(er.message).slice(0, 40)}), fuera esta ronda`); continue; }
     }
     for (const t of [...k.keys()]) if (t >= fin) k.delete(t);   // la vela de la hora en curso aún no ha cerrado
+    for (const t of [...f.keys()]) if (t >= fin) f.delete(t);   /* #573 · 2B: tampoco financiación de después de «fin» */
     D[c] = { k, f }; U.push(c); nueva.c[c] = aCache(s, k, f, ini, fin); log(`  ${c}: ${k.size} velas de 1 h · ${f.size} horas de financiación`);
   }
   for (const [c, e] of Object.entries(CA.c)) if (!nueva.c[c] && Date.now() - (+e.t0 + e.k.length * H) < 30 * 864e5) nueva.c[c] = e;   // las que hoy no entran (poco volumen) se guardan 30 días por si vuelven

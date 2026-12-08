@@ -99,7 +99,10 @@ export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Bool
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mete([i, j]);
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let l = j + 1; l < P.length; l++) mete([i, j, l]);
   return out; }
-export const OOS_N = 30, OOS_T = 2, IS_T = 3;
+// v2.0 · #574 · 2C · 🎯 CALIBRADO CON MERCADOS DE CONTROL (230 simulaciones independientes, referencias/571/controles-2C-calibracion.txt):
+//   con t ≥ 2 en el examen y t ≥ 3 antes, en mercados SIN ventaja aprobaba algo el 5,6 % de las veces (cota 9,6 %); con t ≥ 3 y t ≥ 4, 0 de 160
+//   (cota 1,9 %), perdiendo solo 2 de 39 detecciones de ventajas reales. Solo se endurece: nunca se relaja.
+export const OOS_N = 30, OOS_T = 3, IS_T = 4;
 // v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
 export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
@@ -274,15 +277,17 @@ export async function lab(log = console.log) {
     const R = elegidos.map(({ x, g }) => { const z = ser(g), est = QN.estadisticos(z.dias), vs = [g, ...vecinos(g)].map((v, j) => ({ id: j ? "vecino " + j : "original", dias: (j ? ser(v) : z).dias })), purga = Math.ceil(Math.max(...[g, ...(g.eq || [])].map((y) => +y.h || 0)) / 24) + 1;
       const comp = Array.isArray(g.eq) ? null : [["solo la señal", { ...g, b: null, f: "sin filtro" }], ["señal + confirmación", { ...g, f: "sin filtro" }], ["señal + filtro", { ...g, b: null }], ["completo", g]].filter(([, v], j, A) => j === A.length - 1 || JSON.stringify(v) !== JSON.stringify(g)).map(([que, v]) => { const c = cartera(opsG(v), M, i0, i1, 5, v.sl); return { que, ret: +c.ret.toFixed(4), pf: +(+c.pf).toFixed(2), n: c.n, tD: c.tD }; });
       const a = { n: x.n.slice(0, 160), idea: ideaDe(x), h: g.h, sl: g.sl, est, c2: { ret: +cartera(opsG(g), M, i0, i1, 5, g.sl, 2).ret.toFixed(4) }, boot: QN.bootstrapBloques(z.dias, { seed }), azar: QN.azarEquivalente(opsG(g), M, i0, i1, { sl: g.sl, B: 200, seed }),
-        wf: QN.walkForward(vs, { purga }), reg: QN.porRegimen(z.trades, REG, T), componentes: comp, series: vs.map((v) => v.dias) };
+        wf: QN.walkForward(vs, { purga }), reg: QN.porRegimen(z.trades, REG, T), componentes: comp, series: vs.map((v) => v.dias),
+        /* #573 · 2D robustez (informe) */ subperiodos: QN.subperiodos(z.dias), sensibilidad: QN.sensibilidad(QN.estadisticos(z.dias).ret, vs.slice(1).map((v) => QN.estadisticos(v.dias).ret)) };
       return a; });
     const todas = R.flatMap((a) => a.series), nEffCorr = QN.nEfectivoCorr(R.map((a) => a.series[0])), nIdeas = mem.ideasVistas.length, nEff = Math.max(1, Math.round(nIdeas * Math.min(1, nEffCorr / Math.max(1, R.length))));
+    const CARTERA = (() => { try { return QN.carteraInforme(R.map((a) => ({ id: a.n.slice(0, 80), dias: a.series[0] }))); } catch (e) { return null; } })();   /* #573 · 2F (solo informe) */
     const PBO = QN.pbo(todas); for (const a of R) { a.dsr = a.est ? QN.deflatedSharpe({ sr: a.est.sharpeDia, n: a.est.dias, asim: a.est.asimetria, curt: a.est.curtosis, nPruebas: nEff, varSR }) : null; a.robustez = QN.robustez(a, PBO && PBO.pbo); delete a.series; }
     R.sort((p, q) => q.robustez.nivel - p.robustez.nivel || ((q.dsr && q.dsr.dsr) || 0) - ((p.dsr && p.dsr.dsr) || 0) || q.robustez.pasa - p.robustez.pasa);   /* primero lo que resiste a la suerte de seleccionar; nunca por rentabilidad */
     const bench = (() => { const b = M.BTC.C; const idx = U.filter((c) => M[c].C[i0] > 0 && M[c].C[i1 - 1] > 0).map((c) => M[c].C[i1 - 1] / M[c].C[i0] - 1); return { btc: +(b[i1 - 1] / b[i0] - 1).toFixed(4), indiceIgual: +(idx.reduce((p, q) => p + q, 0) / Math.max(1, idx.length)).toFixed(4) }; })();
     return { t: new Date().toISOString(), version: QN.VERSION_PROC, periodo: { desde: new Date(T[i0]).toISOString(), hasta: new Date(T[i1 - 1]).toISOString(), dias: Math.round((i1 - i0) / 24), nota: "solo datos de ANTES del examen oculto; la búsqueda ya los usó: no es una prueba independiente" },
       pruebas: { estaRonda: FILAS.length, ideasDistintasAcumuladas: nIdeas, nEfectivoCorrMuestra: nEffCorr, nEfectivoUsado: nEff, varianzaSharpe: +varSR.toExponential(3), nota: "las variantes de una misma idea no cuentan como pruebas independientes" },
-      pbo: PBO, benchmark: bench, exploratorio: QN.exploratorio(M, U, T, i0, i1, { seed }), metodos: R, segundos: Math.round((Date.now() - t0) / 1000) }; }
+      pbo: PBO, benchmark: bench, exploratorio: QN.exploratorio(M, U, T, i0, i1, { seed }), cartera: CARTERA, metodos: R, segundos: Math.round((Date.now() - t0) / 1000) }; }
   // v2.0 · #570 · 📋 INFORME DE LA RONDA (13 puntos, con etiquetas) — solo datos de antes del examen, salvo el podio (que ya es público)
   const CATS = {}; for (const x of FILAS) CATS[x.cat] = (CATS[x.cat] || 0) + 1;
   const INFORME = { t: new Date().toISOString(), etiquetas: "[VERIFICADO] = calculado por el motor · [HIPÓTESIS] = pista pendiente de probar · [NO DISPONIBLE] = no se puede saber con lo que hay",

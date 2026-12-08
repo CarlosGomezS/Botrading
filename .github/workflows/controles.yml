@@ -20,22 +20,22 @@ jobs:
       matrix:
         # #571 · repetición con el GENERADOR v2 (corrientes independientes por tipo, semilla y uso; búsqueda distinta en cada simulación)
         tipo: [normal, colas, garch, regimenes_vol, saltos, correlacion, financiacion_ruido, desaparece]
-        tanda: [1, 2, 3, 4]
+        tanda: [5, 6, 7, 8]   # #574 · VALIDACIÓN de la 2C: semillas 21-40 (no usadas para elegir la regla)
         include:
-          - { tipo: inercia_fuerte, tanda: 1 }
-          - { tipo: inercia_fuerte, tanda: 2 }
-          - { tipo: reversion, tanda: 1 }
-          - { tipo: reversion, tanda: 2 }
-          - { tipo: financiacion_predice, tanda: 1 }
-          - { tipo: financiacion_predice, tanda: 2 }
-          - { tipo: tendencia_regimenes, tanda: 1 }
-          - { tipo: tendencia_regimenes, tanda: 2 }
-          - { tipo: cambio_regimen, tanda: 1 }
-          - { tipo: cambio_regimen, tanda: 2 }
-          - { tipo: inercia_debil, tanda: 1 }
-          - { tipo: inercia_debil, tanda: 2 }
-          - { tipo: debil_costes, tanda: 1 }
-          - { tipo: debil_costes, tanda: 2 }
+          - { tipo: inercia_fuerte, tanda: 3 }
+          - { tipo: inercia_fuerte, tanda: 4 }
+          - { tipo: reversion, tanda: 3 }
+          - { tipo: reversion, tanda: 4 }
+          - { tipo: financiacion_predice, tanda: 3 }
+          - { tipo: financiacion_predice, tanda: 4 }
+          - { tipo: tendencia_regimenes, tanda: 3 }
+          - { tipo: tendencia_regimenes, tanda: 4 }
+          - { tipo: cambio_regimen, tanda: 3 }
+          - { tipo: cambio_regimen, tanda: 4 }
+          - { tipo: inercia_debil, tanda: 3 }
+          - { tipo: inercia_debil, tanda: 4 }
+          - { tipo: debil_costes, tanda: 3 }
+          - { tipo: debil_costes, tanda: 4 }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0

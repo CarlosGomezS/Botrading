@@ -68,3 +68,12 @@ test("#570 · veredicto de robustez: pasar las comprobaciones «en la muestra» 
   assert.match(Q.robustez({ ...enMuestra, dsr: { dsr: 0.99 } }, 0.05).veredicto, /posible ventaja real/);
   assert.match(Q.robustez({ ...enMuestra, boot: { pPositiva: 0.5 }, azar: { p: 0.5 }, dsr: { dsr: 0.99 } }, 0.05).veredicto, /suerte/, "sin lo necesario, tampoco");
 });
+
+test("#573 · 2D/2E/2F · subperiodos, sensibilidad, cartera (solo informe) y estudios nuevos: beta, asimetría y cambio de correlación", () => {
+  const sp = Q.subperiodos(Array.from({ length: 300 }, (_, i) => (i < 200 ? 0.002 : -0.003))); assert.equal(sp.tercios.length, 3); assert.equal(sp.positivos, 2, "gana en 2 de 3 tercios");
+  assert.deepEqual(Q.sensibilidad(0.2, [0.15, -0.05]).todosGanan, false); assert.equal(Q.sensibilidad(0.2, [0.1, 0.15]).caidaRelativa, 0.5);
+  const r = Q.azarFijo(4), a = Array.from({ length: 200 }, () => r() - 0.5), b = a.map((x) => x + 0.01 * (r() - 0.5)), c = Array.from({ length: 200 }, () => r() - 0.5);
+  const K = Q.carteraInforme([{ id: "a", dias: a }, { id: "copia de a", dias: b }, { id: "c", dias: c }]); assert.ok(K.corrMax > 0.95, "detecta que dos son la misma apuesta"); assert.equal(K.correlacion.length, 3); assert.equal(Q.carteraInforme([{ id: "solo", dias: a }]), null);
+  const A = mercado("normal", 3), e = Q.exploratorio(A.M, A.U, A.T, 400, N - 30); for (const k of ["beta_btc", "asimetria", "cambio_correlacion"]) assert.ok(e[k] && e[k].que, k);
+  assert.ok(e.beta_btc.dias > 100 && e.cambio_correlacion.semanas > 20);
+});

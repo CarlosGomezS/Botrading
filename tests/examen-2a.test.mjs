@@ -21,7 +21,7 @@ const DIA = 864e5;
 const horas = (desde, hasta) => { const T = []; for (let t = Math.floor(desde / H) * H; t <= hasta; t += H) T.push(t); return T; };
 const G = { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.05 };
 const cand = (k = "m1", extra = {}) => ({ k, g: { ...G }, n: "método " + k, huella: "huella-" + k, nota: 0.5, ...extra });
-const BUENA = { n: 45, ret: 0.12, pf: 1.4, t: 2.6, dd: 0.08, c2ret: 0.05, tardeRet: 0.03 };
+const BUENA = { n: 45, ret: 0.12, pf: 1.4, t: 3.4, dd: 0.08, c2ret: 0.05, tardeRet: 0.03 };
 // una aprobación de verdad, hecha con el propio protocolo: congelada hace 100 días y examinada hace 5
 function aprobacion(k = "m1", { ahoraEx = Date.now() - 5 * DIA, medida = BUENA, g = G, n = "método " + k } = {}) {
   const t0 = ahoraEx - 95 * DIA, c = EX.congela({ k, g, n, huella: "h", ahora: t0, datosHasta: t0 - H });
@@ -34,7 +34,7 @@ test("#571 · 2A · umbrales del examen nuevo: los mismos que el examen de siemp
   assert.ok(EX.CRITERIOS.n >= LAB.OOS_N && EX.CRITERIOS.t >= LAB.OOS_T && EX.CRITERIOS.pf >= 1 && EX.CRITERIOS.ddMax <= 0.3);
   assert.equal(EX.veredicto(BUENA).estado, EX.AP);
   assert.equal(EX.veredicto({ ...BUENA, n: 29 }).estado, EX.EI, "pocas operaciones: ni ganadora ni perdedora");
-  for (const m of [{ t: 1.99 }, { ret: -0.01 }, { pf: 0.99 }, { dd: 0.3 }, { c2ret: -0.001 }, { t: NaN }, { tardeRet: -0.001 }, { tardeRet: undefined }]) assert.equal(EX.veredicto({ ...BUENA, ...m }).estado, EX.SU, JSON.stringify(m));
+  for (const m of [{ t: 2.99 }, { ret: -0.01 }, { pf: 0.99 }, { dd: 0.3 }, { c2ret: -0.001 }, { t: NaN }, { tardeRet: -0.001 }, { tardeRet: undefined }]) assert.equal(EX.veredicto({ ...BUENA, ...m }).estado, EX.SU, JSON.stringify(m));
   assert.equal(EX.veredicto(null).estado, EX.EI);
 });
 
@@ -229,4 +229,9 @@ test("#573 · 2D · ejecución adversa: cada operación una hora más tarde (mis
   const viejo = EX.sella({ ...EX.congela({ ...cand(), ahora: Date.now() - 100 * DIA, datosHasta: Date.now() - 100 * DIA }), protocolo: "2A-v1" });
   assert.ok(EX.congeladoOk(viejo)); const e = EX.examina(viejo, { ahora: Date.now(), T: horas(Date.now() - 120 * DIA, Date.now()), medir: () => ({ ...BUENA, tardeRet: undefined }), reconstruye: (c) => ({ huella: c.huella }) });
   assert.equal(e.resultado.estado, EX.SU);
+});
+
+test("#574 · 2C · umbrales contra la suerte calibrados con controles: t ≥ 3 en el examen, t ≥ 4 antes; el examen nuevo igual de exigente", async () => {
+  const LAB = await import("../runner/caza-lab.mjs"); assert.ok(LAB.OOS_T >= 3 && LAB.IS_T >= 4 && LAB.OOS_N >= 30); assert.ok(EX.CRITERIOS.t >= LAB.OOS_T);
+  assert.equal(LAB.significativo({ t: 3.9 }, { n: 40, t: 3.5 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 2.9 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 3 }), true);
 });
