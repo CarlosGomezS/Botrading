@@ -72,6 +72,10 @@ export function texto(x) {
   if (OP1.includes(op)) return `${op}(${texto(a)})`;
   return `(${texto(a)} ${op} ${texto(b)})`;
 }
+// v2.0 · #566 · ✅ CONDICIONES DE SÍ/NO: una fórmula «mayor», «menor» o «y» vale 1 o 0. Con un cuantil («por encima de su 95 %»), si la condición
+//   se cumple pocas veces el umbral sale 0 y la receta entraría SIEMPRE (todas las horas, todas las criptos), no cuando se cumple. Se fija u = 0,5.
+export const esSiNo = (f) => Array.isArray(f) && ["mayor", "menor", "y"].includes(f[0]);
+export const ajustaSiNo = (r) => (r && esSiNo(r.f) && r.u === undefined ? valida({ ...r, u: 0.5 }) || r : r);
 export const describe = (r) => `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} ${r.u !== undefined ? (r.lado ? "≥ " : "≤ ") + r.u : `está ${r.lado ? "por encima" : "por debajo"} de su ${Math.round(QS[r.q] * 100)} %`} · ${HS[r.h]} h · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
 
 // ---------- calcular: devuelve una serie por cripto (mismo orden que U); solo usa el pasado ----------

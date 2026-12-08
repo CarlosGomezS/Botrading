@@ -146,8 +146,9 @@ test("#542 · cada idea del chat se examina también en sus variantes sensatas (
   const n = 9000, D = azar(8, n, 9), r = { f: ["y", ["mayor", ["s", "hora"], 19.5], ["mayor", ["abs", ["s", "financiacion"]], 0.0005]], lado: 1, q: 6, dir: -1, h: 3, s: 2 }, k = F.clave(F.valida(r));
   const ap = { ideas: [{ id: "x", titulo: "Corto financiación", idea: "i", r, k }], saber: [] };
   const { mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd });
-  const hs = mem.hipotesis.filter((h) => h.ap === k); assert.ok(hs.length >= 5, "original + variantes: " + hs.length);
-  assert.ok(hs.some((h) => h.r.dir === 1) && hs.some((h) => !JSON.stringify(h.r.f).includes("abs")) && hs.some((h) => h.r.u === 0.5));
+  const hs = mem.hipotesis.filter((h) => h.ap === k); assert.ok(hs.length >= 4, "original + variantes: " + hs.length);
+  assert.ok(hs.some((h) => h.r.dir === 1) && hs.some((h) => !JSON.stringify(h.r.f).includes("abs")));
+  assert.ok(hs.every((h) => h.r.u === 0.5), "#566 · una condición de sí/no se prueba SIEMPRE entrando cuando se cumple (nunca con un cuantil que la haría entrar a todas horas)");
   assert.ok(mem.apRes[k]); assert.equal(mem.apVistos.filter((x) => x === k).length, 1);
 });
 
@@ -217,4 +218,16 @@ test("#562 · las «casi» que ve la IA se eligen solo por lo de ANTES del exame
   const L = Array.from({ length: 8 }, (_, i) => ({ titulo: "c" + i, is: { ret: i / 10 }, b: { ret: (8 - i) * 10 }, o: { ret: (8 - i) * 10 } }));
   assert.deepEqual(casiParaIA(L).map((c) => c.titulo), ["c7", "c6", "c5", "c4", "c3", "c2"]);
   const m = nuevaMemoria(); m.casi = L; const P = promptIA(m, [], "mercado"); assert.ok(P.indexOf('"c7"') > 0 && P.indexOf('"c0"') < 0);
+});
+
+test("#566 · toda idea del chat recibe veredicto: una receta imposible queda «descartada» (antes se quedaba en cola para siempre) y la cola va por orden de llegada", { timeout: 600000 }, async () => {
+  const n = 9000, D = azar(8, n, 9), buena = (j) => ({ f: ["rango", ["s", "financiacion"]], lado: 1, q: j % 7, dir: j % 2 ? 1 : -1, h: (j % 3) + 1, s: 2 });
+  // la lista viene de la más nueva a la más antigua; 10 ideas válidas + 1 imposible (la más antigua)
+  const ideas = Array.from({ length: 10 }, (_, j) => { const r = buena(j); return { id: "x" + j, titulo: "Idea " + j, idea: "i", r, k: F.clave(F.valida(r)) }; });
+  ideas.push({ id: "viejo", titulo: "Imposible", idea: "i", r: { f: ["eval", "x"] }, k: "imposible" });
+  const ap = { ideas, saber: [] };
+  const { mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd });
+  assert.match(mem.apRes.imposible.res, /descartada/); assert.equal(mem.apRes.imposible.gana, false); assert.ok(mem.apVistos.includes("imposible"));
+  const vistos = ideas.filter((x) => mem.apVistos.includes(x.k)).map((x) => x.titulo);
+  assert.ok(vistos.includes("Idea 9") && vistos.includes("Idea 3") && !vistos.includes("Idea 0"), "primero las más antiguas: " + vistos.join(", "));
 });

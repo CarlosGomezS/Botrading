@@ -273,7 +273,10 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
       if (JSON.stringify(r0.f).includes('"abs"')) { const f2 = sinAbs(r0.f); out.push({ ...r0, f: f2 }, { ...r0, f: f2, dir: -r0.dir }); }
       if (["y", "o", "mayor", "menor"].includes(r0.f[0]) && r0.u === undefined) out.push({ ...r0, u: 0.5 }, { ...r0, u: 0.5, dir: -r0.dir });
       return out.map((r) => F.valida(r)).filter(Boolean).filter((r, n, A) => A.findIndex((z) => F.clave(z) === F.clave(r)) === n); };
-    const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).slice(0, 8).flatMap((x) => { const r0 = F.valida(x.r); return r0 ? variantes(r0).map((r, n) => ({ r, idea: `📥 ${x.titulo}${n ? " (variante)" : ""}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })) : []; });
+    const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).reverse().slice(0, 8)   /* #566 · las MÁS ANTIGUAS primero: ninguna se queda esperando para siempre */
+      .flatMap((x) => { const r0 = F.ajustaSiNo(F.valida(x.r));
+        if (!r0) { mem.apRes = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; mem.apRes[x.k] = { t: new Date().toISOString(), res: "❌ descartada: la receta no se puede calcular con los datos del laboratorio", gana: false }; mem.apVistos.unshift(x.k); return []; }   /* #566 · antes se quedaba en cola para siempre, sin veredicto */
+        return variantes(r0).map((r, n) => ({ r, idea: `📥 ${x.titulo}${n ? " (variante)" : ""}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })); });
     if (apP.length) { semillas.push(...apP); const rAp = prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length)); resIA.push(...rAp);
       // v1.0 · #548 · las ideas del chat que ganan en entrenamiento (tal cual o pulidas) van SIEMPRE a validación: antes solo se validaban las 60 mejores
       //   de toda la ronda y las del chat se quedaban fuera aunque ganaran. Los umbrales de validación y del examen oculto son los mismos de siempre.

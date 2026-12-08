@@ -183,3 +183,11 @@ test("#544 · si una receta sale mal (o falta), se le pide a la IA que la reescr
   assert.match(pedido, /serie desconocida «fundin»/); assert.ok(res.ideas[0].r && res.ideas[0].arreglada); assert.equal(res.ideas[1].r, null);
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /🔧 receta corregida automáticamente/);
 });
+
+test("#566 · una receta de sí/no del chat entra cuando se cumple (≥ 0,5), no con un cuantil; y el prompt exige ideas del material", async () => {
+  const A = await import("../runner/aporta.mjs"), F = await import("../runner/formula.mjs");
+  const r = A.limpiaRes({ valido: true, respuesta: "ok", ideas: [{ titulo: "Carry", idea: "corto", receta: { f: ["y", ["mayor", ["z", ["s", "financiacion"], 24], 2.5], ["mayor", ["s", "financiacion"], 0]], lado: 1, q: 6, dir: -1, h: 3, s: 2 } }, { titulo: "Normal", idea: "x", receta: { f: ["s", "financiacion"], lado: 1, q: 6, dir: -1, h: 3, s: 2 } }] }, "m");
+  assert.equal(r.ideas[0].r.u, 0.5); assert.match(r.ideas[0].nom, /≥ 0\.5/); assert.equal(r.ideas[1].r.u, undefined, "una fórmula normal sigue con su cuantil");
+  assert.equal(F.ajustaSiNo(null), null);
+  const p = A.promptAporte("hola", [], {}); assert.match(p, /IDEAS SOLO DEL MATERIAL/); assert.match(p, /💡 Mía:/);
+});
