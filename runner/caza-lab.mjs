@@ -99,7 +99,10 @@ export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Bool
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mete([i, j]);
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let l = j + 1; l < P.length; l++) mete([i, j, l]);
   return out; }
-export const OOS_N = 30, OOS_T = 2, IS_T = 3;
+// v2.0 · #574 · 2C · 🎯 CALIBRADO CON MERCADOS DE CONTROL (230 simulaciones independientes, referencias/571/controles-2C-calibracion.txt):
+//   con t ≥ 2 en el examen y t ≥ 3 antes, en mercados SIN ventaja aprobaba algo el 5,6 % de las veces (cota 9,6 %); con t ≥ 3 y t ≥ 4, 0 de 160
+//   (cota 1,9 %), perdiendo solo 2 de 39 detecciones de ventajas reales. Solo se endurece: nunca se relaja.
+export const OOS_N = 30, OOS_T = 3, IS_T = 4;
 // v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
 export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);

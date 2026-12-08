@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: "41 3 * * *"   # una ventana al día, de madrugada (no coincide con el laboratorio)
   workflow_dispatch:
+  push:   # al cambiar el walk-forward, arranca sin esperar a la madrugada
+    branches: [main]
+    paths: ["runner/walk-forward.mjs"]
 permissions:
   contents: write
 concurrency:

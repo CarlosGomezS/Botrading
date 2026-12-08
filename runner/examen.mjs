@@ -22,7 +22,7 @@ export const PROTOCOLOS_OK = ["2A-v1", PROTOCOLO];
 export const H = 3600e3, DIA = 864e5;
 export const DIAS_EXAMEN = 90, EMBARGO_H = 24, VIGENCIA_DIAS = 90, MAX_CONGELA_SEMANA = 5, ESPERA_DATOS_DIAS = 14;
 // mismos umbrales que el examen oculto de siempre (caza-lab.mjs: OOS_N, OOS_T, pf ≥ 1, caída < 30 %, costes dobles); una prueba comprueba que nunca son más laxos
-export const CRITERIOS = Object.freeze({ n: 30, t: 2, pf: 1, ddMax: 0.3 });
+export const CRITERIOS = Object.freeze({ n: 30, t: 3, pf: 1, ddMax: 0.3 });   /* #574 · 2C: t ≥ 3 (antes 2), igual que el laboratorio */
 export const AP = "APROBADO", SU = "SUSPENDIDO", EI = "EVIDENCIA INSUFICIENTE", NR = "NO REPRODUCIBLE";
 
 const ordena = (x) => (Array.isArray(x) ? x.map(ordena) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().filter((k) => x[k] !== undefined).map((k) => [k, ordena(x[k])])) : x);
