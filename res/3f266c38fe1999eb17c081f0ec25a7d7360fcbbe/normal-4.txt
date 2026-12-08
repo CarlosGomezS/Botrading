@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"normal","seed":16,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1}
+RESULTADO {"tipo":"normal","seed":17,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1}
+RESULTADO {"tipo":"normal","seed":18,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":0.9}
+RESULTADO {"tipo":"normal","seed":19,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1}
+RESULTADO {"tipo":"normal","seed":20,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":0.9}
