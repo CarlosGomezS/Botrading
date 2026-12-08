@@ -160,3 +160,10 @@ test("#559 la versión se llama v2.0 «Brújula» en la cabecera y al pie (y ya 
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), vb = h.match(/VB="(\d+)"/)[1];
   assert.ok(h.includes(`✦ v2.0 «Brújula» <small>#${vb}</small>`)); assert.ok(h.includes(`v2.0 «Brújula» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla/);
 });
+
+test("#561 la pestaña Real tiene «📤 Exportar mis datos reales» con todo (cuenta, ajustes, método, posiciones, operaciones, diario) y oculta direcciones y claves", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(h, /id="hx-exporta">📤 Exportar mis datos reales/); assert.match(h, /function exportaTexto\(\)/); assert.match(h, /async function exportaReal\(\)/);
+  for (const t of ["## Cuenta", "## Ajustes", "## Método que lleva el dinero", "## Posiciones abiertas", "## Operaciones cerradas", "## Diario del bot"]) assert.ok(h.includes(t), t);
+  assert.ok(h.includes('.replace(/0x[0-9a-fA-F]{40,}/g,"[dirección oculta]")'));
+});
