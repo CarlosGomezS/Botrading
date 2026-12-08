@@ -111,12 +111,12 @@ export function huecos(T, d) { let hv = 0, hf = 0, mv = 0, mf = 0, vistoF = fals
 // v466 · 🧨 SALIDA POR STOP REALISTA: si la hora ya EMPIEZA pasada del stop (hueco), se sale al precio de apertura, no al del stop; y el deslizamiento
 //   es al menos un 0,3 % y crece con lo que la vela atraviesa el stop (una cuarta parte del recorrido). Nunca mejor que el stop ni peor que el extremo de la vela.
 //   Devuelve la rentabilidad de la operación (sin costes ni financiación) o null si el stop no salta en esa hora.
-export function salidaStop(d, i, p0, dir, sl) { const stopPx = dir > 0 ? p0 * (1 - sl) : p0 * (1 + sl), ext = (dir > 0 ? d.Lo && d.Lo[i] : d.Hi && d.Hi[i]) ?? d.C[i];   /* v2.0 · #563 · sin mínimos/máximos, el cierre */
+export function salidaStop(d, i, p0, dir, sl, cm = 1) {   /* #568 · cm: con costes dobles, también el deslizamiento del stop se dobla */ const stopPx = dir > 0 ? p0 * (1 - sl) : p0 * (1 + sl), ext = (dir > 0 ? d.Lo && d.Lo[i] : d.Hi && d.Hi[i]) ?? d.C[i];   /* v2.0 · #563 · sin mínimos/máximos, el cierre */
   if (!(ext > 0) || (dir > 0 ? ext > stopPx : ext < stopPx)) return null;
   const ab = d.O && d.O[i] > 0 ? d.O[i] : d.C[i - 1] > 0 ? d.C[i - 1] : stopPx,   // v467 · apertura REAL de la vela (si falta, el cierre anterior)
-    base = dir > 0 ? Math.min(stopPx, ab) : Math.max(stopPx, ab), slip = Math.max(STOP_SLIP, 0.25 * Math.abs(ext - base) / base);
+    base = dir > 0 ? Math.min(stopPx, ab) : Math.max(stopPx, ab), slip = Math.max(STOP_SLIP * cm, 0.25 * cm * Math.abs(ext - base) / base);
   let px = dir > 0 ? base * (1 - slip) : base * (1 + slip); px = dir > 0 ? Math.max(px, ext) : Math.min(px, ext);
-  return Math.min(dir * (px / p0 - 1), -sl - STOP_SLIP); }   // nunca mejor que la regla anterior (stop − 0,3 %)
+  return Math.min(dir * (px / p0 - 1), -sl - STOP_SLIP * cm); }   // nunca mejor que la regla anterior (stop − 0,3 %)
 // v465 · 📉 CAÍDA MÁXIMA HORA A HORA: la cuenta se valora cada hora con las posiciones abiertas a precio de mercado (más financiación y comisión de
 //   entrada), no solo al cerrar operaciones. Así una posición que cae un 30 % y se recupera SÍ cuenta como caída. Mismas reglas que cartera().
 export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
@@ -125,7 +125,7 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
   for (let h = i0; h <= Math.min(fin, finOps, i1 - 1); h++) {   // v1.0 · G6-I5 · nunca mira más allá de i1 (antes, una posición abierta antes del corte seguía mirando los días del examen oculto)
     for (let j = ab.length - 1; j >= 0; j--) { const a = ab[j], d = M[a.c];
       if (!a.cerr && h > a.i) { a.fund += a.dir * (d.F[h - 1] || 0); let r = null;
-        if (a.sl > 0) r = salidaStop(d, h, a.p0, a.dir, a.sl);
+        if (a.sl > 0) r = salidaStop(d, h, a.p0, a.dir, a.sl, cm);
         if (r == null && h >= a.f) r = a.dir * (d.C[h] / a.p0 - 1);
         if (r != null) { r -= a.fund + 2 * COST * cm; eq += (r * a.e) / plazas; a.cerr = 1; } }
       if (h >= a.f) ab.splice(j, 1); }   // como en cartera(): una posición cerrada por stop ocupa su plaza hasta su hora de fin
@@ -140,10 +140,10 @@ export function tDias(vals, nb) { let sB = 0, qB = 0; for (const v of vals) { sB
 export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1) {   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
   const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]);
   let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [];
-  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so); if (z != null) { r = z; fin = i; break; } } if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
+  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so, cm); if (z != null) { r = z; fin = i; break; } } o.finR = fin;   /* #568 · el día REAL en que cierra (antes, el previsto) */ if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
   // v2.0 · #563 · 📅 t POR DÍAS (2.ª auditoría, puntos 4 y 5): las operaciones que cierran el mismo día se suman en un solo resultado de cartera.
   //   Antes, 10 criptos que caían juntas contaban como 10 pruebas independientes y la t salía inflada (por eso aprobaban métodos con datos al azar).
-  const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o[3], i1 - 1) - i0) / 24); bl.set(b, (bl.get(b) || 0) + r / plazas); };
+  const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o.finR != null ? o.finR : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq); bl.set(b, (bl.get(b) || 0) + (r / plazas) * e); };   /* #568 · día real de cierre y peso por el capital de la cartera */
   for (const o of ev) {
     for (let j = abiertas.length - 1; j >= 0; j--) if (abiertas[j][3] <= o[0]) { const r = cierra(abiertas[j]); rs.push(r); anota(abiertas[j], r); eq += r / plazas * eq0(abiertas[j]); r > 0 ? (gan += r) : (per -= r); n++; abiertas.splice(j, 1); libres++; pico = Math.max(pico, eq); dd = Math.max(dd, 1 - eq / pico); }
     if (libres > 0 && !abiertas.some((a) => a[1] === o[1])) { o.eqIn = eq; abiertas.push(o); libres--; }

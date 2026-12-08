@@ -4,6 +4,7 @@ import test from "node:test";
 // v1.0 · G8-3 · varias pruebas simulan a propósito que no se puede guardar: eso ahora deja process.exitCode = 1 (correcto en producción); aquí se limpia tras cada prueba
 test.afterEach(() => { process.exitCode = 0; });
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 process.env.GITHUB_TOKEN = "tok-de-prueba";
 process.env.GITHUB_REPOSITORY = "prueba/repo";
 process.env.GITHUB_SHA = "a".repeat(40);
@@ -162,7 +163,8 @@ test("FRENO ENCLAVADO: si la cuenta se recupera sigue echado; solo se rearma al 
   await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0);
   const otra = async () => { W.refs.clear(); W.guardado.t = new Date(Date.now() - 2 * H).toISOString(); await silencio(() => HL.ronda()); };
   W.eq = 100; await otra(); assert.equal(aperturas(W).length, 0, "recuperada, pero el freno sigue echado");
-  W.ctl = { ...W.ctl, t: new Date().toISOString() }; await otra(); assert.equal(aperturas(W).length, 1, "rearmado al guardar los ajustes");
+  W.ctl = { ...W.ctl, t: new Date().toISOString() }; await otra(); assert.equal(aperturas(W).length, 0, "#567 · guardar OTRO ajuste ya no rearma el freno");
+  W.ctl = { ...W.ctl, rearme: new Date().toISOString() }; await otra(); assert.equal(aperturas(W).length, 1, "rearmado con el botón «Rearmar freno»");
 });
 
 // ---------- v466 ----------
@@ -170,7 +172,7 @@ test("v466 · FRENO aunque falle el guardado: queda marcado aparte y sigue echad
   const W = mundo({ eq: 60, neto: 100, guardarFalla: true, quiere: [{ c: "ETH", dir: 1 }], pos: [{ c: "BTC", szi: 0.1 }], ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date(Date.now() - 864e5).toISOString() } }); conecta(W);
   await silencio(() => HL.ronda()); assert.ok([...W.refs].some((r) => r.includes("hl-freno-")), "marca del freno puesta"); assert.ok(W.avisos.some((t) => /una de sus dos copias/.test(t)), "avisa de que el estado no se guardó");
   W.eq = 100; W.guardarFalla = false; await otraHora(W); assert.equal(aperturas(W).length, 0, "el estado guardado NO tiene el freno, pero la marca lo mantiene");
-  W.ctl = { ...W.ctl, t: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.equal(aperturas(W).length, 1, "rearmado al volver a guardar los ajustes");
+  W.ctl = { ...W.ctl, rearme: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.equal(aperturas(W).length, 1, "rearmado con el botón");
 });
 test("v466 · FRENO sin poder guardarlo por ninguna vía: aviso urgente de poner en pausa", async () => {
   const W = mundo({ eq: 60, neto: 100, guardarFalla: true, refsFallo: true, pos: [{ c: "BTC", szi: 0.1 }] }); conecta(W); await silencio(() => HL.ronda());
@@ -250,7 +252,7 @@ test("v468 · el bot SOLO toca stops: una orden límite tuya o una toma de benef
 test("v468 · al rearmar el freno se borran sus marcas viejas; un 422 solo cuenta si la marca existe", async () => {
   const W = mundo({ eq: 60, neto: 100, ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date(Date.now() - 864e5).toISOString() } }); conecta(W); await silencio(() => HL.ronda());
   assert.equal([...W.refs].filter((r) => r.includes("hl-freno-")).length, 1);
-  W.eq = 100; W.ctl = { ...W.ctl, t: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.equal([...W.refs].filter((r) => r.includes("hl-freno-")).length, 0, "marcas limpiadas al rearmar");
+  W.eq = 100; W.ctl = { ...W.ctl, rearme: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.equal([...W.refs].filter((r) => r.includes("hl-freno-")).length, 0, "marcas limpiadas al rearmar");
   assert.equal(await HL.ponMarcaFreno(new Date().toISOString()), true); assert.equal(await HL.ponMarcaFreno(new Date().toISOString()), true, "ya existe (422) y se comprueba que está");
 });
 
@@ -265,7 +267,7 @@ test("v469 · limpieza de marcas del freno: TODAS (más de 100, por páginas) y 
   const W = mundo({}); conecta(W); const t0 = Date.UTC(2026, 0, 1); for (let i = 0; i < 150; i++) W.refs.add("refs/tags/hl-freno-" + new Date(t0 + i * 60e3).toISOString().replace(/\D/g, "").slice(0, 14));
   assert.equal(await HL.limpiaMarcasFreno(Date.now()), true); assert.equal([...W.refs].filter((r) => r.includes("hl-freno-")).length, 0, "las 150 borradas");
   W.refs.add("refs/tags/hl-freno-20260101000000"); W.borrarFalla = true; assert.equal(await HL.limpiaMarcasFreno(Date.now()), false, "no se pudo: lo dice");
-  const W2 = mundo({ borrarFalla: true, ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date().toISOString() } }); W2.refs.add("refs/tags/hl-freno-20260101000000"); conecta(W2); await silencio(() => HL.ronda());
+  const W2 = mundo({ borrarFalla: true, ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date().toISOString(), rearme: new Date().toISOString() } }); W2.refs.add("refs/tags/hl-freno-20260101000000"); conecta(W2); await silencio(() => HL.ronda());
   assert.equal(W2.avisos.filter((t) => /marcas viejas del freno/.test(t)).length, 1); await otraHora(W2); assert.equal(W2.avisos.filter((t) => /marcas viejas del freno/.test(t)).length, 1, "una sola vez");
 });
 
@@ -282,8 +284,8 @@ test("v470 · página repetida, error HTTP o de red en una página intermedia: l
   for (const o of [{ pagRepetida: 1 }, { pagFallo: 2 }, { pagRed: 2 }]) { const W = mundo(o); conecta(W); marcas(W, 150); const r = await HL.marcasFreno(); assert.equal(r.ok, false, JSON.stringify(o)); assert.equal(await HL.limpiaMarcasFreno(Date.now()), false, "tampoco se da por hecha la limpieza: " + JSON.stringify(o)); }
 });
 test("v470 · si la lectura de marcas es dudosa (página repetida), esa hora NO se abre nada", async () => {
-  const W = mundo({ pagRepetida: 1, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); marcas(W, 150); W.ctl = { ...W.ctl, t: new Date().toISOString() }; await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "freno rearmado, pero la lectura de marcas no es fiable");
-  const W2 = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W2); marcas(W2, 150); W2.ctl = { ...W2.ctl, t: new Date().toISOString() }; await silencio(() => HL.ronda()); assert.equal(aperturas(W2).length, 1, "control: con lectura completa y freno rearmado, sí abre");
+  const W = mundo({ pagRepetida: 1, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); marcas(W, 150); W.ctl = { ...W.ctl, rearme: new Date().toISOString() }; await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "freno rearmado, pero la lectura de marcas no es fiable");
+  const W2 = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W2); marcas(W2, 150); W2.ctl = { ...W2.ctl, rearme: new Date().toISOString() }; await silencio(() => HL.ronda()); assert.equal(aperturas(W2).length, 1, "control: con lectura completa y freno rearmado, sí abre");
 });
 
 // ---------- v475 · H-03: integridad de los datos en vivo ----------
@@ -394,8 +396,8 @@ test("v477 · H-06: un cierre que solo se ejecuta EN PARTE no cuenta como cerrad
 });
 
 test("v477 · H-10: se apunta cuánto se movió el precio desde el cierre de la vela de la señal hasta la compra", async () => {
-  const W = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 9.95 }] }); conecta(W); await silencio(() => HL.ronda());   // (v1.0 · G-4.2: con más de un 1 % ya no entra)
-  const S = await estadoDe(W), s = S.slip.find((x) => x.x === "señal"); assert.ok(s, JSON.stringify(S.slip)); assert.ok(Math.abs(s.d - (10 / 9.95 - 1) * 100) < 1e-3, "≈ 0,5 % peor");
+  const W = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 9.98 }] }); conecta(W); await silencio(() => HL.ronda());   // (#568: con más de un 0,3 % ya no entra)
+  const S = await estadoDe(W), s = S.slip.find((x) => x.x === "señal"); assert.ok(s, JSON.stringify(S.slip)); assert.ok(Math.abs(s.d - (10 / 9.98 - 1) * 100) < 1e-3, "≈ 0,2 % peor");
 });
 
 // ---------- v479 · seguridad y fiabilidad operativa ----------
@@ -434,7 +436,7 @@ test("v479 · H-12: una posición desconocida con el historial ILEGIBLE no se ad
 });
 
 test("v479 · freno por deslizamiento: con ≥ 20 órdenes y una media > 3 × 0,05 %, no abre nada nuevo y avisa; NO cierra ni toca los stops de lo abierto", async () => {
-  const slip = (d, n = 20) => Array.from({ length: n }, (_, k) => ({ t: new Date(Date.now() - k * 60e3).toISOString(), x: k % 2 ? "abre" : "cierra", d }));
+  const slip = (d, n = 20) => Array.from({ length: n }, (_, k) => ({ t: new Date(Date.now() - k * 60e3).toISOString(), x: k % 2 ? "señal" : "cierra", d }));   /* #568 · al abrir cuenta el salto desde el cierre de la vela */
   const W = mundo({ pos: [{ c: "ETH", szi: 1, edadH: 2 }], stops: [{ c: "ETH", side: "A", sz: 1, trig: 9.2 }], quiere: [{ c: "BTC", dir: 1 }] }); W.estadoIni.misStops = [1]; W.estadoIni.slip = slip(0.2);
   conecta(W); await silencio(() => HL.ronda());
   assert.equal(aperturas(W).length, 0, "no abre"); assert.equal(W.avisos.filter((t) => /deslizamiento/.test(t)).length, 1);
@@ -565,7 +567,7 @@ test("G-4.4 · el USDC que pasas a Spot cuenta para el freno: mover dinero de fu
 });
 
 test("G-4.4 · el freno por deslizamiento se rearma al guardar los ajustes y solo mira los últimos 14 días", async () => {
-  const viejo = new Date(Date.now() - 20 * 864e5).toISOString(), malos = Array.from({ length: 25 }, () => ({ t: viejo, x: "abre", d: 1 }));
+  const viejo = new Date(Date.now() - 20 * 864e5).toISOString(), malos = Array.from({ length: 25 }, () => ({ t: viejo, x: "señal", d: 1 }));
   const W = mundo({ quiere: [{ c: "ETH", dir: 1 }] }); conecta(W); W.estadoIni = { pm: {}, slip: malos }; await silencio(() => HL.ronda());
   assert.equal(aperturas(W).length, 1, "deslizamientos de hace 20 días ya no frenan");
   const reciente = new Date(Date.now() - 864e5).toISOString(), W2 = mundo({ quiere: [{ c: "ETH", dir: 1 }] }); conecta(W2); W2.estadoIni = { pm: {}, slip: malos.map((x) => ({ ...x, t: reciente })) }; await silencio(() => HL.ronda());
@@ -574,12 +576,13 @@ test("G-4.4 · el freno por deslizamiento se rearma al guardar los ajustes y sol
   assert.equal(aperturas(W3).length, 1, "al volver a guardar los ajustes, se rearma");
 });
 
-test("G-4.2 · no persigue una señal que ya se ha movido más de un 1 % desde el cierre de la vela", async () => {
+test("G-4.2 · #568 · no persigue una señal que ya se ha movido más de un 0,3 % desde el cierre de la vela", async () => {
   const W = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.03 }] }); conecta(W); await silencio(() => HL.ronda());
   assert.equal(aperturas(W).length, 0, "ya subió un 3 %: no entra");
   const W3 = mundo({ quiere: [{ c: "ETH", dir: -1, px0: 10 * 1.03 }] }); conecta(W3); await silencio(() => HL.ronda()); assert.equal(aperturas(W3).length, 0, "corto: ya bajó un 3 %");
-  const W2 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.005 }] }); conecta(W2); await silencio(() => HL.ronda());
-  assert.equal(aperturas(W2).length, 1, "un 0,5 %: entra");
+  const W2 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.002 }] }); conecta(W2); await silencio(() => HL.ronda());
+  assert.equal(aperturas(W2).length, 1, "un 0,2 %: entra");
+  const W4 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.005 }] }); conecta(W4); await silencio(() => HL.ronda()); assert.equal(aperturas(W4).length, 0, "#568 · un 0,5 %: ya no entra");
 });
 
 test("G-4.3 · si la ronda falla ANTES de mandar nada, suelta el candado de la hora (el respaldo puede reintentarla)", async () => {
@@ -630,4 +633,45 @@ test("#563 · punto 7: una orden de entrada tuya pendiente (a mano) cuenta para 
   assert.equal(aperturas(W).length, 0, "no abre: con tu orden pendiente se pasaría del dinero que usa");
   const W2 = mundo({ eq: 100, quiere: [{ c: "BTC", dir: 1 }, { c: "SOL", dir: -1 }] }); conecta(W2); await silencio(() => HL.ronda());
   assert.equal(aperturas(W2).length, 2, "sin órdenes tuyas, abre como siempre");
+});
+
+
+// ---------- #567 · 3.ª auditoría ----------
+test("#567 · punto 1: las órdenes CONDICIONALES de entrada tuyas también cuentan para el tope, y la Recarga cuenta tus órdenes pendientes", async () => {
+  const W = mundo({ eq: 100, stops: [{ c: "ETH", sz: 9, trig: 10, noReduce: true }], quiere: [{ c: "BTC", dir: 1 }] }); conecta(W);
+  await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "condicional de 90 $ pendiente: no abre otros 19,6 $");
+  assert.deepEqual(HL.exposicionPendiente([{ coin: "X", sz: "2", limitPx: "0", triggerPx: "0", reduceOnly: false }], {}), { v: 0, ok: false }, "sin precio: no se sabe → no se abre");
+  assert.equal(HL.exposicionPendiente([{ coin: "X", sz: "2", triggerPx: "5", reduceOnly: true }]).v, 0, "un stop (reduceOnly) no cuenta");
+  // recarga: posición pequeña del bot + orden manual de 90 $ → no recarga
+  const ini = { pm: { BTC: { h: 168, sl: 0.08, k: "m1", t0: Date.now() - 2 * H } } };
+  const W2 = mundo({ eq: 100, pos: [{ c: "BTC", szi: 0.05, px: 100 }], stops: [{ c: "BTC", side: "A", sz: 0.05, trig: 92 }, { c: "ETH", sz: 9, trig: 0, limite: true, noReduce: true }] }); W2.estadoIni = ini; conecta(W2);
+  await silencio(() => HL.ronda()); assert.ok(!W2.ordenes.some((o) => o.c === "BTC" && !o.reduce && !o.stop), "no recarga con tu orden pendiente ocupando el dinero");
+});
+
+test("#567 · punto 3: un ajuste MÁS VIEJO que el guardado se ignora (un «Parar» viejo no pisa un «Activo» nuevo)", () => {
+  const ahora = Date.now();
+  let r = HL.filtraVersiones({ estado: "on", _v: { estado: ahora } }, {}); assert.deepEqual(r.c, { estado: "on" });
+  r = HL.filtraVersiones({ estado: "parado", uso: 50, _v: { estado: ahora - 60e3, uso: ahora - 30e3 } }, r.vs); assert.deepEqual(r.c, { uso: 50 }, "el «parado» es de antes que el «on» guardado: fuera");
+  assert.equal(r.vs.estado, ahora);
+  r = HL.filtraVersiones({ estado: "parado" }, r.vs); assert.deepEqual(r.c, { estado: "parado" }, "sin versión (Telegram, app vieja) = ahora: vale");
+  const y = readFileSync(new URL("../.github/workflows/hl-ctl.yml", import.meta.url), "utf8");
+  assert.match(y, /if: steps\.guardar\.outputs\.parado == '1'/); assert.doesNotMatch(y, /contains\(inputs\.cambio, '"parado"'\)/);
+});
+
+test("#567 · punto 4: el rearme del freno es un ajuste propio y no admite fechas futuras ni más viejas", () => {
+  const t = new Date().toISOString();
+  assert.equal(HL.validaCtl({ rearme: t }, HL.CTL0).rearme, t);
+  assert.equal(HL.validaCtl({ rearme: new Date(Date.now() + 864e5).toISOString() }, HL.CTL0).rearme, undefined, "futuro: no");
+  assert.equal(HL.validaCtl({ rearme: "2020-01-01T00:00:00.000Z" }, { ...HL.CTL0, rearme: t }).rearme, t, "más viejo: no cambia");
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(h, /data-hlset="rearme:1"/); assert.match(h, /_v:Object\.fromEntries/);
+});
+
+test("#567 · punto 5: si la respuesta del stop se pierde pero Hyperliquid lo puso, NO se manda otro ni se cierra la posición", async () => {
+  const W = mundo({ stopPerdido: 1, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); await silencio(() => HL.ronda());
+  assert.equal(abiertas(W).length, 1, "la posición sigue abierta"); assert.equal(W.stops.filter((z) => z.coin === "BTC").length, 1, "un solo stop"); assert.equal(W.stopsMandados, 1);
+});
+
+test("#567 · punto 12: con criptos de Spot sin precio (más del 5 % de la cuenta) no abre nada", () => {
+  assert.equal(HL.spotSinPrecio([{ coin: "USDC", token: 0, total: "50" }, { coin: "RARA", token: 9, total: "1", entryNtl: "40" }, { coin: "HYPE", token: 2, total: "1", entryNtl: "30" }], { 2: 10 }), 40);
+  const s = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(s, /!frenoSlip && !spotDudoso && M0/);
 });

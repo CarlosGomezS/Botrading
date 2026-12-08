@@ -69,11 +69,15 @@ export const resumenIdeas = (L) => { const c = {}; for (const x of L || []) c[id
 //   aunque suspendiera su propia cuarentena. Ahora PIERDE el permiso (y no lo recupera) si, con 21 días cumplidos y las operaciones mínimas,
 //   no pasa la cuarentena, o si llega a 42 días sin pasarla. Entonces se elige otro aprobado (o ninguno).
 export const provFalla = (x) => { const c = x && x.cuar; if (!c || c.ok === true) return false; const d = +c.dias || 0; return d >= 2 * CUAR_DIAS || (d >= CUAR_DIAS && (+c.n || 0) >= (+c.min || Infinity)); };
-export function eligeProvisional(aprobadas, anterior, exentos = [], fallidos = []) {
+// v2.0 · #568 · 🪜 PROVISIONAL ESTABLE (3.ª auditoría, punto 11; decisión del usuario «haz todo»): un n.º 1 nuevo tiene que AGUANTAR ARRIBA 2 rondas seguidas
+//   antes de llevar el dinero; mientras, se sigue con el provisional anterior si sigue valiendo (o con ninguno). Así un adelantamiento de una sola ronda
+//   no mezcla métodos en la cartera. primeroAnt = el n.º 1 de la ronda anterior (undefined = sin esta regla); info.top = el n.º 1 de esta ronda.
+export function eligeProvisional(aprobadas, anterior, exentos = [], fallidos = [], primeroAnt, info = {}) {
   const A = Array.isArray(aprobadas) ? aprobadas : [], hayReal = A.some((x) => x && x.cuar && x.cuar.ok === true), F = new Set(fallidos);
   for (const x of A) if (x && x.k && !F.has(x.k) && provFalla(x)) F.add(x.k);
   const P = A.filter((x) => x && !F.has(x.k));
-  let k = null; if (!hayReal && P.length) k = (podioDiverso(P, 3)[0] || P[0]).k;   /* v2.0 · #565 · decisión del usuario: el MEJOR DEL MOMENTO (el n.º 1 del podio de cada ronda), ya no se queda con el anterior */
+  let k = null; const top = P.length ? (podioDiverso(P, 3)[0] || P[0]).k : null; info.top = top;
+  if (!hayReal && top) { if (primeroAnt === undefined || top === anterior || top === primeroAnt) k = top; else if (anterior && P.some((x) => x.k === anterior)) k = anterior; }   /* v2.0 · #565 · decisión del usuario: el MEJOR DEL MOMENTO (el n.º 1 del podio de cada ronda), ya no se queda con el anterior */
   if (Array.isArray(fallidos)) for (const kk of F) if (!fallidos.includes(kk)) fallidos.push(kk);
   for (const x of A) { if (!x || !x.cuar) continue; delete x.cuar.provisional; if (!exentos.includes(x.k)) delete x.cuar.exento; if (x.k === k) { x.cuar.provisional = true; x.cuar.exento = true; } }
   return k;
@@ -196,7 +200,7 @@ export async function lab(log = console.log) {
   const equipo = (eq) => ({ eq, h: Math.min(...eq.map((y) => y.h)), sl: 0 });
   // v2.0 · #563 · 🧭 el vecino tiene que pasar lo MISMO que el original (historia, tramos, 6 meses, costes dobles y 30 operaciones en el examen),
   //   salvo la prueba de la t (2.ª auditoría, punto 3). Antes le bastaba con ganar algo, aunque fuera con 3 operaciones y una caída enorme.
-  const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N);
+  const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N && (+r.o.t || 0) >= OOS_T);   /* #568 · y una t mínima en el examen */
   const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1) }; }); return { ok: res.some((x) => x.ok), res }; };
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
@@ -243,7 +247,7 @@ export async function lab(log = console.log) {
     return r.okA && r.okB && r.okC && (!x.vec || x.vec.ok); }).sort((a, b) => Math.round(calidad(b) * 1000) - Math.round(calidad(a) * 1000) || (a.is ? a.is.dd : 1) - (b.is ? b.is.dd : 1));   /* v455 · ⚖️ por CALIDAD: ganancia al año − 0,8 × caída */   /* v365 · rentabilidad típica en los tramos → mejor en los últimos 6 meses → menos caída */
   for (const x of mem.aprobadas) x.nota = +calidad(x).toFixed(4);
   const provFallidos = Array.isArray(M0.provFallidos) ? M0.provFallidos.slice(-200) : [], antesF = provFallidos.length;
-  const provisional = eligeProvisional(mem.aprobadas, M0.provisional, exentos, provFallidos);   // v1.0 · R7 · v2.0 #562 con caducidad
+  const provInfo = {}, provisional = eligeProvisional(mem.aprobadas, M0.provisional, exentos, provFallidos, M0.primero == null ? null : M0.primero, provInfo);   // v1.0 · R7 · v2.0 #562 con caducidad
   if (provFallidos.length > antesF) log(`🧊 ${provFallidos.length - antesF} método(s) pierden el permiso de provisional: suspendieron su cuarentena o llevan 42 días sin pasarla`);
   const ks = Object.keys(mem.probadas); if (ks.length > 40000) for (const k of ks.slice(0, ks.length - 40000)) delete mem.probadas[k];
   const totalVistas = (M0.totalVistas || Object.keys(M0.probadas || {}).length) + cand.length;
@@ -254,7 +258,7 @@ export async function lab(log = console.log) {
   for (const z of Object.values(iaRes)) delete z.aprobada;   // v467 · la IA NO sabe qué recetas aprobaron (el aprobado usa los 90 días ocultos)
   const iaN = cand.filter((g) => g.ia).length, iaCasi = mem.casi.filter((x) => x.g && x.g.ia).length, iaOk = mem.aprobadas.filter((x) => x.g && x.g.ia).length;
   if (IA.length) log(`🤖 IA: ${IA.length} recetas · ${iaN} combinaciones probadas en esta ronda · ${iaCasi} entre las «casi» · ${iaOk} aprobadas`);
-  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, provFallidos, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
+  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
   try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));

@@ -53,3 +53,13 @@ test("#562 · el freno valora las criptos en Spot a precio ACTUAL (antes a preci
   assert.equal(valorSpotOtros(bal, px), 500 * 0.2 + 3 * 10 + 7, "PURR vale 100 (no 500), HYPE 30 y la que no tiene precio, su precio de compra");
   assert.equal(valorSpotOtros(bal), 500 + 120 + 7, "sin precios, como antes");
 });
+
+test("#568 · provisional ESTABLE: un n.º 1 nuevo tiene que aguantar 2 rondas seguidas para quitarle el puesto al anterior", () => {
+  const A = () => [ap("b"), ap("a")], i1 = {};
+  assert.equal(eligeProvisional(A(), "a", [], [], "a", i1), "a", "b acaba de adelantar a «a»: se sigue con «a»"); assert.equal(i1.top, "b");
+  assert.equal(eligeProvisional(A(), "a", [], [], "b"), "b", "b lleva 2 rondas arriba: ahora sí");
+  assert.equal(eligeProvisional(A(), null, [], [], null), null, "sin provisional anterior, el nuevo n.º 1 también espera una ronda");
+  assert.equal(eligeProvisional(A(), null, [], [], "b"), "b");
+  assert.equal(eligeProvisional([ap("b")], "a", [], [], "x"), null, "el anterior ya no vale y el nuevo aún no ha aguantado: ninguno esta ronda");
+  assert.equal(eligeProvisional(A(), "a"), "b", "sin dato de la ronda anterior (pruebas antiguas): como antes");
+});

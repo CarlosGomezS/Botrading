@@ -52,7 +52,9 @@ export function nota(r, V, th, R, n, i0, i1) {
       senal++; S3[Math.min(2, Math.floor((i - i0) / L3))]++; LIB[u] = i + h; if (libres <= 0 || OCU[u] > i) continue; const z = R[u][off + i]; if (z !== z) continue;
       for (let p = 0; p < P; p++) if (FIN[p] <= i) { FIN[p] = i + h; break; } libres--; OCU[u] = i + h; k++; const d = ((i - i0) / 24) | 0; DS[d] += z; DN[d]++; eq += (z / P) * eq; } }
   let D = 0, sm = 0, ss = 0; const ter = [0, 0, 0];
-  for (let d = 0; d < dias; d++) if (DN[d]) { const v = DS[d] / DN[d]; D++; sm += v; ss += v * v; ter[Math.min(2, Math.floor((d / dias) * 3))] += v; }
+  // v2.0 · #568 · 3.ª auditoría, punto 9: la t cuenta TODOS los días (los que no opera, como 0) y suma lo de cada día (antes la media, y solo los días con operaciones:
+  //   un método que opera 5 días de 90 sacaba la t con 5 datos y parecía mucho más fiable de lo que es)
+  for (let d = 0; d < dias; d++) { const v = DS[d]; D++; sm += v; ss += v * v; if (DN[d]) ter[Math.min(2, Math.floor((d / dias) * 3))] += v; }
   const m = D ? sm / D : 0, sd = D > 1 ? Math.sqrt(Math.max(0, ss / D - m * m)) : 0, nd = (i1 - i0) / 24;
   return { n: k, ret: eq - 1, t: sd > 0 ? (m / sd) * Math.sqrt(D) : 0, od: k / nd, sen: senal / nd / NU, ter: Math.min(...ter), est: Math.min(...S3) > 0 ? Math.max(...S3) / Math.min(...S3) : 99 };
 }
@@ -205,12 +207,14 @@ export function examen(rx, ctx, R0, w, rnd) {
 }
 
 export function umbralesDe(r, ctx, i0, i1) { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
-export const CUAR_DIAS = 21;
+export const CUAR_DIAS = 21, CUAR_RITMO = 0.4, CUAR_PF = 1.1;   /* #568 · como el laboratorio (caza-lab.mjs) */
 export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [a.r]).map(F.valida), ths = a.ths || [a.th]; if (!rs.length || rs.some((x) => !x) || ths.length !== rs.length || ths.some((t) => !t)) return { ok: false, motivo: "receta no válida" };
   const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CUAR_DIAS) return { ok: false, pendiente: true, dias: Math.floor(dias) };
   const m = new Map(); rs.forEach((r, j) => { const V = F.calcula(r.f, ctx), th = U.map((c) => (Number.isFinite(ths[j][c]) ? ths[j][c] : NaN)); for (const o of F.operaciones(r, V, th, U, i0, n - 1)) { const k = o[0] + "|" + o[1]; if (!m.has(k)) m.set(k, o); } });
   const z = cartera([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P);
-  return { ok: z.ret > 0 && z.pf >= 1 && z.n >= 5, dias: Math.floor(dias), ret: +(z.ret * 100).toFixed(1), n: z.n, t: new Date().toISOString() }; }
+  // v2.0 · #568 · 3.ª auditoría, punto 10: la misma exigencia que la cuarentena del laboratorio (antes bastaban 5 operaciones y PF ≥ 1)
+  const hMax = Math.max(...rs.map((r) => F.HS[r.h] || 0)), min = Math.max(hMax >= 48 ? 15 : 20, Math.round(CUAR_RITMO * (+(a.tr && a.tr.od) || 0) * Math.max(CUAR_DIAS, dias))), ddMax = 0.2;   /* caída máxima en la cuarentena: 20 % */
+  return { ok: z.ret > 0 && z.pf >= CUAR_PF && z.n >= min && Math.abs(+z.dd || 0) <= ddMax, dias: Math.floor(dias), ret: +(z.ret * 100).toFixed(1), n: z.n, min, t: new Date().toISOString() }; }
 // ---------- una ronda completa ----------
 export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;

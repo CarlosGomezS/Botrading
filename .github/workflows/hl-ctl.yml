@@ -24,12 +24,14 @@ jobs:
         with:
           node-version: 22
       - name: Guardar
+        id: guardar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CAMBIO: ${{ inputs.cambio }}
         run: node runner/hl-real.mjs ajustes
       - name: Si es «parar», cerrar ya (sin esperar a la hora en punto)
-        if: contains(inputs.cambio, '"parado"')
+        # v2.0 · #567 · solo si de verdad se ha GUARDADO «parado» (un «Parar» viejo, ignorado por su versión, ya no cierra nada)
+        if: steps.guardar.outputs.parado == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/hl-real.yml/dispatches" -f ref=main -f "inputs[accion]=ronda"

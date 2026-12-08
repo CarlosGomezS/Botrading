@@ -35,7 +35,7 @@ test("#563 · punto 11: los ajustes de Hyperliquid no se pierden si GitHub cance
   const mem = {}, envios = [], MM = { hlCtl: null };
   const localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
   const window = { __CLOUD: { tok: () => "t", ri: () => ({ o: "o", r: "r" }) } };
-  const fetch = async (u, i) => { envios.push(JSON.parse(JSON.parse(i.body).inputs.cambio)); return { status: 204 }; };
+  const fetch = async (u, i) => { const c = JSON.parse(JSON.parse(i.body).inputs.cambio); assert.ok(c._v && Object.keys(c._v).length, "#567 · lleva la hora de cada ajuste"); delete c._v; envios.push(c); return { status: 204 }; };
   const F = new Function("localStorage", "window", "fetch", "MM", "globalThis", h.slice(a, b) + "\nreturn { hlPendVivo, hlPendLee, hlPendPon, hlCambio, hlEnvia, hlPendRevisa };");
   const X = F(localStorage, window, fetch, MM, { __errC() {} });
   // dos cambios seguidos: el segundo envío lleva también el primero
@@ -66,6 +66,47 @@ test("#563 · opción B: 10 operaciones que ganan o pierden JUNTAS el mismo día
 
 test("#563 · opción B: el vecino tiene que pasar lo mismo que el original (no basta con ganar algo)", () => {
   const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
-  assert.match(s, /const vecinoOk = \(r\) => !!\(r\.okA && r\.okB && r\.o\.ret > 0 && r\.o\.pf >= 1 && r\.c2\.ret > 0 && \(\+r\.o\.n \|\| 0\) >= OOS_N\)/);
+  assert.match(s, /const vecinoOk = \(r\) => !!\(r\.okA && r\.okB && r\.o\.ret > 0 && r\.o\.pf >= 1 && r\.c2\.ret > 0 && \(\+r\.o\.n \|\| 0\) >= OOS_N && \(\+r\.o\.t \|\| 0\) >= OOS_T\)/, "#568 · con t mínima");
   assert.match(s, /ok: vecinoOk\(r\), ret:/);
+});
+
+
+// ---------- #568 · 3.ª auditoría, paquete B ----------
+test("#568 · con costes dobles también se dobla el deslizamiento del stop", async () => {
+  const { salidaStop } = await import("../runner/caza-hl.mjs"), d = { C: [100, 100, 80], O: [100, 100, 99], Hi: [100, 100, 100], Lo: [100, 100, 80] };
+  const r1 = salidaStop(d, 2, 100, 1, 0.1), r2 = salidaStop(d, 2, 100, 1, 0.1, 2); assert.ok(r2 < r1, `${r2} < ${r1}`);
+});
+test("#568 · la t diaria usa el día REAL de cierre (si salta el stop) y el peso del capital; la del investigador cuenta todos los días", () => {
+  const h = readFileSync(new URL("../runner/caza-hl.mjs", import.meta.url), "utf8"); assert.match(h, /o\.finR = fin;/); assert.match(h, /o\.finR != null \? o\.finR : o\[3\]/); assert.match(h, /eq0\(o\) \/ Math\.max\(1e-9, eq\)/);
+  const iv = readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"); assert.match(iv, /for \(let d = 0; d < dias; d\+\+\) \{ const v = DS\[d\]; D\+\+;/);
+});
+test("#568 · el salto entre el cierre de la vela y la entrada cuenta en el freno de deslizamiento, y no se persigue más de un 0,3 %", async () => {
+  const HL = await import("../runner/hl-real.mjs"); assert.equal(HL.PERSIGUE_MAX, 0.003);
+  assert.match(readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), /x\.x === "señal" \|\| x\.x === "cierra"/);
+});
+test("#568 · el chat trata el material como información, no como órdenes", async () => {
+  const A = await import("../runner/aporta.mjs"); assert.match(A.promptAporte("hola", [], {}), /MATERIAL NO FIABLE/);
+});
+
+// ---------- #569 · 3.ª auditoría, seguridad de la app ----------
+test("#569 · solo tokens fine-grained (github_pat_), sin plan B débil para la contraseña y con las claves del móvil cifradas", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(h, /\/\^\(github_pat_\|ghp_\)\//, "ya no acepta ghp_"); assert.match(h, /if\(!\/\^github_pat_\/\.test\(tok\)\)/);
+  assert.doesNotMatch(h, /localStorage\.setItem\("rlk"/, "la llave ya no se guarda junto al texto cifrado");
+  assert.doesNotMatch(h, /localStorage\.setItem\("tgdev"/); assert.doesNotMatch(h, /localStorage\.setItem\(n,t\[n\]\)/);
+  assert.match(h, /function secGet\(k\)/); assert.match(h, /const SEC_N=\["gemkey","groqkey","orkey","tgdev"\]/);
+});
+
+test("#569 · el almacén cifrado: guarda cifrado, lee en la sesión y migra las claves que estaban en claro", async () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), a = h.indexOf("const SEC_N="), b = h.indexOf("if(mig)await secGuarda()}") + "if(mig)await secGuarda()}".length;
+  const ls = {}, ss = {}, mk = (m) => ({ getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } });
+  ls.gemkey = "AIza-en-claro"; let key = null;
+  const devKey = async (crear) => { if (!key && crear) key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); return key; };
+  const b64e = (u) => Buffer.from(new Uint8Array(u)).toString("base64"), b64u = (x) => Uint8Array.from(Buffer.from(x, "base64"));
+  const F = new Function("localStorage", "sessionStorage", "devKey", "b64e", "b64u", "globalThis", h.slice(a, b) + "\nreturn { secGet, secSet, secCarga, secGuarda };");
+  let X = F(mk(ls), mk(ss), devKey, b64e, b64u, { __errC() {} });
+  await X.secCarga(); assert.equal(ls.gemkey, undefined, "ya no está en claro"); assert.ok(ls.secv1 && !ls.secv1.includes("AIza"), "guardada cifrada"); assert.equal(X.secGet("gemkey"), "AIza-en-claro");
+  X.secSet("tgdev", '{"tok":"123:abc","chat":"5"}'); await X.secGuarda(); assert.ok(!JSON.stringify(ls).includes("123:abc"));
+  for (const k of Object.keys(ss)) delete ss[k]; X = F(mk(ls), mk(ss), devKey, b64e, b64u, { __errC() {} }); assert.equal(X.secGet("gemkey"), null, "nueva sesión sin descifrar: nada");
+  await X.secCarga(); assert.equal(X.secGet("gemkey"), "AIza-en-claro"); assert.match(X.secGet("tgdev"), /123:abc/);
 });
