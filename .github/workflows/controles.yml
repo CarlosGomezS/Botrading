@@ -18,8 +18,8 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        tipo: [normal, colas, garch, regimenes_vol, saltos, correlacion, financiacion_ruido, desaparece, inercia_fuerte, reversion, financiacion_predice, tendencia_regimenes, cambio_regimen, inercia_debil, debil_costes]
-        tanda: [1, 2]
+        tipo: [normal, colas, garch, regimenes_vol, saltos, correlacion, financiacion_ruido, desaparece]
+        tanda: [3, 4]   # semillas 11-20: con 1 falso positivo en 80, hacen falta ≥ 97 simulaciones sin ventaja para demostrar < 5 %
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
