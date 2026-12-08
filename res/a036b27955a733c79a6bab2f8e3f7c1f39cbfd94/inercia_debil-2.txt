@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"inercia_debil","seed":6,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":7,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":8,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":9,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":10,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
