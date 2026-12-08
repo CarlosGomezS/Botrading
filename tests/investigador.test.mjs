@@ -180,6 +180,9 @@ test("#553 · una idea del chat que pasa la validación hace SIEMPRE el examen o
   const v = mem.apRes[k].res.match(/validación (-?[\d.]+)/); assert.ok(v, mem.apRes[k].res);
   assert.ok(+v[1] > 0, "con esta ventaja real, la validación sale positiva: " + v[1]);
   assert.ok(logs.some((l) => /pasó la validación y ha hecho el examen oculto/.test(l)), "y por eso hace el examen oculto");
+  // #556 · 🏆 ranking del chat: cifras de la idea (entrenamiento, validación y examen) solo para la app; la IA nunca ve el examen
+  const I = mem.apInfo && mem.apInfo[k]; assert.ok(I && I.tr != null && I.va > 0 && I.ex && typeof I.ex.aprueba === "boolean", "apInfo: " + JSON.stringify(I));
+  const P = promptIA(mem, [], "mercado"); assert.doesNotMatch(P, /apInfo|"ex":|aprueba/, "el examen no llega a la IA");
   assert.doesNotMatch(JSON.stringify(mem.hipotesis.map((h) => h.res)), /examen oculto|aprueba/, "el resultado del examen no va al texto que ve la IA");
 });
 

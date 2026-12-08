@@ -141,3 +141,9 @@ test("#555 «lleva tu dinero» sale en el método que de verdad usa el bot (mism
   const A = [{ k: "a", cuar: { ok: false } }, { k: "b", cuar: { ok: false } }, { k: "c", cuar: { ok: false, provisional: true, exento: true } }];
   assert.equal(listaReal(A)[0].k, "c", "el bot sigue al provisional aunque no sea el n.º 1");
 });
+
+test("#556 el chat tiene la pestaña «🏆 Ranking» con tus ideas ordenadas por lo lejos que llegan (entrenamiento → validación → examen → cuarentena)", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(h, /\["rank","🏆 Ranking"/); assert.match(h, /function apRanking\(ideas\)/); assert.match(h, /function apRankCard\(x,j\)/);
+  assert.match(h, /X\.inv&&X\.inv\.apInfo/); assert.match(h, /paso\(exOk,"examen oculto"\)/); assert.match(h, /De momento ninguna ha llegado al podio/);
+});

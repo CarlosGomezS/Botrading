@@ -223,6 +223,10 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const x of SEMILLAS_USUARIO) { const r = F.valida(x.r); if (r) evalua(r, "usuario", x.idea); }
   // 🤖 LA IA DIRIGE: dos vueltas. Propone → se prueba al momento (con diagnóstico y PULIDO alrededor de su idea) → ve los resultados → corrige
   const semillas = [], resIA = [], apGan = []; let modelos = [];
+  // v1.0 · #556 · 🏆 RANKING DE TUS IDEAS (solo lo lee la app, en el chat): cifras de cada idea del chat en cada prueba.
+  //   Incluye si aprobó el examen oculto, así que NUNCA se pasa a ninguna IA (ni a promptIA ni al chat).
+  mem.apInfo = mem.apInfo && typeof mem.apInfo === "object" ? mem.apInfo : {};
+  const apI = (k) => (mem.apInfo[k] = mem.apInfo[k] || {}), apExam = (k, ex) => { if (!k || !ex) return; apI(k).ex = { t: new Date().toISOString(), aprueba: !!ex.aprueba, oc: ex.oc ? ex.oc.ret : null, n: ex.oc ? ex.oc.n : null }; };
   const notaDe = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); return nota(r, V, th, R, n, I0, V0); };
   const rango = (it) => (it.sc > -99 ? it.sc : -100 + Math.max(-1, it.z.ret));
   const pule = (it, ms) => { let mejor = it; const fin2 = Date.now() + ms; while (Date.now() < fin2) { const c = evalua(F.muta(mejor.r, rnd, Pz), "IA pulida", it.idea); if (c && rango(c) > rango(mejor)) mejor = c; } return mejor; };
@@ -254,7 +258,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
     if (apP.length) { semillas.push(...apP); const rAp = prueba(apP, Math.min(20000, (minutos * 60e3 * 0.06) / apP.length)); resIA.push(...rAp);
       // v1.0 · #548 · las ideas del chat que ganan en entrenamiento (tal cual o pulidas) van SIEMPRE a validación: antes solo se validaban las 60 mejores
       //   de toda la ronda y las del chat se quedaban fuera aunque ganaran. Los umbrales de validación y del examen oculto son los mismos de siempre.
-      for (const x of rAp) for (const c of [x.it, x.pu]) if (c && pasaNota(c.z) && !apGan.some((y) => y.k === c.k)) apGan.push(c); mem.apVistos = [...new Set(apP.map((x) => x.ap)), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
+      for (const x of rAp) for (const c of [x.it, x.pu]) if (c && pasaNota(c.z) && !apGan.some((y) => y.k === c.k)) { if (x.s && x.s.ap) c.apK = x.s.ap; apGan.push(c); } mem.apVistos = [...new Set(apP.map((x) => x.ap)), ...mem.apVistos].slice(0, 1000); log(`📥 ${apP.length} ideas de tus aportes examinadas`); } }
   for (let v = 0; v < 2 && Date.now() < t0 + minutos * 60e3 * 0.5; v++) {
     let Rs = []; try { Rs = await iaFn(promptIA(mem, fu.length ? fu : mem.fuentes, mercadoTxt, vuelta)); } catch (e) { log("🤖 IA: " + String(e.message).slice(0, 80)); }
     for (const x of Rs) if (!modelos.includes(x.modelo)) modelos.push(x.modelo);
@@ -283,16 +287,16 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue;
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue; usadas.push(S);
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
-    if (apGan.some((y) => y.k === it.k)) log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`);
-    if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
+    { const ag = apGan.find((y) => y.k === it.k); if (ag) { apExam(ag.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
+    if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
     else mem.descartes.unshift(it.k); }
   // v1.0 · #553 · 📥 las ideas del chat que pasan la validación van SIEMPRE al examen oculto (antes solo las 5 mejores de toda la ronda).
   //   El examen es el mismo (con la prueba contra la suerte) y una sola vez por fórmula; si aprueba, luego tiene que pasar la cuarentena.
   { const apK = new Set(apGan.map((x) => x.k)), hechos = new Set(exams.map((e) => e.it.k));
     for (const it of val) { if (!apK.has(it.k) || hechos.has(it.k) || desc.has(it.k) || apr.has(it.k)) continue;
       const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); hechos.add(it.k); mem.examinadas = (mem.examinadas || 0) + 1;
-      if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
-      else mem.descartes.unshift(it.k); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
+      if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
+      else mem.descartes.unshift(it.k); apExam(it.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
   // 👥 EQUIPOS de inventos: los mejores de validación que NO se parecen entre sí (comparten < 50 % de operaciones), de 2 a 4.
   //   Se eligen solo con entrenamiento + validación; luego, el mismo examen oculto completo.
   { const base = []; for (const it of val) { if (base.length >= 6) break; const S = new Set(it.ov || []); if (base.some((b) => { let c = 0; for (const x of S) if (b.S.has(x)) c++; return c > 0.5 * Math.min(S.size, b.S.size); })) continue; base.push({ it, S }); }
@@ -308,8 +312,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   { const casiI = new Map(), z = (q) => ({ ret: +q.ret, pf: +q.pf, n: q.n, dd: +q.dd, opsDia: +q.opsDia });
     const metricas = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, I0, n - 1), cp = (a, b) => cartera(o.map((x) => x.slice()), M, a, b, P);
       return { a: z(cp(I0, n - 1)), b: z(cp(Math.max(I0, n - 1 - 180 * 24), n - 1)), o: z(cp(CUT, n - 1)), is: z(cp(I0, CUT)), th: umbralesDe(r, ctx, I0, V0), g: { h: F.HS[r.h], sl: F.SLS[r.s] } }; };
-    const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, titulo: x.titulo, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen }))];
-    for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), titulo: x.titulo || (SEMILLAS_USUARIO.find((u) => F.clave(F.valida(u.r) || {}) === k) || {}).titulo || null, idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString(), ...(/^📥/.test(String(x.idea || "")) ? { ap: 1 } : {}) }); }   /* v1.0 · #541 · ap: nace de algo que le pasaste en el chat */ catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
+    const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, titulo: x.titulo, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen, apK: it.apK })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen, apK: c.apK }))];
+    for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), titulo: x.titulo || (SEMILLAS_USUARIO.find((u) => F.clave(F.valida(u.r) || {}) === k) || {}).titulo || null, idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString(), ...(/^📥/.test(String(x.idea || "")) ? { ap: 1 } : {}), ...(x.apK ? { apK: x.apK } : {}) }); }   /* v1.0 · #541 · ap: nace de algo que le pasaste en el chat */ catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
     mem.casi = [...casiI.values()].filter((c) => c.a.ret > 0 && c.b.ret > 0).sort((p, q) => q.b.ret - p.b.ret).slice(0, 20);
     if (mem.casi[0]) log(`🎲 ${mem.casi.length} inventos compiten en el podio único · el mejor: ${(mem.casi[0].b.ret * 100).toFixed(1)} % en 6 meses (${mem.casi[0].origen})`); }
   // 🧊 CUARENTENA: un invento aprobado solo puede usarse con dinero real si, 21 días DESPUÉS de aprobarse, también ha ganado con esos datos nuevos
@@ -326,11 +330,15 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (const { s, it, dg, pu } of resIA) { const v = it && (pobl.find((x) => x.k === it.k) || apGan.find((x) => x.k === it.k)), vp = pu && (pobl.find((x) => x.k === pu.k) || apGan.find((x) => x.k === pu.k));
     const res = !it ? "repetida" : (!pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : ""))
       + (pu ? ` · pulida: ${pasaNota(pu.z) ? "gana" : "no gana"} (${(pu.z.ret * 100).toFixed(1)} %, ${pu.z.od.toFixed(2)} op/día)${vp && vp.va ? ` · validación ${vp.va.ret} %` : ""}` : "");
+    if (s.ap && it) { const I = apI(s.ap), mx = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b)), r1 = (x) => +(x * 100).toFixed(1);
+      I.t = new Date().toISOString(); I.tr = mx(I.tr, r1(it.z.ret)); if (pu) I.pu = mx(I.pu, r1(pu.z.ret)); const best = pu && pasaNota(pu.z) ? pu : it; if (pasaNota(best.z)) I.od = +best.z.od.toFixed(2);
+      for (const q of [v, vp]) if (q && q.va) { I.va = mx(I.va, +q.va.ret); if (+q.va.ret === I.va) I.vaN = q.va.n; } }
     mem.hipotesis.unshift({ t: new Date().toISOString(), ia: s.ia, idea: s.idea, nom: F.describe(s.r), r: s.r, res, dg: dg || [], ...(s.ap ? { ap: s.ap, gana: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) } : {}) });
     mem.archivo.unshift({ t: new Date().toISOString().slice(0, 10), idea: s.idea.slice(0, 160), res: res.slice(0, 160), dg: (dg || []).map((x) => x.split(":")[0].replace(/ \(.*?\)/, "")), ok: !!(it && (pasaNota(it.z) || (pu && pasaNota(pu.z)))) }); }
   // 📥 v1.0 · #521 · resultado de cada idea de tus aportes (la app lo enseña en el chat): solo entrenamiento y validación, nunca el examen oculto
   { const AR = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; const nuevos = new Set(); for (const h of mem.hipotesis) if (h.ap && (!AR[h.ap] || (nuevos.has(h.ap) && h.gana && !AR[h.ap].gana))) { if (!AR[h.ap]) nuevos.add(h.ap); AR[h.ap] = { t: h.t, res: String(h.res).slice(0, 200), gana: !!h.gana }; }   /* con variantes: gana si gana alguna */
-    mem.apRes = Object.fromEntries(Object.entries(AR).sort((p, q) => String(q[1].t).localeCompare(String(p[1].t))).slice(0, 400)); }
+    mem.apRes = Object.fromEntries(Object.entries(AR).sort((p, q) => String(q[1].t).localeCompare(String(p[1].t))).slice(0, 400));
+    mem.apInfo = Object.fromEntries(Object.entries(mem.apInfo).filter(([k]) => mem.apRes[k]).slice(0, 400)); }
   mem.hipotesis = mem.hipotesis.slice(0, 80); mem.archivo = mem.archivo.slice(0, 1500);
   mem.rondas++; mem.probadas += probadas.size; mem.t = new Date().toISOString();
   const nAp = exams.filter((x) => x.ex.aprueba).length;

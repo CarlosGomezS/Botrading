@@ -55,7 +55,7 @@ test("el investigador examina las ideas aportadas y la app tiene el chat con bot
 
 test("#522 · el chat tiene pestañas (Chat · Lo aprendido · Ideas), días plegados y baja solo al final", () => {
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(H, /\["chat","💬 Chat",H\.length\],\["saber","🧠 Lo aprendido",saber\.length\],\["ideas","🧪 Ideas",ideas\.length\]/);
+  assert.match(H, /\["chat","💬 Chat",H\.length\],\["rank","🏆 Ranking",.*?\],\["saber","🧠 Lo aprendido",saber\.length\],\["ideas","🧪 Ideas",ideas\.length\]/);   // #556 · + Ranking
   assert.match(H, /ocultos=AP\.todo\|\|qq\?\[\]:dias\.slice\(0,-2\)/); assert.match(H, /if\(abajo&&v==="chat"\)\{el\.scrollTop=el\.scrollHeight/);
 });
 
