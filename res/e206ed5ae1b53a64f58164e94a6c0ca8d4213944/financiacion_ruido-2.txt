@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"financiacion_ruido","seed":6,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.4}
+RESULTADO {"tipo":"financiacion_ruido","seed":7,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.4}
+RESULTADO {"tipo":"financiacion_ruido","seed":8,"grupo":"sin ventaja","ventaja":false,"aprobados22":2,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.3}
+RESULTADO {"tipo":"financiacion_ruido","seed":9,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.3}
+RESULTADO {"tipo":"financiacion_ruido","seed":10,"grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.4}
