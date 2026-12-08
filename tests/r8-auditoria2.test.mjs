@@ -52,3 +52,20 @@ test("#563 · punto 11: los ajustes de Hyperliquid no se pierden si GitHub cance
   // a los 30 min se olvida
   const Q = X.hlPendLee(); Q.estado.t -= 40 * 60e3; X.hlPendPon(Q); assert.deepEqual(X.hlPendVivo(null), {});
 });
+
+test("#563 · opción B: 10 operaciones que ganan o pierden JUNTAS el mismo día cuentan como un solo día, no como 10 pruebas (t no inflada)", () => {
+  // 10 criptos que se mueven igual; cada día se abren las 10 a la vez durante 12 h. Días buenos y malos alternos, algo más buenos.
+  const N = 24 * 60, mov = Array.from({ length: 60 }, (_, d) => (d % 3 === 2 ? -0.02 : 0.018)), M = {}, U = Array.from({ length: 10 }, (_, k) => "C" + k);
+  const C = new Float64Array(N); C[0] = 100; for (let i = 1; i < N; i++) { const d = Math.floor(i / 24), h = i % 24; C[i] = C[i - 1] * (h >= 1 && h <= 12 ? 1 + mov[d] / 12 : 1); }
+  for (const c of U) M[c] = { C, Hi: C, Lo: C, O: C, F: new Float64Array(N) };
+  const ops = []; for (let d = 0; d < 59; d++) for (const c of U) ops.push([d * 24, c, 1, d * 24 + 12]);
+  const z = cartera(ops, M, 0, N, 10, 0.5);
+  assert.ok(z.tOp > 2 * z.tD, `por operación ${z.tOp} · por días ${z.tD}`);
+  assert.equal(z.t, Math.min(z.tOp, z.tD), "cuenta la más baja");
+});
+
+test("#563 · opción B: el vecino tiene que pasar lo mismo que el original (no basta con ganar algo)", () => {
+  const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
+  assert.match(s, /const vecinoOk = \(r\) => !!\(r\.okA && r\.okB && r\.o\.ret > 0 && r\.o\.pf >= 1 && r\.c2\.ret > 0 && \(\+r\.o\.n \|\| 0\) >= OOS_N\)/);
+  assert.match(s, /ok: vecinoOk\(r\), ret:/);
+});

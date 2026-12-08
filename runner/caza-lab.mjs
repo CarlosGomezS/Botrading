@@ -194,7 +194,10 @@ export async function lab(log = console.log) {
     const iH = SAL.indexOf(g.h), iS = STP.indexOf(g.sl), out = [];
     out.push({ ...g, h: SAL[iH > 0 ? iH - 1 : iH + 1] ?? g.h }); out.push({ ...g, sl: STP[iS >= 0 && iS < STP.length - 1 ? iS + 1 : Math.max(0, iS - 1)] ?? g.sl }); return out; };
   const equipo = (eq) => ({ eq, h: Math.min(...eq.map((y) => y.h)), sl: 0 });
-  const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, ok: r.a.ret > 0 && r.o.ret > 0 && r.c2.ret > 0, ret: +(r.a.ret * 100).toFixed(1) }; }); return { ok: res.some((x) => x.ok), res }; };
+  // v2.0 · #563 · 🧭 el vecino tiene que pasar lo MISMO que el original (historia, tramos, 6 meses, costes dobles y 30 operaciones en el examen),
+  //   salvo la prueba de la t (2.ª auditoría, punto 3). Antes le bastaba con ganar algo, aunque fuera con 3 operaciones y una caída enorme.
+  const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N);
+  const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1) }; }); return { ok: res.some((x) => x.ok), res }; };
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
