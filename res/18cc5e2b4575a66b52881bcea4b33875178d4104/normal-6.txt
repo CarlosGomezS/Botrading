@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"normal","seed":26,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"normal","seed":27,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"normal","seed":28,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"normal","seed":29,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.6}
+RESULTADO {"tipo":"normal","seed":30,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
