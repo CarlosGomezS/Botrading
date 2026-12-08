@@ -155,3 +155,8 @@ test("#556b el ranking enseña los porcentajes aunque la idea se examinara antes
   assert.deepEqual(apCifras("gana en entrenamiento (178.6 %, t 4.10) · validación -17.4 %"), { tr: 178.6, va: -17.4 });
   assert.match(h, /i=\{\.\.\.apCifras\(r&&r\.res\),\.\.\.\(I\[x\.k\]\|\|\{\}\)\}/);
 });
+
+test("#559 la versión se llama v2.0 «Brújula» en la cabecera y al pie (y ya no «Ancla»)", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), vb = h.match(/VB="(\d+)"/)[1];
+  assert.ok(h.includes(`✦ v2.0 «Brújula» <small>#${vb}</small>`)); assert.ok(h.includes(`v2.0 «Brújula» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla/);
+});
