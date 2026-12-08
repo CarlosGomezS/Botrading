@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"saltos","seed":16,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":1,"listos":0,"familias":{"👥":1},"prov":0,"det22":[],"detHoy":[{"eq":2,"h":72,"ot":2.1,"on":68,"or":0.6184,"tarde":0.6289,"it":3.29,"in":340,"tg":1,"c2":2.9624,"cu":0}],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"saltos","seed":17,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"saltos","seed":18,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"saltos","seed":19,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"saltos","seed":20,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.6}
