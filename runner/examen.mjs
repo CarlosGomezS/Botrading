@@ -15,7 +15,10 @@
 //     solo lee el bot real (hl-real.mjs → validaAprobaciones).
 import { createHash } from "node:crypto";
 
-export const PROTOCOLO = "2A-v1";
+export const PROTOCOLO = "2A-v2";   /* #573 · v2: + ganar entrando una hora tarde con costes dobles */
+// congelados y resultados de versiones anteriores siguen valiendo como REGISTRO (no se pierden ni se repiten), pero se juzgan SIEMPRE con los
+//   criterios actuales (más estrictos): un resultado antiguo sin la medida nueva no aprueba.
+export const PROTOCOLOS_OK = ["2A-v1", PROTOCOLO];
 export const H = 3600e3, DIA = 864e5;
 export const DIAS_EXAMEN = 90, EMBARGO_H = 24, VIGENCIA_DIAS = 90, MAX_CONGELA_SEMANA = 5, ESPERA_DATOS_DIAS = 14;
 // mismos umbrales que el examen oculto de siempre (caza-lab.mjs: OOS_N, OOS_T, pf ≥ 1, caída < 30 %, costes dobles); una prueba comprueba que nunca son más laxos
@@ -41,7 +44,7 @@ export function congela({ k, g, n, ns, huella, origen = "laboratorio", nota = nu
   return sella({ tipo: "congelado", protocolo: PROTOCOLO, id: sha(`${PROTOCOLO}|${k}|${semanaDe(ahora)}`).slice(0, 20), k: String(k), g, n: String(n), ns: Array.isArray(ns) ? ns.map(String) : undefined, huella: String(huella), origen,
     nota: Number.isFinite(+nota) ? +(+nota).toFixed(4) : null, t: iso(ahora), datosHasta: iso(datosHasta), examen: { desde: iso(desde), hasta: iso(hasta), dias: DIAS_EXAMEN }, criterios: { ...CRITERIOS }, codigo: String(codigo || "").slice(0, 40) }); }
 
-export const congeladoOk = (c) => selloOk(c) && c.tipo === "congelado" && c.protocolo === PROTOCOLO && !!c.id && !!c.k && !!c.g && typeof c.g === "object" && !!c.n && !!c.huella && !!c.examen
+export const congeladoOk = (c) => selloOk(c) && c.tipo === "congelado" && PROTOCOLOS_OK.includes(c.protocolo) && !!c.id && !!c.k && !!c.g && typeof c.g === "object" && !!c.n && !!c.huella && !!c.examen
   && Date.parse(c.examen.desde) > Date.parse(c.t) && Date.parse(c.examen.hasta) > Date.parse(c.examen.desde) && Date.parse(c.datosHasta) <= Date.parse(c.t) + H;
 
 // 2) el veredicto con lo medido en la ventana del examen
@@ -51,9 +54,10 @@ export function veredicto(m) {
   if (!(+m.ret > 0)) mot.push("pierde en el examen"); if (!(+m.pf >= CRITERIOS.pf)) mot.push("gana menos de lo que pierde (factor de beneficio < 1)");
   if (!(+m.t >= CRITERIOS.t)) mot.push(`resultado compatible con la suerte (t ${Number.isFinite(+m.t) ? (+m.t).toFixed(2) : "?"} < ${CRITERIOS.t})`);
   if (!(Math.abs(+m.dd) < CRITERIOS.ddMax)) mot.push("caída del 30 % o más"); if (!(+m.c2ret > 0)) mot.push("pierde con costes dobles");
+  if (!(+m.tardeRet > 0)) mot.push("pierde entrando una hora tarde con costes dobles");   /* #573 · 2D */
   return mot.length ? { estado: SU, motivos: mot } : { estado: AP, motivos: [] }; }
 
-export const resultadoOk = (r, c) => selloOk(r) && r.tipo === "resultado" && r.protocolo === PROTOCOLO && !!c && r.id === c.id && r.k === c.k && r.selloCongelado === c.sello && [AP, SU, EI, NR].includes(r.estado)
+export const resultadoOk = (r, c) => selloOk(r) && r.tipo === "resultado" && PROTOCOLOS_OK.includes(r.protocolo) && !!c && r.id === c.id && r.k === c.k && r.selloCongelado === c.sello && [AP, SU, EI, NR].includes(r.estado)
   && Date.parse(r.t) >= Date.parse(c.examen.hasta);
 
 // examina UNA estrategia congelada. T = horas de las velas (ms). medir(R, i0, i1) → { n, ret, pf, t, dd, c2ret }. reconstruye(c) → { huella, ... } o null.
@@ -73,12 +77,12 @@ export function examina(c, { ahora, T, medir, reconstruye }) {
   if (!R || R.huella !== c.huella) return fin(NR, ["la definición o el código de sus señales han cambiado desde que se congeló: no es la misma estrategia"]);
   let m = null; try { m = medir(R, i0, i1); } catch (e) { m = null; }
   if (!m) return fin(EI, ["no se ha podido medir"]);
-  const med = { n: +m.n || 0, ret: +(+m.ret).toFixed(4), pf: +(+m.pf).toFixed(3), t: +(+m.t).toFixed(3), dd: +Math.abs(+m.dd).toFixed(4), c2ret: +(+m.c2ret).toFixed(4) }, v = veredicto(med);
+  const med = { n: +m.n || 0, ret: +(+m.ret).toFixed(4), pf: +(+m.pf).toFixed(3), t: +(+m.t).toFixed(3), dd: +Math.abs(+m.dd).toFixed(4), c2ret: +(+m.c2ret).toFixed(4), tardeRet: +(+m.tardeRet).toFixed(4) }, v = veredicto(med);
   return fin(v.estado, v.motivos, { medida: med, velas: i1 - i0 }); }
 
 // lo que el bot real puede usar: pares (congelado, resultado) sellados, del protocolo actual, APROBADOS, dentro de su vigencia
 export function aprobacionesDe(congelados, resultados, ahora) { const C = new Map(congelados.filter(congeladoOk).map((c) => [c.id, c])), out = [];
-  for (const r of resultados) { const c = C.get(r && r.id); if (!c || !resultadoOk(r, c) || r.estado !== AP || !(Date.parse(r.vigenteHasta) > ahora)) continue; out.push({ congelado: c, resultado: r }); }
+  for (const r of resultados) { const c = C.get(r && r.id); if (!c || !resultadoOk(r, c) || r.estado !== AP || veredicto(r.medida).estado !== AP || !(Date.parse(r.vigenteHasta) > ahora)) continue; out.push({ congelado: c, resultado: r }); }
   return out.sort((a, b) => (+b.congelado.nota || 0) - (+a.congelado.nota || 0) || a.congelado.id.localeCompare(b.congelado.id)); }
 
 // el BOT REAL: valida el archivo de aprobaciones. Cualquier duda (no existe, roto, sello que no cuadra, caducada, otro protocolo,

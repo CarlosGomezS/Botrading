@@ -6,7 +6,7 @@
 // Ojo (limitación, se dice en el informe): estos datos ya los usó la búsqueda; no son una prueba independiente. Las únicas independientes
 // siguen siendo el examen oculto y la cuarentena con datos nuevos.
 import { cartera } from "./caza-hl.mjs";
-export const VERSION_PROC = "fase1-v1";
+export const VERSION_PROC = "fase2-v1";
 const H = 3600e3;
 
 // ---------- utilidades estadísticas ----------
@@ -112,6 +112,18 @@ export function exploratorio(M, U, T, i0, i1, { seed = 1 } = {}) { const L = U.f
   const idx = (i) => { const r = L.map((c) => ret(c, i - 1, i)).filter((x) => x != null); return r.length ? media(r) : null; }, porDia = Array.from({ length: 7 }, () => []);
   for (let i = Math.max(i0, 1); i < i1; i++) { const x = idx(i); if (x != null) porDia[new Date(T[i]).getUTCDay()].push(x); }
   out.dia_semana = { que: "rendimiento medio por hora del índice de criptos según el día (UTC); sin costes", dias: porDia.map((xs, d) => ({ dia: NOMBRES_REG.dia[d], horas: xs.length, mediaHora: +media(xs).toFixed(6) })) };
+  // v2.0 · #573 · 2E · estudios nuevos (solo datos de la búsqueda; sin costes; son PISTAS, no estrategias)
+  const rH = (c, i) => ret(c, i - 1, i), btc = M.BTC && M.BTC.C ? "BTC" : null;
+  const betaDe = (c, i) => { if (!btc || c === btc) return null; let sxy = 0, sxx = 0, n = 0; for (let j = i - 168; j < i; j++) { const x = rH(btc, j), y = rH(c, j); if (x == null || y == null) continue; sxy += x * y; sxx += x * x; n++; } return n > 100 && sxx > 0 ? sxy / sxx : null; };
+  out.beta_btc = { que: "criptos con MÁS beta frente a BTC (últimos 7 días) menos las de MENOS, rendimiento de las 24 h siguientes (¿se paga el riesgo de mercado?)", ...espacio(betaDe) };
+  const asim = (c, i) => { const xs = []; for (let j = i - 168; j < i; j++) { const x = rH(c, j); if (x != null) xs.push(x); } if (xs.length < 100) return null; const m = media(xs), sd = Math.sqrt(media(xs.map((x) => (x - m) ** 2))); return sd > 0 ? media(xs.map((x) => ((x - m) / sd) ** 3)) : null; };
+  out.asimetria = { que: "criptos con MÁS asimetría positiva (subidas bruscas) en 7 días menos las de MENOS, rendimiento de las 24 h siguientes (¿se sobrepagan las «loterías»?)", ...espacio(asim) };
+  { const corrDia = (i) => { const C = L.slice(0, 20), R = C.map((c) => { const xs = []; for (let j = i - 168; j < i; j++) xs.push(rH(c, j)); return xs; }); let sum = 0, k = 0;
+      for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++) { const x = R[a], y = R[b]; let sx = 0, sy = 0, sxy = 0, sxx = 0, syy = 0, n = 0; for (let j = 0; j < x.length; j++) { if (x[j] == null || y[j] == null) continue; sx += x[j]; sy += y[j]; sxy += x[j] * y[j]; sxx += x[j] * x[j]; syy += y[j] * y[j]; n++; } if (n < 100) continue; const cv = sxy / n - (sx / n) * (sy / n), d = Math.sqrt((sxx / n - (sx / n) ** 2) * (syy / n - (sy / n) ** 2)); if (d > 0) { sum += cv / d; k++; } }
+      return k ? sum / k : null; };
+    const d = []; let prev = null; for (let i = Math.max(i0, 340); i + paso * 7 < i1; i += paso * 7) { const c = corrDia(i); if (c != null && prev != null) { const sig = L.map((x) => ret(x, i, i + paso * 7)).filter((x) => x != null); if (sig.length) d.push({ cambio: c - prev, sig: media(sig) }); } prev = c; }
+    const sube = d.filter((x) => x.cambio > 0).map((x) => x.sig), baja = d.filter((x) => x.cambio <= 0).map((x) => x.sig);
+    out.cambio_correlacion = { que: "rendimiento de la semana siguiente del índice de criptos cuando la correlación entre ellas SUBE frente a cuando BAJA (¿anuncia tensión?)", semanas: d.length, mediaSiSube: sube.length ? +media(sube).toFixed(5) : null, mediaSiBaja: baja.length ? +media(baja).toFixed(5) : null }; }
   const fs = [...porDia[0], ...porDia[6]], ls = porDia.slice(1, 6).flat(); out.fin_de_semana = { que: "fin de semana menos entre semana, por hora; sin costes", diferenciaHora: +(media(fs) - media(ls)).toFixed(6), horasFinde: fs.length, horasLaborables: ls.length };
   return out; }
 
@@ -132,3 +144,18 @@ export function robustez(a, pboGrupo = null) { const A = [
   const veredicto = pb === 2 && pa >= 5 ? "posible ventaja real (falta confirmarla en el examen y la cuarentena)" : pa >= 5 && (dsr >= 0.5 || (pboGrupo != null && pboGrupo < 0.2)) ? "indicios, sin pruebas suficientes" : "probablemente suerte de haber probado muchas";
   return { pasa: pa + pb, de: A.length + B.length, enMuestra: pa + " de " + A.length, contraSuerte: pb + " de " + B.length, veredicto, nivel: veredicto.startsWith("posible") ? 2 : veredicto.startsWith("indicios") ? 1 : 0,
     checks: [...A.map(([t, ok]) => ({ t, ok: !!ok, grupo: "en la muestra (necesaria, no basta)" })), ...B.map(([t, ok]) => ({ t, ok: !!ok, grupo: "contra la suerte de seleccionar" }))] }; }
+
+// v2.0 · #573 · 2D · ROBUSTEZ por SUBPERIODOS: ¿gana en los tres tercios de la búsqueda o solo en uno? (serie diaria)
+export function subperiodos(dias, partes = 3) { const n = dias.length, L = Math.floor(n / partes); if (L < 20) return null; const out = [];
+  for (let p = 0; p < partes; p++) { const xs = Array.from(dias.slice(p * L, p === partes - 1 ? n : (p + 1) * L)); let eq = 1; for (const x of xs) eq *= 1 + x; out.push(+(eq - 1).toFixed(4)); }
+  return { tercios: out, positivos: out.filter((x) => x > 0).length }; }
+// v2.0 · #573 · 2D · SENSIBILIDAD a los parámetros: cuánto cambia el resultado con las variantes vecinas (duración, stop)
+export function sensibilidad(original, vecinos) { const v = vecinos.filter(Number.isFinite); if (!v.length || !Number.isFinite(original)) return null;
+  const peor = Math.min(...v), caida = original > 0 ? (original - peor) / original : null; return { original: +original.toFixed(4), vecinos: v.map((x) => +x.toFixed(4)), peor: +peor.toFixed(4), todosGanan: v.every((x) => x > 0), caidaRelativa: caida == null ? null : +caida.toFixed(3) }; }
+// v2.0 · #573 · 2F · CARTERA (solo informe): correlación entre los métodos y una cartera a partes iguales, para no concentrar el riesgo
+export function carteraInforme(series) { const S = series.filter((x) => x && x.dias && x.dias.length > 20); if (S.length < 2) return null; const n = Math.min(...S.map((x) => x.dias.length));
+  const X = S.map((x) => Array.from(x.dias).slice(-n)), corr = (a, b) => { const ma = media(a), mb = media(b); let c = 0, va = 0, vb = 0; for (let i = 0; i < a.length; i++) { c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : 0; };
+  const M = X.map((a) => X.map((b) => +corr(a, b).toFixed(2))), pares = []; for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) pares.push(M[i][j]);
+  const junta = Array.from({ length: n }, (_, i) => media(X.map((a) => a[i]))), e = estadisticos(junta), solos = X.map((a) => estadisticos(a));
+  return { metodos: S.map((x) => x.id), correlacion: M, corrMedia: +media(pares).toFixed(2), corrMax: +Math.max(...pares).toFixed(2), juntos: { ret: e.ret, maxDD: e.maxDD, sharpe: e.sharpe }, solos: solos.map((z) => ({ ret: z.ret, maxDD: z.maxDD, sharpe: z.sharpe })),
+    nota: "solo informe: una correlación alta significa que en realidad es casi la misma apuesta; juntar métodos poco correlacionados reduce la caída, pero no crea ventaja donde no la hay" }; }

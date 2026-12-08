@@ -1,0 +1,30 @@
+name: Cripto · walk-forward del laboratorio (solo informe)
+# v2.0 · #573 · FASE 2B · PROCESO APARTE: ejecuta el laboratorio REAL con el reloj puesto en un corte del pasado (memoria vacía, sin IA ni ideas
+# de hoy) y mide lo que eligió en los 60 días siguientes (con 168 h + 1 día de purga). UNA ventana por ejecución. Nunca toca dinero ni el
+# laboratorio de verdad: solo escribe en el registro inmutable (rama «registro», carpeta walkforward/).
+on:
+  schedule:
+    - cron: "41 3 * * *"   # una ventana al día, de madrugada (no coincide con el laboratorio)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: walk-forward
+  cancel-in-progress: false
+jobs:
+  ventana:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Una ventana del walk-forward
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CAZA_N: "6000"
+          CAZA_MIN: "45"
+        run: timeout 4800 node --max-old-space-size=8000 runner/walk-forward.mjs

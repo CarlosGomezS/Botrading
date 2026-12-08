@@ -50,6 +50,8 @@ export function almacenGit({ intentos = 6, espera = (ms) => new Promise((r) => s
         const lee = (sub) => { const d = path.join(dir, "examenes", sub); if (!existsSync(d)) return { docs: [], ids: [] }; const fs = sh(`ls -1 "${d}"`, dir).split("\n").filter((x) => x.endsWith(".json")); return { docs: fs.map((f) => leeJson(path.join(d, f))), ids: fs.map((f) => f.replace(/\.json$/, "")) }; };
         const c = lee("congelados"), r = lee("resultados"); return { ok: true, congelados: c.docs.filter(Boolean), resultados: r.docs, idsResultado: r.ids }; }
       catch (e) { return { ok: false }; } finally { rmSync(dir, { recursive: true, force: true }); } },
+    // #573 · leer UN documento del registro (null si no existe o no se puede leer)
+    async lee(rel) { const dir = tmp("r"); try { clonaExamenes(url, dir); const f = path.join(dir, rel); return existsSync(f) ? leeJson(f) : null; } catch (e) { return null; } finally { rmSync(dir, { recursive: true, force: true }); } },
     async escribeUnaVez(rel, doc) { for (let k = 0; k < intentos; k++) { const dir = tmp("e" + k);
         try { clonaExamenes(url, dir); const f = path.join(dir, rel); if (existsSync(f)) return { ok: true, existia: true, doc: leeJson(f) };
           sh('git config user.name "bot-trading"', dir); sh('git config user.email "bot-trading@users.noreply.github.com"', dir);
