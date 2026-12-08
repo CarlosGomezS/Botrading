@@ -174,11 +174,12 @@ export async function guardaAjustes() { let c = {}; try { c = JSON.parse(env("CA
 export const preciosSpot = (meta) => { const out = {}; try { const [m, ctx] = Array.isArray(meta) ? meta : []; const U = (m && m.universe) || [];
   U.forEach((u, i) => { if (!u || !Array.isArray(u.tokens) || u.tokens[1] !== 0) return; const c = ctx && ctx[u.index != null ? u.index : i] || ctx && ctx[i], px = +(c && (c.markPx || c.midPx)); if (px > 0 && out[u.tokens[0]] == null) out[u.tokens[0]] = px; }); } catch (e) {} return out; };
 export const valorSpotOtros = (bal, px = {}) => (Array.isArray(bal) ? bal : []).filter((b) => b && !/^USDC$/i.test(b.coin) && +b.total > 0).reduce((a, b) => { const p = px && +px[b.token]; return a + (p > 0 ? +b.total * p : +b.entryNtl > 0 ? +b.entryNtl : 0); }, 0);
-// v2.0 · #563 · 🧊 OPCIÓN A (2.ª auditoría externa + estudio de 16 mercados al azar: 5 de 16 aprobaban algo): SOLO lleva dinero real un método que
-//   haya pasado DE VERDAD la cuarentena de 21 días con datos nuevos (cuar.ok === true). El provisional y los exentos antiguos ya no abren nada:
-//   un falso positivo del laboratorio no puede tocar tu dinero hasta que los datos posteriores a su aprobación lo confirmen.
+// v2.0 · #563 · 🧊 solo cuentan los métodos que han pasado DE VERDAD la cuarentena de 21 días con datos nuevos (cuar.ok === true); los exentos antiguos, no.
+// v2.0 · #565 · decisión del usuario («quiero que siga operando, al menos 1»): mientras NINGUNO la haya pasado, el bot sigue al PROVISIONAL,
+//   que es el n.º 1 del podio del momento (caza-lab.mjs → eligeProvisional, con su caducidad de la #562). En cuanto uno pase la cuarentena, solo esos.
+//   Lo hace más seguro que antes el examen endurecido de la #564 (0 de 16 mercados al azar aprueban algo).
 export const cuarentenaOk = (z) => !!(z && z.cuar && typeof z.cuar === "object" && z.cuar.ok === true);
-export function listaReal(aprobadas) { return (Array.isArray(aprobadas) ? aprobadas : []).filter(cuarentenaOk); }
+export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? aprobadas : [], R = A.filter(cuarentenaOk); return R.length ? R : A.filter((z) => z && z.cuar && typeof z.cuar === "object" && z.cuar.provisional === true && z.cuar.exento === true).slice(0, 1); }
 // v1.0 · 🎲 MODO ESPECULATIVO (26/11/2026, pedido expresamente por el usuario: «todo SUPER agresivo»): mientras NINGÚN método haya pasado la
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.

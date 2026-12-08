@@ -73,7 +73,7 @@ export function eligeProvisional(aprobadas, anterior, exentos = [], fallidos = [
   const A = Array.isArray(aprobadas) ? aprobadas : [], hayReal = A.some((x) => x && x.cuar && x.cuar.ok === true), F = new Set(fallidos);
   for (const x of A) if (x && x.k && !F.has(x.k) && provFalla(x)) F.add(x.k);
   const P = A.filter((x) => x && !F.has(x.k));
-  let k = null; if (!hayReal && P.length) k = anterior && P.some((x) => x.k === anterior) ? anterior : (podioDiverso(P, 3)[0] || P[0]).k;
+  let k = null; if (!hayReal && P.length) k = (podioDiverso(P, 3)[0] || P[0]).k;   /* v2.0 · #565 · decisión del usuario: el MEJOR DEL MOMENTO (el n.º 1 del podio de cada ronda), ya no se queda con el anterior */
   if (Array.isArray(fallidos)) for (const kk of F) if (!fallidos.includes(kk)) fallidos.push(kk);
   for (const x of A) { if (!x || !x.cuar) continue; delete x.cuar.provisional; if (!exentos.includes(x.k)) delete x.cuar.exento; if (x.k === k) { x.cuar.provisional = true; x.cuar.exento = true; } }
   return k;
@@ -258,7 +258,7 @@ export async function lab(log = console.log) {
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
   try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));
-    if (nuevos.length) { const AV = await import("./avisos.mjs"); await AV.tg(nuevos.map(({ x, i }) => `🏆 Laboratorio de cripto (muchas operaciones): nuevo método en el podio, puesto ${i + 1}.º\n${x.n}\nEn los últimos 6 meses: ${(x.b.ret * 100).toFixed(1).replace(".", ",")} % · ${x.b.opsDia.toFixed(1).replace(".", ",")} operaciones al día · caída máxima ${(x.b.dd * 100).toFixed(1).replace(".", ",")} %`).join("\n\n") + "\n\nTodavía no mueve dinero: solo lo hará si pasa la cuarentena de 21 días con datos nuevos."); } } catch (e) { log("aviso del podio no enviado"); }
+    if (nuevos.length) { const AV = await import("./avisos.mjs"); await AV.tg(nuevos.map(({ x, i }) => `🏆 Laboratorio de cripto (muchas operaciones): nuevo método en el podio, puesto ${i + 1}.º\n${x.n}\nEn los últimos 6 meses: ${(x.b.ret * 100).toFixed(1).replace(".", ",")} % · ${x.b.opsDia.toFixed(1).replace(".", ",")} operaciones al día · caída máxima ${(x.b.dd * 100).toFixed(1).replace(".", ",")} %`).join("\n\n") + "\n\nSi es el n.º 1 y ninguno ha pasado todavía la cuarentena, el bot opera con él (provisional)."); } } catch (e) { log("aviso del podio no enviado"); }
   out.podio.forEach((x, i) => log(`  🏆 ${i + 1}.º ${x.cuar ? (x.cuar.provisional ? "[provisional: en uso hasta que otro pase la cuarentena] " : x.cuar.exento ? "[en uso, exento] " : x.cuar.ok ? "[listo para real] " : `[cuarentena día ${Math.floor(x.cuar.dias)} de 21, ${x.cuar.n} op.] `) : ""}${x.n} · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % (${x.b.opsDia.toFixed(1)} op/día, caída ${(x.b.dd * 100).toFixed(1)} %) · en el podio desde ${x.desde}`));
   mem.casi.slice(0, 3).forEach((x) => log(`  🟡 casi: ${x.n} · historia completa ${(x.a.ret * 100).toFixed(1)} % · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % · gana en ${x.t ? Math.round(x.t.g * 100) : "?"} % de los tramos`));
   Object.defineProperty(out, "__vistas", { value: VB, enumerable: false }); Object.defineProperty(out, "__cache", { value: D.cache, enumerable: false });
