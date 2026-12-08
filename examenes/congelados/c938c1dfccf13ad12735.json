@@ -1,0 +1,28 @@
+{
+ "codigo": "16e8bd1c1a99a18b5838999c74a8552ecda89e4e",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-08T20:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-09T22:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-09T22:00:00.000Z"
+ },
+ "g": {
+  "hip": "H1-inercia-2-semanas"
+ },
+ "huella": "ad2dc52b506bcb6a93db970604e9c5b53531f1ac83b4a39cdcf095454fb53577",
+ "id": "c938c1dfccf13ad12735",
+ "k": "hip:H1-inercia-2-semanas",
+ "n": "📜 H1 · Inercia de 2 semanas (compra las 3 que más subieron en 336 h, vende las 3 que menos; 24 h)",
+ "nota": 99,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-08T21:18:18.013Z",
+ "tipo": "congelado",
+ "sello": "11ec6415ab8650d8980c1de89aee34ec1af5b1885c4daca143ca8021f85ca180"
+}
