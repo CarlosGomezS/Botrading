@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"cambio_regimen","seed":6,"grupo":"con ventaja","ventaja":true,"aprobados22":175,"aprobadosHoy":281,"listos":170,"familias":{"Ruptura":116,"👥":113,"Donchian":17,"Supertrend":27,"MACD":6,"Bollinger":2},"prov":0,"min":3}
+RESULTADO {"tipo":"cambio_regimen","seed":7,"grupo":"con ventaja","ventaja":true,"aprobados22":248,"aprobadosHoy":378,"listos":246,"familias":{"👥":111,"Ruptura":239,"Donchian":21,"Supertrend":3,"MACD":1,"Bollinger":3},"prov":0,"min":3.6}
+RESULTADO {"tipo":"cambio_regimen","seed":8,"grupo":"con ventaja","ventaja":true,"aprobados22":72,"aprobadosHoy":157,"listos":71,"familias":{"Ruptura":83,"👥":74},"prov":0,"min":2.5}
+RESULTADO {"tipo":"cambio_regimen","seed":9,"grupo":"con ventaja","ventaja":true,"aprobados22":163,"aprobadosHoy":159,"listos":127,"familias":{"Ruptura":44,"👥":50,"Supertrend":24,"Donchian":15,"Tendencia":1,"Bollinger":20,"MACD":5},"prov":0,"min":3}
+RESULTADO {"tipo":"cambio_regimen","seed":10,"grupo":"con ventaja","ventaja":true,"aprobados22":211,"aprobadosHoy":374,"listos":159,"familias":{"👥":86,"Ruptura":139,"Supertrend":100,"Donchian":18,"MACD":5,"Bollinger":26},"prov":0,"min":4}
