@@ -94,6 +94,11 @@ export async function datos(log) {
 // entrar y al salir, y cada hora la financiación (dir=+1 comprado paga si la tasa es positiva; dir=-1 corto la cobra).
 // v465 · al saltar un stop a mercado se vende PEOR que el precio del stop: 0,3 % de deslizamiento (antes 0,1 %)
 export const STOP_SLIP = 0.003;
+// v2.0 · #563 · 🛟 STOP DE EMERGENCIA TAMBIÉN EN EL LABORATORIO (2.ª auditoría, punto 8): el bot real pone a TODA posición sin stop uno al 25 %
+//   (hl-real.mjs → STOP_EMERG). Antes el laboratorio dejaba correr esas pérdidas y podía contar como ganadora una operación que el bot real
+//   habría cerrado perdiendo un 25 %. Ahora las dos cuentas son iguales.
+export const STOP_EMERG_LAB = 0.25;
+export const stopReal = (s) => (+s > 0 ? +s : STOP_EMERG_LAB);
 export const EVAL0 = 220, HUECO_MAX = 24;
 export function validaBTC(T, D) { if (!D.BTC || D.BTC.k.size < T.length * 0.8) throw new Error("BTC no tiene historia suficiente: paro el examen");
   const q = huecos(T, D.BTC); if (q.velas > HUECO_MAX || q.fund > HUECO_MAX || q.sinFund) throw new Error("BTC tiene huecos en los datos: paro el examen"); }
@@ -106,7 +111,7 @@ export function huecos(T, d) { let hv = 0, hf = 0, mv = 0, mf = 0, vistoF = fals
 // v466 · 🧨 SALIDA POR STOP REALISTA: si la hora ya EMPIEZA pasada del stop (hueco), se sale al precio de apertura, no al del stop; y el deslizamiento
 //   es al menos un 0,3 % y crece con lo que la vela atraviesa el stop (una cuarta parte del recorrido). Nunca mejor que el stop ni peor que el extremo de la vela.
 //   Devuelve la rentabilidad de la operación (sin costes ni financiación) o null si el stop no salta en esa hora.
-export function salidaStop(d, i, p0, dir, sl) { const stopPx = dir > 0 ? p0 * (1 - sl) : p0 * (1 + sl), ext = dir > 0 ? d.Lo[i] : d.Hi[i];
+export function salidaStop(d, i, p0, dir, sl) { const stopPx = dir > 0 ? p0 * (1 - sl) : p0 * (1 + sl), ext = (dir > 0 ? d.Lo && d.Lo[i] : d.Hi && d.Hi[i]) ?? d.C[i];   /* v2.0 · #563 · sin mínimos/máximos, el cierre */
   if (!(ext > 0) || (dir > 0 ? ext > stopPx : ext < stopPx)) return null;
   const ab = d.O && d.O[i] > 0 ? d.O[i] : d.C[i - 1] > 0 ? d.C[i - 1] : stopPx,   // v467 · apertura REAL de la vela (si falta, el cierre anterior)
     base = dir > 0 ? Math.min(stopPx, ab) : Math.max(stopPx, ab), slip = Math.max(STOP_SLIP, 0.25 * Math.abs(ext - base) / base);
@@ -124,7 +129,7 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
         if (r == null && h >= a.f) r = a.dir * (d.C[h] / a.p0 - 1);
         if (r != null) { r -= a.fund + 2 * COST * cm; eq += (r * a.e) / plazas; a.cerr = 1; } }
       if (h >= a.f) ab.splice(j, 1); }   // como en cartera(): una posición cerrada por stop ocupa su plaza hasta su hora de fin
-    while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; if (ab.length < plazas && !ab.some((a) => a.c === o[1])) ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: o[4] != null ? o[4] : sl }); }
+    while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; if (ab.length < plazas && !ab.some((a) => a.c === o[1])) ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: stopReal(o[4] != null ? o[4] : sl) }); }
     let v = eq; for (const a of ab) { if (a.cerr) continue; const d = M[a.c]; v += ((a.dir * (d.C[h] / a.p0 - 1) - a.fund - COST * cm) * a.e) / plazas; }
     pico = Math.max(pico, v); dd = Math.max(dd, 1 - v / pico); }
   return dd;
@@ -133,7 +138,7 @@ export const PF_MAX = 5;
 export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1) {   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
   const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]);
   let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [];
-  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = o[4] != null ? o[4] : sl;   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so); if (z != null) { r = z; fin = i; break; } } if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
+  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so); if (z != null) { r = z; fin = i; break; } } if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
   for (const o of ev) {
     for (let j = abiertas.length - 1; j >= 0; j--) if (abiertas[j][3] <= o[0]) { const r = cierra(abiertas[j]); rs.push(r); eq += r / plazas * eq0(abiertas[j]); r > 0 ? (gan += r) : (per -= r); n++; abiertas.splice(j, 1); libres++; pico = Math.max(pico, eq); dd = Math.max(dd, 1 - eq / pico); }
     if (libres > 0 && !abiertas.some((a) => a[1] === o[1])) { o.eqIn = eq; abiertas.push(o); libres--; }

@@ -227,7 +227,7 @@ test("v467 · FRENO sin nada abierto: también avisa (una vez)", async () => {
 });
 test("v467 · CUARENTENA estricta: sin datos de cuarentena, vacía o no superada → no se usa; superada o exenta → sí; nunca el podio antiguo", async () => {
   assert.equal(HL.cuarentenaOk({ k: 1 }), false); assert.equal(HL.cuarentenaOk({ cuar: {} }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: false } }), false);
-  assert.equal(HL.cuarentenaOk({ cuar: { ok: "true" } }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: true } }), true); assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), true);
+  assert.equal(HL.cuarentenaOk({ cuar: { ok: "true" } }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: true } }), true); assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), false);
   const met = { k: "m1", n: "x", g: { a: 0, b: null, f: "nada", h: 24, sl: 0.08 } };
   for (const [lab, abre] of [[{ aprobadas: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [], podio: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: false } }] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC"] }, 1]]) {
     const W = mundo({ lab, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, abre, JSON.stringify(lab).slice(0, 80));
@@ -510,13 +510,14 @@ test("v1.0 · H-003 · una apertura de resultado desconocido que SÍ se hizo y y
   assert.ok((S2.intentos || []).some((i) => i.c === "BTC" && i.dudosa)); assert.ok(!W2.ordenes.some((o) => o.c === "ETH"), "sin pruebas del cierre, no abre nada");
 });
 
-test("v1.0 · método PROVISIONAL: se usa mientras ninguno haya pasado la cuarentena; en cuanto uno la pasa, se deja", () => {
+test("#563 · opción A: SOLO lleva dinero real un método que haya pasado de verdad la cuarentena (ni provisional ni exentos antiguos)", () => {
   const prov = { k: "p", cuar: { exento: true, provisional: true, ok: false } }, cuar = { k: "c", cuar: { ok: false } }, viejo = { k: "v", cuar: { exento: true } };
-  assert.deepEqual(HL.listaReal([prov, cuar]).map((x) => x.k), ["p"], "nadie ha pasado: el provisional");
+  assert.deepEqual(HL.listaReal([prov, cuar]).map((x) => x.k), [], "nadie ha pasado: no se abre nada (antes, el provisional)");
   const listo = { k: "l", cuar: { ok: true } };
-  assert.deepEqual(HL.listaReal([prov, cuar, listo]).map((x) => x.k), ["l"], "uno ya ha pasado: se deja el provisional aunque vaya delante en el podio");
-  assert.deepEqual(HL.listaReal([prov, listo, viejo]).map((x) => x.k), ["l", "v"], "un exento de los de antes (no provisional) sigue contando como siempre");
-  assert.deepEqual(HL.listaReal([{ k: "pp", cuar: { exento: true, provisional: true, ok: true } }, listo]).map((x) => x.k), ["pp", "l"], "si el provisional pasa también la cuarentena, deja de ser provisional");
+  assert.deepEqual(HL.listaReal([prov, cuar, listo]).map((x) => x.k), ["l"]);
+  assert.deepEqual(HL.listaReal([prov, listo, viejo]).map((x) => x.k), ["l"], "un exento antiguo ya no cuenta");
+  assert.deepEqual(HL.listaReal([{ k: "pp", cuar: { exento: true, provisional: true, ok: true } }, listo]).map((x) => x.k), ["pp", "l"], "si el provisional pasa de verdad la cuarentena, vale");
+  assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), false);
   assert.deepEqual(HL.listaReal([cuar]), []); assert.deepEqual(HL.listaReal(null), []);
 });
 
@@ -620,4 +621,13 @@ test("G5-1.2 · tras saltar un stop, esa cripto y su plaza ESPERAN hasta su hora
   const ab = aperturas(W).map((o) => o.c);
   assert.ok(!ab.includes("BTC"), "no vuelve a entrar en BTC"); assert.equal(ab.length, 1, "de 2 plazas, una sigue «ocupada» por la espera");
   const S = await estadoDe(W); assert.ok(S.enfria && S.enfria.BTC > Date.now(), "apuntada la espera");
+});
+
+test("#563 · punto 7: una orden de entrada tuya pendiente (a mano) cuenta para el tope de exposición", async () => {
+  // 100 $ de saldo y uso; tienes una orden límite de ETH por 90 $ sin ejecutar: el bot solo puede abrir lo que quepa en los 10 $ restantes (nada)
+  const W = mundo({ eq: 100, stops: [{ c: "ETH", sz: 9, trig: 0, limite: true, noReduce: true }], quiere: [{ c: "BTC", dir: 1 }, { c: "SOL", dir: -1 }] }); conecta(W);
+  await silencio(() => HL.ronda());
+  assert.equal(aperturas(W).length, 0, "no abre: con tu orden pendiente se pasaría del dinero que usa");
+  const W2 = mundo({ eq: 100, quiere: [{ c: "BTC", dir: 1 }, { c: "SOL", dir: -1 }] }); conecta(W2); await silencio(() => HL.ronda());
+  assert.equal(aperturas(W2).length, 2, "sin órdenes tuyas, abre como siempre");
 });

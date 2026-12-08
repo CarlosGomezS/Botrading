@@ -12,7 +12,7 @@
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { datos, cartera, salidaStop } from "./caza-hl.mjs";
+import { datos, cartera, salidaStop, stopReal } from "./caza-hl.mjs";
 import { leeFuentes } from "./fuentes-ideas.mjs";
 import * as F from "./formula.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
@@ -37,7 +37,7 @@ export const nuevaMemoria = () => ({ v: 1, nace: new Date().toISOString(), ronda
 export function futuros(M, U, n) {
   return U.map((c) => { const d = M[c], A = new Float32Array(2 * NH * NS * n).fill(NaN);
     for (let di = 0; di < 2; di++) { const dir = di ? -1 : 1;
-      for (let hi = 0; hi < NH; hi++) for (let si = 0; si < NS; si++) { const off = ((di * NH + hi) * NS + si) * n, h = F.HS[hi], sl = F.SLS[si];
+      for (let hi = 0; hi < NH; hi++) for (let si = 0; si < NS; si++) { const off = ((di * NH + hi) * NS + si) * n, h = F.HS[hi], sl = stopReal(F.SLS[si]);   /* v2.0 · #563 · sin stop → el de emergencia del 25 %, como el bot real */
         for (let i = 200; i < n - 1; i++) { const p0 = d.C[i]; if (!(p0 > 0)) continue; let fin = Math.min(i + h, n - 1), r = null;
           if (sl > 0) for (let k = i + 1; k <= fin; k++) { const z = salidaStop(d, k, p0, dir, sl); if (z != null) { r = z; fin = k; break; } }
           if (r == null) { if (!(d.C[fin] > 0)) continue; r = dir * (d.C[fin] / p0 - 1); } for (let k = i; k < fin; k++) r -= dir * (d.F[k] || 0); A[off + i] = r - 2 * COST; } } }

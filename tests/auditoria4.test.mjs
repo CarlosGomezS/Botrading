@@ -34,7 +34,7 @@ test("G6-I5 · la caída hora a hora NO mira más allá del final del tramo (el 
   const C = Float64Array.from({ length: 300 }, (_, i) => (i < 100 ? 100 : 40)), M = { X: { C, F: new Float64Array(300) } };
   const dd = caidaHoraria([[90, "X", 1, 250]], M, 0, 100, 1);
   assert.ok(dd < 0.05, `no puede ver el desplome de después del corte: ${dd}`);
-  assert.ok(caidaHoraria([[90, "X", 1, 250]], M, 0, 300, 1) > 0.5, "con el tramo largo, sí lo ve");
+  assert.ok(caidaHoraria([[90, "X", 1, 250]], M, 0, 300, 1) > 0.25, "con el tramo largo, sí lo ve (#563: cortado por el stop de emergencia del 25 %, como en real)");
 });
 
 test("G6-I5 · el laboratorio decide la caída de antes del examen con datos de antes del examen", () => {

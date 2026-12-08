@@ -174,12 +174,11 @@ export async function guardaAjustes() { let c = {}; try { c = JSON.parse(env("CA
 export const preciosSpot = (meta) => { const out = {}; try { const [m, ctx] = Array.isArray(meta) ? meta : []; const U = (m && m.universe) || [];
   U.forEach((u, i) => { if (!u || !Array.isArray(u.tokens) || u.tokens[1] !== 0) return; const c = ctx && ctx[u.index != null ? u.index : i] || ctx && ctx[i], px = +(c && (c.markPx || c.midPx)); if (px > 0 && out[u.tokens[0]] == null) out[u.tokens[0]] = px; }); } catch (e) {} return out; };
 export const valorSpotOtros = (bal, px = {}) => (Array.isArray(bal) ? bal : []).filter((b) => b && !/^USDC$/i.test(b.coin) && +b.total > 0).reduce((a, b) => { const p = px && +px[b.token]; return a + (p > 0 ? +b.total * p : +b.entryNtl > 0 ? +b.entryNtl : 0); }, 0);
-export const cuarentenaOk = (z) => !!(z && z.cuar && typeof z.cuar === "object" && (z.cuar.ok === true || z.cuar.exento === true));
-// v1.0 · un método PROVISIONAL solo vale mientras ninguno haya pasado de verdad la cuarentena: en cuanto uno la pasa, se deja el provisional
-export function listaReal(aprobadas) {
-  const A = (Array.isArray(aprobadas) ? aprobadas : []).filter(cuarentenaOk), reales = A.filter((z) => z.cuar.ok === true);
-  return reales.length ? A.filter((z) => !z.cuar.provisional || z.cuar.ok === true) : A;
-}
+// v2.0 · #563 · 🧊 OPCIÓN A (2.ª auditoría externa + estudio de 16 mercados al azar: 5 de 16 aprobaban algo): SOLO lleva dinero real un método que
+//   haya pasado DE VERDAD la cuarentena de 21 días con datos nuevos (cuar.ok === true). El provisional y los exentos antiguos ya no abren nada:
+//   un falso positivo del laboratorio no puede tocar tu dinero hasta que los datos posteriores a su aprobación lo confirmen.
+export const cuarentenaOk = (z) => !!(z && z.cuar && typeof z.cuar === "object" && z.cuar.ok === true);
+export function listaReal(aprobadas) { return (Array.isArray(aprobadas) ? aprobadas : []).filter(cuarentenaOk); }
 // v1.0 · 🎲 MODO ESPECULATIVO (26/11/2026, pedido expresamente por el usuario: «todo SUPER agresivo»): mientras NINGÚN método haya pasado la
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.
@@ -522,7 +521,10 @@ async function ronda0() { PUESTOS.length = 0;
           let lib = Math.max(0, libres); for (const q of quiere) { const ya = pos.some((p) => p.coin === q.c), mot = ya ? "ya la tengo abierta" : lib > 0 ? "intento abrirla" : "no hay hueco libre (todas las plazas ocupadas)"; if (!ya && lib > 0) lib--; privado(`Señal ${q.dir > 0 ? "LARGO" : "CORTO"} en ${q.c} · ${nom(q)} → ${mot}`); } }
         // v465 · antes de abrir, el estado se guarda (y se comprueba que se ha guardado): si no se puede, no se abre nada (no habría memoria de lo abierto)
         // v478 · antes de abrir: qué stops hay ya (para saber después cuáles pone el bot) y las intenciones de esta hora. Sin esa lectura no se abre.
-        let antes = null; if (quiere.length && libres > 0) { try { antes = ((await info({ type: "frontendOpenOrders", user: yo })) || []).map((o) => ({ c: o.coin, oid: o.oid })); } catch (e) { antes = null; }
+        let antes = null, pendExpo = 0; if (quiere.length && libres > 0) { try { const oo = (await info({ type: "frontendOpenOrders", user: yo })) || []; antes = oo.map((o) => ({ c: o.coin, oid: o.oid }));
+            // v2.0 · #563 · 2.ª auditoría, punto 7: una orden de ENTRADA pendiente (tuya, a mano: ni stop ni reduceOnly) cuenta ya para el tope de exposición,
+            //   porque si se ejecuta después sumaría a lo que abre el bot. No se toca; solo se cuenta.
+            pendExpo = (Array.isArray(oo) ? oo : []).filter((o) => o && o.reduceOnly !== true && o.isTrigger !== true).reduce((a, o) => { const v = Math.abs(+o.sz) * (+o.limitPx > 0 ? +o.limitPx : +mids[o.coin] || 0); return a + (Number.isFinite(v) ? v : 0); }, 0); } catch (e) { antes = null; }
           if (!antes) { log("No he podido leer las órdenes abiertas antes de abrir: esta hora no abro nada."); quiere.length = 0; }
           else { const tI = Date.now(); for (const q of quiere.filter((q) => !pos.some((p) => p.coin === q.c) || estado.ops.some((o) => o.c === q.c && o.x === "cierra")).slice(0, Math.max(0, libres) + 3)) {   /* v1.0 · R6-6 · se filtra ANTES de cortar: antes, las señales de criptos ya abiertas ocupaban el corte y una nueva se mandaba sin intención apuntada */   /* v1.0 · G-4.1 · también la que se cerró esta hora y se reabre */ const I = idx.get(q.c), mid = +mids[q.c], szE = I && mid > 0 ? tamOk((Math.min(uso / plazas, eq) * 0.98) / mid, I.szd) : 0;   /* v479 · el tamaño que mandará (misma cuenta que al abrir) */
             const gq = q.g || g; estado.intentos.push({ c: q.c, dir: q.dir, t: tI, sz: szE || undefined, g: { h: gq.h, sl: gq.sl || 0, k: q.k || M0.x.k }, antes: antes.filter((o) => o.c === q.c).map((o) => o.oid) }); } } }
@@ -535,7 +537,7 @@ async function ronda0() { PUESTOS.length = 0;
           if (q.px0 > 0 && (q.dir > 0 ? mid > q.px0 * (1 + PERSIGUE_MAX) : mid < q.px0 * (1 - PERSIGUE_MAX))) { log(`Una señal ya se ha movido más de un ${PERSIGUE_MAX * 100} % desde el cierre de la vela: no la persigo.`); continue; }   // v1.0 · G-4.2
           const notional = Math.min(uso / plazas, eq) * 0.98, sz = tamOk(notional / mid, I.szd); if (sz * mid < 10.2) continue;
           // v461 · tope de exposición explícito: lo que ya hay abierto (a precio de ahora) + lo abierto esta hora + esta orden ≤ el dinero que se usa (nunca más que el saldo)
-          const expo = pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).reduce((a, p) => a + Math.abs(+p.szi) * (+mids[p.coin] || +p.entryPx || 0), 0) + estado.ops.filter((o) => o.x === "abre").reduce((a, o) => a + (o.v || 0), 0);
+          const expo = pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).reduce((a, p) => a + Math.abs(+p.szi) * (+mids[p.coin] || +p.entryPx || 0), 0) + estado.ops.filter((o) => o.x === "abre").reduce((a, o) => a + (o.v || 0), 0) + pendExpo;
           if (expo + sz * mid > Math.min(uso, eq)) { log("Tope de exposición: con esta orden se pasaría del dinero que se usa; no la abro."); continue; }
           enviadas.add(q.c); const r = await mandar(orden(I.a, q.dir > 0, precioOk(mid * (q.dir > 0 ? 1 + SLIP_ABRE : 1 - SLIP_ABRE), I.szd), sz, false), PK);
           if (r.ok) { pm[q.c] = { h: g.h, sl: g.sl || 0, k: kq, t0: Date.now(), n: String(q.n || (M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140) || undefined };   /* v1.0 · #540 · + el NOMBRE del método (la app lo enseña aunque luego el método salga del laboratorio) */ propias.set(q.c, new Set((antes || []).filter((o) => o.c === q.c).map((o) => o.oid))); estado.intentos = estado.intentos.filter((i) => i.c !== q.c); anotaSlip("abre", q.dir > 0, mid, r.px); if (q.px0 > 0) anotaSlip("señal", q.dir > 0, q.px0, r.px); }   // v477 · ⏱️ y cuánto se ha movido el precio desde el cierre de la vela de la señal (el laboratorio entra a ese precio)

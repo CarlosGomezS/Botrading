@@ -8,13 +8,13 @@ const ap = (k, ok = false, idea = k) => ({ k, n: k, idea, g: { h: 24 }, cuar: { 
 test("R7 · sin ninguno fuera de cuarentena, el provisional es el n.º 1 del podio y el bot real lo sigue", () => {
   const A = [ap("a"), ap("b"), ap("c")];
   assert.equal(eligeProvisional(A, null), "a");
-  assert.deepEqual(listaReal(A).map((x) => x.k), ["a"], "Hyperliquid opera con el n.º 1");
+  assert.deepEqual(listaReal(A).map((x) => x.k), [], "#563 · opción A: el provisional ya NO lleva dinero real");
 });
 test("R7 · se mantiene el provisional anterior mientras siga aprobado (no cambia cada ronda por el orden)", () => {
-  const A = [ap("a"), ap("b")]; assert.equal(eligeProvisional(A, "b"), "b"); assert.deepEqual(listaReal(A).map((x) => x.k), ["b"]);
+  const A = [ap("a"), ap("b")]; assert.equal(eligeProvisional(A, "b"), "b"); assert.deepEqual(listaReal(A), []);
 });
 test("R7 · si el provisional deja de aprobar, pasa a serlo el n.º 1 actual (antes se quedaba sin método)", () => {
-  const A = [ap("c"), ap("d")]; assert.equal(eligeProvisional(A, "xlxypc"), "c"); assert.deepEqual(listaReal(A).map((x) => x.k), ["c"]);
+  const A = [ap("c"), ap("d")]; assert.equal(eligeProvisional(A, "xlxypc"), "c"); assert.deepEqual(listaReal(A), []);
 });
 test("R7 · en cuanto uno pasa la cuarentena, se deja el provisional y se sigue a ese", () => {
   const A = [ap("a"), ap("b", true)]; assert.equal(eligeProvisional(A, "a"), null);
@@ -34,7 +34,7 @@ test("#562 · el provisional PIERDE el permiso si suspende su cuarentena (21 dí
   const A = [mk("a", { dias: 25, n: 20, min: 15, ok: false }), mk("b", { dias: 3, n: 2, min: 15, ok: false })], F = [];
   assert.equal(provFalla(A[0]), true); assert.equal(provFalla(A[1]), false);
   assert.equal(eligeProvisional(A, "a", [], F), "b", "deja el que suspendió y elige otro"); assert.deepEqual(F, ["a"]);
-  assert.ok(!A[0].cuar.exento && !A[0].cuar.provisional); assert.equal(listaReal(A)[0].k, "b", "el bot real ya no lo sigue");
+  assert.ok(!A[0].cuar.exento && !A[0].cuar.provisional); assert.equal(listaReal(A).length, 0, "el bot real no sigue a ninguno sin cuarentena");
   // vuelve a «aprobar» días después: no recupera el permiso
   A[0].cuar = { dias: 1, n: 0, min: 15, ok: false }; assert.equal(eligeProvisional(A, "b", [], F), "b"); assert.ok(!A[0].cuar.exento);
   // 42 días sin pasarla, aunque no llegue al mínimo de operaciones → falla

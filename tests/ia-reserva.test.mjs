@@ -133,13 +133,12 @@ test("#552 si el juez falla, se juntan los análisis a mano sin repetir ideas", 
 
 test("#555 «lleva tu dinero» sale en el método que de verdad usa el bot (misma regla que listaReal), no siempre en el n.º 1", async () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(h, /const cuarOk=z=>z&&z\.cuar&&\(z\.cuar\.ok===true\|\|z\.cuar\.exento===true\)/);
-  assert.match(h, /listaQ=realesQ\.length\?Aq\.filter\(z=>!z\.cuar\.provisional\|\|z\.cuar\.ok===true\):Aq/);
+  assert.match(h, /const cuarOk=z=>z&&z\.cuar&&z\.cuar\.ok===true,listaQ=\(c\.aprobadas\|\|\[\]\)\.filter\(cuarOk\)/);
   assert.match(h, /const sigue=j=>tipo==="apr"\?!!\(elegido&&pod\[j\]&&pod\[j\]\.k===elegido\.k\):k\.esp/);
   assert.doesNotMatch(h, /sigue=j=>tipo==="apr"\?j===k\.puesto-1/);
   const { listaReal } = await import("../runner/hl-real.mjs");
-  const A = [{ k: "a", cuar: { ok: false } }, { k: "b", cuar: { ok: false } }, { k: "c", cuar: { ok: false, provisional: true, exento: true } }];
-  assert.equal(listaReal(A)[0].k, "c", "el bot sigue al provisional aunque no sea el n.º 1");
+  const A = [{ k: "a", cuar: { ok: false } }, { k: "b", cuar: { ok: true } }, { k: "c", cuar: { ok: false, provisional: true, exento: true } }];
+  assert.equal(listaReal(A)[0].k, "b", "#563 · el bot sigue al que pasó la cuarentena, aunque no sea el n.º 1; nunca al provisional");
 });
 
 test("#556 el chat tiene la pestaña «🏆 Ranking» con tus ideas ordenadas por lo lejos que llegan (entrenamiento → validación → examen → cuarentena)", () => {
