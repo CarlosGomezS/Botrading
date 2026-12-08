@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"debil_costes","seed":6,"grupo":"zona gris","ventaja":true,"aprobados22":3,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.8}
+RESULTADO {"tipo":"debil_costes","seed":7,"grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.9}
+RESULTADO {"tipo":"debil_costes","seed":8,"grupo":"zona gris","ventaja":true,"aprobados22":1,"aprobadosHoy":1,"listos":0,"familias":{"👥":1},"prov":0,"min":1.8}
+RESULTADO {"tipo":"debil_costes","seed":9,"grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
+RESULTADO {"tipo":"debil_costes","seed":10,"grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.8}
