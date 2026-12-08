@@ -1,0 +1,28 @@
+{
+ "codigo": "16e8bd1c1a99a18b5838999c74a8552ecda89e4e",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-08T20:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-09T22:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-09T22:00:00.000Z"
+ },
+ "g": {
+  "hip": "H2-cobrar-financiacion"
+ },
+ "huella": "4c633ab37783862be8a3a0fd9351f773dad2fa5cc7b05d4044e51e69eb2a8aea",
+ "id": "aecbd6f0da86d9ac60b2",
+ "k": "hip:H2-cobrar-financiacion",
+ "n": "📜 H2 · Cobrar la financiación (vende las 3 con la financiación más alta en 24 h, compra las 3 con la más baja; 24 h)",
+ "nota": 99,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-08T21:18:18.013Z",
+ "tipo": "congelado",
+ "sello": "479f1869f6896042fa0660ddb3c01fb3b34f1125305d6d2853791fd4b36b9429"
+}
