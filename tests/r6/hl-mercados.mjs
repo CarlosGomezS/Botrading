@@ -7,6 +7,19 @@
 // Cada tipo usa la semilla para que se pueda repetir exactamente. Mismo formato de respuestas que tests/r6/hl-azar.mjs.
 const H = 3600e3;
 const rng = (s) => { s = (s * 2654435761) >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+// v2.0 · #571 · 2A-bis · GENERADOR «v2» (por defecto): el «v1» de arriba es un LCG de 32 bits con UN solo ciclo; con cientos de mercados de
+//   ~1-3 millones de números cada uno, algunos mercados reutilizaban tramos de la secuencia de otros (8 solapes en las 230 simulaciones de 2G).
+//   v2 = xoshiro128** (ciclo 2^128) sembrado con un hash de (tipo, semilla, uso): cada mercado y cada uso (series, velas, búsqueda del
+//   laboratorio) tiene su propia corriente. MERCADOS_GEN=v1 reproduce exactamente los resultados guardados en referencias/571.
+export const GEN = (typeof process !== "undefined" && process.env && process.env.MERCADOS_GEN) || "v2";
+export function hash32(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; }
+export function corriente(tipo, seed, uso) { let x = hash32(`${tipo}|${seed}|${uso}`);
+  const sm = () => { x = (x + 0x9e3779b9) >>> 0; let z = x; z = Math.imul(z ^ (z >>> 16), 0x85ebca6b); z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35); return (z ^ (z >>> 16)) >>> 0; };
+  let a = sm(), b = sm(), c = sm(), d = sm(); if (!(a | b | c | d)) a = 1;
+  return () => { const r = Math.imul(((Math.imul(b, 5) << 7) | (Math.imul(b, 5) >>> 25)), 9) >>> 0, t = (b << 9) >>> 0;
+    c ^= a; d ^= b; b ^= c; a ^= d; c ^= t; d = ((d << 11) | (d >>> 21)) >>> 0; a >>>= 0; b >>>= 0; c >>>= 0; return r / 4294967296; }; }
+// semilla de la búsqueda del laboratorio para un mercado de control (v1: 100 + semilla, la misma para todos los tipos)
+export const semillaLab = (tipo, seed) => (GEN === "v1" ? 100 + seed : 1000 + (hash32(`${tipo}|${seed}|lab`) % 900000));
 const gauss = (r) => { const u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 // t de Student con df grados de libertad, escalada a varianza 1
 const student = (r, df) => { let c = 0; for (let k = 0; k < df; k++) c += gauss(r) ** 2; return (gauss(r) / Math.sqrt(c / df)) * Math.sqrt((df - 2) / df); };
@@ -20,7 +33,7 @@ export const TIPOS = ["normal", "colas", "garch", "regimenes_vol", "saltos", "co
 export const grupoDe = (t) => (SIN_VENTAJA.includes(t) ? "sin ventaja" : CON_VENTAJA.includes(t) ? "con ventaja" : ZONA_GRIS.includes(t) ? "zona gris" : null);
 
 // devuelve, por cripto, la serie de rendimientos horarios (logarítmicos) y la de financiación
-export function series(tipo, seed, nh) { const r = rng(seed * 7919 + TIPOS.indexOf(tipo) * 104729 + 13), N = COINS.length, R = COINS.map(() => new Float64Array(nh)), FU = COINS.map(() => new Float64Array(nh));
+export function series(tipo, seed, nh) { const r = GEN === "v1" ? rng(seed * 7919 + TIPOS.indexOf(tipo) * 104729 + 13) : corriente(tipo, seed, "series"), N = COINS.length, R = COINS.map(() => new Float64Array(nh)), FU = COINS.map(() => new Float64Array(nh));
   const vol = COINS.map((_, j) => (j === 0 ? 0 : 0.004 + 0.006 * r())), beta0 = COINS.map((_, j) => (j === 0 ? 1 : 0.5 + r())), FV = 0.006;
   let estado = 0, sig2f = FV * FV, sig2i = vol.map((v) => v * v), corr = 1, deriva = 0; const prev = new Float64Array(N), fu = new Float64Array(N);
   for (let i = 0; i < nh; i++) {
@@ -57,7 +70,7 @@ export function series(tipo, seed, nh) { const r = rng(seed * 7919 + TIPOS.index
   return { R, FU }; }
 
 export function mundo(tipo = "normal", seed = 1) { if (!TIPOS.includes(tipo)) throw new Error("tipo de mercado desconocido: " + tipo);
-  const fin = Math.floor(Date.now() / H) * H, ini = fin - 540 * 864e5 - 30 * 864e5, nh = Math.round((fin - ini) / H), r = rng(seed + 99), K = {}, KF = {};
+  const fin = Math.floor(Date.now() / H) * H, ini = fin - 540 * 864e5 - 30 * 864e5, nh = Math.round((fin - ini) / H), r = GEN === "v1" ? rng(seed + 99) : corriente(tipo, seed, "velas"), K = {}, KF = {};
   const { R, FU } = series(tipo, seed, nh);
   COINS.forEach((c, j) => { let p = 10 + 100 * r(); const a = [];
     for (let i = 0; i < nh; i++) { const t = ini + i * H, o = p; p = p * Math.exp(R[j][i]); const hi = Math.max(o, p) * (1 + Math.abs(0.002 * gauss(r))), lo = Math.min(o, p) * (1 - Math.abs(0.002 * gauss(r))); a.push({ t, o, h: hi, l: lo, c: p, v: 1000 + 1000 * r() }); }

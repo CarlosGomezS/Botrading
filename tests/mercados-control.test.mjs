@@ -11,7 +11,9 @@ const N = 12000;
 test("#569 · mercados SIN ventaja: la hora siguiente no se puede predecir (autocorrelación ≈ 0) y cada uno tiene su forma de azar", () => {
   const S = Object.fromEntries(SIN_VENTAJA.map((t) => [t, est(series(t, 1, N).R[5])]));
   for (const t of SIN_VENTAJA.filter((x) => x !== "desaparece")) assert.ok(Math.abs(S[t].ac) < 0.04, `${t}: autocorrelación ${S[t].ac}`);
-  assert.ok(S.normal.curt < 4, "normal: colas normales"); assert.ok(S.colas.curt > 6, "colas gordas: " + S.colas.curt); assert.ok(S.saltos.curt > 6, "saltos: " + S.saltos.curt);
+  /* #571: la curtosis se mide como media de las 24 criptos (con UNA cripto, los ~24 saltos de la muestra hacen que dependa mucho de la semilla) — mismos umbrales */
+  const curtMedia = (t) => { const R = series(t, 1, N).R; let K = 0; for (let j = 1; j < R.length; j++) K += est(R[j]).curt; return K / (R.length - 1); };
+  assert.ok(curtMedia("normal") < 4, "normal: colas normales"); assert.ok(curtMedia("colas") > 6, "colas gordas"); assert.ok(curtMedia("saltos") > 6, "saltos: " + curtMedia("saltos"));
   assert.ok(S.garch.acAbs > 0.05, "GARCH: la volatilidad se agrupa"); assert.ok(S.regimenes_vol.acAbs > 0.15, "regímenes de volatilidad");
   const fu = series("financiacion_ruido", 1, N).FU[5], ef = est(Array.from(fu)); assert.ok(ef.v > 0 && Math.abs(ef.ac) < 0.04, "financiación ruidosa SIN memoria (no se puede cobrar de forma sistemática)");
 });
@@ -44,4 +46,21 @@ test("#571 · 2G: intervalos exactos (Clopper-Pearson) y simulaciones necesarias
   assert.equal(nNecesario(0, 10), 59); assert.equal(nNecesario(1, 10), null, "10 % observado: no se puede demostrar < 5 %");
   const S = resume(['RESULTADO {"tipo":"normal","seed":1,"aprobados22":0,"aprobadosHoy":0,"listos":0}', 'RESULTADO {"tipo":"normal","seed":2,"aprobados22":1,"aprobadosHoy":0,"listos":0}', 'RESULTADO {"tipo":"inercia_fuerte","seed":1,"aprobados22":3,"aprobadosHoy":5,"listos":2}']);
   assert.equal(S.falsosPositivos.k, 1); assert.equal(S.falsosPositivos.n, 2); assert.equal(S.potencia.k, 1);
+});
+
+test("#571 · independencia de las simulaciones: con el generador v2 cada (tipo, semilla, uso) tiene su propia corriente y la búsqueda del laboratorio también cambia", async () => {
+  const M = await import("./r6/hl-mercados.mjs"), { clopper } = await import("./r6/resumen-controles.mjs");
+  assert.equal(M.GEN, "v2", "por defecto, v2");
+  // v1 (LCG de 32 bits, un solo ciclo): «colas» semilla 6 reutiliza el tramo de números de «financiacion_predice» semilla 7 → NO independientes
+  const s0 = (t, s) => (((s * 7919 + M.TIPOS.indexOf(t) * 104729 + 13) * 2654435761) >>> 0) || 1; let s = s0("colas", 6), hit = -1; const obj = s0("financiacion_predice", 7);
+  for (let i = 0; i < 1300000; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; if (s === obj) { hit = i; break; } } assert.equal(hit, 1267087, "solape conocido de v1");
+  // v2: 230 corrientes (las de 2G) sin ningún arranque repetido en sus primeros 2.000 números, y búsquedas del laboratorio distintas
+  const arranques = new Set(), labs = new Set(); let n = 0;   /* cada corriente se identifica por sus 4 primeros números (128 bits) */
+  for (const t of M.TIPOS) for (let k = 1; k <= 20; k++) { for (const uso of ["series", "velas"]) { const r = M.corriente(t, k, uso); arranques.add([r(), r(), r(), r()].join()); n++; } labs.add(M.semillaLab(t, k)); }
+  assert.equal(arranques.size, n, "todas las corrientes distintas"); assert.equal(labs.size, M.TIPOS.length * 20, "cada simulación busca con su propia semilla");
+  // y las series de dos mercados distintos no están correlacionadas
+  const a = M.series("normal", 3, 6000).R[0], b = M.series("normal", 4, 6000).R[0], c = M.series("colas", 3, 6000).R[0], cor = (x, y) => { let p = 0, q = 0, r = 0; for (let i = 0; i < x.length; i++) { p += x[i] * y[i]; q += x[i] ** 2; r += y[i] ** 2; } return p / Math.sqrt(q * r); };
+  assert.ok(Math.abs(cor(a, b)) < 0.05 && Math.abs(cor(a, c)) < 0.05, `${cor(a, b)} ${cor(a, c)}`);
+  // método único: cota de una cola (superior para falsos positivos, inferior para potencia)
+  const k = clopper(2, 160); assert.ok(Math.abs(k.hi1 - 0.0388) < 0.0005, "2/160 → cota superior 3,9 %"); assert.ok(Math.abs(clopper(49, 50).lo1 - 0.9086) < 0.001);
 });
