@@ -34,3 +34,40 @@ export async function guardaRegistro(origen, doc, { intentos = 6, espera = (ms) 
       log(`🗃️ Registro guardado: ${rel} (${(buf.length / 1024).toFixed(0)} KB)`); return rel;
     } catch (e) { log(`🗃️ Registro ocupado, reintento (${k + 1})`); await espera(1500 + 3000 * Math.random()); } finally { rmSync(dir, { recursive: true, force: true }); } }
   log("⚠️ No he podido guardar el registro de esta ronda"); return null; }
+
+// v2.0 · #571 · 2A · 🎓 ALMACÉN DE EXÁMENES en el mismo registro inmutable (carpeta examenes/): congelados y resultados.
+//   escribeUnaVez: si el archivo YA existe no se toca (devuelve el que hay); se sube sin forzar y, si otro proceso subió antes, se reintenta.
+//   Así un examen nunca se repite ni se cambia, aunque GitHub relance la ejecución o haya dos a la vez.
+const urlRegistro = () => env("REGISTRO_GIT") || (env("GITHUB_TOKEN") ? `https://x-access-token:${env("GITHUB_TOKEN")}@github.com/${env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading"}.git` : "");
+function clonaExamenes(url, dir) { rmSync(dir, { recursive: true, force: true });
+  try { sh(`git clone -q --depth 1 -b ${RAMA_REG} "${url}" "${dir}"`, process.cwd()); return true; } catch (e) { mkdirSync(dir, { recursive: true }); sh(`git init -q -b ${RAMA_REG}`, dir); sh(`git remote add origin "${url}"`, dir); return false; } }
+const leeJson = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch (e) { return null; } };
+export function almacenGit({ intentos = 6, espera = (ms) => new Promise((r) => setTimeout(r, ms)), url = urlRegistro() } = {}) {
+  if (!url) return null;
+  const tmp = (k) => path.join(process.cwd(), ".examenes-" + process.pid + "-" + k + "-" + Math.random().toString(36).slice(2, 8));
+  return {
+    async lista() { const dir = tmp("l"); try { let ok = false; for (let k = 0; k < 3 && !ok; k++) { try { clonaExamenes(url, dir); ok = true; } catch (e) { await espera(2000); } } if (!ok) return { ok: false };
+        const lee = (sub) => { const d = path.join(dir, "examenes", sub); if (!existsSync(d)) return { docs: [], ids: [] }; const fs = sh(`ls -1 "${d}"`, dir).split("\n").filter((x) => x.endsWith(".json")); return { docs: fs.map((f) => leeJson(path.join(d, f))), ids: fs.map((f) => f.replace(/\.json$/, "")) }; };
+        const c = lee("congelados"), r = lee("resultados"); return { ok: true, congelados: c.docs.filter(Boolean), resultados: r.docs, idsResultado: r.ids }; }
+      catch (e) { return { ok: false }; } finally { rmSync(dir, { recursive: true, force: true }); } },
+    async escribeUnaVez(rel, doc) { for (let k = 0; k < intentos; k++) { const dir = tmp("e" + k);
+        try { clonaExamenes(url, dir); const f = path.join(dir, rel); if (existsSync(f)) return { ok: true, existia: true, doc: leeJson(f) };
+          sh('git config user.name "bot-trading"', dir); sh('git config user.email "bot-trading@users.noreply.github.com"', dir);
+          mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(doc, null, 1)); sh(`git add "${rel}"`, dir); sh(`git commit -q -m "examen: ${rel}"`, dir); sh(`git push -q origin ${RAMA_REG}`, dir);   // sin -f
+          return { ok: true, existia: false }; }
+        catch (e) { await espera(1500 + 3000 * Math.random()); } finally { rmSync(dir, { recursive: true, force: true }); } }
+      return { ok: false }; } }; }
+
+// rama «aprobaciones» (aprobaciones.json): lo ÚNICO que lee el bot real para saber qué puede operar. Se reconstruye entera desde el registro
+//   en cada ronda (si no cambia, no se sube nada). Sin forzar.
+export const RAMA_AP = "aprobaciones", ARCH_AP = "aprobaciones.json";
+export async function publicaAprobaciones(doc, { intentos = 4, espera = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log, url = env("APROBACIONES_GIT") || (env("REGISTRO_GIT") ? "" : urlRegistro()) } = {}) {
+  if (!url) { log("🎓 Aprobaciones: sin permiso para escribir (ejecución local)"); return false; }
+  for (let k = 0; k < intentos; k++) { const dir = path.join(process.cwd(), ".aprob-" + process.pid + "-" + k); rmSync(dir, { recursive: true, force: true });
+    try { try { sh(`git clone -q --depth 1 -b ${RAMA_AP} "${url}" "${dir}"`, process.cwd()); } catch (e) { mkdirSync(dir, { recursive: true }); sh(`git init -q -b ${RAMA_AP}`, dir); sh(`git remote add origin "${url}"`, dir); }
+      const f = path.join(dir, ARCH_AP), prev = leeJson(f), quita = (x) => JSON.stringify({ ...(x || {}), t: null });
+      if (prev && quita(prev) === quita(doc)) { log("🎓 Aprobaciones: sin cambios"); return true; }
+      sh('git config user.name "bot-trading"', dir); sh('git config user.email "bot-trading@users.noreply.github.com"', dir); writeFileSync(f, JSON.stringify(doc));
+      sh(`git add ${ARCH_AP}`, dir); sh(`git commit -q -m "aprobaciones ${doc.t || ""}"`, dir); sh(`git push -q origin ${RAMA_AP}`, dir); log(`🎓 Aprobaciones publicadas: ${(doc.aprobadas || []).length} vigente(s)`); return true; }
+    catch (e) { await espera(1500 + 2000 * Math.random()); } finally { rmSync(dir, { recursive: true, force: true }); } }
+  log("⚠️ No he podido publicar las aprobaciones (el bot sigue sin poder abrir nada nuevo con lo que no esté publicado)"); return false; }

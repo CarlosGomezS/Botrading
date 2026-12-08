@@ -98,7 +98,7 @@ test("respuesta perdida al abrir (la orden sí entra): no se manda otra esa hora
 test("tras un reinicio: cada posición conserva SU duración aunque el método cambie (la de 168 h no se cierra a las 30 h)", async () => {
   const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); await silencio(() => HL.ronda());
   W.fills.forEach((f) => (f.time -= 30 * H));   // pasan 30 horas
-  HL.deps.metodo = async () => ({ x: { g: { h: 24, sl: 0.05 }, n: "otro método", k: "m2" }, IA: [], U: Object.keys(W.px) }); W.quiere = []; W.guardado.t = new Date(Date.now() - 2 * H).toISOString(); W.refs.clear();
+  HL.deps.metodo = async () => ({ x: { g: { h: 24, sl: 0.05 }, n: "otro método", k: "m2" }, IA: [], U: Object.keys(W.px), demostrada: true }); W.quiere = []; W.guardado.t = new Date(Date.now() - 2 * H).toISOString(); W.refs.clear();
   await silencio(() => HL.ronda());
   assert.equal(abiertas(W).length, 1, "sigue abierta: su método dice 168 h");
 });
@@ -227,11 +227,12 @@ test("v467 · FRENO sin nada abierto: también avisa (una vez)", async () => {
   const W = mundo({ eq: 60, neto: 100 }); conecta(W); await silencio(() => HL.ronda()); assert.equal(W.avisos.filter((t) => /ha caído más de/.test(t)).length, 1);
   await otraHora(W); assert.equal(W.avisos.filter((t) => /ha caído más de/.test(t)).length, 1, "no repite el aviso cada hora");
 });
-test("v467 · CUARENTENA estricta: sin datos de cuarentena, vacía o no superada → no se usa; superada o exenta → sí; nunca el podio antiguo", async () => {
+test("v467 · CUARENTENA estricta (#571: y ya ni siquiera superada basta sin el examen nuevo); nunca el podio antiguo", async () => {
   assert.equal(HL.cuarentenaOk({ k: 1 }), false); assert.equal(HL.cuarentenaOk({ cuar: {} }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: false } }), false);
   assert.equal(HL.cuarentenaOk({ cuar: { ok: "true" } }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: true } }), true); assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), false);
   const met = { k: "m1", n: "x", g: { a: 0, b: null, f: "nada", h: 24, sl: 0.08 } };
-  for (const [lab, abre] of [[{ aprobadas: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [], podio: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: false } }] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC"] }, 1]]) {
+  /* #571 · 2A (decisión 1A): ni siquiera la cuarentena superada basta; sin aprobación demostrada por el examen nuevo no se abre nada (ver examen-2a.test.mjs) */
+  for (const [lab, abre] of [[{ aprobadas: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [], podio: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: false } }] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC"] }, 0]]) {
     const W = mundo({ lab, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, abre, JSON.stringify(lab).slice(0, 80));
   }
 });

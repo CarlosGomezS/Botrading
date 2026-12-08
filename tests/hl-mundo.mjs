@@ -9,6 +9,7 @@ export function mundo(o = {}) {
   const W = { led: o.led || null, eq: o.eq ?? 100, neto: o.neto ?? 100, px: { BTC: 100, ETH: 10, SOL: 5, ...(o.px || {}) }, pos: {}, stops: [], oid: 1, fills: [], ordenes: [], refs: new Set(), guardado: null, avisos: [],
     ctl: o.ctl === undefined ? { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1 } : o.ctl, ctlFallo: o.ctlFallo || null, refsFallo: !!o.refsFallo,
     falloStop: o.falloStop || 0, stopPerdido: o.stopPerdido || 0, stopIncompleto: o.stopIncompleto || 0, fillsRoto: !!o.fillsRoto, estadoRoto: !!o.estadoRoto, guardarFalla: !!o.guardarFalla, ledgerFallo: !!o.ledgerFallo, rompeTrasCierre: !!o.rompeTrasCierre, cancelFalla: o.cancelFalla || 0, marcasFallo: !!o.marcasFallo, ordenesFallo: !!o.ordenesFallo, borrarFalla: !!o.borrarFalla, pagRepetida: o.pagRepetida || 0, pagFallo: o.pagFallo || 0, pagRed: o.pagRed || 0, lab: o.lab || null, falloCierre: new Set(o.falloCierre || []), parcial: o.parcial || 0, timeoutAbrir: !!o.timeoutAbrir, ambigua: !!o.ambigua, ambiguaSinEntrar: !!o.ambiguaSinEntrar, retrasoFills: !!o.retrasoFills, manualAlAbrir: o.manualAlAbrir || null, quiere: o.quiere || [] };
+  W.aprob = o.aprob || null; W.aprobFallo = o.aprobFallo || null;   /* #571 · 2A: archivo de aprobaciones del examen nuevo */
   for (const p of o.pos || []) { W.pos[p.c] = { szi: p.szi, entryPx: p.px ?? W.px[p.c] }; W.fills.push({ coin: p.c, dir: p.szi > 0 ? "Open Long" : "Open Short", time: Date.now() - (p.edadH ?? 1) * H, px: p.px ?? W.px[p.c], sz: Math.abs(p.szi) }); }
   for (const s of o.stops || []) W.stops.push({ coin: s.c, oid: W.oid++, ...(s.side ? { side: s.side } : {}), sz: String(s.sz), origSz: String(s.sz), triggerPx: String(s.trig), isTrigger: !s.limite, orderType: s.limite ? "Limit" : s.tipo || "Stop Market", reduceOnly: s.noReduce ? false : true });
   // v466 · con posiciones de partida, el bot ya tenía su estado (salvo que la prueba diga lo contrario)
@@ -19,6 +20,7 @@ export function mundo(o = {}) {
     if (u.includes("raw.githubusercontent.com") && u.includes("/hl-ctl/")) { if (W.ctlFallo === "red") throw new Error("fetch failed"); if (W.ctlFallo) return j({}, W.ctlFallo); return W.ctl ? j(W.ctl) : j({}, 404); }
     if (u.includes("raw.githubusercontent.com") && u.includes("/hl-real/")) { if (W.estadoRoto) return j({}, 500); if (!W.guardado && W.estadoIni) W.guardado = { enc: 1, t: new Date(Date.now() - 2 * H).toISOString(), ...(await encrypt(JSON.stringify(W.estadoIni), process.env.REAL_VIEW_PASS)) }; return W.guardado ? j(W.guardado) : j({}, 404); }
     if (u.includes("/caza-lab/caza-lab.json")) return W.lab ? j(W.lab) : j({}, 404);
+    if (u.includes("/aprobaciones/aprobaciones.json")) { if (W.aprobFallo === "red") throw new Error("fetch failed"); if (W.aprobFallo) return j({}, W.aprobFallo); return W.aprob ? j(W.aprob) : j({}, 404); }   /* #571 · 2A */
     if (u.includes("/ia-lab/ia-lab.json")) return j({});
     if (u.includes("/contents/hl-real.json")) return W.guardado ? j({ t: W.guardado.t }) : j({}, 404);
     if (u.endsWith("/git/refs") && init.method === "POST") { if (W.refsFallo) return j({}, 500); if (W.refs.has(body.ref)) return j({ message: "Reference already exists" }, 422); W.refs.add(body.ref); return j({ ref: body.ref }, 201); }
@@ -71,7 +73,7 @@ export function mundo(o = {}) {
 export function conecta(W) {
   Object.assign(HL.deps, { fetch: W.fetch, firma: async () => ({ r: "0x1", s: "0x2", v: 27 }), direccion: async () => "0x" + "c".repeat(40), espera: async () => {},
     aviso: async (t) => { W.avisos.push(t); }, guardar: async (estado) => { if (W.guardarFalla) return false; W.guardado = { enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify(estado), process.env.REAL_VIEW_PASS)) }; },
-    metodo: async () => ({ x: { g: { h: 168, sl: 0.08 }, n: "método de prueba", k: "m1" }, IA: [], U: Object.keys(W.px) }), senales: async () => ({ quiere: W.quiere }) });
+    metodo: async () => ({ x: { g: { h: 168, sl: 0.08 }, n: "método de prueba", k: "m1" }, IA: [], U: Object.keys(W.px), demostrada: true }),   /* #571 · como si tuviera aprobación demostrada */ senales: async () => ({ quiere: W.quiere }) });
 }
 export const abiertas = (W) => Object.entries(W.pos).filter(([, p]) => p.szi).map(([c, p]) => ({ c, szi: +p.szi.toFixed(6) }));
 export const aperturas = (W) => W.ordenes.filter((o) => !o.reduce && !o.stop);

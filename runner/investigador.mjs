@@ -15,6 +15,7 @@ import path from "node:path";
 import { datos, cartera, salidaStop, stopReal } from "./caza-hl.mjs";
 import { leeFuentes } from "./fuentes-ideas.mjs";
 import * as F from "./formula.mjs";
+import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 export const RAMA = "investigador", ARCH = "investigador.json", COST = 0.00095, P = 5;
 const log = (...a) => console.log(...a);
@@ -162,18 +163,30 @@ export function resumenArchivo(A) { if (!A || !A.length) return "todavía ningun
 // v2.0 · #562 · (auditoría externa, punto 1) las «casi» que ve la IA se eligen SOLO por su resultado antes del examen (is): mem.casi está
 //   ordenada por los últimos 6 meses, que incluyen los 90 días ocultos, y eso decidía en parte qué 6 le llegaban.
 export const casiParaIA = (L) => (Array.isArray(L) ? L : []).filter((c) => c && c.is && Number.isFinite(+c.is.ret)).slice().sort((p, q) => (+q.is.ret) - (+p.is.ret)).slice(0, 6);
+// v2.0 · #571 · 2A · 🔒 LA IA YA NO VE NADA DE LA VALIDACIÓN (ni sus cifras, ni qué fórmulas la pasaron, ni su orden) NI DEL EXAMEN:
+//   · sus mejores fórmulas salen de «entreno» (las mejores de ENTRENAMIENTO, elegidas y ordenadas solo por entrenamiento), no del salón
+//     (que se elige por validación);
+//   · ya no se le enseñan los inventos «del podio» (están ahí por ganar en la historia completa y en los últimos 6 meses, que incluyen la validación y el examen);
+//   · de sus hipótesis anteriores solo ve la parte de entrenamiento del resultado.
+// v2.0 · #571 · 2A · UNA VEZ: lo que la IA escribió en su libro y en sus lecciones mientras SÍ veía la validación puede llevar cifras o nombres
+//   de lo que la pasó. Se quitan esas frases (las que hablan de validación, examen, aprobados, cuarentena…); el resto de lo aprendido se conserva.
+export const FRASE_PROHIBIDA_IA = /validaci|examen|oculto|aprob|cuarentena|suspend|podio/i;
+export function limpiaMemoriaIA(mem, log = () => {}) { if (!mem || mem.limpio2A) return 0; let q = 0;
+  const L0 = Array.isArray(mem.lecciones) ? mem.lecciones : []; mem.lecciones = L0.filter((l) => !FRASE_PROHIBIDA_IA.test(String(l))); q += L0.length - mem.lecciones.length;
+  if (typeof mem.saber === "string" && mem.saber) { const fr = mem.saber.split(/(?<=[.!?;\n])\s*/), ok = fr.filter((f) => !FRASE_PROHIBIDA_IA.test(f)); q += fr.length - ok.length; mem.saber = ok.join(" ").replace(/\s+/g, " ").trim(); }
+  mem.limpio2A = 1; if (q) log(`🔒 Memoria de la IA: quitadas ${q} frases que hablaban de validación o examen (las escribió cuando aún los veía)`); return q; }
+export const entrenoParaIA = (L) => (Array.isArray(L) ? L : []).filter((x) => x && x.r && x.tr && Number.isFinite(+x.tr.t)).slice().sort((a, b) => (+b.tr.t) - (+a.tr.t) || String(a.k).localeCompare(String(b.k))).slice(0, 12).map((x) => ({ receta: x.r, en_palabras: x.nom, entrenamiento: { ret: x.tr.ret, od: x.tr.od, t: x.tr.t } }));
 export function promptIA(mem, fuentes, mercadoTxt, vuelta = null) {
-  const top = mem.salon.slice(0, 12).map((x) => ({ receta: x.r, en_palabras: x.nom, entrenamiento: x.tr, validacion: x.va }));
-  const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: h.res, diagnostico: h.dg }));
+  const top = entrenoParaIA(mem.entreno);
+  const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: soloEntreno(h.res), diagnostico: h.dg }));
   return `Investigas estrategias para futuros perpetuos de Hyperliquid (49 criptos, velas de 1 hora). Una cartera de 5 operaciones a la vez; costes reales 0,19 % por operación (ida y vuelta) más financiación.
 Tu trabajo: inventar hipótesis NUEVAS y originales (no copies indicadores clásicos tal cual) que puedan ganar con datos que no se han visto. Piensa como un profesional: por qué existiría esa ventaja (quién está obligado a comprar/vender, liquidaciones, financiación, flujos entre Bitcoin y altcoins, horarios…).
 GRAMÁTICA de fórmulas (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} ("mayor"/"menor" dan 1 o 0, "y" da 1 si ambos >0) · números. Máximo ${F.MAX_NODOS} piezas.
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
-TUS MEJORES FÓRMULAS HASTA AHORA (entrenamiento y validación; el examen final es secreto): ${JSON.stringify(top)}
+TUS MEJORES FÓRMULAS HASTA AHORA (solo ENTRENAMIENTO; la validación y el examen son secretos y no los verás): ${JSON.stringify(top)}
 LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (familias de indicadores clásicos con su peso aprendido y sus mejores candidatos ANTES del examen; aprende de ello, pero INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
-TUS INVENTOS QUE COMPITEN EN EL PODIO (antes del examen): ${JSON.stringify(casiParaIA(mem.casi).map((c) => ({ idea: c.titulo || c.idea || c.nom, antes_del_examen: c.is ? { ret: +((+c.is.ret || 0) * 100).toFixed(1), pf: +(+c.is.pf || 0).toFixed(2), op_dia: +(+c.is.opsDia || 0).toFixed(2) } : null })))}
 LO QUE TE HA ENSEÑADO EL USUARIO (de noticias, webs, vídeos y capturas que te ha pasado; estúdialo y convierte en fórmulas las ideas que tengan sentido): ${mem.aportes ? JSON.stringify(mem.aportes) : "nada todavía"}
 TU LIBRO DE CONOCIMIENTO (lo escribiste tú; es tu memoria a largo plazo): ${mem.saber || "(vacío: es tu primera vez)"}
 TU ARCHIVO COMPLETO: ${resumenArchivo(mem.archivo)}
@@ -218,6 +231,7 @@ export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [
 // ---------- una ronda completa ----------
 export async function investiga({ datosFn = () => datos(() => {}), iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
+  limpiaMemoriaIA(mem, log);   /* #571 · 2A */
   const ctx = { M, U, n, T }, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, I0 = 260, w = { CUT, V0, I0 };
   if (V0 - I0 < 2000) throw new Error("pocos datos para investigar");
   log(`🧠 Investigador · ronda ${mem.rondas + 1} · ${U.length} criptos · ${Math.round(n / 24)} días de velas`);
@@ -352,6 +366,9 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   const salon = new Map(mem.salon.map((x) => [x.k, x]));
   for (const it of [...val, ...pobl.slice(0, 10)].slice(0, 20)) salon.set(it.k, { k: it.k, r: it.r, nom: F.describe(it.r), origen: it.origen, idea: it.idea || null, tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va || null, t: new Date().toISOString() });
   mem.salon = [...salon.values()].sort((a, b) => ((b.va && b.va.t) || -9) - ((a.va && a.va.t) || -9) || b.tr.t - a.tr.t).slice(0, 40);
+  // v2.0 · #571 · 2A · 📚 lo único que la IA ve de sus fórmulas: las mejores de ENTRENAMIENTO (elegidas y ordenadas solo por entrenamiento)
+  { const ent = new Map((Array.isArray(mem.entreno) ? mem.entreno : []).map((x) => [x.k, x])); for (const it of pobl.slice(0, 20)) ent.set(it.k, { k: it.k, r: it.r, nom: F.describe(it.r), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) } });
+    mem.entreno = [...ent.values()].sort((a, b) => b.tr.t - a.tr.t).slice(0, 40); }
   // resultado de cada hipótesis de la IA (solo entrenamiento y validación: el examen oculto nunca se le cuenta)
   mem.archivo = mem.archivo || [];
   for (const { s, it, dg, pu } of resIA) { const v = it && (pobl.find((x) => x.k === it.k) || apGan.find((x) => x.k === it.k)), vp = pu && (pobl.find((x) => x.k === pu.k) || apGan.find((x) => x.k === pu.k));

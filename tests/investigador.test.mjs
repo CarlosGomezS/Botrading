@@ -32,9 +32,9 @@ test("la nota de entrenamiento no ve los 90 días ocultos (cambiarlos no cambia 
   for (const c of D.U) for (let i = CUT; i < n; i++) { D.M[c].C[i] *= 1.5; D.M[c].Hi[i] *= 1.5; D.M[c].Lo[i] *= 1.5; }
   const b = nota(r, F.calcula(r.f, ctx), th, futuros(D.M, D.U, n), n, 260, V0); assert.deepEqual(a, b);
 });
-test("a la IA nunca se le cuenta el examen oculto (solo entrenamiento y validación)", () => {
+test("a la IA nunca se le cuenta el examen oculto (#571: ni la validación; solo entrenamiento)", () => {
   const m = nuevaMemoria(); m.aprobadas.push({ k: "x", ex: { oc: { ret: 99 } } }); m.descartes.push("zzz"); m.salon.push({ r: {}, nom: "a", tr: { ret: 1 }, va: { ret: 2 } });
-  const p = promptIA(m, [], "mercado"); assert.doesNotMatch(p, /"oc"|zzz|examen_oculto/); assert.match(p, /validacion/);
+  const p = promptIA(m, [], "mercado"); assert.doesNotMatch(p, /"oc"|zzz|examen_oculto/); assert.doesNotMatch(p, /"validacion"|"va"/, "#571 · 2A: tampoco la validación");
 });
 test("🎲 con precios AL AZAR el investigador no aprueba nada (y la IA mala se ignora)", { timeout: 600000 }, async () => {
   const n = 9000, D = azar(10, n, 3), ia = async () => [{ modelo: "falsa", json: { hipotesis: [{ idea: "mala", receta: { f: ["eval", "x"] } }, { idea: "buena forma", receta: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: ["l1"], mercado: "m" } }];
@@ -213,11 +213,11 @@ test("#560 · el resultado de cada idea del chat se actualiza si una ronda poste
   assert.match(mem.apRes.a.res, /validación -17\.4 %/); assert.equal(mem.ap560, 1); assert.ok(mem.apVistos.includes("b"));
 });
 
-test("#562 · las «casi» que ve la IA se eligen solo por lo de ANTES del examen (no por los últimos 6 meses, que incluyen el examen oculto)", async () => {
+test("#562 · las «casi» se ordenan solo por lo de ANTES del examen (#571: y ya no llegan a la IA)", async () => {
   const { casiParaIA } = await import("../runner/investigador.mjs");
   const L = Array.from({ length: 8 }, (_, i) => ({ titulo: "c" + i, is: { ret: i / 10 }, b: { ret: (8 - i) * 10 }, o: { ret: (8 - i) * 10 } }));
   assert.deepEqual(casiParaIA(L).map((c) => c.titulo), ["c7", "c6", "c5", "c4", "c3", "c2"]);
-  const m = nuevaMemoria(); m.casi = L; const P = promptIA(m, [], "mercado"); assert.ok(P.indexOf('"c7"') > 0 && P.indexOf('"c0"') < 0);
+  const m = nuevaMemoria(); m.casi = L; const P = promptIA(m, [], "mercado"); assert.ok(P.indexOf('"c7"') < 0 && P.indexOf('"c0"') < 0, "#571 · 2A: las «casi» ya no llegan a la IA (están ahí por ganar en periodos que incluyen la validación y el examen)");
 });
 
 test("#566 · toda idea del chat recibe veredicto: una receta imposible queda «descartada» (antes se quedaba en cola para siempre) y la cola va por orden de llegada", { timeout: 600000 }, async () => {
