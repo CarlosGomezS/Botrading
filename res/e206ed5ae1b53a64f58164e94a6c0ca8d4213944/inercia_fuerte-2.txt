@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"inercia_fuerte","seed":6,"grupo":"con ventaja","ventaja":true,"aprobados22":237,"aprobadosHoy":421,"listos":228,"familias":{"Ruptura":252,"👥":112,"Supertrend":48,"Bollinger":7,"MACD":2},"prov":0,"min":3.6}
+RESULTADO {"tipo":"inercia_fuerte","seed":7,"grupo":"con ventaja","ventaja":true,"aprobados22":265,"aprobadosHoy":363,"listos":146,"familias":{"Ruptura":247,"👥":98,"Donchian":11,"Bollinger":7},"prov":0,"min":3.1}
+RESULTADO {"tipo":"inercia_fuerte","seed":8,"grupo":"con ventaja","ventaja":true,"aprobados22":198,"aprobadosHoy":299,"listos":166,"familias":{"Ruptura":181,"👥":105,"Supertrend":2,"Bollinger":10,"MACD":1},"prov":0,"min":2.9}
+RESULTADO {"tipo":"inercia_fuerte","seed":9,"grupo":"con ventaja","ventaja":true,"aprobados22":228,"aprobadosHoy":294,"listos":205,"familias":{"Ruptura":157,"👥":101,"Donchian":3,"Supertrend":14,"Bollinger":19},"prov":0,"min":3}
+RESULTADO {"tipo":"inercia_fuerte","seed":10,"grupo":"con ventaja","ventaja":true,"aprobados22":204,"aprobadosHoy":351,"listos":194,"familias":{"👥":95,"Ruptura":217,"Supertrend":33,"MACD":2,"Bollinger":2,"Donchian":2},"prov":0,"min":3.5}
