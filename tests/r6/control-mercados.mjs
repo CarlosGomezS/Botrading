@@ -5,7 +5,7 @@ process.env.LAB_INICIAR = "1"; process.env.CAZA_SEMILLA = process.env.CAZA_SEMIL
 const RealDate = Date; let OFF = 0;
 class FDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(RealDate.now() + OFF); } static now() { return RealDate.now() + OFF; } }
 globalThis.Date = FDate;
-const { mundo, SIN_VENTAJA } = await import("./hl-mercados.mjs");
+const { mundo, SIN_VENTAJA, grupoDe } = await import("./hl-mercados.mjs");
 const LAB = await import("../../runner/caza-lab.mjs");
 const tipo = process.env.TIPO || "normal", seed = +process.env.SEMILLA || 1, W = mundo(tipo, seed);
 globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
@@ -13,4 +13,4 @@ const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(
 const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
 const t0 = RealDate.now(); OFF = -22 * 864e5; let out; for (let k = 0; k < 3; k++) out = await ronda(); const ap1 = out.aprobadas.length; OFF = 0; out = await ronda();
 const ap = out.aprobadas, listos = ap.filter((x) => x.cuar && x.cuar.ok === true), fam = {}; for (const x of ap) { const f = String(x.n).split(" + ")[0].split(" ")[0]; fam[f] = (fam[f] || 0) + 1; }
-console.log("RESULTADO " + JSON.stringify({ tipo, seed, ventaja: !SIN_VENTAJA.includes(tipo), aprobados22: ap1, aprobadosHoy: ap.length, listos: listos.length, familias: fam, prov: out.provisional ? 1 : 0, min: +((RealDate.now() - t0) / 60e3).toFixed(1) }));
+console.log("RESULTADO " + JSON.stringify({ tipo, seed, grupo: grupoDe(tipo), ventaja: !SIN_VENTAJA.includes(tipo), aprobados22: ap1, aprobadosHoy: ap.length, listos: listos.length, familias: fam, prov: out.provisional ? 1 : 0, min: +((RealDate.now() - t0) / 60e3).toFixed(1) }));

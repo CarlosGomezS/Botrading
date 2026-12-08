@@ -11,9 +11,13 @@ const gauss = (r) => { const u = Math.max(1e-12, r()), v = r(); return Math.sqrt
 // t de Student con df grados de libertad, escalada a varianza 1
 const student = (r, df) => { let c = 0; for (let k = 0; k < df; k++) c += gauss(r) ** 2; return (gauss(r) / Math.sqrt(c / df)) * Math.sqrt((df - 2) / df); };
 export const COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "SUI", "AVAX", "LINK", "ADA", "LTC", "BNB", "TRX", "DOT", "NEAR", "APT", "ARB", "OP", "INJ", "TIA", "SEI", "WIF", "ENA", "AAVE", "UNI"];
-export const SIN_VENTAJA = ["normal", "colas", "garch", "regimenes_vol", "saltos", "correlacion", "financiacion_ruido"];
-export const CON_VENTAJA = ["inercia_fuerte", "inercia_debil", "reversion", "financiacion_predice", "tendencia_regimenes"];
-export const TIPOS = [...SIN_VENTAJA, ...CON_VENTAJA];
+// v2.0 · #571 · 2G: + «desaparece» (inercia fuerte solo en el primer 60 % del periodo: cuando llega el examen ya NO hay ventaja → aprobar sería un falso positivo),
+//   «cambio_regimen» (inercia solo en los periodos de volatilidad alta, observables) y la ZONA GRIS (ventajas débiles cerca de los costes: «inercia_debil», «debil_costes»).
+export const SIN_VENTAJA = ["normal", "colas", "garch", "regimenes_vol", "saltos", "correlacion", "financiacion_ruido", "desaparece"];
+export const CON_VENTAJA = ["inercia_fuerte", "reversion", "financiacion_predice", "tendencia_regimenes", "cambio_regimen"];
+export const ZONA_GRIS = ["inercia_debil", "debil_costes"];
+export const TIPOS = ["normal", "colas", "garch", "regimenes_vol", "saltos", "correlacion", "financiacion_ruido", "inercia_fuerte", "inercia_debil", "reversion", "financiacion_predice", "tendencia_regimenes", "desaparece", "debil_costes", "cambio_regimen"];   /* el orden fija las semillas: los nuevos, al final */
+export const grupoDe = (t) => (SIN_VENTAJA.includes(t) ? "sin ventaja" : CON_VENTAJA.includes(t) ? "con ventaja" : ZONA_GRIS.includes(t) ? "zona gris" : null);
 
 // devuelve, por cripto, la serie de rendimientos horarios (logarítmicos) y la de financiación
 export function series(tipo, seed, nh) { const r = rng(seed * 7919 + TIPOS.indexOf(tipo) * 104729 + 13), N = COINS.length, R = COINS.map(() => new Float64Array(nh)), FU = COINS.map(() => new Float64Array(nh));
@@ -25,6 +29,7 @@ export function series(tipo, seed, nh) { const r = rng(seed * 7919 + TIPOS.index
     if (tipo === "colas") ef = student(r, 3);
     if (tipo === "garch") { const s = Math.sqrt(sig2f); ef = ef * s / FV; }
     if (tipo === "regimenes_vol") { if (r() < (estado ? 0.01 : 0.004)) estado = 1 - estado; escala = estado ? 2.5 : 0.6; }
+    if (tipo === "cambio_regimen") { if (r() < (estado ? 0.01 : 0.004)) estado = 1 - estado; escala = estado ? 2 : 0.8; }
     if (tipo === "correlacion" && r() < 0.003) corr = corr > 0.5 ? 0.1 : 1;
     if (tipo === "tendencia_regimenes" && r() < 0.003) deriva = (r() < 0.5 ? -1 : 1) * 0.0012;
     const f = FV * escala * ef, vf = tipo === "garch" ? sig2f : (FV * escala) ** 2;   // vf: varianza de este paso (para que el precio sea martingala)
@@ -43,6 +48,9 @@ export function series(tipo, seed, nh) { const r = rng(seed * 7919 + TIPOS.index
       if (tipo === "inercia_fuerte") x += 0.2 * prev[j];
       if (tipo === "inercia_debil") x += 0.05 * prev[j];
       if (tipo === "reversion") x += -0.15 * prev[j];
+      if (tipo === "desaparece" && i < nh * 0.6) x += 0.2 * prev[j];
+      if (tipo === "debil_costes") x += 0.1 * prev[j];
+      if (tipo === "cambio_regimen" && estado) x += 0.25 * prev[j];
       if (tipo === "financiacion_predice") x += -8 * fu[j];   // mucha financiación positiva (largos apretados) → el precio tiende a bajar
       if (tipo === "tendencia_regimenes") x += deriva * (j === 0 ? 1 : beta0[j]);
       prev[j] = x; R[j][i] = x; FU[j][i] = fu[j]; } }
