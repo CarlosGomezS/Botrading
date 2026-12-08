@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"correlacion","seed":11,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":1,"listos":0,"familias":{"👥":1},"prov":0,"min":0.9}
+RESULTADO {"tipo":"correlacion","seed":12,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":0.9}
+RESULTADO {"tipo":"correlacion","seed":13,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":1,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":0.9}
+RESULTADO {"tipo":"correlacion","seed":14,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1}
+RESULTADO {"tipo":"correlacion","seed":15,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1}
