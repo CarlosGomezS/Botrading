@@ -1,0 +1,20 @@
+con ventaja  cambio_regimen         n= 10  aprueba 9/10 = 90,0 % · cota inferior 95 % 60,6 %  · pasan cuarentena 7/10
+con ventaja  financiacion_predice   n= 10  aprueba 10/10 = 100,0 % · cota inferior 95 % 74,1 %  · pasan cuarentena 10/10
+con ventaja  inercia_fuerte         n= 10  aprueba 5/10 = 50,0 % · cota inferior 95 % 22,2 %  · pasan cuarentena 4/10
+con ventaja  reversion              n= 10  aprueba 0/10 = 0,0 % · cota inferior 95 % 0,0 %  · pasan cuarentena 0/10
+con ventaja  tendencia_regimenes    n= 10  aprueba 10/10 = 100,0 % · cota inferior 95 % 74,1 %  · pasan cuarentena 10/10
+sin ventaja  colas                  n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  correlacion            n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  desaparece             n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  financiacion_ruido     n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  garch                  n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  normal                 n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  regimenes_vol          n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+sin ventaja  saltos                 n= 20  aprueba 0/20 = 0,0 % · cota superior 95 % 13,9 %  · pasan cuarentena 0/20
+zona gris    debil_costes           n= 10  aprueba 0/10 = 0,0 % · cota superior 95 % 25,9 %  · pasan cuarentena 0/10
+zona gris    inercia_debil          n= 10  aprueba 0/10 = 0,0 % · cota superior 95 % 25,9 %  · pasan cuarentena 0/10
+
+Generador: v2 · método: Clopper-Pearson exacto, una cola, 95 %
+FALSOS POSITIVOS (sin ventaja, agregados): 0/160 = 0,0 % · cota superior 95 % 1,9 % · pasan la cuarentena: 0/160 (cota superior 95 % 1,9 %)
+Simulaciones necesarias para demostrar < 5 % con la tasa observada: 59
+POTENCIA (con ventaja, agregados): 34/50 = 68,0 % · cota inferior 95 % 55,5 % · falsos negativos 32,0 % (cota superior 95 % 44,5 %)
