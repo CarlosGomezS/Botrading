@@ -65,9 +65,16 @@ export const resumenIdeas = (L) => { const c = {}; for (const x of L || []) c[id
 //   · en cuanto uno pase de verdad la cuarentena, no hay provisional (hl-real.mjs → listaReal sigue a ese)
 //   · sin aprobados, no hay provisional (no se opera)
 //   Marca en cada aprobado cuar.provisional/cuar.exento y devuelve la clave elegida (o null).
-export function eligeProvisional(aprobadas, anterior, exentos = []) {
-  const A = Array.isArray(aprobadas) ? aprobadas : [], hayReal = A.some((x) => x && x.cuar && x.cuar.ok === true);
-  let k = null; if (!hayReal && A.length) k = anterior && A.some((x) => x.k === anterior) ? anterior : (podioDiverso(A, 3)[0] || A[0]).k;
+// v2.0 · #562 · 🧊 CADUCIDAD DEL PROVISIONAL (auditoría externa, punto 3): antes un provisional seguía llevando dinero mientras siguiera aprobado,
+//   aunque suspendiera su propia cuarentena. Ahora PIERDE el permiso (y no lo recupera) si, con 21 días cumplidos y las operaciones mínimas,
+//   no pasa la cuarentena, o si llega a 42 días sin pasarla. Entonces se elige otro aprobado (o ninguno).
+export const provFalla = (x) => { const c = x && x.cuar; if (!c || c.ok === true) return false; const d = +c.dias || 0; return d >= 2 * CUAR_DIAS || (d >= CUAR_DIAS && (+c.n || 0) >= (+c.min || Infinity)); };
+export function eligeProvisional(aprobadas, anterior, exentos = [], fallidos = []) {
+  const A = Array.isArray(aprobadas) ? aprobadas : [], hayReal = A.some((x) => x && x.cuar && x.cuar.ok === true), F = new Set(fallidos);
+  for (const x of A) if (x && x.k && !F.has(x.k) && provFalla(x)) F.add(x.k);
+  const P = A.filter((x) => x && !F.has(x.k));
+  let k = null; if (!hayReal && P.length) k = anterior && P.some((x) => x.k === anterior) ? anterior : (podioDiverso(P, 3)[0] || P[0]).k;
+  if (Array.isArray(fallidos)) for (const kk of F) if (!fallidos.includes(kk)) fallidos.push(kk);
   for (const x of A) { if (!x || !x.cuar) continue; delete x.cuar.provisional; if (!exentos.includes(x.k)) delete x.cuar.exento; if (x.k === k) { x.cuar.provisional = true; x.cuar.exento = true; } }
   return k;
 }
@@ -101,7 +108,10 @@ export function tramosAlAzar(corte, rnd = azarFijo(semanaDe())) { const T = []; 
 export const PESO_MAX = 5;
 export const iaEnUso = (M0) => [...((M0 && M0.aprobadas) || []), ...((M0 && M0.casi) || []), ...((M0 && M0.podio) || [])].some((x) => x && x.g && (x.g.ia || x.g.iab || (Array.isArray(x.g.eq) && x.g.eq.some((y) => y && (y.ia || y.iab)))));   /* v1.0 · #496 · también dentro de un 👥 equipo */
 export async function lab(log = console.log) {
-  const RONDA0 = Date.now(), LIMITE = Date.now() + (+env("CAZA_MIN") || 55) * 60e3;   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
+  const RONDA0 = Date.now(), LIMITE = Date.now() + (+env("CAZA_MIN") || 55) * 60e3;
+  // v2.0 · #562 · 🎲 azar CON SEMILLA (auditoría externa, punto 6): qué combinaciones se prueban ya no depende de Math.random. Cada ronda usa
+  //   la semilla de su hora (sigue explorando cosas distintas cada vez) y se puede fijar con CAZA_SEMILLA para repetir exactamente una ronda.
+  const rndL = azarFijo(+env("CAZA_SEMILLA") || Math.floor(RONDA0 / 36e5));   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
   const M0 = (await memoria()) || {};
   // v456 · 🧊 CUARENTENA: un método que aprueba pasa 21 días en ficticio (precios reales, sin dinero) antes de poder usarse con dinero real.
   //   Exento: el que ya estaba operando con dinero real cuando se creó la cuarentena (el n.º 1 del podio en ese momento).
@@ -135,16 +145,16 @@ export async function lab(log = console.log) {
   const FAM = [...new Set(S.map((s) => s.fam))], cache = new Map(), sig = (j) => { if (!cache.has(j)) { const o = {}; for (const c of U) { try { o[c] = S[j].fn(M[c], T, M.BTC); } catch (e) { o[c] = new Int8Array(n); } } cache.set(j, o); if (cache.size > 40) cache.delete(cache.keys().next().value); } return cache.get(j); };
   // peso de cada familia: lo cerca que se ha quedado de aprobar (mejor factor de beneficio en la prueba) + empujón por ideas recientes
   const peso = (f) => Math.min(PESO_MAX, Math.max(0.2, (mem.pesos[f] || 1)));   // v459 · solo cuenta lo que funciona con NUESTROS datos (lo publicado en internet ya no sube el peso; las IAs sí lo leen para proponer recetas)
-  const elige = () => { const tot = FAM.reduce((a, f) => a + peso(f), 0); let r = Math.random() * tot; for (const f of FAM) { r -= peso(f); if (r <= 0) return f; } return FAM[0]; };
-  const idxDe = (f) => { const js = S.map((s, j) => (s.fam === f ? j : -1)).filter((j) => j >= 0); return js[Math.floor(Math.random() * js.length)]; };
+  const elige = () => { const tot = FAM.reduce((a, f) => a + peso(f), 0); let r = rndL() * tot; for (const f of FAM) { r -= peso(f); if (r <= 0) return f; } return FAM[0]; };
+  const idxDe = (f) => { const js = S.map((s, j) => (s.fam === f ? j : -1)).filter((j) => j >= 0); return js[Math.floor(rndL() * js.length)]; };
   const FN = Object.keys(FILTROS), SAL = [1, 2, 4, 8, 16, 24, 48, 72, 120, 168], STP = [0, 0.02, 0.03, 0.05, 0.08];
   // v455 · 🐢 MÉTODOS LENTOS: si cada operación dura 2 días o más, basta con ~2 operaciones por semana (el resto del examen es el mismo, igual de exigente)
   const lento = (g) => g.h >= 48, minOps = (g) => (lento(g) ? 0.25 : 4), minOpsB = (g) => (lento(g) ? 0.15 : 3);
-  const nuevo = () => ({ a: idxDe(elige()), b: Math.random() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(Math.random() * FN.length)], h: SAL[Math.floor(Math.random() * SAL.length)], sl: STP[Math.floor(Math.random() * STP.length)] });
+  const nuevo = () => ({ a: idxDe(elige()), b: rndL() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(rndL() * FN.length)], h: SAL[Math.floor(rndL() * SAL.length)], sl: STP[Math.floor(rndL() * STP.length)] });
   // v1.0 · #496 · 🧬 CRUCE: hija de dos «casi» (la señal de una, confirmada por la señal de la otra; filtro, duración o stop de cualquiera de las dos)
-  const cruza = (g) => { const o = fixG(mem.casi[Math.floor(Math.random() * mem.casi.length)].g); if (!o || Array.isArray(o.eq) || !S[o.a]) return muta(g); const r = () => Math.random() < 0.5; return sinEco({ a: g.a, b: o.a, f: r() ? g.f : o.f, h: r() ? g.h : o.h, sl: r() ? g.sl : o.sl }); };
+  const cruza = (g) => { const o = fixG(mem.casi[Math.floor(rndL() * mem.casi.length)].g); if (!o || Array.isArray(o.eq) || !S[o.a]) return muta(g); const r = () => rndL() < 0.5; return sinEco({ a: g.a, b: o.a, f: r() ? g.f : o.f, h: r() ? g.h : o.h, sl: r() ? g.sl : o.sl }); };
   const sinEco = (g) => { if (g.b === g.a) g.b = null; return g; };
-  const muta = (g) => { const x = { ...g }, q = Math.floor(Math.random() * 5); if (q === 0) x.f = FN[Math.floor(Math.random() * FN.length)]; else if (q === 1) x.h = SAL[Math.floor(Math.random() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(Math.random() * STP.length)]; else if (q === 3) x.b = Math.random() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
+  const muta = (g) => { const x = { ...g }, q = Math.floor(rndL() * 5); if (q === 0) x.f = FN[Math.floor(rndL() * FN.length)]; else if (q === 1) x.h = SAL[Math.floor(rndL() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(rndL() * STP.length)]; else if (q === 3) x.b = rndL() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
   const clave = (g) => (Array.isArray(g.eq) ? "👥" + g.eq.map(clave).sort().join("&") : clave1(g)), clave1 = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${g.f}|${g.h}|${g.sl}`;
   const nomS = (x) => (x.ia ? `🤖 IA «${x.ia.nombre}»` : `${x.fam} ${JSON.stringify(x.p)}`);
   const nombre = (g) => (Array.isArray(g.eq) ? `👥 Equipo de ${g.eq.length}: ` + g.eq.map((y) => nombre(y).split(" · ")[0]).join(" ‖ ") : nombre1(g)), nombre1 = (g) => `${nomS(S[g.a])}${g.b != null ? " + confirma " + nomS(S[g.b]) : ""} · ${g.f} · cada operación dura ${g.h} h · stop ${g.sl ? "−" + g.sl * 100 + " %" : "no"}`;
@@ -189,9 +199,9 @@ export async function lab(log = console.log) {
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
   // v366 · 🤖 como mucho el 15 % de la ronda son recetas de la IA (su propuesta tal cual + variaciones de filtro, salida y stop); el resto, como siempre
-  if (IA.length) { const cupo = Math.floor(PRUEBAS * 0.15); for (let z = 0; z < cupo * 20 && cand.length < cupo; z++) { const r = IA[z < IA.length ? z : Math.floor(Math.random() * IA.length)], a = iaIdx.get(r.id); if (a == null) continue;
+  if (IA.length) { const cupo = Math.floor(PRUEBAS * 0.15); for (let z = 0; z < cupo * 20 && cand.length < cupo; z++) { const r = IA[z < IA.length ? z : Math.floor(rndL() * IA.length)], a = iaIdx.get(r.id); if (a == null) continue;
       const g = z < IA.length ? { a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop } : muta({ a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop }); if (g.a !== a && !(S[g.a] && S[g.a].ia)) g.a = a; marcaIA(g); const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); } }
-  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS; z++) { const b0 = mem.casi.length && Math.random() < 0.3 ? mem.casi[Math.floor(Math.random() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? (Array.isArray(base.eq) ? sinEco(nuevo()) : Math.random() < 0.25 ? cruza(base) : muta(base)) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
+  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS; z++) { const b0 = mem.casi.length && rndL() < 0.3 ? mem.casi[Math.floor(rndL() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? (Array.isArray(base.eq) ? sinEco(nuevo()) : rndL() < 0.25 ? cruza(base) : muta(base)) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
   cand.sort((x, y) => x.a - y.a); const famStat = {}; let nOk = 0, hechas = 0;
   // v1.0 · ⏱️ PRESUPUESTO DE TIEMPO: con ~100 criptos cada combinación cuesta más; se examinan las que quepan hasta el límite y el resto
   //   no se da por vista (se probará en otra ronda). Así la ronda nunca se corta a medias (GitHub la mataría sin guardar nada).
@@ -229,7 +239,9 @@ export async function lab(log = console.log) {
     if (r.okA && r.okB && r.okC) { try { x.vec = vecinosOk(x.g); } catch (e) { x.vec = { ok: true, res: [] }; } if (!x.vec.ok) log(`  🧭 Sale del podio por la prueba de vecinos: ${x.n.slice(0, 80)}`); }
     return r.okA && r.okB && r.okC && (!x.vec || x.vec.ok); }).sort((a, b) => Math.round(calidad(b) * 1000) - Math.round(calidad(a) * 1000) || (a.is ? a.is.dd : 1) - (b.is ? b.is.dd : 1));   /* v455 · ⚖️ por CALIDAD: ganancia al año − 0,8 × caída */   /* v365 · rentabilidad típica en los tramos → mejor en los últimos 6 meses → menos caída */
   for (const x of mem.aprobadas) x.nota = +calidad(x).toFixed(4);
-  const provisional = eligeProvisional(mem.aprobadas, M0.provisional, exentos);   // v1.0 · R7
+  const provFallidos = Array.isArray(M0.provFallidos) ? M0.provFallidos.slice(-200) : [], antesF = provFallidos.length;
+  const provisional = eligeProvisional(mem.aprobadas, M0.provisional, exentos, provFallidos);   // v1.0 · R7 · v2.0 #562 con caducidad
+  if (provFallidos.length > antesF) log(`🧊 ${provFallidos.length - antesF} método(s) pierden el permiso de provisional: suspendieron su cuarentena o llevan 42 días sin pasarla`);
   const ks = Object.keys(mem.probadas); if (ks.length > 40000) for (const k of ks.slice(0, ks.length - 40000)) delete mem.probadas[k];
   const totalVistas = (M0.totalVistas || Object.keys(M0.probadas || {}).length) + cand.length;
   mem.hist.unshift({ t: new Date().toISOString(), probadas: cand.length, aprobadas: nOk, total: totalVistas }); mem.hist = mem.hist.slice(0, 120);
@@ -239,7 +251,7 @@ export async function lab(log = console.log) {
   for (const z of Object.values(iaRes)) delete z.aprobada;   // v467 · la IA NO sabe qué recetas aprobaron (el aprobado usa los 90 días ocultos)
   const iaN = cand.filter((g) => g.ia).length, iaCasi = mem.casi.filter((x) => x.g && x.g.ia).length, iaOk = mem.aprobadas.filter((x) => x.g && x.g.ia).length;
   if (IA.length) log(`🤖 IA: ${IA.length} recetas · ${iaN} combinaciones probadas en esta ronda · ${iaCasi} entre las «casi» · ${iaOk} aprobadas`);
-  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
+  const out = { v: 1, limpio466: 1, totalVistas, exentos, provisional, provFallidos, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
   try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));

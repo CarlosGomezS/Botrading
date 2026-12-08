@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync
 import path from "node:path";
 import { encrypt, decrypt } from "./real-cfg.mjs";
 import * as F from "./formula.mjs";
-import { consultaIA, jsonSuelto } from "./investigador.mjs";
+import { consultaIA, jsonSuelto, redactaPublico } from "./investigador.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
 const log = (...a) => console.log("📥", ...a);
@@ -247,8 +247,8 @@ const leeJ = (f) => { try { return existsSync(f) ? JSON.parse(readFileSync(f, "u
 // junta lo que se guarda en abierto para el investigador (SIN el mensaje, sin capturas: solo ideas y conocimiento)
 export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "object" ? lab : { v: 1, ideas: [], saber: [] }; L.ideas = Array.isArray(L.ideas) ? L.ideas : []; L.saber = Array.isArray(L.saber) ? L.saber : [];
   const t = new Date().toISOString();
-  if (res && !res.error) { for (const x of res.ideas || []) if (!L.ideas.some((y) => (x.k && y.k === x.k) || (y.id === id && y.titulo === x.titulo))) L.ideas.unshift({ id, t, titulo: x.titulo, idea: x.idea, r: x.r || null, k: x.k || null, valido: !!res.valido });
-    if (res.valido) for (const s of res.aprendido || []) if (!L.saber.some((y) => y.txt.slice(0, 60) === s.slice(0, 60))) L.saber.unshift({ id, t, txt: s }); }
+  if (res && !res.error) { for (const x of res.ideas || []) if (!L.ideas.some((y) => (x.k && y.k === x.k) || (y.id === id && y.titulo === x.titulo))) L.ideas.unshift({ id, t, titulo: redactaPublico(x.titulo), idea: redactaPublico(x.idea), r: x.r || null, k: x.k || null, valido: !!res.valido });   /* #562 · copia pública sin datos sensibles */
+    if (res.valido) for (const s of res.aprendido || []) if (!L.saber.some((y) => y.txt.slice(0, 60) === s.slice(0, 60))) L.saber.unshift({ id, t, txt: redactaPublico(s) }); }
   L.ideas = L.ideas.slice(0, 200); L.saber = L.saber.slice(0, 300); L.t = t; L.n = (L.n || 0) + 1; return L; }
 
 // v1.0 · #539 · 🔁 REINTENTOS: si ninguna IA contesta, el mensaje (cifrado) se guarda en «reintentos/» y el reloj vuelve a lanzar este programa

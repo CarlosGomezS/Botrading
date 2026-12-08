@@ -5,7 +5,7 @@
 // de azar) y una ronda más calcula la cuarentena con el código real.
 import test from "node:test";
 import assert from "node:assert/strict";
-process.env.LAB_INICIAR = "1"; delete process.env.GITHUB_TOKEN; delete process.env.TELEGRAM_TOKEN; delete process.env.CAZA_N;
+process.env.LAB_INICIAR = "1"; process.env.CAZA_SEMILLA = process.env.CAZA_SEMILLA || "1";   /* #562 · ronda repetible */ delete process.env.GITHUB_TOKEN; delete process.env.TELEGRAM_TOKEN; delete process.env.CAZA_N;
 const RealDate = Date; let OFF = 0;
 class FDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(RealDate.now() + OFF); } static now() { return RealDate.now() + OFF; } }
 globalThis.Date = FDate;

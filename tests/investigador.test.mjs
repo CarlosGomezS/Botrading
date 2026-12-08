@@ -211,3 +211,10 @@ test("#560 · el resultado de cada idea del chat se actualiza si una ronda poste
   const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });
   assert.match(mem.apRes.a.res, /validación -17\.4 %/); assert.equal(mem.ap560, 1); assert.ok(mem.apVistos.includes("b"));
 });
+
+test("#562 · las «casi» que ve la IA se eligen solo por lo de ANTES del examen (no por los últimos 6 meses, que incluyen el examen oculto)", async () => {
+  const { casiParaIA } = await import("../runner/investigador.mjs");
+  const L = Array.from({ length: 8 }, (_, i) => ({ titulo: "c" + i, is: { ret: i / 10 }, b: { ret: (8 - i) * 10 }, o: { ret: (8 - i) * 10 } }));
+  assert.deepEqual(casiParaIA(L).map((c) => c.titulo), ["c7", "c6", "c5", "c4", "c3", "c2"]);
+  const m = nuevaMemoria(); m.casi = L; const P = promptIA(m, [], "mercado"); assert.ok(P.indexOf('"c7"') > 0 && P.indexOf('"c0"') < 0);
+});

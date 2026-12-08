@@ -99,8 +99,18 @@ export function resumenLab(j) { if (!j || typeof j !== "object") return null; co
     .map((x) => ({ metodo: String(x.n).split(" · ")[0].slice(0, 120), antes_del_examen: { ret: +((+x.is.ret || 0) * 100).toFixed(1), pf: +(+x.is.pf || 0).toFixed(2), op_dia: +(+x.is.opsDia || 0).toFixed(2) }, dura_h: x.g && x.g.h, stop: x.g && x.g.sl }));
   return { probadas: j.totalVistas || 0, familias_que_mejor_funcionan: fam.slice(0, 8).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), familias_que_peor: fam.slice(-5).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), mejores_candidatos: casi }; }
 // ---------- 📥 v1.0 · #521 · lo que el usuario le ha enseñado (chat «Enseña al laboratorio»): solo ideas y conocimiento, nunca el mensaje ----------
+// v2.0 · #562 · 🔒 (auditoría externa, punto 4) el texto que sale del chat se publica en ramas PÚBLICAS (aportes-lab.json, investigador.json):
+//   antes de guardarlo se borran direcciones de carteras, correos, cuentas (IBAN), tarjetas/números largos, teléfonos y cantidades de dinero.
+//   La conversación completa sigue guardada cifrada; esto solo afecta a la copia pública.
+export function redactaPublico(t) { return String(t == null ? "" : t)
+  .replace(/0x[0-9a-fA-F]{6,}/g, "[dirección]").replace(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g, (m) => (/\d/.test(m) && /[a-z]/.test(m) && /[A-Z]/.test(m) ? "[dirección]" : m))
+  .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[correo]").replace(/\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){3,7}\b/g, "[cuenta]")
+  .replace(/\+\d[\d ]{8,}\d/g, "[teléfono]").replace(/\b\d(?:[ -]?\d){11,}\b/g, "[número]")
+  .replace(/(?:[$€£]\s?\d[\d.,]*(?:\s?(?:[kKmM]|mil|millones?)\b)?)|(?:\b\d[\d.,]*\s?(?:[kKmM]\b|mil\b|millones?\b)?\s?(?:\$|€|£|USD[CT]?\b|EUR\b|euros?\b|dólares\b))/g, "[cantidad]"); }
+export function limpiaAportes(j) { if (!j || typeof j !== "object") return j; const R = redactaPublico;
+  return { ...j, ideas: (Array.isArray(j.ideas) ? j.ideas : []).map((x) => ({ ...x, titulo: R(x && x.titulo), idea: R(x && x.idea) })), saber: (Array.isArray(j.saber) ? j.saber : []).map((x) => ({ ...x, txt: R(x && x.txt) })) }; }
 export async function leeAportes(f = (...a) => globalThis.fetch(...a)) {
-  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/aportes/aportes-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = await r.json(); return j && typeof j === "object" ? j : null; } catch (e) { return null; } }
+  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/aportes/aportes-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = await r.json(); return j && typeof j === "object" ? limpiaAportes(j) : null; } catch (e) { return null; } }
 // ---------- 🤖 la IA investigadora (las IA gratuitas que haya; si no hay ninguna, sigue sin ella) ----------
 const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
 async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
@@ -147,6 +157,9 @@ export async function consultaIA(prompt, o = {}) {
 export function resumenArchivo(A) { if (!A || !A.length) return "todavía ninguna";
   const c = {}; for (const x of A) for (const d of x.dg || []) c[d] = (c[d] || 0) + 1; const gan = A.filter((x) => x.ok).length;
   return `${A.length} hipótesis en total desde el principio; ${gan} ganaban en entrenamiento. Fallos más repetidos: ${Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} (${v})`).join("; ") || "-"}.`; }
+// v2.0 · #562 · (auditoría externa, punto 1) las «casi» que ve la IA se eligen SOLO por su resultado antes del examen (is): mem.casi está
+//   ordenada por los últimos 6 meses, que incluyen los 90 días ocultos, y eso decidía en parte qué 6 le llegaban.
+export const casiParaIA = (L) => (Array.isArray(L) ? L : []).filter((c) => c && c.is && Number.isFinite(+c.is.ret)).slice().sort((p, q) => (+q.is.ret) - (+p.is.ret)).slice(0, 6);
 export function promptIA(mem, fuentes, mercadoTxt, vuelta = null) {
   const top = mem.salon.slice(0, 12).map((x) => ({ receta: x.r, en_palabras: x.nom, entrenamiento: x.tr, validacion: x.va }));
   const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: h.res, diagnostico: h.dg }));
@@ -158,7 +171,7 @@ Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","vo
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
 TUS MEJORES FÓRMULAS HASTA AHORA (entrenamiento y validación; el examen final es secreto): ${JSON.stringify(top)}
 LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (familias de indicadores clásicos con su peso aprendido y sus mejores candidatos ANTES del examen; aprende de ello, pero INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
-TUS INVENTOS QUE COMPITEN EN EL PODIO (antes del examen): ${JSON.stringify((mem.casi || []).slice(0, 6).map((c) => ({ idea: c.titulo || c.idea || c.nom, antes_del_examen: c.is ? { ret: +((+c.is.ret || 0) * 100).toFixed(1), pf: +(+c.is.pf || 0).toFixed(2), op_dia: +(+c.is.opsDia || 0).toFixed(2) } : null })))}
+TUS INVENTOS QUE COMPITEN EN EL PODIO (antes del examen): ${JSON.stringify(casiParaIA(mem.casi).map((c) => ({ idea: c.titulo || c.idea || c.nom, antes_del_examen: c.is ? { ret: +((+c.is.ret || 0) * 100).toFixed(1), pf: +(+c.is.pf || 0).toFixed(2), op_dia: +(+c.is.opsDia || 0).toFixed(2) } : null })))}
 LO QUE TE HA ENSEÑADO EL USUARIO (de noticias, webs, vídeos y capturas que te ha pasado; estúdialo y convierte en fórmulas las ideas que tengan sentido): ${mem.aportes ? JSON.stringify(mem.aportes) : "nada todavía"}
 TU LIBRO DE CONOCIMIENTO (lo escribiste tú; es tu memoria a largo plazo): ${mem.saber || "(vacío: es tu primera vez)"}
 TU ARCHIVO COMPLETO: ${resumenArchivo(mem.archivo)}

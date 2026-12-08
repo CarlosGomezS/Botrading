@@ -26,3 +26,30 @@ test("R7 · sin aprobados no hay provisional (no se opera)", () => {
 test("R7 · un exento antiguo sigue exento", () => {
   const A = [ap("a"), ap("q411nb")]; A[1].cuar.exento = true; eligeProvisional(A, null, ["q411nb"]); assert.equal(A[1].cuar.exento, true);
 });
+
+test("#562 · el provisional PIERDE el permiso si suspende su cuarentena (21 días y operaciones mínimas) o llega a 42 días sin pasarla, y no lo recupera", async () => {
+  const { provFalla } = await import("../runner/caza-lab.mjs");
+  const mk = (k, cuar) => ({ k, n: k, g: { a: 1 }, nota: 1, cuar });
+  // a: 25 días, 20 operaciones (mínimo 15) y no pasa → falla · b: en cuarentena normal
+  const A = [mk("a", { dias: 25, n: 20, min: 15, ok: false }), mk("b", { dias: 3, n: 2, min: 15, ok: false })], F = [];
+  assert.equal(provFalla(A[0]), true); assert.equal(provFalla(A[1]), false);
+  assert.equal(eligeProvisional(A, "a", [], F), "b", "deja el que suspendió y elige otro"); assert.deepEqual(F, ["a"]);
+  assert.ok(!A[0].cuar.exento && !A[0].cuar.provisional); assert.equal(listaReal(A)[0].k, "b", "el bot real ya no lo sigue");
+  // vuelve a «aprobar» días después: no recupera el permiso
+  A[0].cuar = { dias: 1, n: 0, min: 15, ok: false }; assert.equal(eligeProvisional(A, "b", [], F), "b"); assert.ok(!A[0].cuar.exento);
+  // 42 días sin pasarla, aunque no llegue al mínimo de operaciones → falla
+  assert.equal(provFalla(mk("c", { dias: 43, n: 3, min: 30, ok: false })), true);
+  // si ninguno puede ser provisional, no hay provisional (el bot no opera con ellos)
+  const B = [mk("x", { dias: 30, n: 40, min: 20, ok: false })]; assert.equal(eligeProvisional(B, "x", [], []), null); assert.equal(listaReal(B).length, 0);
+  // el que pasa la cuarentena de verdad nunca «falla»
+  assert.equal(provFalla(mk("ok", { dias: 30, n: 40, min: 20, ok: true })), false);
+});
+
+test("#562 · el freno valora las criptos en Spot a precio ACTUAL (antes a precio de compra, que podía inflar la cuenta)", async () => {
+  const { valorSpotOtros, preciosSpot } = await import("../runner/hl-real.mjs");
+  const meta = [{ universe: [{ name: "PURR/USDC", tokens: [1, 0], index: 0 }, { name: "@1", tokens: [2, 0], index: 1 }, { name: "X/Y", tokens: [3, 2], index: 2 }] }, [{ markPx: "0.2" }, { markPx: "10" }, { markPx: "5" }]];
+  const px = preciosSpot(meta); assert.deepEqual(px, { 1: 0.2, 2: 10 });
+  const bal = [{ coin: "USDC", token: 0, total: "50", entryNtl: "0" }, { coin: "PURR", token: 1, total: "500", entryNtl: "500" }, { coin: "HYPE", token: 2, total: "3", entryNtl: "120" }, { coin: "RARA", token: 9, total: "1", entryNtl: "7" }];
+  assert.equal(valorSpotOtros(bal, px), 500 * 0.2 + 3 * 10 + 7, "PURR vale 100 (no 500), HYPE 30 y la que no tiene precio, su precio de compra");
+  assert.equal(valorSpotOtros(bal), 500 + 120 + 7, "sin precios, como antes");
+});

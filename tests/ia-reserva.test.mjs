@@ -167,3 +167,19 @@ test("#561 la pestaña Real tiene «📤 Exportar mis datos reales» con todo (c
   for (const t of ["## Cuenta", "## Ajustes", "## Método que lleva el dinero", "## Posiciones abiertas", "## Operaciones cerradas", "## Diario del bot"]) assert.ok(h.includes(t), t);
   assert.ok(h.includes('.replace(/0x[0-9a-fA-F]{40,}/g,"[dirección oculta]")'));
 });
+
+test("#562 lo que sale del chat a las ramas públicas va sin direcciones, correos, cuentas, tarjetas, teléfonos ni cantidades de dinero (y sin romper las cifras del método)", async () => {
+  const { redactaPublico: R, limpiaAportes } = await import("../runner/investigador.mjs"), A = await import("../runner/aporta.mjs");
+  assert.equal(R("la cartera 0x1234567890abcdef1234567890abcdef12345678 ganó 852k $"), "la cartera [dirección] ganó [cantidad]");
+  assert.equal(R("saldo 1.250,40 € · IBAN ES91 2100 0418 4502 0005 1332 · a@b.com · +34 600 123 456 · 4111 1111 1111 1111"), "saldo [cantidad] · IBAN [cuenta] · [correo] · [teléfono] · [número]");
+  const ok = "Sharpe 1,83, +126 %, 0,19 % por operación, 168 h, RSI 14 cruza 30, 2024-08-15"; assert.equal(R(ok), ok);
+  const L = A.mezclaLab(null, "id1", { valido: true, ideas: [{ titulo: "Mi cuenta 0xabcdefabcdef", idea: "tengo 3000 € dentro" }], aprendido: ["mi correo es yo@x.es"] });
+  assert.doesNotMatch(JSON.stringify(L), /0xabcdef|3000 €|yo@x\.es/);
+  const j = limpiaAportes({ ideas: [{ titulo: "t", idea: "saldo 500 $" }], saber: [{ txt: "IBAN ES9121000418450200051332" }] }); assert.doesNotMatch(JSON.stringify(j), /500 \$|ES9121/);
+});
+
+test("#562 la pestaña Real enseña el deslizamiento real (señal, abrir, cerrar) frente al 0,05 % del laboratorio, y va en el exportador", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(h, /function slipResumen\(\)/); assert.match(h, /h\+=slipHtml\(\);/); assert.match(h, /## Deslizamiento real \(el laboratorio supone \+0\.05 % por orden\)/);
+  assert.match(h, /x\.x==="señal"|g\("señal"\)/);
+});

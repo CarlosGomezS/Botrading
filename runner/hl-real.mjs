@@ -169,7 +169,11 @@ export async function guardaAjustes() { let c = {}; try { c = JSON.parse(env("CA
   throw new Error("no he podido guardar los ajustes (4 intentos)"); }   // v467 · que GitHub marque la ejecución como fallida y llegue el aviso: nunca un «guardado» (ni un rearme del freno) que no lo es
 // v467 · 🧊 cuarentena ESTRICTA: solo la pasa un método con cuar.ok === true o cuar.exento === true; sin datos de cuarentena = NO (y nunca se tira del podio antiguo)
 // v1.0 · R6-11 · valor (a precio de compra, en USDC) de lo que tengas en Spot que NO sea USDC: si cambias USDC por otra cripto, sigue siendo tu dinero
-export const valorSpotOtros = (bal) => (Array.isArray(bal) ? bal : []).filter((b) => b && !/^USDC$/i.test(b.coin) && +b.total > 0).reduce((a, b) => a + (+b.entryNtl > 0 ? +b.entryNtl : 0), 0);
+// v2.0 · #562 · (auditoría externa, punto 7) las criptos en Spot se valoran a precio ACTUAL (cantidad × precio de su par contra USDC);
+//   antes con su precio de compra (entryNtl), que podía inflar la cuenta y retrasar el freno. Si no hay precio de una, se usa el de compra (como antes).
+export const preciosSpot = (meta) => { const out = {}; try { const [m, ctx] = Array.isArray(meta) ? meta : []; const U = (m && m.universe) || [];
+  U.forEach((u, i) => { if (!u || !Array.isArray(u.tokens) || u.tokens[1] !== 0) return; const c = ctx && ctx[u.index != null ? u.index : i] || ctx && ctx[i], px = +(c && (c.markPx || c.midPx)); if (px > 0 && out[u.tokens[0]] == null) out[u.tokens[0]] = px; }); } catch (e) {} return out; };
+export const valorSpotOtros = (bal, px = {}) => (Array.isArray(bal) ? bal : []).filter((b) => b && !/^USDC$/i.test(b.coin) && +b.total > 0).reduce((a, b) => { const p = px && +px[b.token]; return a + (p > 0 ? +b.total * p : +b.entryNtl > 0 ? +b.entryNtl : 0); }, 0);
 export const cuarentenaOk = (z) => !!(z && z.cuar && typeof z.cuar === "object" && (z.cuar.ok === true || z.cuar.exento === true));
 // v1.0 · un método PROVISIONAL solo vale mientras ninguno haya pasado de verdad la cuarentena: en cuanto uno la pasa, se deja el provisional
 export function listaReal(aprobadas) {
@@ -365,7 +369,8 @@ async function ronda0() { PUESTOS.length = 0;
   const neto = netoIngresado(led, yo);   // v1.0 · cuenta también los ingresos que no llegan como «deposit»
   // v1.0 · G-4.4 · el USDC que esté en Spot también es tuyo: cuenta para el freno (mover dinero de futuros a Spot ya no lo dispara). Si no se puede leer, 0.
   let spotUsdc = 0, spotOk = true, spotOtros = 0; try { const sp = await info({ type: "spotClearinghouseState", user: yo }); if (!sp || !Array.isArray(sp.balances)) spotOk = false;   /* v1.0 · G3 · una respuesta sin «balances» no es un 0 */ spotUsdc = ((sp && sp.balances) || []).filter((b) => /^USDC$/i.test(b.coin)).reduce((a, b) => a + (+b.total || 0), 0); if (!(spotUsdc >= 0)) { spotUsdc = 0; spotOk = false; }
-    spotOtros = valorSpotOtros(sp && sp.balances); } catch (e) { spotUsdc = 0; spotOk = false; }
+    const otras = ((sp && sp.balances) || []).filter((b) => b && !/^USDC$/i.test(b.coin) && +b.total > 0); let pxS = {}; if (otras.length) { try { pxS = preciosSpot(await info({ type: "spotMetaAndAssetCtxs" })); } catch (e) { pxS = {}; } }
+    spotOtros = valorSpotOtros(sp && sp.balances, pxS); } catch (e) { spotUsdc = 0; spotOk = false; }
   // v1.0 · R6-11 · el dinero que tengas en un vault (p. ej. HLP) sigue siendo tuyo: cuenta para el freno (si no se puede leer, 0, como antes)
   try { const v = await info({ type: "userVaultEquities", user: yo }); if (Array.isArray(v)) spotOtros += v.reduce((a, x) => a + (+(x && x.equity) > 0 ? +x.equity : 0), 0); } catch (e) {}
   if (saldoCeroSospechoso(eq, pos, neto, ledOk)) throw new Error(msgSaldoCero(spotUsdc));
