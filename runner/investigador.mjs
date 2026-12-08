@@ -246,6 +246,9 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
     if (!mem.ap548) { const AR0 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev = Object.keys(AR0).filter((k) => AR0[k] && AR0[k].gana && !/validación/.test(AR0[k].res || ""));
       mem.apVistos = mem.apVistos.filter((k) => !rev.includes(k)); for (const k of rev) delete AR0[k]; mem.ap548 = 1; if (rev.length) log(`📥 ${rev.length} ideas de tus aportes que ganaban se vuelven a examinar, ahora con validación`); }
     // #554 · una sola vez: las que ya pasaron la validación ANTES de que existiera el examen para las ideas del chat (#553) se vuelven a examinar para que lo hagan
+    // #556b · una sola vez: las que pasaron la validación se vuelven a mirar para rellenar el ranking del chat (el examen no se repite: se apunta el de antes)
+    if (!mem.ap556) { const AR2 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev3 = Object.keys(AR2).filter((k) => /validación \d/.test(String((AR2[k] && AR2[k].res) || "")));
+      mem.apVistos = mem.apVistos.filter((k) => !rev3.includes(k)); mem.ap556 = 1; if (rev3.length) log(`📥 ${rev3.length} ideas de tus aportes que pasaron la validación se vuelven a mirar para el ranking del chat`); }
     if (!mem.ap553) { const AR1 = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}, rev2 = Object.keys(AR1).filter((k) => { const m = String((AR1[k] && AR1[k].res) || "").match(/validación (-?[\d.]+) %/); return m && +m[1] > 0; });
       mem.apVistos = mem.apVistos.filter((k) => !rev2.includes(k)); for (const k of rev2) delete AR1[k]; mem.ap553 = 1; if (rev2.length) log(`📥 ${rev2.length} ideas de tus aportes que ya pasaron la validación van ahora al examen oculto`); }
     // v1.0 · #542 · cada idea del chat se prueba también en sus VARIANTES SENSATAS, por si la IA la escribió mal: la dirección contraria, sin «abs»
@@ -293,7 +296,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   // v1.0 · #553 · 📥 las ideas del chat que pasan la validación van SIEMPRE al examen oculto (antes solo las 5 mejores de toda la ronda).
   //   El examen es el mismo (con la prueba contra la suerte) y una sola vez por fórmula; si aprueba, luego tiene que pasar la cuarentena.
   { const apK = new Set(apGan.map((x) => x.k)), hechos = new Set(exams.map((e) => e.it.k));
-    for (const it of val) { if (!apK.has(it.k) || hechos.has(it.k) || desc.has(it.k) || apr.has(it.k)) continue;
+    for (const it of val) { if (apK.has(it.k) && it.apK && !hechos.has(it.k) && (desc.has(it.k) || apr.has(it.k))) { const I = apI(it.apK); if (!I.ex) I.ex = { t: new Date().toISOString(), aprueba: apr.has(it.k), oc: null, n: null, antes: 1 }; }   // #556b · ya hizo el examen otra vez: se apunta su resultado sin repetirlo
+      if (!apK.has(it.k) || hechos.has(it.k) || desc.has(it.k) || apr.has(it.k)) continue;
       const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); hechos.add(it.k); mem.examinadas = (mem.examinadas || 0) + 1;
       if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
       else mem.descartes.unshift(it.k); apExam(it.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }

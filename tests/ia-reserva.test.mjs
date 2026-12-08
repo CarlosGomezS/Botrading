@@ -147,3 +147,11 @@ test("#556 el chat tiene la pestaña «🏆 Ranking» con tus ideas ordenadas po
   assert.match(h, /\["rank","🏆 Ranking"/); assert.match(h, /function apRanking\(ideas\)/); assert.match(h, /function apRankCard\(x,j\)/);
   assert.match(h, /X\.inv&&X\.inv\.apInfo/); assert.match(h, /paso\(exOk,"examen oculto"\)/); assert.match(h, /De momento ninguna ha llegado al podio/);
 });
+
+test("#556b el ranking enseña los porcentajes aunque la idea se examinara antes de existir apInfo (los saca del texto de resultados)", () => {
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = h.indexOf(" function apCifras("), f = h.slice(i, h.indexOf("return o}", i) + 9);
+  const apCifras = new Function(f + "; return apCifras;")();
+  assert.deepEqual(apCifras("no gana en entrenamiento (-87.6 %, 6.60 op/día) · pulida: gana (12.1 %, 0.63 op/día) · validación 5.2 %"), { tr: -87.6, od: 0.63, pu: 12.1, va: 5.2 });
+  assert.deepEqual(apCifras("gana en entrenamiento (178.6 %, t 4.10) · validación -17.4 %"), { tr: 178.6, va: -17.4 });
+  assert.match(h, /i=\{\.\.\.apCifras\(r&&r\.res\),\.\.\.\(I\[x\.k\]\|\|\{\}\)\}/);
+});

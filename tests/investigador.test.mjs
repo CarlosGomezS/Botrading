@@ -197,3 +197,9 @@ test("#554 · las ideas del chat que pasaron la validación antes del #553 se vu
   const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });
   assert.deepEqual(mem.apVistos, ["b", "c"]); assert.equal(mem.apRes.a, undefined); assert.equal(mem.ap553, 1);
 });
+
+test("#556b · las ideas del chat que pasaron la validación se vuelven a mirar UNA vez para rellenar el ranking (sin borrar sus resultados)", async () => {
+  const m0 = nuevaMemoria(); m0.ap548 = 1; m0.ap553 = 1; m0.apVistos = ["a", "b"]; m0.apRes = { a: { t: "x", res: "pulida: gana (8 %) · validación 45.7 %", gana: true }, b: { t: "x", res: "validación -30.7 %", gana: true } };
+  const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });
+  assert.deepEqual(mem.apVistos, ["b"]); assert.ok(mem.apRes.a, "se conserva su resultado"); assert.equal(mem.ap556, 1);
+});
