@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"inercia_debil","seed":16,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":17,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.8}
+RESULTADO {"tipo":"inercia_debil","seed":18,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.7}
+RESULTADO {"tipo":"inercia_debil","seed":19,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.8}
+RESULTADO {"tipo":"inercia_debil","seed":20,"gen":"v2","grupo":"zona gris","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.8}
