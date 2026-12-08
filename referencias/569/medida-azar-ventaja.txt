@@ -1,0 +1,22 @@
+azar mercado 1: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 2: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 3: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 4: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 5: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 6: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 7: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 8: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 10: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 9: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 11: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 12: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 13: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 14: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 15: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+azar mercado 16: # aprobados hace 22 días: 0 · siguen aprobados hoy: 0 · pasan la cuarentena (listos para dinero real): 0 # fail 0 
+ventaja mercado 3: # aprobados hace 22 días: 257 · siguen aprobados hoy: 371 · pasan la cuarentena (listos para dinero real): 246 # fail 0 
+ventaja mercado 7: # aprobados hace 22 días: 276 · siguen aprobados hoy: 389 · pasan la cuarentena (listos para dinero real): 256 # fail 0 
+ventaja mercado 19: # aprobados hace 22 días: 289 · siguen aprobados hoy: 348 · pasan la cuarentena (listos para dinero real): 237 # fail 0 
+ventaja mercado 11: # aprobados hace 22 días: 297 · siguen aprobados hoy: 370 · pasan la cuarentena (listos para dinero real): 258 # fail 0 
+ventaja mercado 23: # aprobados hace 22 días: 287 · siguen aprobados hoy: 365 · pasan la cuarentena (listos para dinero real): 220 # fail 0 
+FIN

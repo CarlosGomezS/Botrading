@@ -137,13 +137,13 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
 export const PF_MAX = 5;
 // v2.0 · #563 · t de los resultados DIARIOS de la cartera (los días sin operaciones cuentan como 0)
 export function tDias(vals, nb) { let sB = 0, qB = 0; for (const v of vals) { sB += v; qB += v * v; } const mu = sB / nb, sd = nb > 1 ? Math.sqrt(Math.max(0, (qB - nb * mu * mu) / (nb - 1))) : 0; return sd > 0 ? (mu / sd) * Math.sqrt(nb) : 0; }
-export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1) {   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
+export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1, opt = null) {   /* #570 · opt.detalle: además, la serie diaria de la cartera y cada operación (solo para medir; no cambia nada) */   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
   const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]);
-  let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [];
+  let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [], TR = opt && opt.detalle ? [] : null;
   const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so, cm); if (z != null) { r = z; fin = i; break; } } o.finR = fin;   /* #568 · el día REAL en que cierra (antes, el previsto) */ if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
   // v2.0 · #563 · 📅 t POR DÍAS (2.ª auditoría, puntos 4 y 5): las operaciones que cierran el mismo día se suman en un solo resultado de cartera.
   //   Antes, 10 criptos que caían juntas contaban como 10 pruebas independientes y la t salía inflada (por eso aprobaban métodos con datos al azar).
-  const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o.finR != null ? o.finR : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq); bl.set(b, (bl.get(b) || 0) + (r / plazas) * e); };   /* #568 · día real de cierre y peso por el capital de la cartera */
+  const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o.finR != null ? o.finR : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq); bl.set(b, (bl.get(b) || 0) + (r / plazas) * e); if (TR) TR.push([o[0], o[1], o[2], r, o.finR != null ? o.finR : Math.min(o[3], i1 - 1)]); };   /* #568 · día real de cierre y peso por el capital de la cartera */
   for (const o of ev) {
     for (let j = abiertas.length - 1; j >= 0; j--) if (abiertas[j][3] <= o[0]) { const r = cierra(abiertas[j]); rs.push(r); anota(abiertas[j], r); eq += r / plazas * eq0(abiertas[j]); r > 0 ? (gan += r) : (per -= r); n++; abiertas.splice(j, 1); libres++; pico = Math.max(pico, eq); dd = Math.max(dd, 1 - eq / pico); }
     if (libres > 0 && !abiertas.some((a) => a[1] === o[1])) { o.eqIn = eq; abiertas.push(o); libres--; }
@@ -153,7 +153,9 @@ export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1) {   /* v453 · c
   const dias = (i1 - i0) / 24, mu = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0, sd = rs.length > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - mu) ** 2, 0) / (rs.length - 1)) : 0;
   /* v453 · Sharpe anual aproximado por operaciones (rentabilidad media / variabilidad, escalado a las operaciones de un año) */
   const tOp = rs.length > 1 && sd > 0 ? (mu / sd) * Math.sqrt(rs.length) : 0, tD = tDias([...bl.values()], Math.max(1, Math.ceil((i1 - i0) / 24)));
-  return { ret: eq - 1, dd, n, tOp: +tOp.toFixed(3), tD: +tD.toFixed(3), t: rs.length > 1 && sd > 0 ? +Math.min(tOp, tD).toFixed(3) : 0,   /* #563 · la MÁS baja de las dos */   /* v1.0 · R6-5 · t de las operaciones: cuánto se aleja su media de 0 frente a lo que da el azar */ opsDia: n / dias, pf: per > 0 ? Math.min(PF_MAX, gan / per) : gan > 0 ? PF_MAX : 0,   /* v1.0 · G5-1.3 · con tope: 2 operaciones con una pérdida mínima no pueden sacar una nota disparatada */ sh: sd > 0 && dias > 0 ? +((mu / sd) * Math.sqrt((n * 365) / dias)).toFixed(2) : 0 };
+  const RES = { ret: eq - 1, dd, n, tOp: +tOp.toFixed(3), tD: +tD.toFixed(3), t: rs.length > 1 && sd > 0 ? +Math.min(tOp, tD).toFixed(3) : 0,   /* #563 · la MÁS baja de las dos */   /* v1.0 · R6-5 · t de las operaciones: cuánto se aleja su media de 0 frente a lo que da el azar */ opsDia: n / dias, pf: per > 0 ? Math.min(PF_MAX, gan / per) : gan > 0 ? PF_MAX : 0,   /* v1.0 · G5-1.3 · con tope: 2 operaciones con una pérdida mínima no pueden sacar una nota disparatada */ sh: sd > 0 && dias > 0 ? +((mu / sd) * Math.sqrt((n * 365) / dias)).toFixed(2) : 0 };
+  if (TR) { const nb = Math.max(1, Math.ceil((i1 - i0) / 24)), dd2 = new Float64Array(nb); for (const [b, v] of bl) if (b >= 0 && b < nb) dd2[b] += v; RES.dias = dd2; RES.trades = TR; }
+  return RES;
 }
 
 const ret = (C, i, L) => C[i - L] > 0 ? C[i] / C[i - L] - 1 : null;

@@ -1,0 +1,24 @@
+{
+ "version": "#569",
+ "commit": "99e6e96",
+ "fecha": "2026-12-08T14:40:23.334Z",
+ "laboratorio": {
+  "t": "2026-12-08T13:14:53.600Z",
+  "rondas": 164,
+  "criptos": 26,
+  "dias": 540,
+  "probadas_total": 127000,
+  "aprobadas": 0,
+  "casi": 58,
+  "provisional": null
+ },
+ "investigador": {
+  "t": "2026-12-08T14:26:00.998Z",
+  "rondas": 44,
+  "aprobadas": 0,
+  "hipotesis": 80,
+  "archivo": 504,
+  "descartes": 99
+ },
+ "control": "16 mercados al azar distintos: 0 aprobados; 21 mercados sin ventaja (7 tipos): 0; con ventaja: 8 de 10"
+}

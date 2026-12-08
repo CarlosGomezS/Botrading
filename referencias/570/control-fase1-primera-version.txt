@@ -1,0 +1,16 @@
+F1 {"tipo":"normal","ventaja":false,"casi":30,"pbo":0.9143,"nEff":321,"mejor":{"pasa":6,"dsr":0,"pAzar":0.01,"pBoot":0.973,"wf":4,"ret":0.2445},"pasan6":1,"dsr95":0}
+F1 {"tipo":"colas","ventaja":false,"casi":40,"pbo":0.6286,"nEff":308,"mejor":{"pasa":5,"dsr":0,"pAzar":0.01,"pBoot":0.994,"wf":5,"ret":1.2946},"pasan6":0,"dsr95":0}
+F1 {"tipo":"garch","ventaja":false,"casi":50,"pbo":0.7571,"nEff":341,"mejor":{"pasa":5,"dsr":0,"pAzar":0.0398,"pBoot":0.9475,"wf":5,"ret":0.3625},"pasan6":0,"dsr95":0}
+F1 {"tipo":"regimenes_vol","ventaja":false,"casi":60,"pbo":0.6429,"nEff":319,"mejor":{"pasa":5,"dsr":0,"pAzar":0.005,"pBoot":1,"wf":5,"ret":2.5301},"pasan6":0,"dsr95":0}
+F1 {"tipo":"saltos","ventaja":false,"casi":33,"pbo":0.8429,"nEff":339,"mejor":{"pasa":6,"dsr":0,"pAzar":0.01,"pBoot":0.975,"wf":4,"ret":0.6377},"pasan6":1,"dsr95":0}
+F1 {"tipo":"correlacion","ventaja":false,"casi":37,"pbo":0.8857,"nEff":343,"mejor":{"pasa":5,"dsr":0,"pAzar":0.0498,"pBoot":0.865,"wf":4,"ret":0.2044},"pasan6":0,"dsr95":0}
+F1 {"tipo":"financiacion_ruido","ventaja":false,"casi":56,"pbo":0.4,"nEff":339,"mejor":{"pasa":6,"dsr":0,"pAzar":0.0299,"pBoot":0.969,"wf":5,"ret":0.8822},"pasan6":3,"dsr95":0}
+F1 {"tipo":"normal","ventaja":false,"casi":59,"pbo":0.8571,"nEff":330,"mejor":{"pasa":6,"dsr":0,"pAzar":0.01,"pBoot":0.9845,"wf":5,"ret":0.6788},"pasan6":1,"dsr95":0}
+F1 {"tipo":"saltos","ventaja":false,"casi":60,"pbo":0.5,"nEff":305,"mejor":{"pasa":6,"dsr":0,"pAzar":0.005,"pBoot":0.9965,"wf":6,"ret":0.9612},"pasan6":3,"dsr95":0}
+F1 {"tipo":"garch","ventaja":false,"casi":60,"pbo":0.8857,"nEff":317,"mejor":{"pasa":6,"dsr":0,"pAzar":0.01,"pBoot":0.9975,"wf":6,"ret":0.867},"pasan6":4,"dsr95":0}
+F1 {"tipo":"reversion","ventaja":true,"casi":53,"pbo":0,"nEff":327,"mejor":{"pasa":6,"dsr":0,"pAzar":0.005,"pBoot":0.991,"wf":5,"ret":0.5924},"pasan6":1,"dsr95":0}
+F1 {"tipo":"inercia_fuerte","ventaja":true,"casi":60,"pbo":0,"nEff":318,"mejor":{"pasa":6,"dsr":0.0142,"pAzar":0.005,"pBoot":1,"wf":6,"ret":105.6528},"pasan6":1,"dsr95":0}
+F1 {"tipo":"financiacion_predice","ventaja":true,"casi":60,"pbo":0,"nEff":290,"mejor":{"pasa":7,"dsr":1,"pAzar":0.005,"pBoot":1,"wf":6,"ret":4672.3914},"pasan6":10,"dsr95":1}
+F1 {"tipo":"tendencia_regimenes","ventaja":true,"casi":60,"pbo":0.1,"nEff":231,"mejor":{"pasa":6,"dsr":0,"pAzar":0.005,"pBoot":1,"wf":6,"ret":334.3947},"pasan6":3,"dsr95":0}
+F1 {"tipo":"inercia_debil","ventaja":true,"casi":34,"pbo":0.9,"nEff":334,"mejor":{"pasa":6,"dsr":0,"pAzar":0.01,"pBoot":0.965,"wf":5,"ret":0.5728},"pasan6":2,"dsr95":0}
+FIN

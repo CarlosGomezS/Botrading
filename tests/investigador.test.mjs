@@ -231,3 +231,14 @@ test("#566 · toda idea del chat recibe veredicto: una receta imposible queda «
   const vistos = ideas.filter((x) => mem.apVistos.includes(x.k)).map((x) => x.titulo);
   assert.ok(vistos.includes("Idea 9") && vistos.includes("Idea 3") && !vistos.includes("Idea 0"), "primero las más antiguas: " + vistos.join(", "));
 });
+
+test("#570 · FASE 1 · el investigador deja su registro: entrenamiento, validación marcada como NO independiente, piezas de las mejores y NADA del examen", { timeout: 600000 }, async () => {
+  const n = 9000, D = azar(8, n, 9), r = { f: ["y", ["mayor", ["z", ["s", "financiacion"], 24], 1], ["mayor", ["rango", ["cambio", ["s", "cierre"], 24]], 0.7]], lado: 1, q: 6, dir: -1, h: 3, s: 2, u: 0.5 };
+  const ap = { ideas: [{ id: "x", titulo: "t", idea: "i", r, k: F.clave(F.valida(r)) }], saber: [] };
+  const { registro } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd });
+  assert.ok(registro && registro.origen === "investigador" && registro.versiones.datos.huella && registro.versiones.periodos.validacion);
+  assert.ok(registro.resumen.probadas > 0); assert.match(registro.resumen.nota, /NO es independiente/);
+  for (const f of registro.filas) { assert.ok(f.entrenamiento); if (f.validacion) assert.equal(f.validacionNoIndependiente, true); }
+  for (const p of registro.piezas) assert.ok(Array.isArray(p.partes));
+  assert.doesNotMatch(JSON.stringify(registro), /aprueba|"ex":|"oc":|examen oculto -?\d/, "nada del examen");
+});

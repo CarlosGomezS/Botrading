@@ -373,7 +373,16 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   mem.cuaderno.unshift({ t: mem.t, txt }); mem.cuaderno = mem.cuaderno.slice(0, 60);
   mem.ultima = { t: mem.t, probadas: probadas.size, buenas: pobl.length, validas: val.length, examenes: exams.map((x) => ({ nom: x.it.eq ? `👥 Equipo de ${x.it.eq.length}` : F.describe(x.it.r), aprueba: x.ex.aprueba })), ia: modelos, hipotesis: semillas.length, min: +((Date.now() - t0) / 60000).toFixed(1) };
   log("📓 " + txt); for (const x of exams) log(`   ${x.ex.aprueba ? "✅" : "✖"} examen: ${x.it.eq ? "👥 equipo de " + x.it.eq.length : F.describe(x.it.r)}`);
-  return { mem, nuevasAprobadas: exams.filter((x) => x.ex.aprueba).map((x) => x.it) };
+  // v2.0 · #570 · 🗃️ FASE 1: registro de la ronda (entrenamiento + validación marcada como NO independiente; NADA del examen oculto)
+  //   y análisis por PIEZAS de las 10 mejores fórmulas: cada parte por separado, en ENTRENAMIENTO, para ver dónde está la ventaja.
+  let registro = null; try { const notaDe = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); return nota(r, V, th, R, n, I0, V0); }, z2 = (z) => z && { ret: +(+z.ret || 0).toFixed(4), t: +(+z.t || 0).toFixed(2), od: +(+z.od || 0).toFixed(3), n: +z.n || 0 };
+    const piezas = pobl.slice(0, 10).map((it) => { const f = it.r.f, hijos = Array.isArray(f) && ["y", "+", "-", "*", "/"].includes(f[0]) ? f.slice(1).filter(Array.isArray) : [];
+      return { k: it.k, nom: F.describe(it.r).slice(0, 200), completa: z2(it.z), partes: hijos.map((h) => { const r = F.ajustaSiNo(F.valida({ ...it.r, f: h, u: undefined })); if (!r) return { parte: JSON.stringify(h).slice(0, 120), z: null }; let z = null; try { z = z2(notaDe(r)); } catch (e) {} return { parte: F.describe(r).slice(0, 160), z }; }) }; });
+    const vk = new Map(aValidar.map((x) => [x.k, x.va]));
+    registro = { t: new Date().toISOString(), id: String(mem.rondas), origen: "investigador", versiones: (await import("./registro.mjs")).versiones({ procedimiento: "fase1-v1", datos: (await import("./registro.mjs")).huellaDatos({ T, M, U }), periodos: { entrenamiento: [new Date(T[I0]).toISOString(), new Date(T[V0]).toISOString()], validacion: [new Date(T[V0]).toISOString(), new Date(T[CUT]).toISOString()] } }),
+      resumen: { probadas: probadas.size, ganan_entrenamiento: pobl.length, siguen_en_validacion: val.length, al_examen: exams.length, nota: "la validación del investigador NO es independiente: su IA ve los resultados de validación de su «salón»; el examen oculto no se registra aquí" },
+      filas: pobl.map((it) => ({ k: it.k, nom: F.describe(it.r).slice(0, 200), origen: it.origen, idea: it.idea ? String(it.idea).slice(0, 160) : undefined, entrenamiento: z2(it.z), ...(vk.has(it.k) ? { validacion: vk.get(it.k), validacionNoIndependiente: true } : {}) })), piezas }; } catch (e) { log("🗃️ registro del investigador: " + String(e.message).slice(0, 80)); }
+  return { mem, nuevasAprobadas: exams.filter((x) => x.ex.aprueba).map((x) => x.it), registro };
 }
 
 const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
@@ -384,6 +393,6 @@ async function guarda(mem) {
   for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); log("🧠 Memoria del investigador guardada."); return; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
   throw new Error("No he podido guardar la memoria del investigador");
 }
-if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas }) => { await guarda(mem);
+if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
   if (nuevasAprobadas.length) { try { const { tg } = await import("./avisos.mjs"); await tg(`🧠 El investigador ha inventado un método que APRUEBA el examen:\n${nuevasAprobadas.map((x) => "• " + (x.eq ? `👥 equipo de ${x.eq.length} inventos` : F.describe(x.r))).join("\n")}\nPasa 21 días en pruebas antes de poder usarse.`); } catch (e) {} } })
   .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });
