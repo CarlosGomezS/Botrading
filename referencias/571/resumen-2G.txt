@@ -1,0 +1,19 @@
+con ventaja  cambio_regimen         n= 10  aprueba 10/10 = 100,0 % [IC95 69,2 % – 100,0 %]  · pasan cuarentena 10/10
+con ventaja  financiacion_predice   n= 10  aprueba 10/10 = 100,0 % [IC95 69,2 % – 100,0 %]  · pasan cuarentena 10/10
+con ventaja  inercia_fuerte         n= 10  aprueba 10/10 = 100,0 % [IC95 69,2 % – 100,0 %]  · pasan cuarentena 10/10
+con ventaja  reversion              n= 10  aprueba 9/10 = 90,0 % [IC95 55,5 % – 99,7 %]  · pasan cuarentena 8/10
+con ventaja  tendencia_regimenes    n= 10  aprueba 10/10 = 100,0 % [IC95 69,2 % – 100,0 %]  · pasan cuarentena 10/10
+sin ventaja  colas                  n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+sin ventaja  correlacion            n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+sin ventaja  desaparece             n= 20  aprueba 1/20 = 5,0 % [IC95 0,1 % – 24,9 %]  · pasan cuarentena 0/20
+sin ventaja  financiacion_ruido     n= 20  aprueba 1/20 = 5,0 % [IC95 0,1 % – 24,9 %]  · pasan cuarentena 0/20
+sin ventaja  garch                  n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+sin ventaja  normal                 n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+sin ventaja  regimenes_vol          n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+sin ventaja  saltos                 n= 20  aprueba 0/20 = 0,0 % [IC95 0,0 % – 16,8 %]  · pasan cuarentena 0/20
+zona gris    debil_costes           n= 10  aprueba 2/10 = 20,0 % [IC95 2,5 % – 55,6 %]  · pasan cuarentena 0/10
+zona gris    inercia_debil          n= 10  aprueba 0/10 = 0,0 % [IC95 0,0 % – 30,8 %]  · pasan cuarentena 0/10
+
+FALSOS POSITIVOS (sin ventaja, agregados): 2/160 = 1,3 % · IC95 0,2 % – 4,4 % · cota superior (una cola) 3,9 % · pasan la cuarentena: 0/160 (cota 1,9 %)
+Simulaciones necesarias para demostrar < 5 % con la tasa observada: 97
+POTENCIA (con ventaja, agregados): 49/50 = 98,0 % · IC95 89,4 % – 99,9 % · falsos negativos 2,0 %
