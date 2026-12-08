@@ -1,0 +1,50 @@
+# v2.0 · #571 · 2G · CONTROLES SINTÉTICOS (solo en la rama «controles»; no toca dinero ni el laboratorio real)
+# Corre el laboratorio REAL sobre mercados de mentira (con y sin ventaja conocida), 10 semillas por tipo, en paralelo, y guarda una línea por
+# simulación en la rama «controles-resultados». Se lanza al subir a la rama «controles».
+name: Controles sintéticos (2G)
+on:
+  push:
+    branches: [controles]
+permissions:
+  contents: write
+concurrency:
+  group: controles-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        tipo: [normal, colas, garch, regimenes_vol, saltos, correlacion, financiacion_ruido, desaparece, inercia_fuerte, reversion, financiacion_predice, tendencia_regimenes, cambio_regimen, inercia_debil, debil_costes]
+        tanda: [1, 2]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Simular
+        env:
+          TIPO: ${{ matrix.tipo }}
+          TANDA: ${{ matrix.tanda }}
+        run: |
+          : > out.txt
+          for i in 1 2 3 4 5; do s=$(( (TANDA - 1) * 5 + i ))
+            r=$(SEMILLA=$s timeout 1500 node tests/r6/control-mercados.mjs 2>&1 | grep RESULTADO || echo "ERROR $TIPO $s")
+            echo "$r" | tee -a out.txt
+          done
+      - name: Guardar resultados
+        env:
+          TIPO: ${{ matrix.tipo }}
+          TANDA: ${{ matrix.tanda }}
+        run: |
+          cp out.txt /tmp/res.txt; git config user.name "bot-trading"; git config user.email "bot-trading@users.noreply.github.com"
+          for k in 1 2 3 4 5 6 7 8 9 10; do
+            rm -rf /tmp/r && mkdir /tmp/r && cd /tmp/r && git init -q && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            git config user.name "bot-trading"; git config user.email "bot-trading@users.noreply.github.com"
+            if git fetch -q --depth 1 origin controles-resultados; then git checkout -q -b r FETCH_HEAD; else git checkout -q --orphan r; fi
+            mkdir -p "res/${{ github.sha }}"; cp /tmp/res.txt "res/${{ github.sha }}/${TIPO}-${TANDA}.txt"; git add -A; git commit -q -m "controles ${TIPO} ${TANDA}" || true
+            if git push -q origin r:controles-resultados; then echo guardado; exit 0; fi; sleep $(( RANDOM % 20 + 5 )); cd /
+          done; exit 1
