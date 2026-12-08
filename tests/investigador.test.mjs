@@ -203,3 +203,11 @@ test("#556b · las ideas del chat que pasaron la validación se vuelven a mirar 
   const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });
   assert.deepEqual(mem.apVistos, ["b"]); assert.ok(mem.apRes.a, "se conserva su resultado"); assert.equal(mem.ap556, 1);
 });
+
+test("#560 · el resultado de cada idea del chat se actualiza si una ronda posterior llega a validación, y las que se quedaron sin validar se reexaminan una vez", async () => {
+  const m0 = nuevaMemoria(); Object.assign(m0, { ap548: 1, ap553: 1, ap556: 1 }); m0.apVistos = ["a", "b"];
+  m0.apRes = { a: { t: "2026-12-07T10:00:00Z", res: "no gana en entrenamiento (-50 %, 4 op/día) · pulida: gana (80 %, 0.5 op/día)", gana: true }, b: { t: "x", res: "pulida: gana · validación -10 %", gana: true } };
+  m0.hipotesis = [{ t: "2026-12-07T12:00:00Z", ap: "a", gana: true, idea: "📥 a", res: "no gana en entrenamiento (-50 %, 4 op/día) · pulida: gana (80 %, 0.5 op/día) · validación -17.4 %" }];
+  const { mem } = await investiga({ aportesFn: async () => ({ ideas: [], saber: [] }), labFn: async () => null, datosFn: async () => azar(8, 9000, 9), iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.05, mem0: m0, rnd });
+  assert.match(mem.apRes.a.res, /validación -17\.4 %/); assert.equal(mem.ap560, 1); assert.ok(mem.apVistos.includes("b"));
+});
