@@ -19,4 +19,8 @@ Antes de probar una idea en el laboratorio, se rellena esta ficha. Se escribe AN
 - financiación relativa (24 h) · inercia de 336 h · día de la semana · fin de semana
 - **nuevos (#573):** beta frente a BTC · asimetría de 7 días · cambio de la correlación entre criptos
 
+## Hipótesis formales preregistradas (#576)
+- [H1 · Inercia de 2 semanas](H1-inercia-2-semanas.md)
+- [H2 · Cobrar la financiación](H2-cobrar-financiacion.md)
+
 Una pista exploratoria solo se convierte en estrategia si se rellena esta ficha, se congela y aprueba el examen nuevo.

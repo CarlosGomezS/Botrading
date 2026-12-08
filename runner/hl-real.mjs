@@ -263,6 +263,8 @@ async function metodo(puesto = 1, esp = false, ant = []) {
   //   usuario, 08/12/2026: «volver a seguir el podio»): cuarentena superada → provisional → modo especulativo. Un error al leer las
   //   aprobaciones nunca se toma por un aprobado: simplemente no hay aprobadas y se usa el podio.
   let APR = null; try { APR = validaAprobaciones(await get("aprobaciones", "aprobaciones.json"), Date.now()); } catch (e) { APR = { lista: [], motivo: "sin aprobaciones" }; }
+  // #576 · una HIPÓTESIS formal aprobada (compra unas y vende otras a la vez) aún no la sabe ejecutar el bot: no se usa (y se avisa en el registro)
+  { const h = APR.lista.filter((x) => x.g && x.g.hip); if (h.length) { log(`🎓 ${h.length} hipótesis formal(es) con aprobación demostrada: el bot todavía no sabe ejecutarlas; no se usan`); APR.lista = APR.lista.filter((x) => !(x.g && x.g.hip)); } }
   const demostrada = APR.lista.length > 0;
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
   const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : listaReal(L.aprobadas);

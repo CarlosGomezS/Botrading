@@ -20,6 +20,7 @@ test("#570 · el análisis de la fase 1 existe y NO depende del examen oculto (c
   const inf = (x) => { const o = limpia(x.informe); return o; }; assert.deepEqual(inf(A), inf(B), "y el informe");
   /* #574 · 2H: los 15 puntos, cada uno con su etiqueta */ const P = Object.keys(A.informe).filter((k) => /^\d+_/.test(k)); assert.equal(P.length, 15, P.join()); for (const k of P) assert.match(A.informe[k].e, /^(VERIFICADO|EXPLORATORIO|HIPÓTESIS|OPINIÓN IA|NO DISPONIBLE)$/, k);
   assert.ok(A.analisis.cartera === null || A.analisis.cartera.correlacion, "2F"); assert.ok(A.analisis.metodos[0].subperiodos && "sensibilidad" in A.analisis.metodos[0], "2D robustez");
+  /* #576 */ assert.equal(A.analisis.hipotesis.length, 2); assert.ok(A.analisis.hipotesis.every((h) => h.id && ("conMaker" in h || h.error))); assert.ok("maker" in A.analisis.metodos[0]); assert.ok("ganarian_con_limitadas" in A.informe["10_costes_y_ejecucion"].v);
   assert.doesNotMatch(JSON.stringify([A.analisis, A.__registro.filas, A.informe]), /"o":\{|oos|examen oculto -?\d/, "ningún dato del examen");
   assert.ok(A.__registro.versiones.datos.huella && A.__registro.versiones.umbrales.IS_T, "versiones para reproducir");
   assert.equal(JSON.stringify(A.aprobadas.map((x) => x.k)), JSON.stringify(A.aprobadas.map((x) => x.k)), "");
