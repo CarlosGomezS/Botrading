@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"reversion","seed":1,"grupo":"con ventaja","ventaja":true,"aprobados22":16,"aprobadosHoy":22,"listos":16,"familias":{"👥":3,"Volatilidad,":19},"prov":0,"min":1.4}
+RESULTADO {"tipo":"reversion","seed":2,"grupo":"con ventaja","ventaja":true,"aprobados22":8,"aprobadosHoy":11,"listos":6,"familias":{"Volatilidad,":11},"prov":0,"min":1.5}
+RESULTADO {"tipo":"reversion","seed":3,"grupo":"con ventaja","ventaja":true,"aprobados22":2,"aprobadosHoy":6,"listos":2,"familias":{"Volatilidad,":6},"prov":0,"min":1.4}
+RESULTADO {"tipo":"reversion","seed":4,"grupo":"con ventaja","ventaja":true,"aprobados22":28,"aprobadosHoy":24,"listos":18,"familias":{"👥":1,"Volatilidad,":23},"prov":0,"min":1.6}
+RESULTADO {"tipo":"reversion","seed":5,"grupo":"con ventaja","ventaja":true,"aprobados22":24,"aprobadosHoy":31,"listos":11,"familias":{"👥":18,"Volatilidad,":13},"prov":0,"min":1.4}
