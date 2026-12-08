@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"reversion","seed":11,"gen":"v2","grupo":"con ventaja","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.3}
+RESULTADO {"tipo":"reversion","seed":12,"gen":"v2","grupo":"con ventaja","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.2}
+RESULTADO {"tipo":"reversion","seed":13,"gen":"v2","grupo":"con ventaja","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.1}
+RESULTADO {"tipo":"reversion","seed":14,"gen":"v2","grupo":"con ventaja","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.3}
+RESULTADO {"tipo":"reversion","seed":15,"gen":"v2","grupo":"con ventaja","ventaja":true,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"det22":[],"detHoy":[],"probadas":1500,"min":1.3}
