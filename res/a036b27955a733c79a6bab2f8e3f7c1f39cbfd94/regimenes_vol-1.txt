@@ -1,0 +1,5 @@
+RESULTADO {"tipo":"regimenes_vol","seed":1,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"regimenes_vol","seed":2,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"regimenes_vol","seed":3,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"regimenes_vol","seed":4,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.6}
+RESULTADO {"tipo":"regimenes_vol","seed":5,"gen":"v2","grupo":"sin ventaja","ventaja":false,"aprobados22":0,"aprobadosHoy":0,"listos":0,"familias":{},"prov":0,"min":1.7}
