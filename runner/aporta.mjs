@@ -59,10 +59,12 @@ export async function leeYoutube(u) { const id = idYoutube(u), out = { url: u, y
   return out; }
 
 // ---------- lo que la IA tiene que hacer ----------
+export const MEMSEP = "\n@@MEMORIA@@\n";
 export function promptAporte(txt, mat, ctxLab) {
   const web = mat.filter((m) => m.texto || m.error || m.subtitulos || m.descripcion).map((m) => `### ${m.youtube ? "VÍDEO DE YOUTUBE" : m.archivo ? "ARCHIVO «" + m.archivo + "»" : "WEB"} ${m.url || ""}${m.titulo ? " · " + m.titulo : ""}${m.canal ? " · canal " + m.canal : ""}
 ${m.error ? "(" + m.error + ")" : ""}${m.descripcion ? "Descripción: " + m.descripcion + "\n" : ""}${m.subtitulos ? "Lo que se dice en el vídeo: " + m.subtitulos : ""}${(m.texto || "").slice(0, 9000)}`).join("\n\n").slice(0, 30000);   /* v1.0 · #539 · más corto: con 5 webs enteras las IAs gratis contestaban 429 (demasiado grande) */
   const vis = mat.filter((m) => m.vista).map((m) => `### Lo que se ve en «${m.archivo}»: ${m.vista}`).join("\n");
+  const [ctxA, memB] = String(ctxLab || "").split(MEMSEP);   /* #569 · la memoria va DESPUÉS de tu mensaje (si una IA recorta el texto, tu mensaje no se pierde) */
   return `Eres el jefe de investigación de un laboratorio que busca métodos para ganar dinero operando futuros perpetuos de criptomonedas en Hyperliquid
 (velas de 1 hora, unas 50 criptos, cartera de 5 operaciones a la vez, largos y cortos, costes reales 0,19 % por operación más financiación).
 El dueño del laboratorio te pasa material (noticias, webs, vídeos, capturas, métodos que ha visto, ideas…) para que el laboratorio sea más listo.
@@ -70,7 +72,7 @@ Tu trabajo: leerlo TODO con ojo crítico de profesional y quedarte SOLO con lo q
 internet es humo (promesas de ganancias seguras, «señales», capturas de una operación suelta…): dilo sin rodeos. Lo bueno: ideas con una razón
 de fondo (quién está obligado a comprar o vender, liquidaciones, financiación, flujos entre Bitcoin y el resto, horarios, noticias que mueven el
 mercado de forma repetible…). Todo lo que extraigas se EXAMINARÁ con datos históricos reales antes de tocar dinero: tú no decides si gana.
-${ctxLab ? "LO QUE YA SABE EL LABORATORIO: " + ctxLab + "\n" : ""}
+${ctxA ? "LO QUE YA SABE EL LABORATORIO: " + ctxA + "\n" : ""}
 GRAMÁTICA de fórmulas del investigador (JSON): ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} (horas) · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango" = posición de la cripto entre todas, 0 a 1) · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} · números sueltos.
 RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su cuantil) o 0 (POR DEBAJO), "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 (largo) o -1 (corto), "h": índice de duración en horas ${JSON.stringify(F.HS)}, "s": índice de stop ${JSON.stringify(F.SLS)}}.
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
@@ -86,6 +88,7 @@ MENSAJE DEL DUEÑO (entero): ${String(txt || "(sin texto)").slice(0, 30000)}
 ${web}
 ${vis}
 
+${memB ? memB + "\n" : ""}
 Responde SOLO con este JSON (todo en castellano sencillo, para alguien que empieza):
 {"tipo":"metodo|noticia|datos|opinion|educativo|otro","resumen":"qué es, en 1-3 frases","valido":true o false (¿aporta algo útil y comprobable al laboratorio?),
  "por_que":"por qué vale o no vale (sé crítico)","aprendido":["frases cortas de conocimiento útil que guardas para siempre (máx. 6); si es algo que AFIRMA el material pero nadie ha comprobado, empieza la frase por «Según el material:»"],
@@ -274,10 +277,10 @@ async function guardaRespuesta(id, m, res, extra, memTxt) { const entrada = { id
 async function contexto() { try { const { leeLab } = await import("./investigador.mjs"); const lb = await leeLab(deps.fetch); if (lb) return JSON.stringify({ que_son_los_numeros: "cuánto busca el laboratorio en cada familia de indicadores clásicos (1 = normal, más alto = busca más ahí porque salen más candidatos, más bajo = salen menos). NO es una prueba de que gane, ni un Sharpe, ni una rentabilidad: lo único probado es lo que aprueba el examen oculto", familias_donde_busca_mas: lb.familias_que_mejor_funcionan, familias_donde_busca_menos: lb.familias_que_peor }); } catch (e) {} return ""; }
 // v2.0 · #568 · 🧠 memoria del chat: lee lo ya probado (datos públicos del repositorio, sin nada del examen oculto) y se lo enseña a la IA;
 //   después compara cada receta con todo lo probado (por código) y deja constancia de qué recibió y qué decidió (auditoría cifrada)
-export async function cargaMemoria(f = deps.fetch) { const get = async (rama, arch) => { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const [apl, inv] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json")]); if (!apl && !inv) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }
-  const cat = MEM.catalogo(apl, inv), memo = MEM.bloqueMemoria(cat, apl && apl.saber); log(`🧠 memoria: ${cat.C.length} recetas en el historial · ${memo.dados.length} enseñadas al chat`); return { cat, memo }; }
-export async function piensa(m, ctxLab, opciones = {}, memF = cargaMemoria) { const M = await memF().catch(() => null), ctx = [ctxLab, M ? M.memo.txt : "HISTORIAL DE EXPERIMENTOS: (no disponible ahora mismo; si te preguntan por él, di que no lo tienes)"].filter(Boolean).join("\n");
+export async function cargaMemoria(f = deps.fetch, consulta = "") { const get = async (rama, arch) => { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const [apl, inv, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]); if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }
+  const cat = MEM.catalogo(apl, inv, lab), memo = MEM.bloqueMemoria(cat, apl && apl.saber, consulta); log(`🧠 memoria: ${cat.C.length} recetas en el historial · ${memo.dados.length} enseñadas al chat (${memo.relacionados.length} relacionadas con el mensaje) · clásico: ${cat.cl ? cat.cl.M.length : 0} métodos`); return { cat, memo }; }
+export async function piensa(m, ctxLab, opciones = {}, memF = cargaMemoria) { const M = await memF(undefined, String((m && m.txt) || "").slice(0, 20000)).catch(() => null), ctx = String(ctxLab || "") + MEMSEP + (M ? M.memo.txt : "HISTORIAL DE EXPERIMENTOS: (no disponible ahora mismo; si te preguntan por él, di que no lo tienes)");
   const res = await analiza(m, ctx, opciones); if (res && !res.error) res.memoria = MEM.anota(res, M ? M.cat : null, M ? M.memo : null);
   return { res, memTxt: M ? M.memo.txt : "(sin historial)" }; }
 export async function reintentos() { let L = [];

@@ -37,7 +37,7 @@ test("#568 · detecta variantes (mismos parámetros cambiados, otros números, f
 
 test("#568 · no revela NADA del examen oculto (ni a la IA ni en las comparaciones) y lo examinado por el investigador sale igual sea aprobado o descartado", () => {
   const cat = MEM.catalogo(apl, inv), memo = MEM.bloqueMemoria(cat, apl.saber);
-  assert.doesNotMatch(memo.txt, SECRETO, memo.txt); assert.match(memo.txt, /pasó la validación \(12\.5 %\); lo que viene después es reservado/);
+  assert.doesNotMatch(memo.txt, SECRETO, memo.txt); assert.doesNotMatch(memo.txt, /validaci/i, "#569 · la IA tampoco ve la validación"); assert.match(memo.txt, /«Distancia a la media».*ganó en entrenamiento \(lo que viene después es reservado\)/);
   const a = MEM.compara(rApr, cat)[0], b = MEM.compara(rDesc, cat)[0]; assert.equal(a.tipo, "exacta"); assert.equal(b.tipo, "exacta");
   assert.equal(a.ref.txt, b.ref.txt, "aprobado y descartado: el mismo texto"); assert.equal(MEM.decide(a).txt.replace(/«[^»]*»/, ""), MEM.decide(b).txt.replace(/«[^»]*»/, ""));
   const res = { ideas: [{ titulo: "x", r: rApr, k: F.clave(rApr) }, { titulo: "y", r: rDesc, k: F.clave(rDesc) }, { titulo: "z", r: rVal, k: kVal }] }, au = MEM.anota(res, cat, memo);
@@ -88,6 +88,56 @@ test("#568 · de punta a punta: el chat recibe el historial (sin examen), cada i
 
 test("#568 · no toca el motor de trading, los pesos ni los criterios de aprobación", () => {
   const s = fs.readFileSync(new URL("../runner/memoria-chat.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(s, /hl-real|caza-lab|pesos\s*=|apInfo\[|\.casi\b|writeFile/, "solo lee y compara");
+  assert.doesNotMatch(s, /hl-real\.mjs|pesos\s*=|\.apInfo|apInfo\[|writeFile|\.podio|x\.o\b|x\.b\b|x\.a\b|lab\.aprobadas/, "solo lee y compara; del clásico nunca aprobados, podio ni datos de después del corte");
   const app = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(app, /🔍 Memoria que usó el chat/); assert.match(app, /🔁 ya probada antes: no se repite/);
+});
+
+// ---------- #569 ----------
+const casiCl = (n, h, ret, extra = {}) => ({ n, g: { a: 1, h, sl: 0 }, is: { ret, pf: 1.4, opsDia: 0.5, dd: 0.1 }, a: { ret: 9 }, b: { ret: -0.777 }, o: { ret: -0.321, n: 44, t: 2.7 }, ...extra });
+const lab = { pesos: { "RSI rebote": 0.8, "Bollinger ruptura": 1.6, "Cruce de medias": 2.07, "Financiación extrema, contra": 0.5, "Pico de volumen": 1.36, MACD: 0.98 },
+  casi: [casiCl("Cruce de medias {\"f\":50,\"s\":200} + confirma Pico de volumen · cada operación dura 120 h", 120, 1.4), casiCl("Bollinger ruptura {\"n\":20,\"k\":3} · solo con poca volatilidad", 48, 0.9)],
+  aprobadas: [{ n: "Cruce de medias SECRETO-APROBADO", o: { ret: -0.321 } }], podio: [{ n: "PODIO-SECRETO" }] };
+
+test("#569 · el laboratorio CLÁSICO entra en la comparación (por familias) y en la memoria, sin aprobados, podio ni nada de después del corte", () => {
+  const cat = MEM.catalogo(apl, inv, lab), ema = { f: ["-", ["ema", ["s", "cierre"], 24], ["ema", ["s", "cierre"], 168]], lado: 1, q: 5, dir: 1, h: 3, s: 2 };
+  const c = MEM.comparaClasico(ema, cat.cl); assert.ok(c.familias.includes("Cruce de medias")); assert.equal(c.casi, 1); assert.equal(c.mejores[0].ret, 1.4, "su resultado ANTES del examen");
+  assert.ok(MEM.familiasDe({ f: ["z", ["s", "cierre"], 24] }).includes("Bollinger ruptura")); assert.ok(MEM.familiasDe(rA).includes("Financiación extrema, contra"));
+  assert.ok(MEM.familiasDe({ f: ["/", ["suma", ["*", ["s", "cierre"], ["s", "volumen"]], 24], ["suma", ["s", "volumen"], 24]] }).includes("VWAP rebote"));
+  const res = { ideas: [{ titulo: "medias", r: F.valida(ema), k: F.clave(F.valida(ema)) }] }, au = MEM.anota(res, cat, null); assert.ok(res.ideas[0].mem.clasico.familias.includes("Cruce de medias")); assert.notEqual(res.ideas[0].mem.accion, "no_repetir", "no se descarta");
+  const res2 = { ideas: [{ titulo: "rsi", r: F.valida({ f: ["rango", ["cambio", ["s", "cierre"], 24]], lado: 0, q: 0, dir: 1, h: 2, s: 1 }), k: "rsi" }] }; MEM.anota(res2, MEM.catalogo(null, null, lab), null); assert.match(res2.ideas[0].mem.txt, /laboratorio clásico ya prueba a fondo/); assert.equal(res2.ideas[0].mem.accion, "nueva");
+  const memo = MEM.bloqueMemoria(cat, [], "una estrategia de cruce de medias y Bollinger"); assert.match(memo.txt, /familia «Cruce de medias».*140 %/); assert.match(memo.txt, /familia «Bollinger ruptura»/);
+  assert.doesNotMatch(JSON.stringify([memo, res, au]), /SECRETO|-32[.,]1|-77[.,]7|-0\.777|-0\.321|\b2\.7\b/);
+});
+
+test("#569 · recupera antecedentes ANTIGUOS relacionados con tu mensaje, no solo los últimos", () => {
+  const viejo = { id: "v", t: "2026-01-01T00:00:00Z", titulo: "Carry contrario de financiación de enero", idea: "corto cuando el funding está muy alto", r: F.valida({ ...rA, h: 4 }), k: F.clave(F.valida({ ...rA, h: 4 })) };
+  const relleno = Array.from({ length: 60 }, (_, i) => { const r = F.valida({ f: ["rango", ["desv", ["s", "volumen"], [24, 48, 72, 168][i % 4]]], lado: i % 2, q: i % 7, dir: i % 3 ? 1 : -1, h: i % 6, s: i % 3 }); return { id: "r" + i, t: `2026-12-0${1 + (i % 8)}T00:00:00Z`, titulo: "Volatilidad del volumen " + i, idea: "volumen raro", r, k: F.clave(r) + i }; });
+  const cat = MEM.catalogo({ ideas: [...relleno, viejo] }, { apRes: { [viejo.k]: { res: "no gana en entrenamiento (-40 %, 3 op/día)", gana: false } } }, null);
+  assert.doesNotMatch(MEM.bloqueMemoria(cat, [], "").txt, /de enero/, "sin pistas, solo los recientes");
+  const memo = MEM.bloqueMemoria(cat, [], "¿Probamos un carry de financiación?"); assert.match(memo.txt, /\[VERIFICADO, antecedente relacionado\] «Carry contrario de financiación de enero».*no ganó en entrenamiento.*-40 %/);
+  assert.ok(memo.relacionados.includes(viejo.k));
+  const cat2 = MEM.catalogo(apl, { ...inv, archivo: [{ t: "2026-02-01", idea: "Reversión tras liquidaciones masivas en altcoins", res: "no gana en entrenamiento (-30 %, 1 op/día)", ok: false }] }, null);
+  assert.match(MEM.bloqueMemoria(cat2, [], "liquidaciones").txt, /cuaderno del investigador\] «Reversión tras liquidaciones masivas/);
+});
+
+test("#569 · la memoria NO puede contaminar la validación: la IA no la ve y ninguna decisión depende de ella", () => {
+  const mk = (val) => MEM.catalogo(apl, { apRes: { [kA]: { res: `no gana en entrenamiento (-1 %) · pulida: gana (20 %) · validación ${val} %`, gana: true } } }, null);
+  const A1 = mk("25.0"), A2 = mk("-25.0"), m1 = MEM.bloqueMemoria(A1, [], "carry financiación"), m2 = MEM.bloqueMemoria(A2, [], "carry financiación");
+  assert.equal(m1.txt, m2.txt, "lo que ve la IA es IDÉNTICO pase o no la validación");
+  for (const v of [rA, { ...rA, h: 5 }, { ...rA, dir: 1 }]) { const d1 = MEM.decide(MEM.compara(v, A1)[0]), d2 = MEM.decide(MEM.compara(v, A2)[0]); assert.equal(d1.accion, d2.accion); assert.equal(d1.prometedora, d2.prometedora); }
+  const r1 = { ideas: [{ titulo: "a", r: rA, k: kA }, { titulo: "b", r: F.valida({ ...rA, h: 5 }), k: "b" }] }, r2 = JSON.parse(JSON.stringify(r1)); MEM.anota(r1, A1, null); MEM.anota(r2, A2, null);
+  assert.deepEqual(r1.ideas.map((x) => x.mem.accion), r2.ideas.map((x) => x.mem.accion), "las mismas ideas van al laboratorio");
+  assert.match(r1.ideas[0].mem.txt, /pasó la validación/, "la validación sí se te enseña a TI en la app"); assert.match(r2.ideas[0].mem.txt, /falló en la validación/);
+});
+
+test("#569 · ni el número de cosas reservadas ni las lecciones con cifras del examen llegan a la IA", () => {
+  const base = MEM.bloqueMemoria(MEM.catalogo(apl, inv, null), apl.saber, "financiación"), mas = MEM.bloqueMemoria(MEM.catalogo(apl, { ...inv, aprobadas: [...inv.aprobadas, { r: rDesc, nom: "otra" }], descartes: [] }, null), apl.saber, "financiación");
+  assert.equal(base.txt, mas.txt, "más o menos aprobados del investigador: la IA ve exactamente lo mismo");
+  const m = MEM.bloqueMemoria(MEM.catalogo(apl, inv, null), [{ txt: "El examen oculto dio -32 % a la idea X" }, { txt: "Las fórmulas solo valen si superan el examen oculto" }], "");
+  assert.doesNotMatch(m.txt, /-32 %/); assert.match(m.txt, /solo valen si superan el examen oculto/, "una regla general sin cifras sí se guarda");
+});
+
+test("#569 · tu mensaje va ANTES que la memoria en el texto de la IA (si una IA lo recorta, no se pierde tu mensaje)", async () => {
+  const A = await import("../runner/aporta.mjs"), p = A.promptAporte("MI-MENSAJE", [], "pesos" + A.MEMSEP + "HISTORIAL DE EXPERIMENTOS: x");
+  assert.ok(p.indexOf("MI-MENSAJE") < p.indexOf("HISTORIAL DE EXPERIMENTOS")); assert.ok(!p.includes("@@MEMORIA")); assert.ok(p.indexOf("MI-MENSAJE") < 10000);
 });
