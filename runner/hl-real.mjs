@@ -258,19 +258,22 @@ export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   return { quiere, st }; }
 async function metodo(puesto = 1, esp = false, ant = []) {
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
-  // v2.0 · #571 · 2A · 🔒 DECISIÓN 1A DEL USUARIO: solo abre posiciones nuevas una estrategia con APROBACIÓN DEMOSTRADA por el examen nuevo
-  //   (congelada antes y examinada una sola vez con datos posteriores: runner/examen.mjs), vigente y con su sello intacto. Ya NO cuentan el
-  //   podio, la cuarentena, el provisional, el modo especulativo ni los inventos del investigador. Si el archivo no existe, no se puede leer
-  //   o algo no cuadra → no hay aprobación (nunca se toma un error por un aprobado). Lo ya abierto sigue con su stop y su tiempo (no se toca).
-  let APR = null; try { APR = validaAprobaciones(await get("aprobaciones", "aprobaciones.json"), Date.now()); } catch (e) { APR = { lista: [], motivo: /404/.test(String(e && e.message)) ? "ninguna estrategia ha superado todavía el examen nuevo" : "no he podido leer las aprobaciones" }; }
-  if (!APR.lista.length) return { sinAprobacion: APR.motivo };
-  const L = await get("caza-lab", "caza-lab.json"), lista = APR.lista;
+  // v2.0 · #572 · 🎓 PRIMERO las estrategias con APROBACIÓN DEMOSTRADA por el examen nuevo (congeladas y examinadas una sola vez con datos
+  //   posteriores: runner/examen.mjs), vigentes y con su sello intacto. Si no hay ninguna, el bot sigue al PODIO como antes (decisión del
+  //   usuario, 08/12/2026: «volver a seguir el podio»): cuarentena superada → provisional → modo especulativo. Un error al leer las
+  //   aprobaciones nunca se toma por un aprobado: simplemente no hay aprobadas y se usa el podio.
+  let APR = null; try { APR = validaAprobaciones(await get("aprobaciones", "aprobaciones.json"), Date.now()); } catch (e) { APR = { lista: [], motivo: "sin aprobaciones" }; }
+  const demostrada = APR.lista.length > 0;
+  // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : listaReal(L.aprobadas);
+  // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
+  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = listaInv(invJ); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
-  let xs = null, x = lista[puesto - 1] || lista[0]; if (!x) return null;
+  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos([...(L.casi || []), ...casiInv(invJ)], ESP_N, iaUsable(IA), ant) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
-  return { x, xs, eq, IA, U: L.criptos || [], demostrada: true, protocolo: PROTOCOLO_EXAMEN };
+  return { x, xs, eq, IA, U: L.criptos || [], demostrada, autorizado: true, protocolo: PROTOCOLO_EXAMEN };   /* #572 · autorizado = elegido por esta función (examen nuevo o podio) */
 }
 // construye la señal de una pieza (a o b) del método: receta de la IA por su id, o señal clásica por su posición en la lista (se comprueba con el nombre)
 function pieza(S0, IA, RX, idx, iaId) {
@@ -531,8 +534,7 @@ async function ronda0() { PUESTOS.length = 0;
   if (piViejas.length) { const hoyP = new Date().toISOString().slice(0, 10); estado.avPorIdent = hoyP; if (!(prev && prev.avPorIdent === hoyP)) await aviso(`⚠️ Hyperliquid: hay ${piViejas.length === 1 ? "una posición" : piViejas.length + " posiciones"} (${piViejas.join(", ")}) que llevan más de un día sin poder identificarse (el historial no muestra cómo se abrieron). No las toco y no abro nada nuevo. Si son del bot, vuelve a guardar los ajustes de Hyperliquid en la app y las gestionará; si son tuyas, revísalas en app.hyperliquid.xyz.`); }
   if (CTL.estado === "on" && frenoSlip) log("Freno por deslizamiento: esta hora no abro nada.");
   const spotDudoso = spotSinPx > 0.05 * Math.max(1, eq + spotUsdc); if (CTL.estado === "on" && spotDudoso) log("Hay criptos en Spot sin precio actual (más del 5 % de la cuenta): esta hora no abro nada.");   /* #567 */
-  if (CTL.estado === "on" && M0 && M0.sinAprobacion) { log(`🔒 Sin estrategias con aprobación demostrada (${M0.sinAprobacion}): no abro operaciones nuevas. Lo abierto sigue con su stop y su tiempo.`); estado.sinAprob = new Date().toISOString().slice(0, 10); if (!(prev && prev.sinAprob)) await aviso("🔒 Hyperliquid: con el protocolo nuevo, ninguna estrategia tiene todavía aprobación demostrada (congelada y examinada con datos posteriores). No abro operaciones nuevas; lo que ya está abierto sigue con su stop y su cierre por tiempo."); }
-  if (CTL.estado === "on" && lc.ok && ledOk && !netoMal && estadoOk && !recon && FM.ok && fillsOk && !sinCandado && !bloqueoInt && !frenoSlip && !spotDudoso && M0 && M0.demostrada === true && M0.x && M0.x.g) {
+  if (CTL.estado === "on" && lc.ok && ledOk && !netoMal && estadoOk && !recon && FM.ok && fillsOk && !sinCandado && !bloqueoInt && !frenoSlip && !spotDudoso && M0 && (M0.autorizado === true || M0.demostrada === true) && M0.x && M0.x.g) {
     const g = M0.x.g, SV = await (deps.senales || senalesVivas)(M0, idx);
     if (SV.err) { log(SV.err); if (SV.avisar) await aviso(SV.avisar); }
     else { const quiere = SV.quiere;

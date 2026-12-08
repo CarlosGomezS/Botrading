@@ -100,6 +100,8 @@ export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Bool
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let l = j + 1; l < P.length; l++) mete([i, j, l]);
   return out; }
 export const OOS_N = 30, OOS_T = 2, IS_T = 3;
+// v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
+export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
 export function minCuar(g, is, dias) { const base = g && g.h >= 48 ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
 export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) || 0)).toFixed(4); }
@@ -194,6 +196,9 @@ export async function lab(log = console.log) {
     //   Ahora además: en el examen oculto al menos OOS_N operaciones y un resultado que el azar casi nunca da (t ≥ OOS_T), y antes del examen
     //   un t ≥ IS_T (más alto, porque se prueban miles de combinaciones con esos datos y alguna sale bien por casualidad).
     r.okS = significativo(ais, oos); r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
+    // v2.0 · #573 · 2D · ⏱️ EJECUCIÓN ADVERSA: en el examen oculto también tiene que ganar entrando UNA HORA TARDE (la vela siguiente) y pagando el
+    //   doble de comisiones y deslizamiento. Un método que solo gana si entra justo al cierre de la vela no sobrevive al mundo real.
+    if (r.okC) { const tarde = retrasa(ops), z = cartera(tarde, M, cut, n - 1, 5, g.sl, 2); r.o.retTarde = +(+z.ret).toFixed(4); r.okC = z.ret > 0; }
     r.nota = ais.pf * (r.t ? 0.5 + r.t.g : 0.5) * (ais.opsDia >= minOps(g) ? 1 : 0.5); r.lento = lento(g); r.ops = ops; return r; };
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
@@ -225,7 +230,7 @@ export async function lab(log = console.log) {
     // v465 · 🔒 las «casi» (las madres de las mutaciones) se eligen SOLO con datos anteriores a los 90 días ocultos: así el examen final no se filtra a la búsqueda
     if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { mem.casi.push({ v: 466, g, n: nombre(g), nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() })   /* v1.0 · #520 · tb = cuándo se examinó con datos frescos */   /* v1.0 · #513 · + el examen oculto de 90 días (la app lo enseña aparte de «últimos 6 meses») */; }
     if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && !vecinosOk(g).ok) continue;   /* v458 · sin vecinos que ganen: no aprueba */   /* v458 · sin vecinos que ganen: se queda en «casi» */
-    if (r.okA && r.okB && r.okC) { nOk++; if (!mem.aprobadas.some((x) => x.k === k)) mem.aprobadas.push({ k, g, n: nombre(g), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia }, desde: new Date().toISOString() }); } }
+    if (r.okA && r.okB && r.okC) { nOk++; if (!mem.aprobadas.some((x) => x.k === k)) mem.aprobadas.push({ k, g, n: nombre(g), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, desde: new Date().toISOString() }); } }
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
   mem.casi = mem.casi.sort((a, b) => b.nota - a.nota).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i).slice(0, 60);
@@ -246,10 +251,10 @@ export async function lab(log = console.log) {
     const eqs = equiposDe(pool, EQ_N), FIN = LIMITE + 8 * 60e3; let pe = 0, oe = 0, mejor = null;
     for (const eq of eqs) { if (Date.now() > FIN) break; const g = equipo(eq), k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); marca(VB, k); pe++; const r = evalua(g); mem.probadas[k] = +r.nota.toFixed(3);
       if (!mejor || (r.o.n || 0) > (mejor.o.n || 0)) mejor = r;
-      if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && vecinosOk(g).ok) { oe++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ns: g.eq.map(nombre), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia }, desde: new Date().toISOString() }); } }
+      if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && vecinosOk(g).ok) { oe++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ns: g.eq.map(nombre), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, desde: new Date().toISOString() }); } }
     if (pe) log(`👥 Equipos de métodos: ${pe} probados · ${oe} aprobados${mejor ? ` · el que más opera hizo ${mejor.o.n} operaciones en el examen oculto (t ${(+mejor.o.t || 0).toFixed(2)})` : ""}`); }
   // las aprobadas se vuelven a examinar cada ronda con los datos nuevos: si dejan de aprobar, salen del podio
-  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) return false; x.g = g2; if (Array.isArray(g2.eq)) { x.n = nombre(g2); x.ns = g2.eq.map(nombre); } const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia } });
+  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) return false; x.g = g2; if (Array.isArray(g2.eq)) { x.n = nombre(g2); x.ns = g2.eq.map(nombre); } const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n } });
     try { const t0 = Date.parse(x.desde), i0 = T.findIndex((t) => t >= t0), dias = (Date.now() - t0) / 864e5, z = cuarZ(r.ops, M, i0, n, x.g.sl), min = minCuar(x.g, r.is, dias), ddMax = ddMaxCuar(r.is);
       x.cuar = { dias: +dias.toFixed(1), n: z.n, ret: +(+z.ret || 0).toFixed(4), pf: +(+z.pf || 0).toFixed(2), dd: +(+z.dd || 0).toFixed(4), ddMax, min, exento: exentos.includes(x.k) || provisionales.includes(x.k) || undefined, provisional: provisionales.includes(x.k) || undefined, ok: cuarPasa(dias, z, min, ddMax) }; } catch (e) { x.cuar = { dias: 0, n: 0, ret: 0, min: 8, ok: false }; }
     if (r.okA && r.okB && r.okC) { try { x.vec = vecinosOk(x.g); } catch (e) { x.vec = { ok: true, res: [] }; } if (!x.vec.ok) log(`  🧭 Sale del podio por la prueba de vecinos: ${x.n.slice(0, 80)}`); }
@@ -304,8 +309,8 @@ export async function lab(log = console.log) {
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
   try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));
-    if (nuevos.length) { const AV = await import("./avisos.mjs"); await AV.tg(nuevos.map(({ x, i }) => `🏆 Laboratorio de cripto (muchas operaciones): nuevo método en el podio, puesto ${i + 1}.º\n${x.n}\nEn los últimos 6 meses: ${(x.b.ret * 100).toFixed(1).replace(".", ",")} % · ${x.b.opsDia.toFixed(1).replace(".", ",")} operaciones al día · caída máxima ${(x.b.dd * 100).toFixed(1).replace(".", ",")} %`).join("\n\n") + "\n\nEstar en el podio NO basta para operar con dinero real: antes tiene que superar el examen nuevo (congelado y examinado con datos que aún no existían al congelarlo)."); } } catch (e) { log("aviso del podio no enviado"); }
-  out.podio.forEach((x, i) => log(`  🏆 ${i + 1}.º ${x.cuar ? (x.cuar.provisional ? "[provisional · sin dinero real: falta el examen nuevo] " : x.cuar.exento ? "[exento · sin dinero real: falta el examen nuevo] " : x.cuar.ok ? "[cuarentena superada · falta el examen nuevo] " : `[cuarentena día ${Math.floor(x.cuar.dias)} de 21, ${x.cuar.n} op.] `) : ""}${x.n} · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % (${x.b.opsDia.toFixed(1)} op/día, caída ${(x.b.dd * 100).toFixed(1)} %) · en el podio desde ${x.desde}`));
+    if (nuevos.length) { const AV = await import("./avisos.mjs"); await AV.tg(nuevos.map(({ x, i }) => `🏆 Laboratorio de cripto (muchas operaciones): nuevo método en el podio, puesto ${i + 1}.º\n${x.n}\nEn los últimos 6 meses: ${(x.b.ret * 100).toFixed(1).replace(".", ",")} % · ${x.b.opsDia.toFixed(1).replace(".", ",")} operaciones al día · caída máxima ${(x.b.dd * 100).toFixed(1).replace(".", ",")} %`).join("\n\n") + "\n\nSi es el n.º 1 y ninguno ha pasado todavía la cuarentena, el bot opera con él (provisional), salvo que alguna estrategia tenga aprobación demostrada por el examen nuevo (esas van primero)."); } } catch (e) { log("aviso del podio no enviado"); }
+  out.podio.forEach((x, i) => log(`  🏆 ${i + 1}.º ${x.cuar ? (x.cuar.provisional ? "[provisional: en uso hasta que otro pase la cuarentena] " : x.cuar.exento ? "[en uso, exento] " : x.cuar.ok ? "[listo para real] " : `[cuarentena día ${Math.floor(x.cuar.dias)} de 21, ${x.cuar.n} op.] `) : ""}${x.n} · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % (${x.b.opsDia.toFixed(1)} op/día, caída ${(x.b.dd * 100).toFixed(1)} %) · en el podio desde ${x.desde}`));
   mem.casi.slice(0, 3).forEach((x) => log(`  🟡 casi: ${x.n} · historia completa ${(x.a.ret * 100).toFixed(1)} % · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % · gana en ${x.t ? Math.round(x.t.g * 100) : "?"} % de los tramos`));
   out.analisis = ANALISIS; out.informe = INFORME;   /* #570 · fase 1 (informativo) */
   Object.defineProperty(out, "__registro", { value: { t: new Date().toISOString(), id: String(mem.rondas), origen: "laboratorio", versiones: versiones({ procedimiento: QN.VERSION_PROC, datos: huellaDatos({ T, M, U }), umbrales: { OOS_N, OOS_T, IS_T, CUAR_DIAS, CUAR_PF }, semilla: +env("CAZA_SEMILLA") || Math.floor(RONDA0 / 36e5), corte: new Date(T[CORTE_OCULTO]).toISOString() }), filas: FILAS, analisis: ANALISIS, informe: INFORME }, enumerable: false });
@@ -317,7 +322,7 @@ export async function lab(log = console.log) {
     const vale = (g) => !!g && (Array.isArray(g.eq) ? g.eq.length > 0 && g.eq.every((y) => S[y.a]) : !!S[g.a]), opsG = (g) => (Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g));
     const candidatos = mem.aprobadas.map((x) => { const g = fixG(x.g); return vale(g) ? { k: x.k, g, n: nombre(g), ns: Array.isArray(g.eq) ? g.eq.map(nombre) : undefined, nota: calidad(x), huella: huellaDe(g) } : null; }).filter(Boolean);
     const reconstruye = (c) => { const g = fixG(c.g); if (!vale(g) || nombre(g) !== c.n) return null; return { huella: huellaDe(g), ops: opsG(g), sl: g.sl || 0 }; };
-    const medir = (R, i0, i1) => { const z = cartera(R.ops, M, i0, i1, 5, R.sl), c2 = cartera(R.ops, M, i0, i1, 5, R.sl, 2); let dh = 0; try { dh = caidaHoraria(R.ops, M, i0, i1, 5, R.sl) || 0; } catch (e) { dh = 1; } return { n: z.n, ret: z.ret, pf: z.pf, t: z.t, dd: Math.max(Math.abs(+z.dd || 0), Math.abs(+dh || 0)), c2ret: c2.ret }; };
+    const medir = (R, i0, i1) => { const z = cartera(R.ops, M, i0, i1, 5, R.sl), c2 = cartera(R.ops, M, i0, i1, 5, R.sl, 2); let dh = 0; try { dh = caidaHoraria(R.ops, M, i0, i1, 5, R.sl) || 0; } catch (e) { dh = 1; } const zt = cartera(retrasa(R.ops), M, i0, i1, 5, R.sl, 2); return { n: z.n, ret: z.ret, pf: z.pf, t: z.t, dd: Math.max(Math.abs(+z.dd || 0), Math.abs(+dh || 0)), c2ret: c2.ret, tardeRet: zt.ret }; };
     Object.defineProperty(out, "__examen", { value: { T, candidatos, reconstruye, medir }, enumerable: false }); }
   return out;
 }
@@ -337,12 +342,15 @@ export async function guardaCache(cache, log = console.log) {
     for (let i = 0; i < 3; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${CACHE_RAMA}`); log(`💾 Caché de datos guardada: ${Object.keys(cache.c).length} criptos · ${(buf.length / 1e6).toFixed(1)} MB`); return true; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
   } catch (e) {} log("⚠️ No he podido guardar la caché de datos (la próxima ronda descargará más)"); return false; }
 // v2.0 · #571 · 2A · 🎓 examen nuevo: después de guardar el laboratorio (así nada de su resultado puede entrar en caza-lab.json)
-export async function rondaDeExamenes(o, { almacen, publica, log = console.log, ahora = Date.now() } = {}) {
+export async function rondaDeExamenes(o, { almacen, publica, log = console.log, ahora = Date.now(), aviso = null } = {}) {
   const EX = await import("./examen.mjs"), RG = await import("./registro.mjs"), A = almacen || RG.almacenGit();
   if (!A) { log("🎓 Examen nuevo: sin permiso para escribir en el registro (ejecución local); no se congela ni se examina nada"); return null; }
   if (!o || !o.__examen) { log("🎓 Examen nuevo: el laboratorio no ha preparado candidatos"); return null; }
   const r = await EX.rondaExamenes({ almacen: A, ahora, ...o.__examen, codigo: env("GITHUB_SHA"), log });
   for (const x of r.examinados) log(`🎓 Examen terminado: ${x.estado}${x.motivos.length ? " (" + x.motivos.join("; ") + ")" : ""} · ${String(x.n).slice(0, 90)}`);
+  // #572 · ⭐ si una estrategia APRUEBA el examen nuevo, se avisa (es lo único que demuestra algo)
+  const nuevasAp = r.examinados.filter((x) => x.estado === EX.AP);
+  if (nuevasAp.length) { try { const tg = aviso || (await import("./avisos.mjs")).tg; await tg(nuevasAp.map((x) => `🎓⭐ Laboratorio de cripto: una estrategia ha APROBADO el examen nuevo (congelada hace unos 3 meses y examinada una sola vez con datos que no existían al congelarla).\n${String(x.n).slice(0, 200)}\nVa por delante del podio para el dinero real.`).join("\n\n")); } catch (e) { log("aviso del examen no enviado"); } }
   for (const x of r.congelados) log(`🧊 Congelado para su examen (${x.examen.desde.slice(0, 10)} → ${x.examen.hasta.slice(0, 10)}): ${String(x.n).slice(0, 90)}`);
   log(`🎓 Examen nuevo (${EX.PROTOCOLO}): ${r.resumen.congeladas} congeladas · ${r.resumen.abiertas} esperando su examen · ${r.resumen.examinadas} examinadas · ${r.resumen.aprobadasVigentes} con aprobación demostrada vigente${r.resumen.corruptos ? ` · ${r.resumen.corruptos} registros dañados (no cuentan)` : ""}`);
   await (publica || RG.publicaAprobaciones)({ ...r.aprobaciones, t: new Date(ahora).toISOString(), resumen: r.resumen }, { log });

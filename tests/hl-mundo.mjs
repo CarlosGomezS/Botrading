@@ -73,7 +73,7 @@ export function mundo(o = {}) {
 export function conecta(W) {
   Object.assign(HL.deps, { fetch: W.fetch, firma: async () => ({ r: "0x1", s: "0x2", v: 27 }), direccion: async () => "0x" + "c".repeat(40), espera: async () => {},
     aviso: async (t) => { W.avisos.push(t); }, guardar: async (estado) => { if (W.guardarFalla) return false; W.guardado = { enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify(estado), process.env.REAL_VIEW_PASS)) }; },
-    metodo: async () => ({ x: { g: { h: 168, sl: 0.08 }, n: "método de prueba", k: "m1" }, IA: [], U: Object.keys(W.px), demostrada: true }),   /* #571 · como si tuviera aprobación demostrada */ senales: async () => ({ quiere: W.quiere }) });
+    metodo: async () => ({ x: { g: { h: 168, sl: 0.08 }, n: "método de prueba", k: "m1" }, IA: [], U: Object.keys(W.px), autorizado: true }),   /* #572 · como si lo hubiera elegido metodo() */ senales: async () => ({ quiere: W.quiere }) });
 }
 export const abiertas = (W) => Object.entries(W.pos).filter(([, p]) => p.szi).map(([c, p]) => ({ c, szi: +p.szi.toFixed(6) }));
 export const aperturas = (W) => W.ordenes.filter((o) => !o.reduce && !o.stop);

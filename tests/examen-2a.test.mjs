@@ -21,7 +21,7 @@ const DIA = 864e5;
 const horas = (desde, hasta) => { const T = []; for (let t = Math.floor(desde / H) * H; t <= hasta; t += H) T.push(t); return T; };
 const G = { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.05 };
 const cand = (k = "m1", extra = {}) => ({ k, g: { ...G }, n: "método " + k, huella: "huella-" + k, nota: 0.5, ...extra });
-const BUENA = { n: 45, ret: 0.12, pf: 1.4, t: 2.6, dd: 0.08, c2ret: 0.05 };
+const BUENA = { n: 45, ret: 0.12, pf: 1.4, t: 2.6, dd: 0.08, c2ret: 0.05, tardeRet: 0.03 };
 // una aprobación de verdad, hecha con el propio protocolo: congelada hace 100 días y examinada hace 5
 function aprobacion(k = "m1", { ahoraEx = Date.now() - 5 * DIA, medida = BUENA, g = G, n = "método " + k } = {}) {
   const t0 = ahoraEx - 95 * DIA, c = EX.congela({ k, g, n, huella: "h", ahora: t0, datosHasta: t0 - H });
@@ -34,7 +34,7 @@ test("#571 · 2A · umbrales del examen nuevo: los mismos que el examen de siemp
   assert.ok(EX.CRITERIOS.n >= LAB.OOS_N && EX.CRITERIOS.t >= LAB.OOS_T && EX.CRITERIOS.pf >= 1 && EX.CRITERIOS.ddMax <= 0.3);
   assert.equal(EX.veredicto(BUENA).estado, EX.AP);
   assert.equal(EX.veredicto({ ...BUENA, n: 29 }).estado, EX.EI, "pocas operaciones: ni ganadora ni perdedora");
-  for (const m of [{ t: 1.99 }, { ret: -0.01 }, { pf: 0.99 }, { dd: 0.3 }, { c2ret: -0.001 }, { t: NaN }]) assert.equal(EX.veredicto({ ...BUENA, ...m }).estado, EX.SU, JSON.stringify(m));
+  for (const m of [{ t: 1.99 }, { ret: -0.01 }, { pf: 0.99 }, { dd: 0.3 }, { c2ret: -0.001 }, { t: NaN }, { tardeRet: -0.001 }, { tardeRet: undefined }]) assert.equal(EX.veredicto({ ...BUENA, ...m }).estado, EX.SU, JSON.stringify(m));
   assert.equal(EX.veredicto(null).estado, EX.EI);
 });
 
@@ -141,13 +141,16 @@ test("#571 · 2A · AUDITORÍA 6 · registro de aprobaciones corrupto o dudoso �
 const met = { k: "m1", n: "método m1", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 } };
 const ronda = async (o) => { const W = mundo({ lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1 }], ...o }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); return W; };
 
-test("#571 · 2A · BOT · solo abre con una aprobación demostrada válida; cualquier error de datos = no abre", async () => {
-  assert.equal(aperturas(await ronda({})).length, 0, "sin archivo de aprobaciones (404): no abre, aunque la cuarentena esté superada");
-  assert.equal(aperturas(await ronda({ aprob: doc(aprobacion("m1", { g: met.g, n: met.n })) })).length, 1, "control: con la aprobación demostrada, sí");
+test("#572 · BOT · primero la aprobación demostrada; si no hay, el podio como antes; un error en las aprobaciones nunca cuenta como aprobado", async () => {
+  const conPodio = { lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] } }, sinPodio = { lab: { aprobadas: [], criptos: ["BTC", "ETH", "SOL"] } };
+  assert.equal(aperturas(await ronda({ ...sinPodio })).length, 0, "sin aprobaciones y sin podio listo: no abre");
+  assert.equal(aperturas(await ronda({ ...conPodio })).length, 1, "#572 · decisión del usuario: sin aprobaciones, sigue al podio (cuarentena superada)");
+  assert.equal(aperturas(await ronda({ ...sinPodio, aprob: doc(aprobacion("m1", { g: met.g, n: met.n })) })).length, 1, "con aprobación demostrada abre aunque el podio no tenga nada listo");
   for (const o of [{ aprobFallo: 500 }, { aprobFallo: "red" }, { aprob: { roto: 1 } }, { aprob: doc({ ...aprobacion("m1", { g: met.g, n: met.n }), resultado: { estado: "APROBADO" } }) }, { aprob: doc(aprobacion("m1", { g: met.g, n: met.n, ahoraEx: Date.now() - 200 * DIA })) }])
-    assert.equal(aperturas(await ronda(o)).length, 0, JSON.stringify(o).slice(0, 90));
-  const W = await ronda({}); assert.ok(W.avisos.some((t) => /aprobación demostrada/.test(t)), "avisa (una vez) de por qué no abre");
-  await otraHora(W); assert.equal(W.avisos.filter((t) => /aprobación demostrada/.test(t)).length, 1, "no repite el aviso cada hora");
+    assert.equal(aperturas(await ronda({ ...sinPodio, ...o })).length, 0, "error o aprobación no válida = no es un aprobado: " + JSON.stringify(o).slice(0, 80));
+  // con las dos cosas, manda la aprobación demostrada (aunque el podio diga otra cosa)
+  const W = mundo({ lab: { aprobadas: [{ k: "otro", n: "otro", g: { a: 0, b: null, f: "sin filtro", h: 4, sl: 0 }, cuar: { ok: true } }], criptos: ["BTC"] }, aprob: doc(aprobacion("m1", { g: met.g, n: met.n })), quiere: [{ c: "BTC", dir: 1 }] });
+  conecta(W); let elegido = null; const S0 = HL.deps.senales; HL.deps.senales = async (M0) => ((elegido = M0.x.k), { quiere: W.quiere }); HL.deps.metodo = null; await silencio(() => HL.ronda()); HL.deps.senales = S0; assert.equal(elegido, "m1");
 });
 
 test("#571 · 2A · BOT · sin aprobación: lo abierto NO se cierra antes de tiempo y sus stops siguen funcionando", async () => {
@@ -173,7 +176,7 @@ test("#571 · 2A · BOT · se pueden detener las entradas nuevas al momento (pau
   const W = await ronda({ aprob: doc(aprobacion("m1", { g: met.g, n: met.n })), ctl: { estado: "pausa", uso: 100, plazas: 5, freno: 0.35, puesto: 1 } }); assert.equal(aperturas(W).length, 0);
 });
 
-test("#571 · 2A · BOT · defensa doble: un método que no viene del examen nuevo (sin «demostrada») no abre aunque llegue por otra vía", async () => {
+test("#571 · 2A · BOT · defensa doble: un método que no ha elegido metodo() (sin «autorizado» ni «demostrada») no abre aunque llegue por otra vía", async () => {
   const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); HL.deps.metodo = async () => ({ x: { g: { h: 24, sl: 0.05 }, n: "x", k: "x" }, IA: [], U: Object.keys(W.px) });
   await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0);
 });
@@ -207,4 +210,23 @@ test("#571 · 2A · AUDITORÍA 2 · cambiar la VALIDACIÓN (cifras, quién la pa
   assert.deepEqual(IAL.soloIS(z), IAL.soloIS({ ...z, aprobada: false, o: { ret: -1 } }));
   const lab = (o) => ({ pesos: { a: 1 }, casi: [{ n: "m · x", is: { ret: 0.1, pf: 1.2, opsDia: 1 }, g: { h: 4, sl: 0 }, a: { ret: o }, b: { ret: o }, o: { ret: o } }], aprobadas: [{ k: o }], podio: [{ k: o }] });
   assert.deepEqual(INV.resumenLab(lab(1)), INV.resumenLab(lab(-1)));
+});
+
+test("#572 · ⭐ lo muy bueno se marca: aviso al aprobar el examen nuevo y marcas en la app (🎓 demostrada, 🧊 cuarentena, 📐 posible ventaja real)", async () => {
+  const LAB = await import("../runner/caza-lab.mjs"), A = EX.almacenMemoria(), t0 = Date.now() - 100 * DIA, avisos = [];
+  const o = (ahora) => { const out = {}; Object.defineProperty(out, "__examen", { value: { T: horas(t0 - 20 * DIA, ahora), candidatos: [cand("a"), cand("b")], reconstruye: (c) => ({ huella: c.huella }), medir: (R) => (R.huella === "huella-a" ? BUENA : { ...BUENA, t: 0.3 }) } }); return out; };
+  await LAB.rondaDeExamenes(o(t0), { almacen: A, publica: async () => {}, log: () => {}, ahora: t0, aviso: async (t) => avisos.push(t) }); assert.equal(avisos.length, 0, "congelar no avisa");
+  await LAB.rondaDeExamenes(o(Date.now()), { almacen: A, publica: async () => {}, log: () => {}, ahora: Date.now(), aviso: async (t) => avisos.push(t) });
+  assert.equal(avisos.length, 1); assert.match(avisos[0], /APROBADO el examen nuevo[^]*método a/); assert.doesNotMatch(avisos[0], /método b/, "el suspendido no se anuncia");
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const t of ["🎓 Demostrada", "🧊 Cuarentena superada", "📐 Posible ventaja real", "function demostradasHtml", "marcasMetodo(x,c)", 'memeGet("aprobaciones","aprobaciones.json")']) assert.ok(h.includes(t), t);
+});
+
+test("#573 · 2D · ejecución adversa: cada operación una hora más tarde (misma duración) y un registro antiguo se juzga con los criterios de hoy", async () => {
+  const LAB = await import("../runner/caza-lab.mjs"), ops = [[10, "BTC", 1, 34], [50, "ETH", -1, 58, 0.05]], t = LAB.retrasa(ops);
+  assert.deepEqual(t, [[11, "BTC", 1, 35], [51, "ETH", -1, 59, 0.05]]); assert.deepEqual(ops[0], [10, "BTC", 1, 34], "no toca las originales");
+  // un congelado de la versión anterior sigue contando (no se pierde ni se duplica), pero su resultado sin la medida nueva no aprueba
+  const viejo = EX.sella({ ...EX.congela({ ...cand(), ahora: Date.now() - 100 * DIA, datosHasta: Date.now() - 100 * DIA }), protocolo: "2A-v1" });
+  assert.ok(EX.congeladoOk(viejo)); const e = EX.examina(viejo, { ahora: Date.now(), T: horas(Date.now() - 120 * DIA, Date.now()), medir: () => ({ ...BUENA, tardeRet: undefined }), reconstruye: (c) => ({ huella: c.huella }) });
+  assert.equal(e.resultado.estado, EX.SU);
 });

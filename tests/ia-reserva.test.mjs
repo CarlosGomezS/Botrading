@@ -131,11 +131,10 @@ test("#552 si el juez falla, se juntan los análisis a mano sin repetir ideas", 
   assert.equal(m.ideas.length, 2, "la misma receta no se repite"); assert.equal(m.aprendido.length, 2); assert.match(m.modelo, /consejo de 2 IAs \(x, y\)/);
 });
 
-test("#555 «lleva tu dinero» sale en el método que de verdad usa el bot (#571: el que dice su estado, con aprobación demostrada), no siempre en el n.º 1", async () => {
+test("#555 «lleva tu dinero» sale en el método que de verdad usa el bot (misma regla que listaReal), no siempre en el n.º 1", async () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(h, /const cuarOk=z=>z&&z\.cuar&&z\.cuar\.ok===true,listaR=\(c\.aprobadas\|\|\[\]\)\.filter\(cuarOk\),listaQ=listaR\.length\?listaR:/);
-  /* #571 · 2A: «lleva tu dinero» solo en lo que el bot dice que usa (estado del bot = aprobación demostrada); nunca por ser n.º 1 ni por el modo especulativo */
-  assert.match(h, /const sigue=j=>!!\(elegido&&pod\[j\]&&pod\[j\]\.k===elegido\.k\),/); assert.match(h, /elegido=\(X\.R&&X\.R\.metodo\)\?/);
+  assert.match(h, /const sigue=j=>tipo==="apr"\?!!\(elegido&&pod\[j\]&&pod\[j\]\.k===elegido\.k\):k\.esp/);
   assert.doesNotMatch(h, /sigue=j=>tipo==="apr"\?j===k\.puesto-1/);
   const { listaReal } = await import("../runner/hl-real.mjs");
   const A = [{ k: "a", cuar: { ok: false } }, { k: "b", cuar: { ok: true } }, { k: "c", cuar: { ok: false, provisional: true, exento: true } }];
