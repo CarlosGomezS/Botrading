@@ -1,0 +1,51 @@
+{
+ "F": "2026-08-10T00:00:00.000Z",
+ "datosHasta": "2026-08-09T23:00:00.000Z",
+ "elegidos": [
+  {
+   "g": {
+    "a": 9,
+    "b": 60,
+    "f": "solo con poca volatilidad",
+    "h": 72,
+    "sl": 0.03
+   },
+   "huella": "25af997b84f469bb9b99443e38e6998efc03d36ac60fbd5d8681d05d56b22198",
+   "k": "casi:Bollinger rebote {\"n\":20,\"k\":2} + confirma Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 72 h · stop −3 %",
+   "n": "Bollinger rebote {\"n\":20,\"k\":2} + confirma Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 72 h · stop −3 %",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 10,
+    "b": 58,
+    "f": "solo con mucha volatilidad",
+    "h": 120,
+    "sl": 0
+   },
+   "huella": "45759f2e5ce59587495fe18c9e5a18f7cde4e67f6833c8e8821781eabb3e9a05",
+   "k": "casi:Bollinger ruptura {\"n\":20,\"k\":2} + confirma Arbitraje contra BTC {\"z\":2} · solo con mucha volatilidad · cada operación dura 120 h · stop no",
+   "n": "Bollinger ruptura {\"n\":20,\"k\":2} + confirma Arbitraje contra BTC {\"z\":2} · solo con mucha volatilidad · cada operación dura 120 h · stop no",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 29,
+    "b": 14,
+    "f": "solo con mucha volatilidad",
+    "h": 48,
+    "sl": 0.03
+   },
+   "huella": "9a47dd26e1b135acb05380f8ce1c90231dac685c31afc97a2d4ec7ad075ad583",
+   "k": "casi:MACD {\"f\":5,\"s\":35,\"g\":5} + confirma Bollinger ruptura {\"n\":20,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop −3 %",
+   "n": "MACD {\"f\":5,\"s\":35,\"g\":5} + confirma Bollinger ruptura {\"n\":20,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop −3 %",
+   "tipo": "casi"
+  }
+ ],
+ "k": 2,
+ "serie": "2026-12-08",
+ "t": "2026-12-09T17:08:48.468Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "e33bd4734556b9c969bb16d9efa4a5df26b6c203021eee7f462368eb5bd47a69"
+}
