@@ -616,6 +616,7 @@ async function ronda0() { PUESTOS.length = 0;
             // #578 · auditoría #577 (hallazgo 2): el bot apunta el TAMAÑO de lo suyo. Si cambia sin que lo haya hecho él (alguien la ha tocado, o un stop la
             //   ha cerrado en parte), no se recarga nunca más: no se rellena lo que otro ha quitado ni se suma a lo que otro ha puesto. (Su stop y su
             //   cierre por tiempo siguen funcionando: solo reducen riesgo.)
+            if (Date.now() - T_PROCESO > (deps.limiteAbrir ?? LIMITE_ABRIR_MS)) { log("⏱️ La ronda va tarde: esta hora no recargo nada (que GitHub no la corte entre la recarga y el ajuste del stop)."); break; }   /* #579 · 2.ª auditoría externa: el mismo límite que las aperturas */
             { const szA = Math.abs(+p.szi); if (!(+m.sz > 0)) m.sz = szA; else if (!m.conflicto && Math.abs(szA / +m.sz - 1) > 0.02) { m.conflicto = 1; await aviso(`ℹ️ Hyperliquid: el tamaño de una posición del bot ha cambiado sin que lo hiciera él. Ya no la recargo; sigue con su stop y su cierre por tiempo.`); }
               if (m.conflicto) { privado(`${p.coin}: su tamaño cambió sin que lo hiciera el bot: no la recargo`); continue; } }
             const lado = +p.szi > 0 ? 1 : -1, nocional = Math.abs(+p.szi) * mid, quedaH = ((+m.t0 || 0) + (+m.h || 0) * H - Date.now()) / H, dist = m.sl > 0 ? m.sl : STOP_EMERG, va = lado * (mid / (+p.entryPx || mid) - 1);

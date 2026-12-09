@@ -282,3 +282,9 @@ test("#578 · auditoría #577 (hallazgo 9): sin veredicto claro, como mucho 2 ex
   const C = [...A.F].filter(([r]) => /congelados/.test(r)).map(([, v]) => JSON.parse(v)).sort((a, b) => a.intento - b.intento);
   assert.equal(C.length, EX.MAX_SIN_VEREDICTO, "dos exámenes con evidencia insuficiente y no más"); assert.deepEqual(C.map((c) => c.intento), [1, 2]);
 });
+
+test("#579 · 2.ª auditoría externa: si la ronda va tarde, tampoco RECARGA (mismo límite que las aperturas)", async () => {
+  const lab = { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, hace = (lim) => { const W = mundo({ eq: 200, neto: 200, lab, pos: [{ c: "BTC", szi: 0.2, edadH: 2 }], stops: [{ c: "BTC", side: "A", sz: 0.2, trig: 92 }], quiere: [] }); conecta(W); HL.deps.metodo = null; if (lim != null) HL.deps.limiteAbrir = lim; return W; };
+  const W1 = hace(null); await silencio(() => HL.ronda()); assert.equal(W1.ordenes.filter((o) => o.compra && !o.reduce && !o.stop).length, 1, "control: con tiempo, recarga");
+  const W2 = hace(-1); try { await silencio(() => HL.ronda()); } finally { delete HL.deps.limiteAbrir; } assert.equal(W2.ordenes.filter((o) => o.compra && !o.reduce && !o.stop).length, 0, "tarde: no recarga");
+});

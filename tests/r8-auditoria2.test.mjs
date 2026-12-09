@@ -98,12 +98,14 @@ test("#569 · solo tokens fine-grained (github_pat_), sin plan B débil para la 
 });
 
 test("#569 · el almacén cifrado: guarda cifrado, lee en la sesión y migra las claves que estaban en claro", async () => {
-  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), a = h.indexOf("const SEC_N="), b = h.indexOf("if(mig)await secGuarda()}") + "if(mig)await secGuarda()}".length;
+  /* #579 · secGet/secSet/secDel y SEC_N van al principio del script principal; el cifrado (secGuarda/secCarga) sigue en su bloque: se juntan los dos trozos */
+  const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), a1 = h.indexOf("const SEC_N="), b1 = h.indexOf("function secDel(k){secSet(k,null)}") + "function secDel(k){secSet(k,null)}".length, a2 = h.indexOf("async function secGuarda(){"), b2 = h.indexOf("if(mig)await secGuarda()}") + "if(mig)await secGuarda()}".length;
+  assert.ok(a1 > 0 && b1 > a1 && a2 > b1 && b2 > a2, "los dos trozos, en orden");
   const ls = {}, ss = {}, mk = (m) => ({ getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } });
   ls.gemkey = "AIza-en-claro"; let key = null;
   const devKey = async (crear) => { if (!key && crear) key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); return key; };
   const b64e = (u) => Buffer.from(new Uint8Array(u)).toString("base64"), b64u = (x) => Uint8Array.from(Buffer.from(x, "base64"));
-  const F = new Function("localStorage", "sessionStorage", "devKey", "b64e", "b64u", "globalThis", h.slice(a, b) + "\nreturn { secGet, secSet, secCarga, secGuarda };");
+  const F = new Function("localStorage", "sessionStorage", "devKey", "b64e", "b64u", "globalThis", h.slice(a1, b1) + "\n" + h.slice(a2, b2) + "\nreturn { secGet, secSet, secCarga, secGuarda };");
   let X = F(mk(ls), mk(ss), devKey, b64e, b64u, { __errC() {} });
   await X.secCarga(); assert.equal(ls.gemkey, undefined, "ya no está en claro"); assert.ok(ls.secv1 && !ls.secv1.includes("AIza"), "guardada cifrada"); assert.equal(X.secGet("gemkey"), "AIza-en-claro");
   X.secSet("tgdev", '{"tok":"123:abc","chat":"5"}'); await X.secGuarda(); assert.ok(!JSON.stringify(ls).includes("123:abc"));
