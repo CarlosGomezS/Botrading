@@ -39,8 +39,12 @@ export async function guardaRegistro(origen, doc, { intentos = 6, espera = (ms) 
 //   escribeUnaVez: si el archivo YA existe no se toca (devuelve el que hay); se sube sin forzar y, si otro proceso subió antes, se reintenta.
 //   Así un examen nunca se repite ni se cambia, aunque GitHub relance la ejecución o haya dos a la vez.
 const urlRegistro = () => env("REGISTRO_GIT") || (env("GITHUB_TOKEN") ? `https://x-access-token:${env("GITHUB_TOKEN")}@github.com/${env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading"}.git` : "");
+// #578 · auditoría #577 (hallazgo 8): una copia que FALLA no es un registro vacío. Primero se pregunta si la rama existe (si la pregunta falla → error);
+//   si existe, la copia TIENE que funcionar (si no → error y esta ronda no examina, no congela y no publica nada); solo si no existe se empieza de cero.
+export function ramaExiste(url, rama = RAMA_REG) { const out = sh(`git ls-remote --heads "${url}" ${rama}`, process.cwd()); return /\S/.test(out); }
 function clonaExamenes(url, dir) { rmSync(dir, { recursive: true, force: true });
-  try { sh(`git clone -q --depth 1 -b ${RAMA_REG} "${url}" "${dir}"`, process.cwd()); return true; } catch (e) { mkdirSync(dir, { recursive: true }); sh(`git init -q -b ${RAMA_REG}`, dir); sh(`git remote add origin "${url}"`, dir); return false; } }
+  if (ramaExiste(url)) { sh(`git clone -q --depth 1 -b ${RAMA_REG} "${url}" "${dir}"`, process.cwd()); return true; }
+  mkdirSync(dir, { recursive: true }); sh(`git init -q -b ${RAMA_REG}`, dir); sh(`git remote add origin "${url}"`, dir); return false; }
 const leeJson = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch (e) { return null; } };
 export function almacenGit({ intentos = 6, espera = (ms) => new Promise((r) => setTimeout(r, ms)), url = urlRegistro() } = {}) {
   if (!url) return null;

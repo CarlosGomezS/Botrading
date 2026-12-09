@@ -26,10 +26,11 @@ export async function pasoWF({ almacen, ahora = Date.now(), labEn, log = console
   let medida = null; if (k > 0) { const prev = await almacen.lee(CORTE_RUTA(S.id, k - 1)), F0 = Date.parse(S.cortes[k - 1]), d = F0 + PURGA_H * H, i0 = E.T.findIndex((t) => t >= d), i1 = E.T.length;
     medida = { tipo: "medida", serie: S.id, corte: k - 1, desde: new Date(d).toISOString(), hasta: new Date(F).toISOString(), metodos: [] };
     for (const x of (prev && prev.elegidos) || []) { const R = E.reconstruye({ g: x.g, n: x.n }); if (!R || i0 < 0) { medida.metodos.push({ tipo: x.tipo, n: x.n, error: "no reproducible" }); continue; }
+      if (x.huella && R.huella !== x.huella) { medida.metodos.push({ tipo: x.tipo, n: x.n, error: "el código de sus señales cambió entre cortes: no es la misma estrategia" }); continue; }   /* #578 · auditoría (hallazgo 17) */
       const m = E.medir(R, i0, i1); medida.metodos.push({ tipo: x.tipo, n: x.n, n_ops: m.n, ret: +(+m.ret).toFixed(4), t: +(+m.t).toFixed(2), c2ret: +(+m.c2ret).toFixed(4), tardeRet: +(+m.tardeRet).toFixed(4), dd: +(+m.dd).toFixed(4) }); }
     const w = await almacen.escribeUnaVez(MEDIDA_RUTA(S.id, k - 1), EX.sella(medida)); if (!w.ok) throw new Error("no he podido guardar la medida"); }
   // 2) lo que elige el laboratorio en este corte (el último corte es «hoy»: solo mide)
-  const corte = EX.sella({ tipo: "corte", serie: S.id, k, F: S.cortes[k], ultimo: k === S.cortes.length - 1, elegidos: k === S.cortes.length - 1 ? [] : elige(out), datosHasta: new Date(E.T[E.T.length - 1]).toISOString(), t: new Date(ahora).toISOString() });
+  const corte = EX.sella({ tipo: "corte", serie: S.id, k, F: S.cortes[k], ultimo: k === S.cortes.length - 1, elegidos: k === S.cortes.length - 1 ? [] : elige(out).map((x) => { let h = null; try { const R = E.reconstruye({ g: x.g, n: x.n }); h = R ? R.huella : null; } catch (e) {} return { ...x, huella: h }; }), datosHasta: new Date(E.T[E.T.length - 1]).toISOString(), t: new Date(ahora).toISOString() });
   const w = await almacen.escribeUnaVez(CORTE_RUTA(S.id, k), corte); if (!w.ok) throw new Error("no he podido guardar el corte");
   log(`🚶 Corte ${k + 1} de ${S.cortes.length} (${S.cortes[k].slice(0, 10)}): ${corte.elegidos.length} elegidos${medida ? ` · medido el corte anterior: ${medida.metodos.map((m) => `${m.tipo} ${m.ret != null ? (m.ret * 100).toFixed(1) + " %" : m.error}`).join(", ")}` : ""}`);
   return { serie: S, k, corte, medida }; }

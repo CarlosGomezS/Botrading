@@ -41,3 +41,9 @@ test("#573 · 2B · el proceso aparte no toca el laboratorio de verdad ni el din
   assert.ok(s.includes("/\\/caza-lab\\/|\\/ia-lab\\/|\\/aportes\\/|\\/investigador\\//"), "memoria, IA, chat e investigador de hoy: bloqueados");
   assert.doesNotMatch(y, /TELEGRAM|HL_AGENT|REAL_VIEW_PASS/); assert.match(y, /walk-forward\.mjs/);
 });
+
+test("#578 · auditoría #577 (hallazgo 17): si el código de una estrategia cambia entre cortes, no se mide como si fuera la misma", async () => {
+  const A = almacen(), ahora = Date.UTC(2026, 11, 8, 15); let v = 1; const lab = labFalso([]), labV = async (F) => { const o = await lab(F); const r0 = o.__examen.reconstruye; o.__examen.reconstruye = (c) => ({ ...r0(c), huella: "código v" + v }); return o; };
+  const r0 = await WF.pasoWF({ almacen: A, ahora, labEn: labV, log: () => {} }); v = 2; const r1 = await WF.pasoWF({ almacen: A, ahora, labEn: labV, log: () => {}, serie: r0.serie.id });
+  assert.ok(r1.medida.metodos.length > 0 && r1.medida.metodos.every((m) => /código de sus señales cambió/.test(m.error)));
+});

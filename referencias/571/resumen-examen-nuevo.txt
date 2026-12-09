@@ -1,0 +1,25 @@
+{
+ "n": 230,
+ "sinVentaja": 160,
+ "falsosPositivosLab": {
+  "k": 0,
+  "n": 160,
+  "cota": 0.01854913407750375
+ },
+ "falsosPositivosHipotesis": {
+  "k": 0,
+  "n": 160,
+  "cota": 0.01854913407750375
+ },
+ "conVentaja": 50,
+ "conCandidatos": 30,
+ "aprueban": {
+  "k": 23,
+  "n": 30,
+  "cotaInferior": 0.6060525774776373
+ },
+ "estadosLab": {
+  "SUSPENDIDO": 15,
+  "APROBADO": 66
+ }
+}
