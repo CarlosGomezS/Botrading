@@ -1,0 +1,5 @@
+RESULTADO_EXAMEN {"tipo":"financiacion_ruido","seed":56,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","SUSPENDIDO"]],"aprobadosLab":0,"min":0.9}
+RESULTADO_EXAMEN {"tipo":"financiacion_ruido","seed":57,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","SUSPENDIDO"]],"aprobadosLab":0,"min":1}
+RESULTADO_EXAMEN {"tipo":"financiacion_ruido","seed":58,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","SUSPENDIDO"]],"aprobadosLab":0,"min":1}
+RESULTADO_EXAMEN {"tipo":"financiacion_ruido","seed":59,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","SUSPENDIDO"]],"aprobadosLab":0,"min":1}
+RESULTADO_EXAMEN {"tipo":"financiacion_ruido","seed":60,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","SUSPENDIDO"]],"aprobadosLab":0,"min":1}
