@@ -1,0 +1,48 @@
+{
+ "F": "2026-06-11T00:00:00.000Z",
+ "datosHasta": "2026-06-10T23:00:00.000Z",
+ "elegidos": [
+  {
+   "g": {
+    "a": 44,
+    "b": 19,
+    "f": "solo con mucha volatilidad",
+    "h": 48,
+    "sl": 0
+   },
+   "k": "casi:Pico de volumen {\"m\":5} + confirma Bollinger rebote {\"n\":50,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop no",
+   "n": "Pico de volumen {\"m\":5} + confirma Bollinger rebote {\"n\":50,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop no",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 43,
+    "b": 81,
+    "f": "sin filtro",
+    "h": 168,
+    "sl": 0
+   },
+   "k": "casi:Pico de volumen, contra {\"m\":3} + confirma Rebote tras un día extremo {\"z\":3} · sin filtro · cada operación dura 168 h · stop no",
+   "n": "Pico de volumen, contra {\"m\":3} + confirma Rebote tras un día extremo {\"z\":3} · sin filtro · cada operación dura 168 h · stop no",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 64,
+    "b": null,
+    "f": "solo con poca volatilidad",
+    "h": 72,
+    "sl": 0.05
+   },
+   "k": "casi:Primeras horas predicen el final del día {\"k\":1,\"hFin\":22} · solo con poca volatilidad · cada operación dura 72 h · stop −5 %",
+   "n": "Primeras horas predicen el final del día {\"k\":1,\"hFin\":22} · solo con poca volatilidad · cada operación dura 72 h · stop −5 %",
+   "tipo": "casi"
+  }
+ ],
+ "k": 1,
+ "serie": "2026-12-08",
+ "t": "2026-12-09T06:35:05.500Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "8be4de90997abcda07abbbd74b7ac92686b9ae9beac03b571820b0ad88edafcc"
+}
