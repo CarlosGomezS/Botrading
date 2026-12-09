@@ -1,0 +1,5 @@
+RESULTADO_EXAMEN {"tipo":"inercia_debil","seed":21,"gen":"v2","grupo":"zona gris","ventaja":true,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
+RESULTADO_EXAMEN {"tipo":"inercia_debil","seed":22,"gen":"v2","grupo":"zona gris","ventaja":true,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
+RESULTADO_EXAMEN {"tipo":"inercia_debil","seed":23,"gen":"v2","grupo":"zona gris","ventaja":true,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
+RESULTADO_EXAMEN {"tipo":"inercia_debil","seed":24,"gen":"v2","grupo":"zona gris","ventaja":true,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
+RESULTADO_EXAMEN {"tipo":"inercia_debil","seed":25,"gen":"v2","grupo":"zona gris","ventaja":true,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
