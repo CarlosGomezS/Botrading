@@ -1,0 +1,40 @@
+{
+ "corte": 1,
+ "desde": "2026-06-19T00:00:00.000Z",
+ "hasta": "2026-08-10T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": 0.0525,
+   "dd": 0.0299,
+   "n": "Pico de volumen {\"m\":5} + confirma Bollinger rebote {\"n\":50,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop no",
+   "n_ops": 15,
+   "ret": 0.0584,
+   "t": 1.28,
+   "tardeRet": 0.0708,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.0214,
+   "dd": 0.0552,
+   "n": "Pico de volumen, contra {\"m\":3} + confirma Rebote tras un día extremo {\"z\":3} · sin filtro · cada operación dura 168 h · stop no",
+   "n_ops": 14,
+   "ret": 0.0268,
+   "t": 0.43,
+   "tardeRet": 0.0019,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.1112,
+   "dd": 0.0998,
+   "n": "Primeras horas predicen el final del día {\"k\":1,\"hFin\":22} · solo con poca volatilidad · cada operación dura 72 h · stop −5 %",
+   "n_ops": 86,
+   "ret": -0.0674,
+   "t": -0.83,
+   "tardeRet": -0.1112,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "2026-12-08",
+ "tipo": "medida",
+ "sello": "a9eabc6d01cb37557108badc5f0c53f41d7f68f74ab36fcf993f763eb937f1f4"
+}
