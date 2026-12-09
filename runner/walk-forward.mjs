@@ -1,4 +1,4 @@
-// v2.0 · #573-#574 · FASE 2B · 🚶 WALK-FORWARD DEL PROCEDIMIENTO COMPLETO, en un proceso aparte (.github/workflows/walk-forward.yml)
+// v2.0 · #573-#577 · FASE 2B · 🚶 WALK-FORWARD DEL PROCEDIMIENTO COMPLETO, en un proceso aparte (.github/workflows/walk-forward.yml)
 // Pregunta: «si el laboratorio hubiera funcionado así en el pasado, lo que habría elegido ¿habría ganado DESPUÉS?»
 //  · Se fijan unas FECHAS DE CORTE (cada 60 días hacia atrás desde que empieza la serie). En cada corte F se ejecuta el laboratorio REAL
 //    con el reloj puesto en F: solo ve datos anteriores a F, empieza con la memoria VACÍA (nada de lo aprendido después) y sin recetas de IA

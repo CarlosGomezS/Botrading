@@ -4,7 +4,7 @@ name: Cripto · walk-forward del laboratorio (solo informe)
 # laboratorio de verdad: solo escribe en el registro inmutable (rama «registro», carpeta walkforward/).
 on:
   schedule:
-    - cron: "41 3 * * *"   # una ventana al día, de madrugada (no coincide con el laboratorio)
+    - cron: "41 3,9,15,21 * * *"   # #577 · hasta 4 ventanas al día (cada ejecución hace UNA); la de madrugada sola no llegó a arrancar
   workflow_dispatch:
   push:   # al cambiar el walk-forward, arranca sin esperar a la madrugada
     branches: [main]
