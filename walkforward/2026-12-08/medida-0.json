@@ -1,0 +1,40 @@
+{
+ "corte": 0,
+ "desde": "2026-04-20T00:00:00.000Z",
+ "hasta": "2026-06-11T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": -0.1123,
+   "dd": 0.2079,
+   "n": "Sesión (hora UTC), a favor {\"h\":13} + confirma Arbitraje contra BTC {\"z\":3} · sin filtro · cada operación dura 72 h · stop no",
+   "n_ops": 16,
+   "ret": -0.105,
+   "t": -0.93,
+   "tardeRet": -0.1129,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.0686,
+   "dd": 0.0556,
+   "n": "Sesión (hora UTC), a favor {\"h\":20} + confirma Bollinger rebote {\"n\":50,\"k\":3} · solo con poca volatilidad · cada operación dura 48 h · stop −3 %",
+   "n_ops": 18,
+   "ret": -0.0545,
+   "t": -2.39,
+   "tardeRet": -0.0826,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.0061,
+   "dd": 0.0785,
+   "n": "Primeras horas predicen el final del día {\"k\":2,\"hFin\":22} + confirma Bollinger rebote {\"n\":50,\"k\":3} · sin filtro · cada operación dura 120 h · stop −5 %",
+   "n_ops": 23,
+   "ret": 0.0226,
+   "t": 0.28,
+   "tardeRet": -0.0531,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "2026-12-08",
+ "tipo": "medida",
+ "sello": "5d53edd524d55c91608728d0e4fb1eea17807aa4ff128de970767d47c2aa93e8"
+}
