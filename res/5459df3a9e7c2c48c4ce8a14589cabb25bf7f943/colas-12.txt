@@ -1,0 +1,5 @@
+RESULTADO_EXAMEN {"tipo":"colas","seed":56,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.2}
+RESULTADO_EXAMEN {"tipo":"colas","seed":57,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.2}
+RESULTADO_EXAMEN {"tipo":"colas","seed":58,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.1}
+RESULTADO_EXAMEN {"tipo":"colas","seed":59,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.2}
+RESULTADO_EXAMEN {"tipo":"colas","seed":60,"gen":"v2","grupo":"sin ventaja","ventaja":false,"congelados":2,"delLab":0,"examinados":2,"lab":{},"hip":[["H1","SUSPENDIDO"],["H2","EVIDENCIA INSUFICIENTE"]],"aprobadosLab":0,"min":1.2}
