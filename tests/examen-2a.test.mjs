@@ -134,7 +134,10 @@ test("#571 · 2A · AUDITORÍA 6 · registro de aprobaciones corrupto o dudoso �
   assert.equal(mal((a) => { a.resultado = EX.sella({ ...a.resultado, selloCongelado: "0".repeat(64) }); }), 0, "de otro congelado");
   assert.equal(mal((a) => { a.congelado = EX.sella({ ...a.congelado, examen: { ...a.congelado.examen, desde: a.congelado.t } }); a.resultado = EX.sella({ ...a.resultado, selloCongelado: a.congelado.sello }); }), 0, "ventana que no es posterior a congelar");
   assert.equal(mal((a) => { delete a.resultado; }), 0, "sin examen");
-  assert.equal(EX.validaAprobaciones(doc(ok, { basura: 1 })).lista.length, 1, "una entrada rota no anula las buenas, pero nunca cuenta");
+  /* #578 · auditoría #577: una entrada rota hace dudoso TODO el documento → ERROR (no se abre nada); caducar no es estar roto */
+  const r1 = EX.validaAprobaciones(doc(ok, { basura: 1 })); assert.equal(r1.estado, "ERROR"); assert.equal(r1.lista.length, 0);
+  assert.equal(EX.validaAprobaciones(doc(ok)).estado, "OK"); assert.equal(EX.validaAprobaciones(doc()).estado, "SIN_APROBADAS"); assert.equal(EX.validaAprobaciones(null).estado, "ERROR");
+  const cad = JSON.parse(JSON.stringify(ok)); cad.resultado = EX.sella({ ...cad.resultado, vigenteHasta: new Date(Date.now() - 1000).toISOString() }); assert.equal(EX.validaAprobaciones(doc(cad)).estado, "SIN_APROBADAS");
 });
 
 // ---------- el bot real ----------
@@ -148,6 +151,13 @@ test("#572 · BOT · primero la aprobación demostrada; si no hay, el podio como
   assert.equal(aperturas(await ronda({ ...sinPodio, aprob: doc(aprobacion("m1", { g: met.g, n: met.n })) })).length, 1, "con aprobación demostrada abre aunque el podio no tenga nada listo");
   for (const o of [{ aprobFallo: 500 }, { aprobFallo: "red" }, { aprob: { roto: 1 } }, { aprob: doc({ ...aprobacion("m1", { g: met.g, n: met.n }), resultado: { estado: "APROBADO" } }) }, { aprob: doc(aprobacion("m1", { g: met.g, n: met.n, ahoraEx: Date.now() - 200 * DIA })) }])
     assert.equal(aperturas(await ronda({ ...sinPodio, ...o })).length, 0, "error o aprobación no válida = no es un aprobado: " + JSON.stringify(o).slice(0, 80));
+  /* #578 · auditoría #577 (hallazgo 1): y si NO se pueden leer bien, tampoco se usa el podio (falla cerrado); una aprobación solo CADUCADA sí deja seguir al podio */
+  for (const o of [{ aprobFallo: 500 }, { aprobFallo: "red" }, { aprob: { roto: 1 } }, { aprob: { protocolo: "2A-v1", aprobadas: [] } }, { aprob: doc({ ...aprobacion("m1", { g: met.g, n: met.n }), resultado: { estado: "APROBADO" } }) }])
+    assert.equal(aperturas(await ronda({ ...conPodio, ...o })).length, 0, "con podio y aprobaciones ilegibles: no abre · " + JSON.stringify(o).slice(0, 80));
+  assert.equal(aperturas(await ronda({ ...conPodio, aprobFallo: 404 })).length, 1, "404 (aún no existe): sigue al podio");
+  assert.equal(aperturas(await ronda({ ...conPodio, aprob: doc() })).length, 1, "documento bueno sin ninguna: sigue al podio");
+  assert.equal(aperturas(await ronda({ ...conPodio, aprob: doc(aprobacion("m1", { g: met.g, n: met.n, ahoraEx: Date.now() - 200 * DIA })) })).length, 1, "solo caducada: sigue al podio");
+  const We = await ronda({ ...conPodio, aprobFallo: 500 }); assert.ok(We.avisos.some((t) => /no he podido leer bien las aprobaciones/.test(t)));
   // con las dos cosas, manda la aprobación demostrada (aunque el podio diga otra cosa)
   const W = mundo({ lab: { aprobadas: [{ k: "otro", n: "otro", g: { a: 0, b: null, f: "sin filtro", h: 4, sl: 0 }, cuar: { ok: true } }], criptos: ["BTC"] }, aprob: doc(aprobacion("m1", { g: met.g, n: met.n })), quiere: [{ c: "BTC", dir: 1 }] });
   conecta(W); let elegido = null; const S0 = HL.deps.senales; HL.deps.senales = async (M0) => ((elegido = M0.x.k), { quiere: W.quiere }); HL.deps.metodo = null; await silencio(() => HL.ronda()); HL.deps.senales = S0; assert.equal(elegido, "m1");
@@ -234,4 +244,41 @@ test("#573 · 2D · ejecución adversa: cada operación una hora más tarde (mis
 test("#574 · 2C · umbrales contra la suerte calibrados con controles: t ≥ 3 en el examen, t ≥ 4 antes; el examen nuevo igual de exigente", async () => {
   const LAB = await import("../runner/caza-lab.mjs"); assert.ok(LAB.OOS_T >= 3 && LAB.IS_T >= 4 && LAB.OOS_N >= 30); assert.ok(EX.CRITERIOS.t >= LAB.OOS_T);
   assert.equal(LAB.significativo({ t: 3.9 }, { n: 40, t: 3.5 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 2.9 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 3 }), true);
+});
+
+test("#578 · auditoría #577 · el bot: clave no confirmada → no abre; ronda que va tarde → no abre; stop de propiedad no demostrada → no se cancela; tamaño que no cuadra → no recarga", async () => {
+  const base = { lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1 }] };
+  // clave
+  { const W = mundo(base); conecta(W); HL.deps.metodo = null; const f0 = W.fetch; W.fetch = async (u, o) => { if (o && o.body && JSON.parse(o.body).type === "extraAgents") return { ok: true, status: 200, json: async () => [] }; return f0(u, o); }; HL.deps.fetch = W.fetch; globalThis.fetch = W.fetch;
+    await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "clave no autorizada: no abre"); }
+  { const W = mundo(base); conecta(W); HL.deps.metodo = null; const f0 = W.fetch; W.fetch = async (u, o) => { if (o && o.body && JSON.parse(o.body).type === "extraAgents") throw new Error("fetch failed"); return f0(u, o); }; HL.deps.fetch = W.fetch; globalThis.fetch = W.fetch;
+    await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "no se puede consultar: no abre"); }
+  // tarde
+  { const W = mundo(base); conecta(W); HL.deps.metodo = null; HL.deps.limiteAbrir = -1; try { await silencio(() => HL.ronda()); } finally { delete HL.deps.limiteAbrir; } assert.equal(aperturas(W).length, 0, "ronda tarde: no abre"); }
+  { const W = await ronda({}); assert.equal(aperturas(W).length, 1, "control: con todo en orden, abre"); }
+});
+
+test("#578 · auditoría #577 (hallazgo 2): si el tamaño de una posición del bot cambia sin que lo haga él, ya no la recarga", async () => {
+  const pos = [{ c: "ETH", szi: 0.3 }], lab = { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] };
+  const W = mundo({ lab, pos, quiere: [] }); W.estadoIni = { ...(W.estadoIni || {}), pm: { ETH: { h: 168, sl: 0.08, k: "m1", t0: Date.now() - 5 * 3600e3, sz: 2 } } }; conecta(W); HL.deps.metodo = null;
+  await silencio(() => HL.ronda()); assert.equal(W.ordenes.filter((o) => !o.reduce && !o.stop).length, 0, "no recarga lo que otro ha reducido"); assert.ok(W.avisos.some((t) => /tamaño de una posición del bot ha cambiado/.test(t)));
+  assert.deepEqual(abiertas(W).map((p) => p.c), ["ETH"], "y no la cierra por eso");
+});
+
+test("#578 · auditoría #577 (hallazgo 8): un registro que no se puede leer NO es un registro vacío (ni examina, ni congela, ni publica)", { timeout: 60000 }, async () => {
+  const RG = await import("../runner/registro.mjs"), A = RG.almacenGit({ url: "/ruta/que/no/existe.git", espera: async () => {} });
+  assert.equal((await A.lista()).ok, false);
+  let pub = 0; await assert.rejects(EX.rondaExamenes({ almacen: A, ahora: Date.now(), T: [Date.now() - 3600e3], candidatos: [cand()], medir: () => BUENA, reconstruye: () => null }), /no he podido leer el registro/);
+  const LAB = await import("../runner/caza-lab.mjs"), o = {}; Object.defineProperty(o, "__examen", { value: { T: [Date.now() - 3600e3], candidatos: [cand()], reconstruye: () => null, medir: () => BUENA } });
+  await assert.rejects(LAB.rondaDeExamenes(o, { almacen: A, publica: async () => { pub++; return true; }, log: () => {}, aviso: async () => {} })); assert.equal(pub, 0, "no se publica una lista vacía");
+  // un registro de verdad que aún no tiene la rama: sí se puede empezar de cero
+  const dir = mkdtempSync(path.join(tmpdir(), "exa-")), bare = path.join(dir, "r.git"); execSync(`git init -q --bare "${bare}"`);
+  const cwd = process.cwd(); process.chdir(dir); try { const B = RG.almacenGit({ url: bare, espera: async () => {} }); const L = await B.lista(); assert.equal(L.ok, true); assert.equal(L.congelados.length, 0); } finally { process.chdir(cwd); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("#578 · auditoría #577 (hallazgo 9): sin veredicto claro, como mucho 2 exámenes por estrategia, y cada congelado lleva su número de intento", async () => {
+  const A = EX.almacenMemoria(); let t = Date.now() - 400 * DIA; const T = horas(t - 30 * DIA, Date.now()), poco = () => ({ ...BUENA, n: 5 });
+  for (let k = 0; k < 5; k++) { await EX.rondaExamenes({ almacen: A, ahora: t, T: T.filter((x) => x < t), candidatos: [cand("a")], medir: poco, reconstruye: (c) => ({ huella: c.huella }) }); t += 92 * DIA; }
+  const C = [...A.F].filter(([r]) => /congelados/.test(r)).map(([, v]) => JSON.parse(v)).sort((a, b) => a.intento - b.intento);
+  assert.equal(C.length, EX.MAX_SIN_VEREDICTO, "dos exámenes con evidencia insuficiente y no más"); assert.deepEqual(C.map((c) => c.intento), [1, 2]);
 });

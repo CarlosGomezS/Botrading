@@ -17,13 +17,13 @@ const busqueda = (o) => JSON.stringify({ probadas: o.probadas, pesos: o.pesos, c
 test("#571 · 2A · laboratorio real: congela hace 100 días, examina hoy UNA vez, y el examen no vuelve a la búsqueda", { timeout: 2400000 }, async () => {
   // (el mercado de mentira tiene 570 días que acaban «ahora»: hace 100 días se usa uno que acaba entonces; hoy, el mismo tipo y semilla hasta hoy,
   //  con la memoria del laboratorio de entonces: lo de la ventana del examen son datos que el de hace 100 días no tenía)
-  const A = EX.almacenMemoria(), pubs = []; OFF = -100 * DIA; const W0 = mundo("inercia_fuerte", 2); const o1 = await ronda(W0);
+  const A = EX.almacenMemoria(), pubs = []; OFF = -100 * DIA; const W0 = mundo("tendencia_regimenes", 2); await ronda(W0); const o1 = await ronda(W0);   /* #574: con los umbrales de la 2C, dos rondas en un mercado con ventaja clara */
   assert.ok(o1.aprobadas.length > 0, "en un mercado con ventaja el procedimiento anterior aprueba algo (candidatos)");
   const r1 = await LAB.rondaDeExamenes(o1, { almacen: A, publica: async (d) => pubs.push(d), log: () => {}, ahora: Date.now() });
   assert.ok(r1.congelados.length >= 1 && r1.congelados.length <= EX.MAX_CONGELA_SEMANA); assert.equal(r1.examinados.length, 0, "recién congelados: nada que examinar");
   for (const c of r1.congelados) assert.ok(Date.parse(c.examen.desde) > Date.now(), "la ventana empieza DESPUÉS de congelar");
   // hoy: la ventana ya ha terminado → se examina (una sola vez)
-  OFF = 0; const W = mundo("inercia_fuerte", 2); W.st.lab = W0.st.lab; W.st.vistas = W0.st.vistas; const o2 = await ronda(W), antes = JSON.stringify(o2);
+  OFF = 0; const W = mundo("tendencia_regimenes", 2); W.st.lab = W0.st.lab; W.st.vistas = W0.st.vistas; const o2 = await ronda(W), antes = JSON.stringify(o2);
   const r2 = await LAB.rondaDeExamenes(o2, { almacen: A, publica: async (d) => pubs.push(d), log: () => {}, ahora: Date.now() });
   assert.equal(r2.examinados.length, r1.congelados.length, "se examinan exactamente los congelados");
   for (const x of r2.examinados) assert.ok([EX.AP, EX.SU, EX.EI].includes(x.estado), x.estado + " (" + x.motivos.join("; ") + ")");

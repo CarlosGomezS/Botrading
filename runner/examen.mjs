@@ -20,7 +20,7 @@ export const PROTOCOLO = "2A-v2";   /* #573 · v2: + ganar entrando una hora tar
 //   criterios actuales (más estrictos): un resultado antiguo sin la medida nueva no aprueba.
 export const PROTOCOLOS_OK = ["2A-v1", PROTOCOLO];
 export const H = 3600e3, DIA = 864e5;
-export const DIAS_EXAMEN = 90, EMBARGO_H = 24, VIGENCIA_DIAS = 90, MAX_CONGELA_SEMANA = 5, ESPERA_DATOS_DIAS = 14;
+export const DIAS_EXAMEN = 90, EMBARGO_H = 24, VIGENCIA_DIAS = 90, MAX_CONGELA_SEMANA = 5, ESPERA_DATOS_DIAS = 14, MAX_SIN_VEREDICTO = 2;
 // mismos umbrales que el examen oculto de siempre (caza-lab.mjs: OOS_N, OOS_T, pf ≥ 1, caída < 30 %, costes dobles); una prueba comprueba que nunca son más laxos
 export const CRITERIOS = Object.freeze({ n: 30, t: 3, pf: 1, ddMax: 0.3 });   /* #574 · 2C: t ≥ 3 (antes 2), igual que el laboratorio */
 export const AP = "APROBADO", SU = "SUSPENDIDO", EI = "EVIDENCIA INSUFICIENTE", NR = "NO REPRODUCIBLE";
@@ -36,13 +36,13 @@ const iso = (t) => new Date(t).toISOString();
 export const semanaDe = (t) => Math.floor(t / (7 * DIA));
 
 // 1) congelar un candidato. Su id depende de la estrategia y de la SEMANA: si el laboratorio se relanza, no se duplica.
-export function congela({ k, g, n, ns, huella, origen = "laboratorio", nota = null, ahora, datosHasta, codigo = "" }) {
+export function congela({ k, g, n, ns, huella, origen = "laboratorio", nota = null, ahora, datosHasta, codigo = "", intento = 1 }) {
   if (!k || !g || typeof g !== "object" || !n || !huella) throw new Error("candidato incompleto: no se congela");
   if (!(Number.isFinite(ahora) && Number.isFinite(datosHasta))) throw new Error("fechas no válidas: no se congela");
   if (datosHasta > ahora + H) throw new Error("hay datos con fechas futuras: no se congela nada");
   const desde = Math.ceil((Math.max(ahora, datosHasta) + EMBARGO_H * H) / H) * H, hasta = desde + DIAS_EXAMEN * DIA;
   return sella({ tipo: "congelado", protocolo: PROTOCOLO, id: sha(`${PROTOCOLO}|${k}|${semanaDe(ahora)}`).slice(0, 20), k: String(k), g, n: String(n), ns: Array.isArray(ns) ? ns.map(String) : undefined, huella: String(huella), origen,
-    nota: Number.isFinite(+nota) ? +(+nota).toFixed(4) : null, t: iso(ahora), datosHasta: iso(datosHasta), examen: { desde: iso(desde), hasta: iso(hasta), dias: DIAS_EXAMEN }, criterios: { ...CRITERIOS }, codigo: String(codigo || "").slice(0, 40) }); }
+    nota: Number.isFinite(+nota) ? +(+nota).toFixed(4) : null, t: iso(ahora), datosHasta: iso(datosHasta), examen: { desde: iso(desde), hasta: iso(hasta), dias: DIAS_EXAMEN }, criterios: { ...CRITERIOS }, intento: +intento || 1,   /* #578 · cuántas veces se ha examinado esta estrategia (se cuentan todas) */ codigo: String(codigo || "").slice(0, 40) }); }
 
 export const congeladoOk = (c) => selloOk(c) && c.tipo === "congelado" && PROTOCOLOS_OK.includes(c.protocolo) && !!c.id && !!c.k && !!c.g && typeof c.g === "object" && !!c.n && !!c.huella && !!c.examen
   && Date.parse(c.examen.desde) > Date.parse(c.t) && Date.parse(c.examen.hasta) > Date.parse(c.examen.desde) && Date.parse(c.datosHasta) <= Date.parse(c.t) + H;
@@ -88,13 +88,17 @@ export function aprobacionesDe(congelados, resultados, ahora) { const C = new Ma
 // el BOT REAL: valida el archivo de aprobaciones. Cualquier duda (no existe, roto, sello que no cuadra, caducada, otro protocolo,
 //   resultado que no cumple los criterios…) = NO hay aprobación → no se abre nada nuevo. Nunca se interpreta un error como un aprobado.
 export function validaAprobaciones(j, ahora = Date.now()) {
-  if (!j || typeof j !== "object" || j.protocolo !== PROTOCOLO || !Array.isArray(j.aprobadas)) return { lista: [], motivo: "no hay un registro de aprobaciones válido" };
-  const out = []; let malas = 0;
+  // #578 · auditoría #577 (hallazgo 1): «no hay aprobadas» (documento bueno, ninguna vigente) ≠ «no sé si las hay» (documento roto, de otro protocolo
+  //   o con una entrada manipulada). estado: OK · SIN_APROBADAS · ERROR. Con ERROR el bot no abre nada nuevo (ni siquiera con el podio).
+  if (!j || typeof j !== "object" || j.protocolo !== PROTOCOLO || !Array.isArray(j.aprobadas)) return { estado: "ERROR", lista: [], malas: 0, motivo: "el registro de aprobaciones no es válido (roto o de otro protocolo)" };
+  const out = []; let malas = 0, rotas = 0;
   for (const a of j.aprobadas) { const c = a && a.congelado, r = a && a.resultado;
-    const ok = congeladoOk(c) && resultadoOk(r, c) && r.estado === AP && veredicto(r.medida).estado === AP && Date.parse(r.vigenteHasta) > ahora && Date.parse(r.vigenteHasta) <= Date.parse(c.examen.hasta) + VIGENCIA_DIAS * DIA;
+    if (!(congeladoOk(c) && resultadoOk(r, c))) { rotas++; malas++; continue; }   // sello o estructura que no cuadra: algo raro
+    const ok = r.estado === AP && veredicto(r.medida).estado === AP && Date.parse(r.vigenteHasta) > ahora && Date.parse(r.vigenteHasta) <= Date.parse(c.examen.hasta) + VIGENCIA_DIAS * DIA;
     if (!ok) { malas++; continue; } if (out.some((x) => x.k === c.k)) continue;
     out.push({ k: c.k, g: c.g, n: c.n, ns: c.ns, demostrada: { id: c.id, examen: c.examen, vigenteHasta: r.vigenteHasta } }); }
-  return { lista: out, malas, motivo: out.length ? "" : malas ? `${malas} aprobación(es) no válidas (sello, fechas, vigencia o criterios)` : "ninguna estrategia ha superado todavía el examen nuevo" }; }
+  if (rotas) return { estado: "ERROR", lista: [], malas, motivo: `${rotas} aprobación(es) con el sello o los datos dañados` };
+  return { estado: out.length ? "OK" : "SIN_APROBADAS", lista: out, malas, motivo: out.length ? "" : malas ? `${malas} aprobación(es) caducadas o que ya no cumplen los criterios` : "ninguna estrategia ha superado todavía el examen nuevo" }; }
 
 // 3) UNA RONDA: examinar lo que toque (una sola vez) y congelar candidatos nuevos. almacen = { lista(), escribeUnaVez(ruta, doc) }.
 //   candidatos = [{ k, g, n, ns, huella, nota }] ordenados de mejor a peor (solo con datos ANTERIORES a congelar).
@@ -116,7 +120,10 @@ export async function rondaExamenes({ almacen, ahora = Date.now(), T, candidatos
     for (const x of candidatos) { if (cupo <= 0) break; const deK = C.filter((c) => c.k === String(x.k));
       if (deK.some((c) => !conResultado.has(c.id))) continue;   // ya tiene un examen abierto
       if (deK.some((c) => conResultado.has(c.id) && (!R.has(c.id) || R.get(c.id).estado === SU))) continue;   // suspendida (o resultado dañado): no se vuelve a intentar
-      let rec; try { rec = congela({ ...x, ahora, datosHasta: T[T.length - 1], codigo }); } catch (e) { log("🎓 " + e.message); break; }
+      // #578 · auditoría #577 (hallazgo 9): cada examen es otra oportunidad de aprobar por suerte. Sin veredicto claro (EVIDENCIA INSUFICIENTE o NO
+      //   REPRODUCIBLE) se permiten como mucho MAX_SIN_VEREDICTO exámenes por estrategia; renovar una aprobada sí se puede (con datos nuevos).
+      if (deK.filter((c) => R.has(c.id) && [EI, NR].includes(R.get(c.id).estado)).length >= MAX_SIN_VEREDICTO) continue;
+      let rec; try { rec = congela({ ...x, ahora, datosHasta: T[T.length - 1], codigo, intento: deK.length + 1 }); } catch (e) { log("🎓 " + e.message); break; }
       if (idsC.has(rec.id)) continue;
       const w = await almacen.escribeUnaVez(rutaCongelado(rec.id), rec); if (!w.ok) { log("🎓 no he podido congelar un candidato; se intentará en otra ronda"); break; }
       idsC.add(rec.id); if (w.existia) { res.repetidosEvitados++; continue; } C.push(rec); cupo--; res.congelados.push({ id: rec.id, n: rec.n, examen: rec.examen }); } }

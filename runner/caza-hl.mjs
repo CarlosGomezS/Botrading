@@ -94,13 +94,13 @@ export async function datos(log) {
 // Simulación de cartera: plazas iguales; cada operación [i0, coin, dir, i1] ocupa una plaza de i0 a i1 (horas). Se paga comisión+deslizamiento al
 // entrar y al salir, y cada hora la financiación (dir=+1 comprado paga si la tasa es positiva; dir=-1 corto la cobra).
 // v465 · al saltar un stop a mercado se vende PEOR que el precio del stop: 0,3 % de deslizamiento (antes 0,1 %)
-export const STOP_SLIP = 0.003;
+export const STOP_SLIP = 0.003, STOP_TOPE = 0.10;   /* #578 · el tope de precio del stop real (hl-real.mjs: ordenStop, ±10 %) */
 // v2.0 · #563 · 🛟 STOP DE EMERGENCIA TAMBIÉN EN EL LABORATORIO (2.ª auditoría, punto 8): el bot real pone a TODA posición sin stop uno al 25 %
 //   (hl-real.mjs → STOP_EMERG). Antes el laboratorio dejaba correr esas pérdidas y podía contar como ganadora una operación que el bot real
 //   habría cerrado perdiendo un 25 %. Ahora las dos cuentas son iguales.
 export const STOP_EMERG_LAB = 0.25;
 export const stopReal = (s) => (+s > 0 ? +s : STOP_EMERG_LAB);
-export const EVAL0 = 220, HUECO_MAX = 24;
+export const EVAL0 = 220, HUECO_MAX = 6;   /* #578 · auditoría #577 (hallazgo 14): antes 24 h; un hueco largo relleno con precio plano podía esconder una caída y un stop */
 export function validaBTC(T, D) { if (!D.BTC || D.BTC.k.size < T.length * 0.8) throw new Error("BTC no tiene historia suficiente: paro el examen");
   const q = huecos(T, D.BTC); if (q.velas > HUECO_MAX || q.fund > HUECO_MAX || q.sinFund) throw new Error("BTC tiene huecos en los datos: paro el examen"); }
 // v466 · cuenta, dentro del periodo examinado, el mayor hueco seguido de velas y de financiación, y si la financiación empieza tarde
@@ -117,7 +117,11 @@ export function salidaStop(d, i, p0, dir, sl, cm = 1) {   /* #568 · cm: con cos
   const ab = d.O && d.O[i] > 0 ? d.O[i] : d.C[i - 1] > 0 ? d.C[i - 1] : stopPx,   // v467 · apertura REAL de la vela (si falta, el cierre anterior)
     base = dir > 0 ? Math.min(stopPx, ab) : Math.max(stopPx, ab), slip = Math.max(STOP_SLIP * cm, 0.25 * cm * Math.abs(ext - base) / base);
   let px = dir > 0 ? base * (1 - slip) : base * (1 + slip); px = dir > 0 ? Math.max(px, ext) : Math.min(px, ext);
-  return Math.min(dir * (px / p0 - 1), -sl - STOP_SLIP * cm); }   // nunca mejor que la regla anterior (stop − 0,3 %)
+  let r = Math.min(dir * (px / p0 - 1), -sl - STOP_SLIP * cm);   // nunca mejor que la regla anterior (stop − 0,3 %)
+  // #578 · auditoría #577 (hallazgo 3): el stop real es «a mercado» con un tope del 10 % (STOP_TOPE). Si el precio SALTA más allá de ese tope, la orden
+  //   no se llena y la posición sigue abierta hasta que el bot la cierra en su siguiente ronda (≈ al cierre de esta vela). Se toma el PEOR de los dos.
+  if (dir > 0 ? ab < stopPx * (1 - STOP_TOPE) : ab > stopPx * (1 + STOP_TOPE)) { const c = d.C[i] > 0 ? d.C[i] : ab; r = Math.min(r, dir * (c / p0 - 1) - STOP_SLIP * cm); }
+  return r; }
 // v465 · 📉 CAÍDA MÁXIMA HORA A HORA: la cuenta se valora cada hora con las posiciones abiertas a precio de mercado (más financiación y comisión de
 //   entrada), no solo al cerrar operaciones. Así una posición que cae un 30 % y se recupera SÍ cuenta como caída. Mismas reglas que cartera().
 export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
@@ -125,9 +129,9 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
   const fin = Math.min(i1, ...[...new Set(ev.map((o) => o[1]))].map((c) => M[c].C.length - 1)), finOps = ev.reduce((a, o) => Math.max(a, o[3]), i1);
   for (let h = i0; h <= Math.min(fin, finOps, i1 - 1); h++) {   // v1.0 · G6-I5 · nunca mira más allá de i1 (antes, una posición abierta antes del corte seguía mirando los días del examen oculto)
     for (let j = ab.length - 1; j >= 0; j--) { const a = ab[j], d = M[a.c];
-      if (!a.cerr && h > a.i) { a.fund += a.dir * (d.F[h - 1] || 0); let r = null;
+      if (!a.cerr && h > a.i) { if (h >= a.i + 2) a.fund += a.dir * (d.F[h] || 0); let r = null;   /* #578 · financiación con su hora real (ver cartera) */
         if (a.sl > 0) r = salidaStop(d, h, a.p0, a.dir, a.sl, cm);
-        if (r == null && h >= a.f) r = a.dir * (d.C[h] / a.p0 - 1);
+        if (r == null && h >= a.f) { r = a.dir * (d.C[h] / a.p0 - 1); if (h + 1 <= i1 - 1) a.fund += a.dir * (d.F[h + 1] || 0); }
         if (r != null) { r -= a.fund + 2 * COST * cm; eq += (r * a.e) / plazas; a.cerr = 1; } }
       if (h >= a.f) ab.splice(j, 1); }   // como en cartera(): una posición cerrada por stop ocupa su plaza hasta su hora de fin
     while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; if (ab.length < plazas && !ab.some((a) => a.c === o[1])) ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: stopReal(o[4] != null ? o[4] : sl) }); }
@@ -141,7 +145,12 @@ export function tDias(vals, nb) { let sB = 0, qB = 0; for (const v of vals) { sB
 export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1, opt = null) {   /* #570 · opt.detalle: además, la serie diaria de la cartera y cada operación (solo para medir; no cambia nada) */   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
   const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]);
   let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [], TR = opt && opt.detalle ? [] : null;
-  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so, cm); if (z != null) { r = z; fin = i; break; } } o.finR = fin;   /* #568 · el día REAL en que cierra (antes, el previsto) */ if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } for (let i = o[0]; i < fin && i < d.F.length; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
+  const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null, porS = false;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so, cm); if (z != null) { r = z; fin = i; porS = true; break; } } o.finR = fin;   /* #568 · el día REAL en que cierra (antes, el previsto) */ if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } const ultF = Math.min(porS ? fin : fin + 1, i1 - 1, d.F.length - 1);
+    // #578 · auditoría #577 (hallazgo 15): la financiación se paga al EMPEZAR cada hora (la fila F[j] es el pago de la hora T[j]). Se entra al cierre de la
+    //   vela o[0] (justo después del pago de T[o[0]+1]), así que el primer pago es el de T[o[0]+2]; al cerrar por tiempo (cierre de la vela fin) se paga
+    //   también el de T[fin+1], y si salta el stop durante la vela fin, hasta el de T[fin]. Antes se contaba F[o[0]]…F[fin−1]: cobraba un pago que ya
+    //   había pasado (justo el que usa H2 para elegir) y se dejaba el último. Nunca más allá del final del tramo.
+    for (let i = o[0] + 2; i <= ultF; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
   // v2.0 · #563 · 📅 t POR DÍAS (2.ª auditoría, puntos 4 y 5): las operaciones que cierran el mismo día se suman en un solo resultado de cartera.
   //   Antes, 10 criptos que caían juntas contaban como 10 pruebas independientes y la t salía inflada (por eso aprobaban métodos con datos al azar).
   const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o.finR != null ? o.finR : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq); bl.set(b, (bl.get(b) || 0) + (r / plazas) * e); if (TR) TR.push([o[0], o[1], o[2], r, o.finR != null ? o.finR : Math.min(o[3], i1 - 1)]); };   /* #568 · día real de cierre y peso por el capital de la cartera */
