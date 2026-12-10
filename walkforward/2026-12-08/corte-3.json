@@ -1,0 +1,51 @@
+{
+ "F": "2026-10-09T00:00:00.000Z",
+ "datosHasta": "2026-10-08T23:00:00.000Z",
+ "elegidos": [
+  {
+   "g": {
+    "a": 47,
+    "b": null,
+    "f": "sin filtro",
+    "h": 168,
+    "sl": 0
+   },
+   "huella": "845f9c582983a634e5b8a1952343e5b3f190baded00d6fe6e3be2f025ad7fffe",
+   "k": "casi:Sesión (hora UTC), contra {\"h\":0} · sin filtro · cada operación dura 168 h · stop no",
+   "n": "Sesión (hora UTC), contra {\"h\":0} · sin filtro · cada operación dura 168 h · stop no",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 60,
+    "b": null,
+    "f": "solo con poca volatilidad",
+    "h": 168,
+    "sl": 0.08
+   },
+   "huella": "3cdda31bbefa16a5b10e479e607de81dee29ae64cff821bd067bf1e594bfd088",
+   "k": "casi:Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 168 h · stop −8 %",
+   "n": "Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 168 h · stop −8 %",
+   "tipo": "casi"
+  },
+  {
+   "g": {
+    "a": 38,
+    "b": 51,
+    "f": "solo con mucha volatilidad",
+    "h": 72,
+    "sl": 0.05
+   },
+   "huella": "c9746aca74017968421612479feade823a0f1071c7a35605baa807c048915662",
+   "k": "casi:Ruptura de volatilidad {\"k\":2} + confirma Sesión (hora UTC), contra {\"h\":13} · solo con mucha volatilidad · cada operación dura 72 h · stop −5 %",
+   "n": "Ruptura de volatilidad {\"k\":2} + confirma Sesión (hora UTC), contra {\"h\":13} · solo con mucha volatilidad · cada operación dura 72 h · stop −5 %",
+   "tipo": "casi"
+  }
+ ],
+ "k": 3,
+ "serie": "2026-12-08",
+ "t": "2026-12-10T00:22:46.622Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "2f9df884aea8022d01635552b61db2f1c445198acbcc241e2e7eb17c2e65af89"
+}
