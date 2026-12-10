@@ -1,0 +1,40 @@
+{
+ "corte": 2,
+ "desde": "2026-08-18T00:00:00.000Z",
+ "hasta": "2026-10-09T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": -0.0077,
+   "dd": 0.0077,
+   "n": "Bollinger rebote {\"n\":20,\"k\":2} + confirma Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 72 h · stop −3 %",
+   "n_ops": 2,
+   "ret": -0.0064,
+   "t": -0.91,
+   "tardeRet": 0.0149,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.1285,
+   "dd": 0.0951,
+   "n": "Bollinger ruptura {\"n\":20,\"k\":2} + confirma Arbitraje contra BTC {\"z\":2} · solo con mucha volatilidad · cada operación dura 120 h · stop no",
+   "n_ops": 22,
+   "ret": 0.1376,
+   "t": 1.52,
+   "tardeRet": 0.1585,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.1789,
+   "dd": 0.1696,
+   "n": "MACD {\"f\":5,\"s\":35,\"g\":5} + confirma Bollinger ruptura {\"n\":20,\"k\":3} · solo con mucha volatilidad · cada operación dura 48 h · stop −3 %",
+   "n_ops": 30,
+   "ret": -0.1463,
+   "t": -4.16,
+   "tardeRet": -0.1977,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "2026-12-08",
+ "tipo": "medida",
+ "sello": "e3a609b029db4c9c7aa5f45f04deb139cad4785439d96763e102206f84062a8d"
+}
