@@ -1,0 +1,40 @@
+{
+ "corte": 3,
+ "desde": "2026-10-17T00:00:00.000Z",
+ "hasta": "2026-12-08T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": -0.2843,
+   "dd": 0.3402,
+   "n": "Sesión (hora UTC), contra {\"h\":0} · sin filtro · cada operación dura 168 h · stop no",
+   "n_ops": 40,
+   "ret": -0.2712,
+   "t": -2.33,
+   "tardeRet": -0.2663,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.088,
+   "dd": 0.1532,
+   "n": "Financiación extrema, contra {\"t\":0.00005} · solo con poca volatilidad · cada operación dura 168 h · stop −8 %",
+   "n_ops": 15,
+   "ret": -0.0745,
+   "t": -0.79,
+   "tardeRet": -0.085,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.0643,
+   "dd": 0.1738,
+   "n": "Ruptura de volatilidad {\"k\":2} + confirma Sesión (hora UTC), contra {\"h\":13} · solo con mucha volatilidad · cada operación dura 72 h · stop −5 %",
+   "n_ops": 29,
+   "ret": -0.0263,
+   "t": -0.19,
+   "tardeRet": -0.1158,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "2026-12-08",
+ "tipo": "medida",
+ "sello": "0360e7ce5cd461b9bd4a2b7a9c2ec2eb13dd4c395b962ebc9390c13d8ce8477d"
+}
