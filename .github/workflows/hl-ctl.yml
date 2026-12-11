@@ -34,7 +34,9 @@ jobs:
         if: steps.guardar.outputs.parado == '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/hl-real.yml/dispatches" -f ref=main -f "inputs[accion]=ronda"
+          CTL_T: ${{ steps.guardar.outputs.ctl_t }}
+        # #580 · por hl-orden.yml (no se queda en cola detrás de la ronda programada) y con la hora del guardado: la ronda espera a ver «parado»
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/hl-orden.yml/dispatches" -f ref=main -f "inputs[accion]=ronda" -f "inputs[ctl_t]=$CTL_T"
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:

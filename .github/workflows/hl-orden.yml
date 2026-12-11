@@ -1,0 +1,61 @@
+name: Hyperliquid · orden inmediata (cerrar ya)
+# #580 · lo lanzan la app (botón «Cerrar» de una posición) y «Cerrar todo» (a través de hl-ctl.yml). Va APARTE del horario de hl-real.yml para no
+#   quedarse en cola detrás de la ronda programada (que espera hasta el cierre de la vela). Cerrar con órdenes «solo reducir» es seguro aunque
+#   coincida con una ronda. La orden de cerrar una posición llega CIFRADA: en este registro público nunca aparece qué cripto es.
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "ronda (tras «Cerrar todo») o cierra (una o varias posiciones)"
+        default: "cierra"
+      orden:
+        description: "orden cifrada de la app (solo para cierra)"
+        required: false
+        default: ""
+      ctl_t:
+        description: "hora del guardado de ajustes que la lanza (solo para ronda)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  ya:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Librerías de firma
+        run: |
+          mkdir -p /tmp/hl && cd /tmp/hl && npm init -y >/dev/null && npm i --no-audit --no-fund --ignore-scripts --before=2026-06-01 ethers@6.13.4 @msgpack/msgpack@2.8.0 >/dev/null
+          ln -s /tmp/hl/node_modules "$GITHUB_WORKSPACE/runner/node_modules"
+      - name: Cerrar
+        env:
+          HL_AGENT_KEY: ${{ secrets.HL_AGENT_KEY }}
+          HL_WALLET: ${{ secrets.HL_WALLET }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACCION: ${{ inputs.accion }}
+          ORDEN: ${{ inputs.orden }}
+          CTL_T: ${{ inputs.ctl_t }}
+          FORZAR: "1"
+        run: |
+          case "${ACCION}" in ronda|cierra) ;; *) echo "acción no válida"; exit 1;; esac
+          node runner/hl-real.mjs "${ACCION}"
+      - name: 🚨 Avisar por Telegram si algo ha fallado
+        if: failure()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          QUE: ${{ github.workflow }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || exit 0
+          curl -s -m 20 -o /dev/null --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=🚨 CriptoBot: ha fallado «$QUE» ($(TZ=Europe/Madrid date +'%d/%m %H:%M')). Se volverá a intentar solo; si te llega varias veces seguidas, avísame. Detalle: $ENLACE" "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" || true
