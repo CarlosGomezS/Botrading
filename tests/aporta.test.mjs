@@ -49,7 +49,7 @@ test("de punta a punta: 2 trozos → solo uno lo procesa → respuesta cifrada e
 test("el investigador examina las ideas aportadas y la app tiene el chat con botón flotante", () => {
   const inv = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(inv, /ideas de tus aportes examinadas/); assert.match(inv, /mem\.apRes = /); assert.match(inv, /LO QUE TE HA ENSEÑADO EL USUARIO/);
-  assert.match(H, /function chatMonta\(\)/); assert.match(H, /actions\/workflows\/aporta\.yml\/dispatches/); assert.match(H, /await cifra\(JSON\.stringify\(\{id,t:pe\.t,txt,adj\}\),p\)/);
+  assert.match(H, /function chatMonta\(\)/); assert.match(H, /actions\/workflows\/aporta\.yml\/dispatches/); assert.match(H, /await cifra\(JSON\.stringify\(\{id,t:pe\.t,txt,adj:adj\.map\(a=>\(\{nombre:a\.nombre,tipo:a\.tipo,b64:a\.b64\}\)\),modelo:apModelo\(\)\}\),p\)/);   /* #584 · + el modelo elegido, todo cifrado */
   const y = fs.readFileSync(new URL("../.github/workflows/aporta.yml", import.meta.url), "utf8"); assert.match(y, /INPUT_TROZO: \$\{\{ inputs\.trozo \}\}/); assert.doesNotMatch(y, /run:.*\$\{\{ inputs/, "los datos nunca se meten en el comando");
 });
 

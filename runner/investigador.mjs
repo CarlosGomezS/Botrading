@@ -143,12 +143,14 @@ export const CF_MODELOS = ["@cf/openai/gpt-oss-120b", "@cf/meta/llama-3.3-70b-in
 //   y las que siguen pensando se cortan. Antes se esperaba a TODAS (una lenta podía tardar 4 minutos más aunque las otras ya hubieran contestado).
 export async function consultaIA(prompt, o = {}) {
   const G = env("GROQ_KEY"), O = env("OPENROUTER_KEY"), N = env("NVIDIA_KEY"), Z = env("ZAI_KEY"), T = [], ab = o.vale ? new AbortController() : null, sg = ab ? ab.signal : null;
-  if (o.reserva) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN");
+  // v2.0 · #584 · o.solo = ["groq", "nvidia", …]: solo esos proveedores (el selector de modelo del chat). Sin o.solo, todos como siempre.
+  const usa = (k) => !Array.isArray(o.solo) || o.solo.includes(k);
+  if (o.reserva && usa("cloudflare")) { const CA = env("CF_ACCOUNT_ID"), CT = env("CF_AI_TOKEN");
     if (CA && CT && /^[a-f0-9]{32}$/i.test(CA)) T.push(pregunta(`https://api.cloudflare.com/client/v4/accounts/${CA}/ai/v1/chat/completions`, CT, CF_MODELOS, prompt, {}, 6000, sg)); }
-  if (G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK, sg)));
-  if (O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" }, 7000, sg)));
-  if (N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt, {}, 7000, sg) : null)));
-  if (Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt, {}, 7000, sg));
+  if (usa("groq") && G) T.push(vivos("https://api.groq.com/openai/v1/models", G).then((ms) => pregunta("https://api.groq.com/openai/v1/chat/completions", G, ms.length ? ms : ["openai/gpt-oss-120b"], prompt.slice(0, GROQ_CHARS), {}, GROQ_MAXTOK, sg)));
+  if (usa("openrouter") && O) T.push(vivos("https://openrouter.ai/api/v1/models", "", (id) => /:free$/.test(id)).then((ms) => pregunta("https://openrouter.ai/api/v1/chat/completions", O, ms.length ? ms : ["openrouter/auto"], prompt, { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" }, 7000, sg)));
+  if (usa("nvidia") && N) T.push(vivos("https://integrate.api.nvidia.com/v1/models", N).then((ms) => (ms.length ? pregunta("https://integrate.api.nvidia.com/v1/chat/completions", N, ms, prompt, {}, 7000, sg) : null)));
+  if (usa("zai") && Z) T.push(pregunta("https://api.z.ai/api/paas/v4/chat/completions", Z, ["glm-4.7-flash", "glm-4.5-flash"], prompt, {}, 7000, sg));
   if (!T.length) return [];
   if (o.vale) return await new Promise((ok) => { const R = []; let n = T.length, tg = null, hecho = false;
     const fin = () => { if (hecho) return; hecho = true; clearTimeout(tg); clearTimeout(t0); ab.abort(); ok(R.slice()); }, t0 = setTimeout(fin, 280000);

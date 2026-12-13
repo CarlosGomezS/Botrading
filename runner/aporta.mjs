@@ -130,8 +130,9 @@ async function modelosGemini(KEY) {
   } catch (e) {}
   return ["gemini-2.5-flash", "gemini-2.0-flash"]; }
 // v1.0 · #529 · con TOPE de tiempo: antes, si Gemini iba lento, cada modelo esperaba hasta 4 min y el mensaje tardaba muchísimo en contestarse
-export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 60e3) {
-  for (const m of await modelosGemini(KEY)) for (let t = 0; t < 2; t++) { const queda = hasta - Date.now(); if (queda < 20000) { log("Gemini: sin tiempo, paso a las otras IAs"); return null; }
+export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 60e3, o = {}) {
+  const ms0 = await modelosGemini(KEY), ms = o.pro ? [...ms0.filter((n) => /pro/.test(n)), ...ms0.filter((n) => !/pro/.test(n))] : ms0;   /* #584 · «Gemini Pro» en el selector: el Pro primero */
+  for (const m of ms) for (let t = 0; t < 2; t++) { const queda = hasta - Date.now(); if (queda < 20000) { log("Gemini: sin tiempo, paso a las otras IAs"); return null; }
     try { const r = await deps.fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEY }, signal: AbortSignal.timeout(Math.min(150000, queda)),
         body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { ...(json && !/^gemma/.test(m) ? { responseMimeType: "application/json" } : {}), temperature: 0.4 } }) });
       if (r.status === 429 || r.status >= 500) { log(`Gemini ${m}: ocupado (HTTP ${r.status})`); if (t || r.status === 429) break; await deps.espera(2000); continue; }   // #547 · 429 = cupo gastado: reintentar ese modelo solo hacía perder tiempo, se pasa al siguiente
@@ -140,6 +141,16 @@ export async function gemini(KEY, parts, json = true, hasta = Date.now() + 6 * 6
       if (!json) return { modelo: m, txt }; const js = jsonSuelto(txt); if (js) return { modelo: m, json: js }; log(`Gemini ${m}: respuesta sin JSON`); break;
     } catch (e) { log(`Gemini ${m}: ${String(e.message).slice(0, 50)}`); } }
   return null; }
+// ---------- v2.0 · #584 · 🎙️ NOTAS DE VOZ: se pasan a texto (Whisper de Groq; si no, Gemini, que también oye audio) ----------
+export async function transcribe(b64, mime, nombre = "nota.webm") { const G = env("GROQ_KEY"), K = env("GEMINI_KEY"); let buf; try { buf = Buffer.from(String(b64 || ""), "base64"); } catch (e) { return null; } if (!buf.length) return null;
+  if (G) for (const modelo of ["whisper-large-v3-turbo", "whisper-large-v3"]) { try { const fd = new FormData(); fd.append("file", new Blob([buf], { type: mime || "audio/webm" }), String(nombre || "nota.webm").replace(/[^\w.-]/g, "_")); fd.append("model", modelo); fd.append("language", "es"); fd.append("response_format", "json");
+      const r = await deps.fetch("https://api.groq.com/openai/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + G }, body: fd, signal: AbortSignal.timeout(120000) });
+      if (r.ok) { const j = await r.json(), t = String((j && j.text) || "").trim(); if (t) return { texto: t.slice(0, 20000), modelo: "groq/" + modelo }; } else log(`transcripción ${modelo}: HTTP ${r.status}`); } catch (e) { log(`transcripción ${modelo}: ${String(e.message).slice(0, 50)}`); } }
+  if (K) { try { const g = await gemini(K, [{ text: 'Transcribe LITERALMENTE, en castellano, todo lo que se dice en este audio (sin resumir ni añadir nada). Responde solo JSON: {"texto":"…"}' }, { inline_data: { mime_type: String(mime || "audio/webm").split(";")[0], data: String(b64) } }], true, Date.now() + 3 * 60e3); const t = String((g && g.json && g.json.texto) || "").trim(); if (t) return { texto: t.slice(0, 20000), modelo: g.modelo }; } catch (e) {} }
+  return null; }
+// v2.0 · #584 · 🧠 SELECTOR DE MODELO del chat (de más a menos potente). «consejo» = todas a la vez + juez (lo de siempre, lo recomendado).
+export const MODELOS_CHAT = ["consejo", "gemini-pro", "groq", "nvidia", "gemini", "zai", "openrouter", "cloudflare"];
+export const modeloPedido = (m) => (MODELOS_CHAT.includes(String((m && m.modelo) || "")) ? String(m.modelo) : "consejo");
 // ---------- sin Gemini: describir imágenes con un modelo de visión de Groq ----------
 async function describeImagen(b64, mime) { const K = env("GEMINI_KEY"), G = env("GROQ_KEY");
   // #549 · primero con la clave de Gemini (Flash-Lite y Gemma tienen cupo aparte y ven imágenes); si no, con Groq
@@ -203,25 +214,31 @@ async function juez(votos, txt, ctxLab, KEY) { const P = promptJuez(votos, txt, 
   if (!r.ideas.some((i) => i.r) && m.ideas.some((i) => i.r)) r.ideas = m.ideas;   // si el juez pierde las recetas, se recuperan las del consejo
   r.modelo = `🧠 consejo de ${votos.length} IAs (${votos.map((v) => corto(v.modelo)).join(", ")}) · juez ${corto(J.modelo)}`; log(`🧠 juez: ${corto(J.modelo)}`); return r; }
 export async function analiza(m, ctxLab = "", opciones = {}) {
-  const txt = String(m.txt || ""), urls = extraeUrls(txt), mat = [], adj = Array.isArray(m.adj) ? m.adj.slice(0, 8) : [];
+  const txt = String(m.txt || ""), urls = extraeUrls(txt), mat = [], adj = Array.isArray(m.adj) ? m.adj.slice(0, 8) : []; const transcripciones = [], pide = modeloPedido(m);
   for (const u of urls) mat.push(idYoutube(u) ? await leeYoutube(u) : await leeWeb(u));
   for (const a of adj) { const mime = String(a.tipo || ""), nom = String(a.nombre || "archivo").slice(0, 80);
     if (/^text\/|json|csv|xml/.test(mime) || /\.(txt|md|csv|json|xml|log)$/i.test(nom)) { try { mat.push({ archivo: nom, texto: Buffer.from(String(a.b64 || ""), "base64").toString("utf8").slice(0, 40000) }); } catch (e) {} }
     else if (/^image\/|pdf/.test(mime)) mat.push({ archivo: nom, mime, b64: String(a.b64 || "") });
+    else if (/^audio\//.test(mime)) { const tr = await (opciones.transcribe || transcribe)(a.b64, mime, nom); if (tr) { transcripciones.push({ nombre: nom, texto: tr.texto, modelo: tr.modelo }); mat.push({ archivo: nom + " (nota de voz)", texto: "TRANSCRIPCIÓN DE LA NOTA DE VOZ DEL DUEÑO (es su mensaje hablado, trátalo como si lo hubiera escrito): " + tr.texto }); }
+      else mat.push({ archivo: nom, error: "no he podido pasar la nota de voz a texto (ninguna IA de audio estaba libre)" }); }
     else mat.push({ archivo: nom, error: "tipo de archivo que no sé leer (" + mime + ")" }); }
   // v1.0 · #552 · 🧠 CONSEJO DE IAs: tu mensaje lo analizan TODAS las IAs a la vez (Gemini ve además imágenes, PDF y vídeos);
   //   después una IA «juez» lee todos los análisis y escribe la respuesta final con lo mejor de cada uno (y corrige errores).
   //   Si el juez falla, se juntan a mano (ideas sin repetir). Antes se usaba solo la primera que contestaba.
   const KEY = env("GEMINI_KEY"); let res = null;
   for (const x of mat) if (x.b64 && /^image\//.test(x.mime)) x.vista = (await describeImagen(x.b64, x.mime)) || "(NO SE HA PODIDO VER: ninguna IA con visión estaba libre; el archivo está bien, no digas que está corrupto)";
-  const pG = !KEY ? Promise.resolve(null) : (async () => { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
+  // #584 · si eliges un modelo, contesta SOLO ese (si no está libre, contesta el consejo de siempre y se te avisa)
+  const soloG = pide === "gemini" || pide === "gemini-pro", soloO = !["consejo", "gemini", "gemini-pro"].includes(pide);
+  const pG = !KEY || soloO ? Promise.resolve(null) : (async () => { const parts = [{ text: promptAporte(txt, mat, ctxLab) }];
     for (const x of mat) { if (x.b64) parts.push({ text: `Archivo adjunto «${x.archivo}»:` }, { inline_data: { mime_type: x.mime, data: x.b64 } }); if (x.pdf) parts.push({ text: `PDF de ${x.url}:` }, { inline_data: { mime_type: "application/pdf", data: x.pdf } }); }
     for (const x of mat.filter((y) => y.youtube).slice(0, 2)) parts.push({ text: `Vídeo ${x.url} (míralo entero):` }, { file_data: { mime_type: "video/*", file_uri: "https://www.youtube.com/watch?v=" + x.youtube } });
-    const hasta = Date.now() + 4 * 60e3; let g = await gemini(KEY, parts, true, hasta); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta);   // si el vídeo no se deja ver, sin él
+    const hasta = Date.now() + 4 * 60e3, go = { pro: pide === "gemini-pro" }; let g = await gemini(KEY, parts, true, hasta, go); if (!g && parts.some((p) => p.file_data)) g = await gemini(KEY, parts.filter((p) => !p.file_data), true, hasta, go);   // si el vídeo no se deja ver, sin él
     return g && g.json ? g : null; })().catch(() => null);
   const matO = mat.map((x) => (x.pdf || (x.b64 && /pdf/.test(x.mime)) ? { ...x, error: "PDF: solo lo puede leer Gemini" } : x));
-  const pO = consultaIA(promptAporte(txt, matO, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen), gracia: CONSEJO_GRACIA }).catch(() => []);
-  const [g0, Rs0] = await Promise.all([pG, pO]);
+  const pO = soloG ? Promise.resolve([]) : consultaIA(promptAporte(txt, matO, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen), gracia: CONSEJO_GRACIA, ...(soloO ? { solo: [pide] } : {}) }).catch(() => []);
+  let [g0, Rs0] = await Promise.all([pG, pO]), aviso = "";
+  if (pide !== "consejo" && !g0 && !(Rs0 || []).some((x) => x && x.json && (x.json.respuesta || x.json.resumen))) { log(`el modelo elegido (${pide}) no ha contestado: contesta el consejo`); aviso = "El modelo que elegiste no estaba libre ahora mismo; te ha contestado el consejo de IAs.";
+    [g0, Rs0] = await Promise.all([!KEY ? null : gemini(KEY, [{ text: promptAporte(txt, matO, ctxLab) }], true, Date.now() + 3 * 60e3).then((g) => (g && g.json ? g : null)).catch(() => null), consultaIA(promptAporte(txt, matO, ctxLab), { reserva: true, vale: (x) => !!(x.json.respuesta || x.json.resumen), gracia: CONSEJO_GRACIA }).catch(() => [])]); }
   const votos = [...(g0 ? [g0] : []), ...(Rs0 || []).filter((x) => x && x.json && (x.json.respuesta || x.json.resumen))];
   if (votos.length) log(`🧠 consejo: ${votos.length} IA(s) han analizado el mensaje`);
   if (votos.length === 1) res = limpiaRes(votos[0].json, votos[0].modelo);
@@ -235,8 +252,9 @@ export async function analiza(m, ctxLab = "", opciones = {}) {
   if (res && (res.ideas || []).some((x) => !x.r)) { try { await arregla(res, KEY); } catch (e) { log("arreglo de recetas: " + String(e.message).slice(0, 60)); } }
   for (const x of (res && res.ideas) || []) delete x.mal;
   const leido = mat.map((x) => ({ que: x.youtube ? "vídeo" : x.archivo ? "archivo" : "web", nombre: (x.archivo || x.titulo || x.url || "").slice(0, 120), ok: !x.error, nota: x.error || (x.youtube && !x.subtitulos ? "sin subtítulos" : undefined) }));
-  if (!res) return { error: true, reintento: true, respuesta: "Ahora mismo todas las IAs están saturadas (han llegado a su límite de uso gratis). No hace falta que lo reenvíes: lo vuelvo a intentar yo solo cada 20 minutos y te contesto aquí.", leido };
-  return { ...res, leido }; }
+  const extra = { leido, pedido: pide, ...(transcripciones.length ? { transcripciones } : {}), ...(aviso ? { aviso } : {}), ...(votos.length > 1 ? { consejo: votos.map((v) => String(v.modelo || "?").slice(0, 60)) } : {}) };
+  if (!res) return { error: true, reintento: true, respuesta: "Ahora mismo todas las IAs están saturadas (han llegado a su límite de uso gratis). No hace falta que lo reenvíes: lo vuelvo a intentar yo solo cada 20 minutos y te contesto aquí.", ...extra };
+  return { ...res, ...extra }; }
 
 // ---------- rama «aportes»: cada cambio se rehace sobre lo último (si dos llegan a la vez, el segundo reintenta) ----------
 const sh = (c, cwd) => execSync(c, { cwd, stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
