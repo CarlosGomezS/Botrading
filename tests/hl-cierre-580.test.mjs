@@ -98,7 +98,7 @@ test("#583 · 🎯 podio por CONFIANZA: tiene que ganar en las DOS mitades (ante
   assert.deepEqual(HL.eligeEspeculativos(L, 3).map((x) => x.n), ["Separación", "Aceleración", "CortoEma"]);
   assert.equal(HL.ocultoOk(L[3]), false, "pierde antes del examen: no entra aunque gane mucho en él");
   const a = HL.confianza(m("X", 0.3, 0.14, 90)), b = HL.confianza(m("X", 0.3, 0.14, 20)); assert.ok(a > b * 1.5, "las mismas cifras con más operaciones dan más confianza");
-  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function conf\(x\)\{const m=mitades\(x\),n=\+\(\(x&&x\.o&&x\.o\.n\)\|\|0\);return m\?Math\.min\(m\.antes,m\.examen\)\*\(n\/\(n\+30\)\)/);
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function conf0\(x\)\{const m=mitades\(x\),n=\+\(\(x&&x\.o&&x\.o\.n\)\|\|0\);return m\?Math\.min\(m\.antes,m\.examen\)\*\(n\/\(n\+30\)\)/);
 });
 test("#581 · la tarjeta de cada posición cierra bien sus cajas (antes cada una quedaba dentro de la anterior)", () => {
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = H.indexOf("h+='<div class=\"hx-card\"><div class=\"hx-row\">"), j = H.indexOf("/* #581 · antes faltaba cerrar esta caja", i), t = H.slice(i, j);
