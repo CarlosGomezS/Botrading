@@ -120,7 +120,7 @@ import { SEMILLAS_USUARIO } from "../runner/investigador.mjs";
 test("#515 · podio único: los inventos del investigador compiten con el laboratorio (solo si ganan su examen de 3 meses) y el bot los calcula", () => {
   const r = F.valida(SEMILLAS_USUARIO[0].r); assert.ok(r, "la idea del usuario es una fórmula válida"); assert.equal(r.u, 0.5); assert.match(F.describe(r), /^CORTO .*≥ 0\.5 · 72 h/);
   assert.deepEqual(F.umbralesR([[1], [2]], r, 0, 1), [0.5, 0.5]);
-  const c = (ret, o, extra = {}) => ({ r: SEMILLAS_USUARIO[0].r, th: { AAA: 0.5 }, a: { ret: 2 }, b: { ret, n: 90, pf: 2.5, dd: 0.1 }, o: { ret: o, n: 60, pf: 2 }, ...extra });
+  const c = (ret, o, extra = {}) => ({ r: SEMILLAS_USUARIO[0].r, th: { AAA: 0.5 }, a: { ret: 2 }, b: { ret: ret + o, n: 90, pf: 2.5, dd: 0.1 }, o: { ret: o, n: 60, pf: 2 }, ...extra });   /* #583 · que gane también antes del examen */
   assert.equal(casiInv({ casi: [c(0.43, 0.36)] }).length, 1); assert.equal(casiInv({ casi: [c(0.43, -0.1)] }).length, 0, "pierde en el examen de 3 meses → no compite");
   assert.equal(casiInv({ casi: [c(0.43, 0.36, { r: { f: ["eval", "x"] } })] }).length, 0); assert.equal(casiInv({ casi: [c(0.43, 0.36, { th: { AAA: "x" } })] }).length, 0);
   const lab = [{ n: "Bollinger ruptura + x", g: { a: 1 }, a: { ret: 1.8 }, b: { ret: 0.338, n: 73, pf: 1.84, dd: 0.15 }, o: { ret: 0.2, n: 30, pf: 1.4 } }, { n: "VWAP rebote + y", g: { a: 2 }, a: { ret: 2.6 }, b: { ret: 0.272, n: 75, pf: 1.54, dd: 0.19 }, o: { ret: 0.15, n: 30, pf: 1.3 } }];

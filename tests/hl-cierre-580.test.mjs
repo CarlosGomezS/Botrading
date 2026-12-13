@@ -74,7 +74,7 @@ test("🗓️ días en el podio: la fecha de entrada se conserva entre rondas y 
 });
 
 test("🏆 podio especulativo: dos variantes de la misma receta («X» y «X + Carry Cross») ya no ocupan dos puestos", () => {
-  const b = (r) => ({ ret: r, n: 59, pf: 2, dd: 0.07 }), o = (r) => ({ ret: r, n: 30, pf: 1.5 }), tb = new Date().toISOString();
+  const b = (r) => ({ ret: r, n: 59, pf: 2, dd: 0.07 }), o = (r) => ({ ret: r / 2, n: 30, pf: 1.5 }), tb = new Date().toISOString();
   const L = [{ v: 470, tb, n: "🤖 «Ruptura NY» + 🤖 «Spectral»", g: { a: 1, ia: "x" }, a: { ret: 2 }, b: b(0.41), o: o(0.41) }, { v: 470, tb, n: "🤖 «Ruptura NY + Carry Cross» + 🤖 «Spectral Volatil", g: { a: 2, ia: "y" }, a: { ret: 2 }, b: b(0.405), o: o(0.405) },
     { v: 470, tb, n: "🧠 Corto tras tirón", g: { a: 3 }, a: { ret: 2 }, b: b(0.37), o: o(0.37) }, { v: 470, tb, n: "RSI rebote 14", g: { a: 4 }, a: { ret: 1 }, b: b(0.2), o: o(0.2) }];
   assert.equal(HL.ideaEsp(L[0]), HL.ideaEsp(L[1]));
@@ -91,12 +91,14 @@ test("la app: botón «Cerrar esta» en cada posición con orden cifrada a hl-or
 });
 
 // ---------- #581 ----------
-test("#581 · 🏆 podio por el EXAMEN OCULTO: fuera los que pierden en él o tienen menos de 20 operaciones; primero el que mejor va en él", () => {
+test("#583 · 🎯 podio por CONFIANZA: tiene que ganar en las DOS mitades (antes del examen y en el examen); cuenta la peor y menos con pocas operaciones", () => {
   const tb = new Date().toISOString(), m = (n, b6, oc, on = 30) => ({ v: 470, tb, n, g: { a: n }, a: { ret: 1 }, b: { ret: b6, n: 60, pf: 2, dd: 0.1 }, o: { ret: oc, n: on, pf: oc > 0 ? 1.5 : 0.8 } });
-  const L = [m("Ruptura", 0.41, -0.11), m("Separación", 0.40, 0.157), m("Squeeze", 0.33, 0.104), m("Corto", 0.23, 0.171), m("Pocas", 0.5, 0.3, 12)];
-  assert.deepEqual(HL.eligeEspeculativos(L, 3).map((x) => x.n), ["Corto", "Separación", "Squeeze"]);
-  assert.equal(HL.ocultoOk(m("Casi cero", 0.4, 0.001)), true); assert.equal(HL.ocultoOk({ b: {} }), false, "sin examen no entra");
-  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function ocOk\(x\)\{return!!\(x&&x\.o&&\+x\.o\.ret>0&&\+x\.o\.n>=20/);
+  // datos reales del 13/12: «Corto tras tirón» va genial en el examen (+32 %) pero PERDÍA los 3 meses de antes → fuera
+  const L = [m("Separación", 0.404, 0.172, 34), m("Aceleración", 0.6, 0.122, 34), m("CortoEma", 0.236, 0.171, 89), m("CortoTirón", 0.155, 0.322, 52), m("Ruptura", 0.41, -0.11), m("Pocas", 0.5, 0.3, 12)];
+  assert.deepEqual(HL.eligeEspeculativos(L, 3).map((x) => x.n), ["Separación", "Aceleración", "CortoEma"]);
+  assert.equal(HL.ocultoOk(L[3]), false, "pierde antes del examen: no entra aunque gane mucho en él");
+  const a = HL.confianza(m("X", 0.3, 0.14, 90)), b = HL.confianza(m("X", 0.3, 0.14, 20)); assert.ok(a > b * 1.5, "las mismas cifras con más operaciones dan más confianza");
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function conf\(x\)\{const m=mitades\(x\),n=\+\(\(x&&x\.o&&x\.o\.n\)\|\|0\);return m\?Math\.min\(m\.antes,m\.examen\)\*\(n\/\(n\+30\)\)/);
 });
 test("#581 · la tarjeta de cada posición cierra bien sus cajas (antes cada una quedaba dentro de la anterior)", () => {
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = H.indexOf("h+='<div class=\"hx-card\"><div class=\"hx-row\">"), j = H.indexOf("/* #581 · antes faltaba cerrar esta caja", i), t = H.slice(i, j);

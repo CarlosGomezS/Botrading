@@ -240,19 +240,27 @@ export const ideaEsp = (x) => String((x && x.n) || "").replace(/[«»]/g, "").sp
 //   El que ya está solo se cambia si otro le supera claramente (3 puntos). El examen de verdad para aprobar con dinero «demostrado» no cambia.
 export const OC_MIN_N = 20;
 export const ocR = (x) => (x && x.o && Number.isFinite(+x.o.ret) ? +x.o.ret : -Infinity);
-export const ocultoOk = (x) => !!(x && x.o && +x.o.ret > 0 && +x.o.n >= OC_MIN_N && (x.o.pf == null || +x.o.pf >= 1));
+// #583 · 🎯 ORDEN POR CONFIANZA (13/12, el usuario: «lo mejor para mi dinero»): ordenar solo por el examen oculto premiaba la SUERTE (con ~60 métodos,
+//   alguno sale muy bien en 3 meses por casualidad). Ahora cuenta la PEOR de las dos mitades (los 3 meses de antes del examen y los 3 del examen,
+//   en % al mes) y se rebaja si tiene pocas operaciones en el examen (× n / (n + 30): con 20 operaciones cuenta un 40 %, con 90 un 75 %).
+//   Tiene que ganar en LAS DOS mitades. Así va primero el método constante y con muchas operaciones, no el que tuvo una racha.
+//   (b son los últimos 6 meses y o los últimos 3, en el laboratorio y en el investigador: los 3 de antes = (1 + b) / (1 + o) − 1.)
+export const CONF_N0 = 30, CONF_MARGEN = 0.005;
+export const mitades = (x) => { if (!x || !x.b || !x.o || !Number.isFinite(+x.b.ret) || !Number.isFinite(+x.o.ret) || +x.o.ret <= -1) return null; const pre = (1 + +x.b.ret) / (1 + +x.o.ret) - 1, mes = (r) => (r > -1 ? Math.pow(1 + r, 1 / 3) - 1 : -1); return { antes: mes(pre), examen: mes(+x.o.ret) }; };
+export const confianza = (x) => { const m = mitades(x), n = +((x && x.o && x.o.n) || 0); return m ? Math.min(m.antes, m.examen) * (n / (n + CONF_N0)) : -Infinity; };
+export const ocultoOk = (x) => !!(x && x.o && +x.o.ret > 0 && +x.o.n >= OC_MIN_N && (x.o.pf == null || +x.o.pf >= 1) && confianza(x) > 0);
 export function eligeEspeculativos(casi, n = ESP_N, usable = () => true, ant = []) {
   const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && ocultoOk(x) && casiFresca(x) && usable(x))
-    .sort((p, q) => ocR(q) - ocR(p)), C = [], vistas = new Set();
+    .sort((p, q) => confianza(q) - confianza(p)), C = [], vistas = new Set();
   for (const x of L) { const id = identEsp(x); if (vistas.has(id)) continue; vistas.add(id); C.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); }
   const idea = ideaEsp, choca = (L2, x) => L2.some((y) => idea(y) === idea(x) || JSON.stringify(y.g) === JSON.stringify(x.g));
   const A = new Set(Array.isArray(ant) ? ant : []), out = [];
   for (const x of C) if (A.has(identEsp(x)) && out.length < n && !choca(out, x)) out.push(x);   // 1) los que ya estaban y siguen valiendo
   for (const x of C) { if (out.includes(x) || A.has(identEsp(x))) continue;   // 2) los nuevos: entran en un hueco libre, o si superan claramente al peor
     if (out.length < n) { if (!choca(out, x)) out.push(x); continue; }
-    const w = out.reduce((m, y) => (ocR(y) < ocR(m) ? y : m), out[0]);
-    if (A.size && ocR(x) > ocR(w) + ESP_MARGEN && !choca(out.filter((y) => y !== w), x)) out[out.indexOf(w)] = x; }
-  return out.sort((p, q) => ocR(q) - ocR(p)); }
+    const w = out.reduce((m, y) => (confianza(y) < confianza(m) ? y : m), out[0]);
+    if (A.size && confianza(x) > confianza(w) + CONF_MARGEN && !choca(out.filter((y) => y !== w), x)) out[out.indexOf(w)] = x; }
+  return out.sort((p, q) => confianza(q) - confianza(p)); }
 export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) return null; const ns = Array.isArray(x.ns) ? x.ns : [];
   if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
