@@ -74,9 +74,9 @@ test("🗓️ días en el podio: la fecha de entrada se conserva entre rondas y 
 });
 
 test("🏆 podio especulativo: dos variantes de la misma receta («X» y «X + Carry Cross») ya no ocupan dos puestos", () => {
-  const b = (r) => ({ ret: r, n: 59, pf: 2, dd: 0.07 }), tb = new Date().toISOString();
-  const L = [{ v: 470, tb, n: "🤖 «Ruptura NY» + 🤖 «Spectral»", g: { a: 1, ia: "x" }, a: { ret: 2 }, b: b(0.41) }, { v: 470, tb, n: "🤖 «Ruptura NY + Carry Cross» + 🤖 «Spectral Volatil", g: { a: 2, ia: "y" }, a: { ret: 2 }, b: b(0.405) },
-    { v: 470, tb, n: "🧠 Corto tras tirón", g: { a: 3 }, a: { ret: 2 }, b: b(0.37) }, { v: 470, tb, n: "RSI rebote 14", g: { a: 4 }, a: { ret: 1 }, b: b(0.2) }];
+  const b = (r) => ({ ret: r, n: 59, pf: 2, dd: 0.07 }), o = (r) => ({ ret: r, n: 30, pf: 1.5 }), tb = new Date().toISOString();
+  const L = [{ v: 470, tb, n: "🤖 «Ruptura NY» + 🤖 «Spectral»", g: { a: 1, ia: "x" }, a: { ret: 2 }, b: b(0.41), o: o(0.41) }, { v: 470, tb, n: "🤖 «Ruptura NY + Carry Cross» + 🤖 «Spectral Volatil", g: { a: 2, ia: "y" }, a: { ret: 2 }, b: b(0.405), o: o(0.405) },
+    { v: 470, tb, n: "🧠 Corto tras tirón", g: { a: 3 }, a: { ret: 2 }, b: b(0.37), o: o(0.37) }, { v: 470, tb, n: "RSI rebote 14", g: { a: 4 }, a: { ret: 1 }, b: b(0.2), o: o(0.2) }];
   assert.equal(HL.ideaEsp(L[0]), HL.ideaEsp(L[1]));
   assert.deepEqual(HL.eligeEspeculativos(L, 3).map((x) => x.g.a), [1, 3, 4]);
   assert.deepEqual(HL.eligeEspeculativos(L, 3, () => true, ["esp:" + JSON.stringify(L[1].g)]).map((x) => x.g.a).length, 3);
@@ -88,4 +88,17 @@ test("la app: botón «Cerrar esta» en cada posición con orden cifrada a hl-or
   assert.match(h, /idea=x=>String\(x\.n\)\.replace\(\/\[«»\]\/g,""\)/, "la app elige el podio igual que el bot");
   assert.match(ctl, /workflows\/hl-orden\.yml\/dispatches"[^\n]*inputs\[ctl_t\]=\$CTL_T/); assert.doesNotMatch(yo, /concurrency:/, "no hace cola detrás de la ronda programada");
   assert.match(yo, /ronda\|cierra\) ;;/); assert.match(yo, /ORDEN: \$\{\{ inputs\.orden \}\}/);
+});
+
+// ---------- #581 ----------
+test("#581 · 🏆 podio por el EXAMEN OCULTO: fuera los que pierden en él o tienen menos de 20 operaciones; primero el que mejor va en él", () => {
+  const tb = new Date().toISOString(), m = (n, b6, oc, on = 30) => ({ v: 470, tb, n, g: { a: n }, a: { ret: 1 }, b: { ret: b6, n: 60, pf: 2, dd: 0.1 }, o: { ret: oc, n: on, pf: oc > 0 ? 1.5 : 0.8 } });
+  const L = [m("Ruptura", 0.41, -0.11), m("Separación", 0.40, 0.157), m("Squeeze", 0.33, 0.104), m("Corto", 0.23, 0.171), m("Pocas", 0.5, 0.3, 12)];
+  assert.deepEqual(HL.eligeEspeculativos(L, 3).map((x) => x.n), ["Corto", "Separación", "Squeeze"]);
+  assert.equal(HL.ocultoOk(m("Casi cero", 0.4, 0.001)), true); assert.equal(HL.ocultoOk({ b: {} }), false, "sin examen no entra");
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function ocOk\(x\)\{return!!\(x&&x\.o&&\+x\.o\.ret>0&&\+x\.o\.n>=20/);
+});
+test("#581 · la tarjeta de cada posición cierra bien sus cajas (antes cada una quedaba dentro de la anterior)", () => {
+  const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = H.indexOf("h+='<div class=\"hx-card\"><div class=\"hx-row\">"), j = H.indexOf("/* #581 · antes faltaba cerrar esta caja", i), t = H.slice(i, j);
+  assert.ok(i > 0 && j > i); assert.equal((t.match(/<div/g) || []).length, (t.match(/<\/div>/g) || []).length);
 });

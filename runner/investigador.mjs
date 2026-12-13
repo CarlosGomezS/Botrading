@@ -291,7 +291,19 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
       if (JSON.stringify(r0.f).includes('"abs"')) { const f2 = sinAbs(r0.f); out.push({ ...r0, f: f2 }, { ...r0, f: f2, dir: -r0.dir }); }
       if (["y", "o", "mayor", "menor"].includes(r0.f[0]) && r0.u === undefined) out.push({ ...r0, u: 0.5 }, { ...r0, u: 0.5, dir: -r0.dir });
       return out.map((r) => F.valida(r)).filter(Boolean).filter((r, n, A) => A.findIndex((z) => F.clave(z) === F.clave(r)) === n); };
-    const apP = ((apL && apL.ideas) || []).filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).reverse().slice(0, 8)   /* #566 · las MÁS ANTIGUAS primero: ninguna se queda esperando para siempre */
+    // #581 · 📥 TUS IDEAS SIN FÓRMULA ENTRAN SÍ O SÍ: si la IA del chat no supo escribir una idea como fórmula, antes se quedaba sin probar para siempre
+    //   (solo se le pasaba a la IA como inspiración). Ahora, en cada ronda, se le pide a la IA que la escriba (hasta 3 rondas, 4 ideas por ronda,
+    //   las más antiguas primero) y, si lo consigue, se examina como las demás. Si en 3 rondas no se puede, queda apuntado con su motivo.
+    mem.apSinF = mem.apSinF && typeof mem.apSinF === "object" ? mem.apSinF : {}; mem.apSinFInt = mem.apSinFInt && typeof mem.apSinFInt === "object" ? mem.apSinFInt : {};
+    const apExtra = [], sinF = ((apL && apL.ideas) || []).filter((x) => x && !x.r && x.titulo).map((x) => ({ ...x, ks: "sf:" + F.hshTxt(String(x.id || "") + "|" + String(x.titulo)) }))
+      .filter((x, i, A) => !(x.ks in mem.apSinF) && A.findIndex((y) => y.ks === x.ks) === i).reverse().slice(0, 4);
+    if (sinF.length) { let J = null; try { const AP = await import("./aporta.mjs"), Rs = await iaFn(AP.promptArregla(sinF), { reserva: true, vale: (x) => !!(x && x.json && Array.isArray(x.json.recetas)) }); const b = (Array.isArray(Rs) ? Rs : []).find((x) => x && x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; } catch (e) { log("📥 escribir fórmulas: " + String(e.message).slice(0, 60)); }
+      for (const z of (J && J.recetas) || []) { const x = sinF[+z.n]; if (!x || x.r) continue; const r = F.ajustaSiNo(F.valida(F.normaliza(z.receta))); if (r) x.r = r; }
+      mem.apRes = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; let ok = 0;
+      for (const x of sinF) { if (x.r) { const k = F.clave(x.r); mem.apSinF[x.ks] = k; delete mem.apSinFInt[x.ks]; apExtra.push({ ...x, k }); ok++; continue; }
+        const n = (mem.apSinFInt[x.ks] = (mem.apSinFInt[x.ks] || 0) + 1); if (n >= 3) { mem.apSinF[x.ks] = null; delete mem.apSinFInt[x.ks]; mem.apRes[x.ks] = { t: new Date().toISOString(), res: "❌ no se ha podido escribir como fórmula en 3 intentos: usa datos que el laboratorio no tiene (solo precio, volumen, financiación, Bitcoin y la hora)", gana: false }; } }
+      log(`📥 ideas de tus aportes sin fórmula: ${ok} de ${sinF.length} escritas como fórmula (se examinan ahora)`); }
+    const apP = [...((apL && apL.ideas) || []), ...apExtra].filter((x) => x && x.r && x.k && !mem.apVistos.includes(x.k)).reverse().slice(0, 8)   /* #566 · las MÁS ANTIGUAS primero: ninguna se queda esperando para siempre */
       .flatMap((x) => { const r0 = F.ajustaSiNo(F.valida(x.r));
         if (!r0) { mem.apRes = mem.apRes && typeof mem.apRes === "object" ? mem.apRes : {}; mem.apRes[x.k] = { t: new Date().toISOString(), res: "❌ descartada: la receta no se puede calcular con los datos del laboratorio", gana: false }; mem.apVistos.unshift(x.k); return []; }   /* #566 · antes se quedaba en cola para siempre, sin veredicto */
         return variantes(r0).map((r, n) => ({ r, idea: `📥 ${x.titulo}${n ? " (variante)" : ""}: ${x.idea}`.slice(0, 400), ia: "📥 tu aporte", ap: x.k })); });

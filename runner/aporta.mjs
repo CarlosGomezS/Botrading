@@ -152,13 +152,15 @@ async function describeImagen(b64, mime) { const K = env("GEMINI_KEY"), G = env(
   return null; }
 
 // ---------- 🔧 arreglar recetas que la IA escribió mal ----------
-export async function arregla(res, KEY = env("GEMINI_KEY")) { const malas = res.ideas.filter((x) => !x.r).slice(0, 4); if (!malas.length) return;
-  const P = `Eres el investigador del laboratorio. Estas ideas son buenas pero su RECETA no se puede usar. Escríbelas bien con la gramática (respeta EXACTAMENTE la idea: dirección, horas, condiciones).
+// #581 · el mismo encargo lo usa el investigador en cada ronda para las ideas del chat que se quedaron sin fórmula
+export function promptArregla(malas) { return `Eres el investigador del laboratorio. Estas ideas son buenas pero su RECETA no se puede usar. Escríbelas bien con la gramática (respeta EXACTAMENTE la idea: dirección, horas, condiciones).
 GRAMÁTICA: ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} y VENTANA en ${JSON.stringify(F.VENT)} · [OP,x] con OP en ${JSON.stringify(F.OP1)} · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} · números.
 RECETA: {"f":fórmula,"lado":1 o 0,"q":índice en ${JSON.stringify(F.QS)},"dir":1 o -1,"h":índice en ${JSON.stringify(F.HS)} (horas),"s":índice en ${JSON.stringify(F.SLS)} (stop)} y, si la fórmula es una condición de sí/no, "u":0.5. Máximo ${F.MAX_NODOS} piezas.
 Ejemplos: VWAP 24 h = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]] · financiación muy negativa = ["menor",["s","financiacion"],-0.0002] · de 13 a 17 h UTC = ["y",["mayor",["s","hora"],12.5],["menor",["s","hora"],17.5]] · volumen alto = ["mayor",["s","volumen"],["*",2,["media",["s","volumen"],24]]].
 IDEAS: ${JSON.stringify(malas.map((x, i) => ({ n: i, titulo: x.titulo, idea: x.idea, receta_mala: x.mal || null, fallos: x.mal ? porQueMal(x.mal) : ["no tiene receta"] })))}
-Responde SOLO JSON: {"recetas":[{"n":número de la idea,"receta":RECETA}]}`;
+Responde SOLO JSON: {"recetas":[{"n":número de la idea,"receta":RECETA}]}`; }
+export async function arregla(res, KEY = env("GEMINI_KEY")) { const malas = res.ideas.filter((x) => !x.r).slice(0, 4); if (!malas.length) return;
+  const P = promptArregla(malas);
   let J = null; if (KEY) { const g = await gemini(KEY, [{ text: P }], true, Date.now() + 2 * 60e3); if (g) J = g.json; }
   if (!J) { let Rs = []; try { Rs = await consultaIA(P, { reserva: true, vale: (x) => Array.isArray(x.json.recetas) }); } catch (e) {} const b = Rs.find((x) => x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; }
   let ok = 0; for (const z of (J && Array.isArray(J.recetas) ? J.recetas : [])) { const x = malas[+z.n]; if (!x || x.r) continue; const r = F.valida(F.normaliza(z.receta)); if (!r) continue; x.r = r; x.k = F.clave(r); x.nom = F.describe(r); x.recetaMal = false; x.arreglada = true; ok++; }

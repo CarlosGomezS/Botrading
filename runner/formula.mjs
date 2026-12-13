@@ -60,6 +60,7 @@ export function valida(r) {
 }
 export const nodos = (x) => (Array.isArray(x) ? (x[0] === "s" ? 1 : 1 + x.slice(1).reduce((a, y, i) => a + (OP1W.includes(x[0]) && i === 1 ? 0 : nodos(y)), 0)) : 1);
 const hsh = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+export const hshTxt = (s) => hsh(String(s));   // #581 · la misma huella corta para textos (ideas del chat sin fórmula)
 export const clave = (r) => hsh(JSON.stringify(r.u === undefined ? [r.f, r.lado, r.q, r.dir, r.h, r.s] : [r.f, r.lado, r.q, r.dir, r.h, r.s, r.u]));
 
 // ---------- describir en castellano (para la app y para la IA) ----------

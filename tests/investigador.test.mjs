@@ -120,11 +120,11 @@ import { SEMILLAS_USUARIO } from "../runner/investigador.mjs";
 test("#515 · podio único: los inventos del investigador compiten con el laboratorio (solo si ganan su examen de 3 meses) y el bot los calcula", () => {
   const r = F.valida(SEMILLAS_USUARIO[0].r); assert.ok(r, "la idea del usuario es una fórmula válida"); assert.equal(r.u, 0.5); assert.match(F.describe(r), /^CORTO .*≥ 0\.5 · 72 h/);
   assert.deepEqual(F.umbralesR([[1], [2]], r, 0, 1), [0.5, 0.5]);
-  const c = (ret, o, extra = {}) => ({ r: SEMILLAS_USUARIO[0].r, th: { AAA: 0.5 }, a: { ret: 2 }, b: { ret, n: 90, pf: 2.5, dd: 0.1 }, o: { ret: o }, ...extra });
+  const c = (ret, o, extra = {}) => ({ r: SEMILLAS_USUARIO[0].r, th: { AAA: 0.5 }, a: { ret: 2 }, b: { ret, n: 90, pf: 2.5, dd: 0.1 }, o: { ret: o, n: 60, pf: 2 }, ...extra });
   assert.equal(casiInv({ casi: [c(0.43, 0.36)] }).length, 1); assert.equal(casiInv({ casi: [c(0.43, -0.1)] }).length, 0, "pierde en el examen de 3 meses → no compite");
   assert.equal(casiInv({ casi: [c(0.43, 0.36, { r: { f: ["eval", "x"] } })] }).length, 0); assert.equal(casiInv({ casi: [c(0.43, 0.36, { th: { AAA: "x" } })] }).length, 0);
-  const lab = [{ n: "Bollinger ruptura + x", g: { a: 1 }, a: { ret: 1.8 }, b: { ret: 0.338, n: 73, pf: 1.84, dd: 0.15 } }, { n: "VWAP rebote + y", g: { a: 2 }, a: { ret: 2.6 }, b: { ret: 0.272, n: 75, pf: 1.54, dd: 0.19 } }];
-  const xs = eligeEspeculativos([...lab, ...casiInv({ casi: [c(0.432, 0.359)] })]); assert.ok(xs[0].n.startsWith("🧠 CORTO"), "el mejor en 6 meses va primero"); assert.equal(xs.length, 3); assert.ok(xs[0].g.inv && xs[0].g.th.AAA === 0.5);
+  const lab = [{ n: "Bollinger ruptura + x", g: { a: 1 }, a: { ret: 1.8 }, b: { ret: 0.338, n: 73, pf: 1.84, dd: 0.15 }, o: { ret: 0.2, n: 30, pf: 1.4 } }, { n: "VWAP rebote + y", g: { a: 2 }, a: { ret: 2.6 }, b: { ret: 0.272, n: 75, pf: 1.54, dd: 0.19 }, o: { ret: 0.15, n: 30, pf: 1.3 } }];
+  const xs = eligeEspeculativos([...lab, ...casiInv({ casi: [c(0.432, 0.359)] })]); assert.ok(xs[0].n.startsWith("🧠 CORTO"), "el mejor en el examen oculto va primero (#581)"); assert.equal(xs.length, 3); assert.ok(xs[0].g.inv && xs[0].g.th.AAA === 0.5);
   const n = 300, mk = (sube) => { const C = Float64Array.from({ length: n }, (_, i) => 100 + i * 0.01); if (sube) { C[n - 1] = C[n - 2] * 1.01; } return { C, F: new Float64Array(n), V: new Float64Array(n).fill(1), Hi: Float64Array.from(C, (x) => x * 1.0001), Lo: Float64Array.from(C, (x) => x * 0.97), O: C, ultima: true }; };
   const T = Array.from({ length: n }, (_, i) => Date.UTC(2026, 11, 1, 0) + (i - (n - 1) + 5) * 3600e3), D = { U: ["BTC", "AAA"], M: { BTC: mk(true), AAA: mk(false) }, T };
   const s = senalesInv({ x: xs[0] }, D); assert.deepEqual(s.quiere.map((q) => [q.c, q.dir]), [["AAA", -1]], "05 h UTC, BTC +1 % en 1 h y fuerte en 24 h, AAA en máximos → corto");
@@ -136,7 +136,7 @@ test("#527 · 📥 lo que le pasas en el chat lo USA el laboratorio: examina sus
   const { mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async (p) => { prompts.push(p); return []; }, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.4, mem0: nuevaMemoria(), rnd });
   assert.ok(mem.apVistos.includes(k), "la fórmula del aporte se examina"); assert.ok(mem.apRes[k] && typeof mem.apRes[k].gana === "boolean", "y su resultado queda guardado para el chat");
   assert.ok(mem.hipotesis.some((h) => h.ap === k && /tu aporte/.test(h.ia)));
-  assert.match(prompts[0], /Un funding extremo anticipa correcciones/); assert.match(prompts[0], /flujos de ETF por la tarde/);
+  const pG = prompts.find((p) => /Un funding extremo anticipa correcciones/.test(p)); assert.ok(pG, "la IA lee lo aprendido"); assert.match(pG, /flujos de ETF por la tarde/);   /* #581 · antes del prompt general va el de escribir fórmulas */
   const n1 = mem.hipotesis.filter((h) => h.ap === k).length;
   const { mem: m2 } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: async () => [], fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.3, mem0: mem, rnd });
   assert.equal(m2.hipotesis.filter((h) => h.ap === k).length, n1, "cada aporte (con sus variantes) se examina una sola vez");
@@ -241,4 +241,15 @@ test("#570 · FASE 1 · el investigador deja su registro: entrenamiento, validac
   for (const f of registro.filas) { assert.ok(f.entrenamiento); if (f.validacion) assert.equal(f.validacionNoIndependiente, true); }
   for (const p of registro.piezas) assert.ok(Array.isArray(p.partes));
   assert.doesNotMatch(JSON.stringify(registro), /aprueba|"ex":|"oc":|examen oculto -?\d/, "nada del examen");
+});
+
+test("#581 · 📥 una idea del chat que llegó SIN fórmula entra sí o sí: la IA la escribe en la ronda y se examina; si no se puede en 3 rondas, queda con su motivo", { timeout: 600000 }, async () => {
+  const n = 9000, D = azar(8, n, 9), r = { f: ["rango", ["s", "financiacion"]], lado: 1, q: 6, dir: -1, h: 3, s: 2 }, k = F.clave(F.valida(r));
+  const ap = { ideas: [{ id: "m1", titulo: "Corto con financiación alta", idea: "los largos pagan", r: null, k: null }, { id: "m2", titulo: "Imposible", idea: "usa el libro de órdenes", r: null, k: null }], saber: [] };
+  const ia = async (p) => { const m = /RECETA no se puede usar/.test(p) && p.match(/"n":(\d+),"titulo":"Corto con/); return m ? [{ modelo: "x", json: { recetas: [{ n: +m[1], receta: JSON.parse(JSON.stringify(r)) }] } }] : []; };
+  let mem = nuevaMemoria();
+  for (let v = 0; v < 3; v++) ({ mem } = await investiga({ aportesFn: async () => ap, labFn: async () => null, datosFn: async () => D, iaFn: ia, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.3, mem0: mem, rnd }));
+  const ks = (id, t) => "sf:" + F.hshTxt(id + "|" + t);
+  assert.equal(mem.apSinF[ks("m1", "Corto con financiación alta")], k, "se ha escrito como fórmula"); assert.ok(mem.apVistos.includes(k) && mem.apRes[k], "y se ha examinado con su resultado");
+  assert.equal(mem.apSinF[ks("m2", "Imposible")], null); assert.match(mem.apRes[ks("m2", "Imposible")].res, /no se ha podido escribir como fórmula en 3 intentos/);
 });

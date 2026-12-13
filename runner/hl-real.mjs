@@ -234,18 +234,25 @@ export const identEsp = (x) => (x && x.ik) || "esp:" + JSON.stringify(x && x.g);
 // #580 · la «idea» de un método es su primera pieza SIN las comillas «»: «Ruptura X» y «Ruptura X + Carry Cross» (variante de la misma receta, con
 //   las mismas operaciones) contaban como ideas distintas porque el « + » iba dentro de las comillas, y el podio llevaba dos casi iguales.
 export const ideaEsp = (x) => String((x && x.n) || "").replace(/[«»]/g, "").split(" + ")[0].trim();
+// #581 · 🏆 PODIO ESPECULATIVO ORDENADO POR EL EXAMEN OCULTO (lo pidió el usuario el 13/12): solo entran los que GANAN en el examen oculto (los últimos
+//   3 meses, que no se usaron para crearlos) con al menos 20 operaciones y ganando más de lo que pierden, después de costes; y van primero los que
+//   mejor van en él. Antes se ordenaban por los últimos 6 meses (que ya incluían esos 3) y uno podía estar en el podio perdiendo en el examen.
+//   El que ya está solo se cambia si otro le supera claramente (3 puntos). El examen de verdad para aprobar con dinero «demostrado» no cambia.
+export const OC_MIN_N = 20;
+export const ocR = (x) => (x && x.o && Number.isFinite(+x.o.ret) ? +x.o.ret : -Infinity);
+export const ocultoOk = (x) => !!(x && x.o && +x.o.ret > 0 && +x.o.n >= OC_MIN_N && (x.o.pf == null || +x.o.pf >= 1));
 export function eligeEspeculativos(casi, n = ESP_N, usable = () => true, ant = []) {
-  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && casiFresca(x) && usable(x))
-    .sort((p, q) => q.b.ret - p.b.ret), C = [], vistas = new Set();
+  const L = (Array.isArray(casi) ? casi : []).filter((x) => x && x.g && x.n && x.a && x.b && +x.a.ret > 0 && +x.b.ret > 0.08 && +x.b.n >= 40 && +x.b.pf >= 1.3 && +x.b.dd < 0.3 && ocultoOk(x) && casiFresca(x) && usable(x))
+    .sort((p, q) => ocR(q) - ocR(p)), C = [], vistas = new Set();
   for (const x of L) { const id = identEsp(x); if (vistas.has(id)) continue; vistas.add(id); C.push({ ...x, k: "esp:" + JSON.stringify(x.g), esp: 1 }); }
   const idea = ideaEsp, choca = (L2, x) => L2.some((y) => idea(y) === idea(x) || JSON.stringify(y.g) === JSON.stringify(x.g));
   const A = new Set(Array.isArray(ant) ? ant : []), out = [];
   for (const x of C) if (A.has(identEsp(x)) && out.length < n && !choca(out, x)) out.push(x);   // 1) los que ya estaban y siguen valiendo
   for (const x of C) { if (out.includes(x) || A.has(identEsp(x))) continue;   // 2) los nuevos: entran en un hueco libre, o si superan claramente al peor
     if (out.length < n) { if (!choca(out, x)) out.push(x); continue; }
-    const w = out.reduce((m, y) => (+y.b.ret < +m.b.ret ? y : m), out[0]);
-    if (A.size && +x.b.ret > +w.b.ret + ESP_MARGEN && !choca(out.filter((y) => y !== w), x)) out[out.indexOf(w)] = x; }
-  return out.sort((p, q) => q.b.ret - p.b.ret); }
+    const w = out.reduce((m, y) => (ocR(y) < ocR(m) ? y : m), out[0]);
+    if (A.size && ocR(x) > ocR(w) + ESP_MARGEN && !choca(out.filter((y) => y !== w), x)) out[out.indexOf(w)] = x; }
+  return out.sort((p, q) => ocR(q) - ocR(p)); }
 export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) return null; const ns = Array.isArray(x.ns) ? x.ns : [];
   if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
