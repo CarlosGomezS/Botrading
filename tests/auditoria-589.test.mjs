@@ -51,14 +51,14 @@ test("H-02 · carrera: si justo antes de quitar el stop aparece otra vez la posi
   await silencio(() => HL.ronda()); await orden(["BTC"]);
   const f0 = W.fetch; W.fetch = async (u, i) => { if (String(u).endsWith("/exchange") && JSON.parse(i.body).action.type === "cancel" && !W.pos.BTC) W.pos.BTC = { szi: 0.1, entryPx: 100 }; return f0(u, i); }; HL.deps.fetch = W.fetch;
   let r; try { r = await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; }
-  assert.ok(W.pos.BTC, "reapareció"); const st = W.stops.filter((z) => z.coin === "BTC"); assert.equal(st.length, 1, "y tiene stop"); assert.equal(st[0].reduceOnly, true); assert.equal(st[0].side, "A");
-  assert.equal(r.repuestos, 1); assert.ok(!W.refs.has("refs/tags/hl-mx"), "el cerrojo se suelta al terminar");
+  const st = W.stops.filter((z) => z.coin === "BTC"); assert.equal(st.length, 1, "mientras estuvo abierta tuvo su stop"); assert.equal(st[0].reduceOnly, true); assert.equal(st[0].side, "A");
+  assert.equal(r.repuestos, 1); assert.ok(!W.pos.BTC, "#590 · y la lectura final la vuelve a cerrar"); assert.equal(r.quedan, 0); assert.ok(!W.refs.has("refs/tags/hl-mx"), "el cerrojo se suelta al terminar");
 });
 
-test("H-02 + M-01 · mientras el «Cerrar» tiene el cerrojo, la ronda NO abre; si el cerrojo está colgado (> 20 min), se quita y sigue", async () => {
+test("H-02 + M-01 · mientras el «Cerrar» tiene el cerrojo, la ronda NO abre; si el cerrojo está colgado (> 45 min desde #590), se quita y sigue", async () => {
   const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); W.refs.add("refs/tags/hl-mx"); W.tagObj = { tgX: { date: new Date().toISOString() } }; W.mxSha = "tgX";
   await silencio(() => HL.ronda()); assert.deepEqual(abiertas(W), [], "cerrojo ocupado → no abre"); assert.ok(W.refs.has("refs/tags/hl-mx"), "y no quita el cerrojo ajeno");
-  const W2 = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W2); W2.refs.add("refs/tags/hl-mx"); W2.tagObj = { tgX: { date: new Date(Date.now() - 25 * 60e3).toISOString() } }; W2.mxSha = "tgX";
+  const W2 = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W2); W2.refs.add("refs/tags/hl-mx"); W2.tagObj = { tgX: { date: new Date(Date.now() - 50 * 60e3).toISOString() } }; W2.mxSha = "tgX";
   await silencio(() => HL.ronda()); assert.deepEqual(abiertas(W2).map((x) => x.c), ["BTC"], "colgado → se quita y la ronda trabaja"); assert.ok(!W2.refs.has("refs/tags/hl-mx"), "y al acabar lo suelta");
 });
 

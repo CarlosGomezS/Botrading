@@ -80,7 +80,7 @@ test("N-08 · cierre manual: si mientras tanto se ha vuelto a abrir esa cripto, 
   await silencio(() => HL.ronda()); await orden(["BTC"]);
   const f0 = W.fetch; W.fetch = async (u, i) => { if (String(u).endsWith("/info") && JSON.parse(i.body).type === "frontendOpenOrders" && !W.pos.BTC) W.pos.BTC = { szi: 0.1, entryPx: 100 }; return f0(u, i); }; HL.deps.fetch = W.fetch;
   try { await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; }
-  assert.ok(W.pos.BTC, "se reabrió"); assert.equal(W.stops.filter((z) => z.coin === "BTC").length, 1, "y conserva su stop");
+  assert.equal(W.stops.filter((z) => z.coin === "BTC").length, 1, "mientras estuvo reabierta conservó su stop"); assert.ok(!W.pos.BTC, "#590 · y la lectura final la vuelve a cerrar");
 });
 
 test("N-09 · «stop ya puesto» solo vale si es un Stop Market declarado (ni Stop Limit ni sin tipo)", async () => {
