@@ -37,7 +37,7 @@ export async function firma(accion, nonce, pk) {
   const w = new Wallet(pk), sig = await w.signTypedData({ chainId: 1337, name: "Exchange", verifyingContract: "0x0000000000000000000000000000000000000000", version: "1" }, { Agent: [{ name: "source", type: "string" }, { name: "connectionId", type: "bytes32" }] }, { source: "a", connectionId: keccak256(b) });
   const s = ETH.Signature.from(sig); return { r: s.r, s: s.s, v: s.v };
 }
-let CAND_ACT = null, ENVIADO = false;   // v1.0 · G-4.3 · candado de esta ronda y si ya se ha mandado algo a Hyperliquid
+let CAND_ACT = null, ENVIADO = false, MX_ACT = false;   // v1.0 · G-4.3 · candado de esta ronda y si ya se ha mandado algo a Hyperliquid
 // v1.0 · G8-1 · número de orden (nonce) SIEMPRE creciente: aunque dos firmas cayeran en el mismo milisegundo (o el reloj retrocediera), nunca se repite
 let ULT_NONCE = 0; export const siguienteNonce = (ahora = Date.now()) => (ULT_NONCE = Math.max(ahora, ULT_NONCE + 1));
 async function exchange(accion, pk) { ENVIADO = true; const nonce = siguienteNonce(), signature = await (deps.firma || firma)(accion, nonce, pk);
@@ -291,7 +291,7 @@ export async function fillsCompletos(yo, fills, reg) { if (!Array.isArray(fills)
   const ts = Object.keys(reg || {}).map((k) => +k.slice(k.lastIndexOf("@") + 1)).filter((t) => t > 0); if (!ts.length) return null;
   let desde = Math.min(...ts) - 6 * 3600e3, out = [], vistos = new Set();
   for (let p = 0; p < 10; p++) { let r; try { r = await info({ type: "userFillsByTime", user: yo, startTime: desde, aggregateByTime: false }); } catch (e) { return null; } if (!Array.isArray(r)) return null;
-    for (const f of r) { const id = f.tid != null ? "t" + f.tid : f.hash + "|" + f.time + "|" + f.sz + "|" + f.px; if (!vistos.has(id)) { vistos.add(id); out.push(f); } }
+    for (const f of r) { const id = f.tid != null ? "t" + f.tid : [f.coin, f.side, f.oid, f.hash, f.time, f.sz, f.px, f.startPosition].join("|");   /* #589 · M-03 · sin «tid», clave completa (antes podía juntar BTC y ETH) */ if (!vistos.has(id)) { vistos.add(id); out.push(f); } }
     if (r.length < FILLS_MAX) return out; desde = Math.max(...r.map((x) => +x.time)); }
   return null; }
 // #587 · H-05 · historial de financiación desde la primera operación del historial (páginas de hasta 500; si algo falla → null)
@@ -402,6 +402,24 @@ export async function candado(clave) {
     if (r.status === 201) return { ok: true, quien: env("GITHUB_RUN_ID") || "local" };
     if (r.status === 422) return { ok: false, ocupado: 1 };
     return { ok: false, err: "HTTP " + r.status }; } catch (e) { return { ok: false, err: String(e.message).slice(0, 60) }; } }
+// #589 · auditoría #588 (H-02 + M-01): 🔒 CERROJO compartido por la ronda y el «Cerrar» inmediato. Mientras uno toca posiciones y stops, el otro
+//   espera: así nunca se cruzan (ni sus firmas). Es una etiqueta fija «hl-mx» que apunta a una etiqueta anotada con la hora: crearla es atómico (si ya
+//   existe, 422) y, si se quedó colgada más de 20 min (un proceso que murió), se quita. Al terminar se borra.
+export const MX_REF = "tags/hl-mx", MX_VIEJO = 20 * 60e3;
+export async function cerrojo(esperaMax = 5 * 60e3) { if (!TOKEN) return { ok: false, err: "sin token de GitHub" };
+  const H0 = HGH(), B = `https://api.github.com/repos/${REPO}/git`, fin = Date.now() + esperaMax;
+  try { let sha = env("GITHUB_SHA"); if (!/^[0-9a-f]{40}$/.test(sha)) { const r0 = await F(`${B}/ref/heads/main`, { headers: H0, signal: AbortSignal.timeout(15000) }); sha = r0.ok ? (await r0.json()).object.sha : ""; } if (!sha) return { ok: false, err: "sin sha" };
+    for (let i = 0; i < 200; i++) {
+      const rt = await F(`${B}/tags`, { method: "POST", headers: H0, body: JSON.stringify({ tag: "hl-mx", message: "cerrojo " + (env("GITHUB_RUN_ID") || "local"), object: sha, type: "commit", tagger: { name: "bot", email: "bot@users.noreply.github.com", date: new Date().toISOString() } }), signal: AbortSignal.timeout(15000) });
+      if (rt.status !== 201) return { ok: false, err: "HTTP " + rt.status }; const tsha = (await rt.json()).sha;
+      const r = await F(`${B}/refs`, { method: "POST", headers: H0, body: JSON.stringify({ ref: "refs/" + MX_REF, sha: tsha }), signal: AbortSignal.timeout(15000) });
+      if (r.status === 201) return { ok: true }; if (r.status !== 422) return { ok: false, err: "HTTP " + r.status };
+      const g = await F(`${B}/ref/${MX_REF}`, { headers: H0, signal: AbortSignal.timeout(15000) }); if (g.status === 404) continue;
+      if (g.ok) { const o = ((await g.json()) || {}).object; if (o && o.type === "tag" && o.sha) { const t = await F(`${B}/tags/${o.sha}`, { headers: H0, signal: AbortSignal.timeout(15000) }); const d = t.ok ? Date.parse((((await t.json()) || {}).tagger || {}).date) : NaN;
+          if (Date.now() - d > MX_VIEJO) { log("Cerrojo colgado de un proceso anterior: lo quito."); await F(`${B}/refs/${MX_REF}`, { method: "DELETE", headers: H0, signal: AbortSignal.timeout(15000) }).catch(() => {}); continue; } } }
+      if (Date.now() >= fin) return { ok: false, ocupado: 1 }; await deps.espera(10000); }
+    return { ok: false, ocupado: 1 }; } catch (e) { return { ok: false, err: String(e.message).slice(0, 60) }; } }
+export async function sueltaCerrojo() { if (!TOKEN) return; try { await F(`https://api.github.com/repos/${REPO}/git/refs/${MX_REF}`, { method: "DELETE", headers: HGH(), signal: AbortSignal.timeout(15000) }); } catch (e) {} }
 async function limpiaCandados() { if (!TOKEN) return; try { const H0 = { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json" }, r = await F(`https://api.github.com/repos/${REPO}/git/matching-refs/tags/hl-lock-`, { headers: H0, signal: AbortSignal.timeout(15000) }); if (!r.ok) return;
   const lim = new Date(Date.now() - 2 * 864e5).toISOString().replace(/\D/g, "").slice(0, 10); for (const x of (await r.json()).slice(0, 60)) { const k = String(x.ref).replace("refs/tags/hl-lock-", ""); if (/^\d{10}/.test(k) && k.slice(0, 10) < lim) await F(`https://api.github.com/repos/${REPO}/git/${x.ref}`, { method: "DELETE", headers: H0, signal: AbortSignal.timeout(15000) }).catch(() => {}); } } catch (e) {} }
 // v466 · 🧯 FRENO POR DOS VÍAS: además del estado cifrado, una etiqueta de git «hl-freno-AAAAMMDDhhmmss». Así, aunque falle el guardado del estado,
@@ -465,7 +483,7 @@ async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return sena
 async function sueltaCandado(clave) { if (!TOKEN) return; try { await F(`https://api.github.com/repos/${REPO}/git/refs/tags/hl-lock-${clave}`, { method: "DELETE", headers: { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) }); log("Ronda cortada antes de operar: suelto el candado de la hora para que se pueda reintentar."); } catch (e) {} }
 // v1.0 · G-4.3 · si la ronda falla ANTES de mandar ninguna orden (p. ej. Hyperliquid no responde), el candado de la hora se suelta: el respaldo puede
 //   reintentarla esa misma hora (revisar stops, cerrar por tiempo, freno). Si ya se mandó algo, se queda puesto (nunca dos rondas que operen en la misma hora).
-export async function ronda() { CAND_ACT = null; ENVIADO = false; try { return await ronda0(); } catch (e) { if (CAND_ACT && !ENVIADO) await sueltaCandado(CAND_ACT); throw e; } }
+export async function ronda() { CAND_ACT = null; ENVIADO = false; MX_ACT = false; try { return await ronda0(); } catch (e) { if (CAND_ACT && !ENVIADO) await sueltaCandado(CAND_ACT); throw e; } finally { if (MX_ACT) { MX_ACT = false; await sueltaCerrojo(); } } }
 async function ronda0() { PUESTOS.length = 0;
   const forzar = env("FORZAR") === "1";
   // v441 · una sola ronda por hora aunque la lancen dos sitios (el bot de cada minuto y el horario de respaldo); a mano (FORZAR=1) siempre
@@ -477,7 +495,9 @@ async function ronda0() { PUESTOS.length = 0;
   //   (cierra lo que toque, el freno y «parado», y protege). Antes salía «sin hacer nada» y «Parar» no cerraba hasta la hora siguiente.
   if (!cand.ok && cand.ocupado && !forzar) { log("Hyperliquid real: otro proceso ya está haciendo la ronda de esta hora (candado ocupado). No hago nada."); return; }
   if (!cand.ok && cand.ocupado && forzar) log("Hyperliquid real: la ronda de esta hora ya se hizo; como es una orden tuya (p. ej. «Parar»), cierro y protejo, pero no abro nada.");
-  const sinCandado = !cand.ok; if (sinCandado && !cand.ocupado) log(`Hyperliquid real: no he podido comprobar el candado (${cand.err}). Por seguridad esta hora NO abro nada; solo cierro y protejo.`);
+  let sinCandado = !cand.ok;
+  if (cand.ok || forzar) { const mx = await cerrojo(4 * 60e3); MX_ACT = mx.ok; if (!mx.ok && !sinCandado) { sinCandado = true; log(`Hyperliquid real: el «Cerrar» inmediato está trabajando (o no he podido comprobarlo: ${mx.err || "ocupado"}). Esta hora no abro nada; solo cierro y protejo.`); } }   // #589 · H-02
+  if (sinCandado && !cand.ocupado && !cand.ok) log(`Hyperliquid real: no he podido comprobar el candado (${cand.err}). Por seguridad esta hora NO abro nada; solo cierro y protejo.`);
   const pk = env("HL_AGENT_KEY"), yo = env("HL_WALLET").toLowerCase();
   if (!pk || !/^0x[0-9a-f]{40}$/.test(yo)) { log("Hyperliquid real: faltan las claves (HL_AGENT_KEY y HL_WALLET). No opero."); return; }
   if (!/^(0x)?[0-9a-fA-F]{64}$/.test(pk)) { log("Hyperliquid real: la clave de agente no tiene el formato correcto (64 caracteres hexadecimales). No opero."); return; }
@@ -825,6 +845,10 @@ export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env(
   if (!pk || !/^0x[0-9a-f]{40}$/.test(yo) || !/^(0x)?[0-9a-fA-F]{64}$/.test(pk)) { log("Cierre manual: faltan las claves o no tienen el formato correcto. No hago nada."); throw new Error("claves no válidas"); }
   const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!O.ok) { log("Cierre manual: " + O.err + ". No hago nada."); await aviso("⚠️ Hyperliquid: no he hecho el cierre que pediste: " + O.err + ". Vuelve a pulsar «Cerrar» en la app."); throw new Error(O.err); }
   const PK = pk.startsWith("0x") ? pk : "0x" + pk, dirDe = deps.direccion || (async (k) => { await libs(); return new ETH.Wallet(k).address.toLowerCase(); }); if ((await dirDe(PK)) === yo) { log("Cierre manual: la clave es la de la cartera principal. No hago nada."); throw new Error("clave principal"); }
+  // #589 · H-02 · 🔒 se coge el cerrojo de la ronda (espera hasta 3 min): mientras se cierra, ninguna ronda puede abrir ni firmar a la vez.
+  //   Si no se consigue, se cierra igual (cerrar «solo reducir» es seguro), pero NO se quita ningún stop: los sobrantes los quitará la ronda.
+  const mx = await cerrojo(3 * 60e3); if (!mx.ok) log("Cierre manual: no he podido coger el cerrojo (" + (mx.err || "la ronda está trabajando") + "); cierro, pero no quito stops.");
+  try {
   const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals }]));
   const abiertas = async () => posDe(await info({ type: "clearinghouseState", user: yo })).map((x) => x.position).filter((p) => +p.szi !== 0 && O.cs.includes(p.coin));
   let ab = await abiertas(); const hechos = [], quiso = ab.map((p) => p.coin), noEstaba = O.cs.filter((c) => !quiso.includes(c));
@@ -833,15 +857,24 @@ export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env(
     await deps.espera(2500); try { ab = await abiertas(); } catch (e) { ab = null; break; } }
   // los stops del bot en esas criptos (apuntados en su estado) ya no protegen nada: se cancelan. Uno tuyo no se toca.
   // #587 · auditoría #586 (C-04): si no se ha podido COMPROBAR cómo han quedado (ab = null), no se quita ningún stop: sin saberlo, el stop se queda.
-  let cancel = 0; if (ab !== null) try { const LA = await leeAnterior(), mios = new Set((LA.ok && LA.S && Array.isArray(LA.S.misStops) ? LA.S.misStops : [])), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo })), sigue = new Set([...(ab || []), ...(await abiertas())].map((p) => p.coin));   // #588 · N-08 · las posiciones se vuelven a leer JUSTO antes de cancelar (por si una ronda ha abierto otra en ese rato)
+  let cancel = 0, noQuit = 0, repuestos = 0; if (ab !== null && mx.ok) try { const LA = await leeAnterior(), mios = new Set((LA.ok && LA.S && Array.isArray(LA.S.misStops) ? LA.S.misStops : [])), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo })), sigue = new Set([...(ab || []), ...(await abiertas())].map((p) => p.coin));   // #588 · N-08 · las posiciones se vuelven a leer JUSTO antes de cancelar (por si una ronda ha abierto otra en ese rato)
     const cs = oo.filter((o) => mios.has(o.oid) && O.cs.includes(o.coin) && !sigue.has(o.coin) && idx.has(o.coin) && /^stop (market|limit)$/i.test(String(o.orderType || "").trim())).map((o) => ({ a: idx.get(o.coin).a, o: o.oid }));
-    if (cs.length) { await exchange({ type: "cancel", cancels: cs }, PK); cancel = cs.length; } } catch (e) {}
+    if (cs.length) { await exchange({ type: "cancel", cancels: cs }, PK).catch(() => null); await deps.espera(1500);
+      // #589 · H-04 · solo cuenta como quitado lo que YA NO está en la lista de Hyperliquid (antes se contaba sin mirar la respuesta)
+      const oo2 = ordDe(await info({ type: "frontendOpenOrders", user: yo })), vivos = new Set(oo2.map((o) => o.oid)); cancel = cs.filter((c) => !vivos.has(c.o)).length; noQuit = cs.length - cancel;
+      // #589 · H-02 · y se vuelve a mirar: si en esas criptos hay una posición SIN stop, se le pone el de emergencia en el acto
+      for (const p of await abiertas()) { const lado = +p.szi > 0 ? 1 : -1, I = idx.get(p.coin); if (!I || oo2.some((o) => vivos.has(o.oid) && o.coin === p.coin && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (lado > 0 ? "A" : "B"))) continue;
+        let okS = false; try { okS = await ponStop(I.a, lado, +p.entryPx, Math.abs(+p.szi), I.szd, PK, STOP_EMERG); } catch (e) { okS = false; } repuestos++;
+        if (!okS) await aviso(`🚨 Hyperliquid: hay una posición en ${p.coin} SIN stop y no he podido ponérselo. Revísala ya en app.hyperliquid.xyz.`); } } } catch (e) { log("Cierre manual: no he podido comprobar los stops (" + String(e.message).slice(0, 60) + ")."); }
   const quedan = ab == null ? -1 : ab.length;
-  log(`Cierre manual: pedidas ${O.cs.length} · cerradas ${quedan < 0 ? "sin comprobar" : quiso.length - quedan} · ya no estaban ${noEstaba.length} · ${quedan > 0 ? "quedan " + quedan : quedan < 0 ? "sin poder comprobar" : "comprobado en Hyperliquid"} · stops del bot quitados ${cancel}.`);
+  log(`Cierre manual: pedidas ${O.cs.length} · cerradas ${quedan < 0 ? "sin comprobar" : quiso.length - quedan} · ya no estaban ${noEstaba.length} · ${quedan > 0 ? "quedan " + quedan : quedan < 0 ? "sin poder comprobar" : "comprobado en Hyperliquid"} · stops del bot quitados ${cancel}${noQuit ? ` (${noQuit} sin confirmar: siguen puestos)` : ""}${repuestos ? ` · stops de emergencia repuestos ${repuestos}` : ""}.`);
   await aviso((quedan > 0 ? "🚨 Hyperliquid: he intentado cerrar lo que pediste, pero NO se ha cerrado del todo (sigue con su stop). Vuelve a pulsar «Cerrar» o ciérrala en app.hyperliquid.xyz.\n\n" : quedan < 0 ? "⚠️ Hyperliquid: he mandado el cierre que pediste, pero no he podido comprobarlo. Míralo en la app.\n\n" : "✋ Hyperliquid: cierre manual hecho (comprobado en Hyperliquid).\n\n") + [...hechos, ...noEstaba.map((c) => `ℹ️ ${c} ya no estaba abierta.`)].join("\n"));
-  if (quedan !== 0) process.exitCode = 1; return { cerradas: quedan < 0 ? null : quiso.length - quedan, quedan, noEstaba: noEstaba.length }; }   /* #587 · M-07: sin comprobar, no se cuenta como cerrada */
+  if (quedan !== 0) process.exitCode = 1; return { cerradas: quedan < 0 ? null : quiso.length - quedan, quedan, noEstaba: noEstaba.length, cancel, noQuit, repuestos };   /* #587 · M-07: sin comprobar, no se cuenta como cerrada */
+  } finally { if (mx.ok) await sueltaCerrojo(); } }
+// #589 · M-02 · el precio de disparo PROTEGE: positivo, del lado bueno de la entrada y no más lejos que el de emergencia (−25 %)
+export const stopProtege = (o, p) => { const x = +o.triggerPx, tp = +p.entryPx || 0, lado = +p.szi > 0 ? 1 : -1; return x > 0 && tp > 0 && (lado > 0 ? x < tp && x >= tp * (1 - STOP_EMERG) * 0.999 : x > tp && x <= tp * (1 + STOP_EMERG) * 1.001); };
 export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase(); const st = await info({ type: "clearinghouseState", user: yo }), ab = posDe(st).map((x) => x.position).filter((p) => +p.szi !== 0), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo }));
-  const stopBueno = (p) => (o) => o.coin === p.coin && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.abs(+p.szi) * 0.001 + 1e-12;   // #588 · N-13 · misma vara que la ronda
+  const stopBueno = (p) => (o) => o.coin === p.coin && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.abs(+p.szi) * 0.001 + 1e-12 && stopProtege(o, p);   // #588 · N-13 · misma vara que la ronda (#589 · M-02: también el precio)
   const con = ab.filter((p) => oo.some(stopBueno(p))).length; log(`Revisión: ${ab.length} posiciones abiertas · ${con} con stop · ${oo.length} órdenes en total`);
   const trig = oo.filter((o) => o.isTrigger || /stop/i.test(o.orderType || "")); log(`Stops «solo cerrar» (reduceOnly): ${trig.filter((o) => o.reduceOnly === true).length} de ${trig.length} · campo presente en ${trig.filter((o) => "reduceOnly" in o).length} · tipo «Stop Market»: ${trig.filter((o) => o.isTrigger === true && o.orderType === "Stop Market").length}`);   // v466-v467
   // v458 · a qué distancia está cada stop (solo porcentajes, sin criptos ni importes)

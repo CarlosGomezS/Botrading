@@ -21,7 +21,8 @@ import * as MEM from "./memoria-chat.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
 const log = (...a) => console.log("📥", ...a);
-export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => new Promise((r) => setTimeout(r, ms)), dns: async (h) => (await import("node:dns")).promises.lookup(h, { all: true, verbatim: true }) };
+const FETCH0 = (...a) => globalThis.fetch(...a);
+export const deps = { fetch: FETCH0, fetchWeb: null, espera: (ms) => new Promise((r) => setTimeout(r, ms)), dns: async (h) => (await import("node:dns")).promises.lookup(h, { all: true, verbatim: true }) };
 
 // ---------- utilidades ----------
 export const idOk = (id) => /^[a-z0-9-]{6,48}$/.test(String(id || ""));
@@ -36,10 +37,11 @@ const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKi
 
 // ---------- leer una web ----------
 export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || d.pdf || d.privada) return d;   /* #588 · N-03: a una dirección privada tampoco se la pide al lector externo */
+  if (!urlPublica(u) || urlSensible(u)) return d;   /* #589 · auditoría #588 (M-07): un enlace con contraseñas o «tokens» en la dirección nunca se manda a un tercero */
   // v1.0 · #529 · muchas webs (Yahoo, medios con aviso de cookies…) no se dejan leer directamente desde GitHub: se pide la versión en texto a un
   //   lector público (r.jina.ai). Solo recibe el enlace, que ya es público; nunca tus mensajes ni tus archivos.
   try { const r = await deps.fetch("https://r.jina.ai/" + u, { headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: AbortSignal.timeout(45000) });
-    if (r.ok) { const t = await r.text(), tit = (t.match(/^Title:\s*(.+)$/m) || [])[1] || d.titulo || "", cuerpo = t.replace(/^(Title|URL Source|Published Time|Markdown Content|Warning):.*$/gm, "").trim();
+    if (r.ok) { const t = await textoMax(r, WEB_MAX), tit = (t.match(/^Title:\s*(.+)$/m) || [])[1] || d.titulo || "", cuerpo = t.replace(/^(Title|URL Source|Published Time|Markdown Content|Warning):.*$/gm, "").trim();
       if (cuerpo.length >= 200) return { url: u, titulo: tit.slice(0, 200), texto: cuerpo.slice(0, 30000), via: "lector" }; } } catch (e) {}
   return d; }
 // #587 · auditoría #586 (M-04): solo webs PÚBLICAS: nada de localhost, IPs privadas/reservadas ni nombres internos, y cada redirección se vuelve a
@@ -50,18 +52,39 @@ export function urlPublica(u) { let x; try { x = new URL(u); } catch (e) { retur
   return !ipPrivada(h); }
 // #588 · auditoría #587 (N-03): ¿es una IP que no se puede usar? (privadas, locales, reservadas, IPv6 local o IPv4 dentro de IPv6)
 export function ipPrivada(ip) { ip = String(ip || "").toLowerCase().replace(/^\[|\]$/g, ""); const m6 = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); if (m6) ip = m6[1];
-  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if (v4) { const [a, b] = [+v4[1], +v4[2]]; return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)); }
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if (v4) { const [a, b, c] = [+v4[1], +v4[2], +v4[3]]; return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)) || (a === 192 && b === 0 && (c === 0 || c === 2)) || (a === 198 && b === 51 && c === 100) || (a === 203 && b === 0 && c === 113); }   /* #589 · B-01 · y las de documentación/reserva (192.0.0/24, 192.0.2/24, 198.51.100/24, 203.0.113/24) */
   if (ip.includes(":")) return ip === "::1" || ip === "::" || /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(ip) || /^::ffff:/.test(ip) || /^64:ff9b:/.test(ip); return false; }
-// y el nombre: ¿a qué IPs apunta? (un dominio «público» como 127.0.0.1.nip.io apunta a una privada). Si no se puede resolver, no se marca (la descarga fallará sola).
+// y el nombre: ¿a qué IPs apunta? (un dominio «público» como 127.0.0.1.nip.io apunta a una privada).
+// #589 · auditoría #588 (H-01): si NO se puede resolver (error, lentitud o respuesta vacía) se BLOQUEA: en la duda, no se lee
 export async function destinoPrivado(u) { if (!urlPublica(u)) return true; let h; try { h = new URL(u).hostname.replace(/^\[|\]$/g, ""); } catch (e) { return true; }
-  try { const L = await Promise.race([deps.dns(h), new Promise((_, ko) => setTimeout(() => ko(new Error("dns lento")), 4000))]); return (Array.isArray(L) ? L : [L]).some((x) => ipPrivada(x && (x.address || x))); } catch (e) { return false; } }
-async function leeDirecto(u) {
-  try { let r = null, url = u; for (let i = 0; i < 5; i++) { if (await destinoPrivado(url)) return { url: u, error: "esa dirección no es una web pública", privada: true }; r = await deps.fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(25000) });
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(":")) return ipPrivada(h);
+  let tm; try { const L = await Promise.race([deps.dns(h), new Promise((_, ko) => { tm = setTimeout(() => ko(new Error("dns lento")), 4000); })]); const A = (Array.isArray(L) ? L : [L]).map((x) => x && (x.address || x)).filter(Boolean);
+    return !A.length || A.some((x) => ipPrivada(x)); } catch (e) { return true; } finally { clearTimeout(tm); } }   /* B-02 · el temporizador se apaga */
+// #589 · M-07 · ¿lleva la dirección algo que parezca una contraseña, clave, firma o sesión?
+export const urlSensible = (u) => { try { const x = new URL(u); return [...x.searchParams.keys()].some((k) => /token|key|sig|signature|auth|sess|pass|secret|credential|code|x-amz|access|jwt|api/i.test(k)) || /(^|[/=])(eyJ[\w-]{10,}\.)/.test(x.pathname + x.search); } catch (e) { return true; } };
+// #589 · M-06 · nunca se lee más de 5 MB de una web (antes se leía entera y luego se recortaba)
+export const WEB_MAX = 5e6;
+export async function textoMax(r, max = WEB_MAX) { const cl = +(r.headers && r.headers.get && r.headers.get("content-length")); if (cl > max) throw new Error("respuesta demasiado grande");
+  if (!r.body || !r.body.getReader) { const t = await r.text(); if (t.length > max) throw new Error("respuesta demasiado grande"); return t; }
+  const rd = r.body.getReader(), ch = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > max) { try { await rd.cancel(); } catch (e) {} throw new Error("respuesta demasiado grande"); } ch.push(value); }
+  return Buffer.concat(ch.map((c) => Buffer.from(c))).toString("utf8"); }
+// #589 · H-01 (DNS rebinding) · la conexión de verdad comprueba OTRA VEZ cada IP en el momento de conectar (no se fía de la comprobación de antes)
+export function lookupSeguro(host, opts, cb) { if (typeof opts === "function") { cb = opts; opts = {}; }
+  Promise.resolve().then(() => deps.dns(host)).then((L) => { const A = (Array.isArray(L) ? L : [L]).filter(Boolean).map((x) => { const a = String(x.address || x); return { address: a, family: x.family || (a.includes(":") ? 6 : 4) }; });
+    if (!A.length || A.some((x) => ipPrivada(x.address))) return cb(Object.assign(new Error("esa dirección no es una web pública"), { code: "EPRIVADA" }));
+    if (opts && opts.all) cb(null, A); else cb(null, A[0].address, A[0].family); }, (e) => cb(e)); }
+export function fetchSeguro(u, o = {}) { return new Promise((ok, ko) => { let x; try { x = new URL(u); } catch (e) { return ko(e); }
+  import(x.protocol === "https:" ? "node:https" : "node:http").then((mod) => { const rq = mod.request(x, { method: "GET", headers: o.headers || {}, lookup: lookupSeguro, timeout: 25000 }, (res) => { const ch = []; let n = 0;
+      res.on("data", (c) => { n += c.length; if (n > WEB_MAX) { res.destroy(); ko(new Error("respuesta demasiado grande")); } else ch.push(c); });
+      res.on("end", () => { const b = Buffer.concat(ch); ok({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, body: null, headers: { get: (k) => { const v = res.headers[String(k).toLowerCase()]; return v == null ? null : Array.isArray(v) ? v.join(", ") : String(v); } }, text: async () => b.toString("utf8"), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }); }); res.on("error", ko); });
+    rq.on("timeout", () => rq.destroy(new Error("tiempo agotado"))); rq.on("error", ko); rq.end(); }, ko); }); }
+async function leeDirecto(u) { const FW = deps.fetchWeb || (deps.fetch === FETCH0 ? fetchSeguro : deps.fetch);   /* #589 · la lectura de webs va por la conexión que recomprueba la IP */
+  try { let r = null, url = u; for (let i = 0; i < 5; i++) { if (await destinoPrivado(url)) return { url: u, error: "esa dirección no es una web pública", privada: true }; r = await FW(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(25000) });
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location"), url).href; r = null; continue; } break; }
     if (!r) return { url: u, error: "demasiadas redirecciones" }; if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
     const ct = r.headers.get("content-type") || "";
     if (/pdf/i.test(ct)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 15e6) return { url: u, error: "PDF demasiado grande" }; return { url: u, pdf: b.toString("base64") }; }
-    const { titulo, texto } = textoDeHtml(await r.text()); return texto.length < 200 ? { url: u, titulo, error: "la web casi no tiene texto (puede necesitar iniciar sesión)" } : { url: u, titulo, texto };
+    const { titulo, texto } = textoDeHtml(await textoMax(r, WEB_MAX)); return texto.length < 200 ? { url: u, titulo, error: "la web casi no tiene texto (puede necesitar iniciar sesión)" } : { url: u, titulo, texto };
   } catch (e) { return { url: u, error: "no se ha podido abrir (" + String(e.message).slice(0, 50) + ")" }; } }
 // ---------- YouTube: título y subtítulos (si los tiene). Gemini, además, puede VER el vídeo entero ----------
 export async function leeYoutube(u) { const id = idYoutube(u), out = { url: u, youtube: id };

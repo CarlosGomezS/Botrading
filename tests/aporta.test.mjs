@@ -7,6 +7,7 @@ import path from "node:path";
 import { execSync } from "node:child_process";
 import { encrypt, decrypt } from "../runner/real-cfg.mjs";
 const A = await import("../runner/aporta.mjs");
+A.deps.dns = async () => [{ address: "93.184.216.34", family: 4 }];   // #589 · sin red en las pruebas: el DNS «responde» con una IP pública (si no, ahora se bloquea)
 
 test("utilidades: enlaces, YouTube y texto de una web", () => {
   assert.deepEqual(A.extraeUrls("mira https://a.com/x, y https://youtu.be/abcdefghijk."), ["https://a.com/x", "https://youtu.be/abcdefghijk"]);
