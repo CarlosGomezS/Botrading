@@ -26,8 +26,9 @@ export const escalaK = (c) => /^k[A-Z]/.test(String(c || "")) ? 1000 : 1;   // v
 export const VOL_MIN = 2e6, N_MAX = 100;
 export function universo(meta, ctxs) {
   const T = ((meta && meta.universe) || []).map((u, i) => ({ c: u && u.name, v: +((ctxs || [])[i] || {}).dayNtlVlm || 0, d: !!(u && u.isDelisted) })).filter((x) => x.c && !x.d);
-  const U = T.filter((x) => x.v >= VOL_MIN && x.c !== "BTC").sort((a, b) => b.v - a.v).map((x) => x.c).slice(0, N_MAX - 1);
+  const U = T.filter((x) => x.v >= VOL_MIN && x.c !== "BTC").sort((a, b) => b.v - a.v).map((x) => x.c).slice(0, (+process.env.ESTUDIO_N > 1 ? +process.env.ESTUDIO_N : N_MAX) - 1);
   if (T.some((x) => x.c === "BTC")) U.unshift("BTC");   // BTC es la referencia de muchas señales: siempre dentro y la primera
+  const solo = String(process.env.ESTUDIO_SOLO || "").split(",").filter(Boolean); if (process.env.ESTUDIO === "1" && solo.length) return U.filter((c) => c === "BTC" || solo.includes(c));   /* #592 · el estudio puede pedir solo unas criptos */
   return U;
 }
 // v1.0 · 💾 CACHÉ DE DATOS (rama pública hl-datos: solo precios y financiación de mercado, nada tuyo). Descargar 540 días de 100 criptos cada 3 h
@@ -51,12 +52,12 @@ export async function leeCache(log = () => {}) { try { const r = await deps.fetc
     const j = cacheValida(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8"))); if (!j) throw new Error("caché con formato raro"); return j; }
   catch (e) { log(`  Caché de datos no disponible (${String(e.message).slice(0, 60)}): esta ronda descarga desde cero (con el límite de criptos nuevas)`); return { v: 1, c: {} }; } }
 const instOkx = (c) => (c === "kPEPE" ? "PEPE" : c === "kBONK" ? "BONK" : c === "kSHIB" ? "SHIB" : c) + "-USDT-SWAP";
-async function velasOkx(c, desde, k) { let after = "", esp429 = 0; for (let p = 0; p < 200; p++) { const r = await deps.fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${instOkx(c)}&bar=1H&limit=100${after ? "&after=" + after : ""}`, { signal: AbortSignal.timeout(20000) }); if (r.status === 429) { if (++esp429 > 20) break; await deps.espera(3000); p--; continue; }   /* v1.0 · G5-1.5 · como mucho 20 esperas (antes, sin fin) */ const j = await r.json(), d = (j && j.data) || []; if (!d.length) break; const xk = escalaK(c); for (const y of d) k.set(+y[0], [+y[4] * xk, (+y[6] || 0) / xk, +y[2] * xk, +y[3] * xk, +y[1] * xk]);   /* v1.0 · G6-I5 · kPEPE/kBONK/kSHIB son 1000 monedas: precio ×1000 y volumen ÷1000 (antes, precios 1000 veces más bajos que en Hyperliquid) */   /* v1.0 · G5-1.5 · volumen en MONEDAS (volCcy), igual que el de Hyperliquid (antes, en dólares) */ after = Math.min(...d.map((y) => +y[0])); if (after < desde) break; await deps.espera(110); } }
+async function velasOkx(c, desde, k) { let after = "", esp429 = 0; for (let p = 0; p < (+process.env.ESTUDIO_PAG > 0 ? +process.env.ESTUDIO_PAG : 200); p++) { const r = await deps.fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${instOkx(c)}&bar=1H&limit=100${after ? "&after=" + after : ""}`, { signal: AbortSignal.timeout(20000) }); if (r.status === 429) { if (++esp429 > 20) break; await deps.espera(3000); p--; continue; }   /* v1.0 · G5-1.5 · como mucho 20 esperas (antes, sin fin) */ const j = await r.json(), d = (j && j.data) || []; if (!d.length) break; const xk = escalaK(c); for (const y of d) k.set(+y[0], [+y[4] * xk, (+y[6] || 0) / xk, +y[2] * xk, +y[3] * xk, +y[1] * xk]);   /* v1.0 · G6-I5 · kPEPE/kBONK/kSHIB son 1000 monedas: precio ×1000 y volumen ÷1000 (antes, precios 1000 veces más bajos que en Hyperliquid) */   /* v1.0 · G5-1.5 · volumen en MONEDAS (volCcy), igual que el de Hyperliquid (antes, en dólares) */ after = Math.min(...d.map((y) => +y[0])); if (after < desde) break; await deps.espera(110); } }
 async function velasHl(c, desde, fin, k) { for (let t = desde; t < fin; t += 4000 * H) { const r = await post({ type: "candleSnapshot", req: { coin: c, interval: "1h", startTime: t, endTime: Math.min(fin, t + 4000 * H) } }); for (const x of r || []) k.set(+x.t, [+x.c, +x.v || 0, +x.h, +x.l, +x.o]); await deps.espera(250); } }
 async function financiacion(c, desde, fin, f) { let t = desde; for (let g = 0; g < 40 && t < fin; g++) { const r = await post({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) f.set(Math.floor(+x.time / H) * H, +x.fundingRate); const last = +r[r.length - 1].time; if (last <= t) break; t = last + 1; await deps.espera(250); } }
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
-  const U0 = universo(meta, ctxs), fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = await leeCache(log), nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
+  const U0 = universo(meta, ctxs), fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
   const U = []; let nuevas = 0, esperan = 0;
   for (const c of U0) {
     const e = CA.c[c]; let k, f, s;
@@ -65,7 +66,7 @@ export async function datos(log) {
       const ultK = k.size ? Math.max(...k.keys()) : ini, ultF = f.size ? Math.max(...f.keys()) : ini, dk = Math.max(ini, ultK - REFRESCO_H * H), df = Math.max(ini, ultF - REFRESCO_H * H);
       try { if (ultK >= fin - H && ultF >= fin - H) { /* #573 · 2B: la caché ya cubre hasta «fin» (walk-forward con el reloj atrás): nada que descargar */ } else { if (s === "okx") await velasOkx(c, dk, k); else await velasHl(c, dk, fin, k); await financiacion(c, df, fin, f); } } catch (er) { nueva.c[c] = e; log(`  ${c}: no se ha podido actualizar (${String(er.message).slice(0, 40)}), fuera esta ronda`); continue; }
     } else {
-      if (c !== "BTC" && nuevas >= NUEVAS_MAX) { esperan++; continue; } nuevas++;
+      if (c !== "BTC" && nuevas >= (process.env.ESTUDIO === "1" ? Infinity : NUEVAS_MAX)) { esperan++; continue; } nuevas++;
       // v360 · Hyperliquid solo da las últimas 5.000 velas (~208 días): la historia larga de precios sale de OKX (mismo contrato perpetuo
       // contra USDT, precios casi idénticos) y la financiación, de Hyperliquid. Si OKX no la tiene, se usan las velas de Hyperliquid.
       k = new Map(); f = new Map(); s = "okx";
