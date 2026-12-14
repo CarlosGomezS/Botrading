@@ -21,7 +21,7 @@ import * as MEM from "./memoria-chat.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
 const log = (...a) => console.log("📥", ...a);
-export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => new Promise((r) => setTimeout(r, ms)) };
+export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => new Promise((r) => setTimeout(r, ms)), dns: async (h) => (await import("node:dns")).promises.lookup(h, { all: true, verbatim: true }) };
 
 // ---------- utilidades ----------
 export const idOk = (id) => /^[a-z0-9-]{6,48}$/.test(String(id || ""));
@@ -35,7 +35,7 @@ export function textoDeHtml(h) { const s = String(h || ""), tit = (s.match(/<tit
 const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9,en;q=0.8" };
 
 // ---------- leer una web ----------
-export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || d.pdf) return d;
+export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || d.pdf || d.privada) return d;   /* #588 · N-03: a una dirección privada tampoco se la pide al lector externo */
   // v1.0 · #529 · muchas webs (Yahoo, medios con aviso de cookies…) no se dejan leer directamente desde GitHub: se pide la versión en texto a un
   //   lector público (r.jina.ai). Solo recibe el enlace, que ya es público; nunca tus mensajes ni tus archivos.
   try { const r = await deps.fetch("https://r.jina.ai/" + u, { headers: { Accept: "text/plain", "X-Return-Format": "text" }, signal: AbortSignal.timeout(45000) });
@@ -46,10 +46,17 @@ export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || 
 //   comprobar (como mucho 4). Nunca se mandan credenciales.
 export function urlPublica(u) { let x; try { x = new URL(u); } catch (e) { return false; } if (!/^https?:$/.test(x.protocol) || x.username || x.password) return false;
   const h = x.hostname.toLowerCase().replace(/^\[|\]$/g, ""); if (!h || h === "localhost" || /\.(localhost|local|internal|lan|home|corp)$/.test(h) || !h.includes(".") && !h.includes(":")) return false;
-  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if (v4) { const [a, b] = [+v4[1], +v4[2]]; if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return false; }
-  if (h.includes(":") && (h === "::1" || h === "::" || /^(fc|fd|fe8|fe9|fea|feb)/.test(h) || /^::ffff:/.test(h))) return false; if (/^\d+$/.test(h)) return false; return true; }
+  if (/^(0x[0-9a-f]+|\d+)$/.test(h) || /^[0-9a-fx.]+$/.test(h) && !/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return false;   /* números «disfrazados»: decimal, hex u octal */
+  return !ipPrivada(h); }
+// #588 · auditoría #587 (N-03): ¿es una IP que no se puede usar? (privadas, locales, reservadas, IPv6 local o IPv4 dentro de IPv6)
+export function ipPrivada(ip) { ip = String(ip || "").toLowerCase().replace(/^\[|\]$/g, ""); const m6 = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/); if (m6) ip = m6[1];
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if (v4) { const [a, b] = [+v4[1], +v4[2]]; return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)); }
+  if (ip.includes(":")) return ip === "::1" || ip === "::" || /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(ip) || /^::ffff:/.test(ip) || /^64:ff9b:/.test(ip); return false; }
+// y el nombre: ¿a qué IPs apunta? (un dominio «público» como 127.0.0.1.nip.io apunta a una privada). Si no se puede resolver, no se marca (la descarga fallará sola).
+export async function destinoPrivado(u) { if (!urlPublica(u)) return true; let h; try { h = new URL(u).hostname.replace(/^\[|\]$/g, ""); } catch (e) { return true; }
+  try { const L = await Promise.race([deps.dns(h), new Promise((_, ko) => setTimeout(() => ko(new Error("dns lento")), 4000))]); return (Array.isArray(L) ? L : [L]).some((x) => ipPrivada(x && (x.address || x))); } catch (e) { return false; } }
 async function leeDirecto(u) {
-  try { let r = null, url = u; for (let i = 0; i < 5; i++) { if (!urlPublica(url)) return { url: u, error: "esa dirección no es una web pública" }; r = await deps.fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(25000) });
+  try { let r = null, url = u; for (let i = 0; i < 5; i++) { if (await destinoPrivado(url)) return { url: u, error: "esa dirección no es una web pública", privada: true }; r = await deps.fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(25000) });
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location"), url).href; r = null; continue; } break; }
     if (!r) return { url: u, error: "demasiadas redirecciones" }; if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
     const ct = r.headers.get("content-type") || "";

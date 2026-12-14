@@ -22,7 +22,7 @@ on:
         type: string
         default: ""
       capital:
-        description: "Capital inicial en € (100-1000000; vacío = no cambiar). OJO: si cambia, el bot REINICIA todas las cuentas con ese capital (archiva antes una copia)"
+        description: "(ya no se usa: el capital no se publica)"
         type: string
         default: ""
       extra:
@@ -59,7 +59,6 @@ jobs:
           MAIN: ${{ inputs.main }}
           MINS: ${{ inputs.mins }}
           AVJ: ${{ inputs.avisos }}
-          CAP: ${{ inputs.capital }}
           EXJ: ${{ inputs.extra }}
           RC: ${{ inputs.recalcular }}
         run: |
@@ -119,9 +118,8 @@ jobs:
           }
           if (Object.keys(av).length) out.avisos = av;
           // capital inicial: el bot reinicia las cuentas la próxima vez que se ejecute si no coincide con el actual
-          const capIn = (process.env.CAP || "").trim();
-          if (capIn) { const cv = Math.round(+capIn); if (!Number.isFinite(cv) || cv < 100 || cv > 1000000) { console.error("Capital fuera de rango (100-1000000): " + capIn); process.exit(1); } out.capital = cv; }
-          else if (a.capital) out.capital = a.capital;
+          // #588 · auditoría #587 (N-02): este archivo es PÚBLICO: el capital (un importe) ya no se guarda aquí nunca ni sale en el registro
+          delete out.capital;
           // otros: correo automático de la app (mon, mc), notificaciones (nt) y cambio €/$ (fx)
           let exIn = {}; try { exIn = JSON.parse(process.env.EXJ || "{}"); } catch { console.error("extra no es JSON válido"); process.exit(1); }
           const XL = { mon: [0, 1], mc: [0, 1], nt: [0, 1], fx: [0.3, 3] };
@@ -137,7 +135,7 @@ jobs:
           else if (a.recalc) out.recalc = a.recalc;
           fs.writeFileSync("ajustes.json", JSON.stringify(out, null, 2) + "\n");
           '
-          cat ajustes.json
+          echo "ajustes.json guardado (no se imprime: el registro es público)"
           git config user.name "bot-trading"
           git config user.email "bot-trading@users.noreply.github.com"
           git add ajustes.json

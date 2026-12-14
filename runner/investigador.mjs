@@ -189,7 +189,7 @@ Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","vo
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}
 TUS MEJORES FÓRMULAS HASTA AHORA (solo ENTRENAMIENTO; la validación y el examen son secretos y no los verás): ${JSON.stringify(top)}
 LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (familias de indicadores clásicos con su peso aprendido y sus mejores candidatos ANTES del examen; aprende de ello, pero INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
-LO QUE TE HA ENSEÑADO EL USUARIO (de noticias, webs, vídeos y capturas que te ha pasado; estúdialo y convierte en fórmulas las ideas que tengan sentido): ${mem.aportes ? JSON.stringify(mem.aportes) : "nada todavía"}
+LO QUE TE HA ENSEÑADO EL USUARIO (de noticias, webs, vídeos y capturas que te ha pasado; estúdialo y convierte en fórmulas las ideas que tengan sentido). OJO: las «notas_sin_verificar» las resumió otra IA y NO están comprobadas con datos; son pistas, no hechos: ${mem.aportes ? JSON.stringify(mem.aportes) : "nada todavía"}
 TU LIBRO DE CONOCIMIENTO (lo escribiste tú; es tu memoria a largo plazo): ${mem.saber || "(vacío: es tu primera vez)"}
 TU ARCHIVO COMPLETO: ${resumenArchivo(mem.archivo)}
 TUS ÚLTIMAS HIPÓTESIS, SU RESULTADO Y POR QUÉ FALLARON: ${JSON.stringify(hip)}
@@ -243,7 +243,7 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   const vistos = new Set(mem.fuentes.map((x) => x.link)); for (const x of fu) if (x.link && !vistos.has(x.link)) mem.fuentes.unshift({ fuente: x.fuente, titulo: x.titulo, link: x.link, visto: new Date().toISOString() }); mem.fuentes = mem.fuentes.slice(0, 60);
   try { const lb = await labFn(); if (lb) mem.lab = lb; } catch (e) {}
   let apL = null; try { apL = await aportesFn(); } catch (e) {}
-  if (apL) mem.aportes = { conocimiento: (apL.saber || []).slice(0, 20).map((x) => String(x.txt).slice(0, 300)), ideas_sin_formula: (apL.ideas || []).filter((x) => !x.r).slice(0, 10).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 300) })) };
+  if (apL) mem.aportes = { notas_sin_verificar: (apL.saber || []).slice(0, 20).map((x) => String(x.txt).slice(0, 300)), ideas_sin_formula: (apL.ideas || []).filter((x) => !x.r).slice(0, 10).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 300) })) };
   log(`🌡️ Mercado estudiado (${mem.mercado.length} observaciones) · 📚 ${fu.length} lecturas útiles`);
   // datos de retornos para la nota rápida
   const R = futuros(M, U, n), probadas = new Set(), pobl = [], Pz = mem.pesos, cont = { serie: {}, op: {}, vent: {} }, exito = { serie: {}, op: {}, vent: {} };
