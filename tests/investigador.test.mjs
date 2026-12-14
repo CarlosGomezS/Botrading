@@ -94,9 +94,11 @@ test("#510 · la IA aprende de verdad: diagnóstico de cada fallo, archivo compl
   assert.match(p1, /SÉ QUE LA FINANCIACIÓN EXTREMA/); assert.doesNotMatch(p1, /"saber":"REESCRIBE/); assert.match(p2, /PRIMERA TANDA DE HOY/); assert.match(p2, /"saber":"REESCRIBE/);
 });
 test("#510 · la IA reescribe su libro y se guarda (dos vueltas por ronda)", { timeout: 600000 }, async () => {
-  const n = 9000, D = azar(8, n, 9); let llamadas = 0; const ia = async (p) => { llamadas++; return [{ modelo: "falsa", json: { hipotesis: [{ idea: "idea " + llamadas, receta: { f: ["z", ["s", "cierre"], llamadas === 1 ? 24 : 48], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: [], saber: /PRIMERA TANDA/.test(p) ? "x".repeat(300) + " libro" : undefined } }]; };
+  const n = 9000, D = azar(8, n, 9); let llamadas = 0; const ia = async (p) => { llamadas++; return [{ modelo: "falsa", json: { hipotesis: [{ idea: "idea " + llamadas, receta: { f: ["z", ["s", "cierre"], llamadas === 1 ? 24 : 48], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: ["lección número " + llamadas], mercado: "nota " + llamadas, saber: /PRIMERA TANDA/.test(p) ? "x".repeat(300) + " libro" : undefined } }]; };
   const { mem } = await investiga({ aportesFn: async () => null, labFn: async () => null, datosFn: async () => D, iaFn: ia, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.6, mem0: nuevaMemoria(), rnd });
   assert.equal(llamadas, 2, "dos vueltas"); assert.match(mem.saber, /libro$/); assert.equal(mem.archivo.length, 2); assert.ok(mem.hipotesis[0].dg);
+  // #591 · 📅 todo con fecha para el diario por días: lecciones, notas del mercado y cada versión del libro
+  assert.equal(mem.lecT.length, 2); assert.ok(mem.lecT.every((l) => Date.parse(l.t) > 0)); assert.equal(mem.notasMercado.length, 2); assert.equal(mem.saberHist.length, 1); assert.match(mem.saberHist[0].txt, /libro$/);
 });
 
 import { examen } from "../runner/investigador.mjs";

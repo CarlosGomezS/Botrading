@@ -9,7 +9,7 @@ import { execSync } from "node:child_process";
 import { writeFileSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { validaReceta, INDICADORES, OPS, SALIDAS, STOPS, describe } from "./ia-receta.mjs";
-import { leeFuentes } from "./fuentes-ideas.mjs";
+import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { lectura } from "./ia-mercado.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN"), KEY = env("GEMINI_KEY");
 const RAMA = "ia-lab", sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
@@ -277,7 +277,8 @@ Responde SOLO un JSON: {"lecciones":[hasta 20 lecciones breves en castellano], "
 
 // v447 · 🌐 IDEAS DE INTERNET para todos los módulos: lo último publicado en estudios y blogs de trading cuantitativo (sin depender de Gemini)
 // v1.0 · fuentes, filtro de ruido y mezcla en fuentes-ideas.mjs (las mismas para caza-lab); la IA recibe título y resumen
-async function ideasWeb() { const { items, porFuente } = await leeFuentes(); globalThis.__WEB_FUENTES = porFuente;
+async function ideasWeb() { if (!LEE_INTERNET) { log("🌐 internet apagado: solo datos de Hyperliquid y tus aportes del chat"); return []; }   // #591
+  const { items, porFuente } = await leeFuentes(); globalThis.__WEB_FUENTES = porFuente;
   const out = items.map((x) => ({ fuente: x.fuente, titulo: x.titulo.slice(0, 160), resumen: x.resumen.slice(0, 500) }));
   log(`🌐 ideas útiles de internet: ${out.length} · ` + Object.entries(porFuente).map(([f, v]) => `${f}: ${v.error || v.utiles + "/" + v.leidas}`).join(" · ")); return out; }
 async function main() {

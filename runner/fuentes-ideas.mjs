@@ -7,6 +7,9 @@
 //   · se mezclan las fuentes por turnos, para que una sola (arXiv) no lo llene todo
 //   · se cuenta lo que llega de cada fuente, para ver cuáles responden de verdad
 // ============================================================================================
+// #591 · por decisión del usuario, los laboratorios aprenden SOLO de los datos de Hyperliquid y de lo que él pasa por el chat: no se lee internet.
+//   (Se deja el código por si algún día se quiere volver a encender; para eso, poner true.)
+export const LEE_INTERNET = false;
 export const FUENTES = [
   ["arXiv (finanzas cuantitativas)", "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR+OR+cat:q-fin.PM+OR+cat:q-fin.ST&sortBy=submittedDate&sortOrder=descending&max_results=80"],
   ["Alpha Architect", "https://alphaarchitect.com/feed/"],

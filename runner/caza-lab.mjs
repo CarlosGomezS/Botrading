@@ -12,7 +12,7 @@ import { senales, FILTROS } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { leeFuentes } from "./fuentes-ideas.mjs";
+import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
@@ -44,6 +44,7 @@ export async function memoria() { let err = ""; for (let i = 0; i < 3; i++) { tr
 async function ideas(prev) {
   const vistas = new Set((prev || []).map((x) => x.link)), out = (prev || []).slice();
   // v1.0 · fuentes, filtro de ruido y mezcla compartidos (fuentes-ideas.mjs); las familias se deducen del título Y el resumen
+  if (!LEE_INTERNET) return [];   // #591 · solo Hyperliquid (y el chat): ni se leen ni se usan las lecturas de internet de antes
   let L = { items: [] }; try { L = await leeFuentes(); globalThis.__CAZA_FUENTES = L.porFuente; } catch (e) {}
   for (const it of L.items) { if (!it.link || vistas.has(it.link)) continue; vistas.add(it.link); const txt = it.titulo + " " + it.resumen;
     const fams = Object.entries(CLAVES).filter(([, re]) => re.test(txt)).map(([f]) => f); out.unshift({ fuente: it.fuente, tit: it.titulo.slice(0, 200), link: it.link, fecha: it.fecha || new Date().toISOString(), fams, visto: new Date().toISOString() }); }
