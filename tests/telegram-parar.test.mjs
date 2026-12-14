@@ -5,7 +5,7 @@ process.env.GITHUB_REPOSITORY = "yo/repo"; process.env.GITHUB_TOKEN = "t";
 const TG = await import("../runner/telegram.mjs");
 
 test("G4-1.3 · /parar solo se da por hecho si se ha guardado en TODOS los sitios (antes bastaba con uno)", () => {
-  assert.equal(TG.todoGuardado("parar", true, false, true), false, "Bitvavo/OKX sin guardar → no dice «PARADO»");
+  assert.equal(TG.todoGuardado("parar", true, false, true), true, "#587 · Bitvavo ya no lleva dinero: si su rama vieja falla, Hyperliquid parado = PARADO");
   assert.equal(TG.todoGuardado("parar", true, true, false), false, "Hyperliquid sin parar → tampoco");
   assert.equal(TG.todoGuardado("parar", true, true, true), true); assert.equal(TG.todoGuardado("aprobar", true, false, false), true, "aprobar solo toca memes");
 });

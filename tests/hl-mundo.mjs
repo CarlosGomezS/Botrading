@@ -43,6 +43,7 @@ export function mundo(o = {}) {
         case "userFills": if (W.fillsRoto) return j({}, 500); return j(W.fills.filter((f) => !f.oculto || !W.retrasoFills));
         case "extraAgents": return j([{ address: "0x" + "c".repeat(40), validUntil: Date.now() + 100 * 864e5 }]);
         case "frontendOpenOrders": if (W.ordenesFallo) return j({}, 500); return j(W.stops);
+        case "userVaultEquities": if (W.vaultFallo) return j({}, 500); return j(W.vaults || []);   /* #587 · H-01 */
         default: return j([]);
       }
     }
@@ -52,6 +53,7 @@ export function mundo(o = {}) {
         for (const x of a.cancels) W.stops = W.stops.filter((s) => s.oid !== x.o); return j({ status: "ok", response: { type: "cancel", data: { statuses: a.cancels.map(() => "success") } } }); }
       const o2 = a.orders[0], c = coins[o2.a], sz = +o2.s, compra = o2.b;
       W.ordenes.push({ c, compra, sz, reduce: !!o2.r, stop: !!o2.t.trigger, trig: o2.t.trigger ? +o2.t.trigger.triggerPx : null, px: +o2.p });
+      if (o2.t.trigger && W.stop504Fantasma > 0) { W.stop504Fantasma--; return j({ status: "ok", response: { type: "order", data: { statuses: ["waitingForTrigger"] } } }, 504); }   /* #587 · C-02: 504 con «puesto» dentro, pero NO se ha puesto */
       if (o2.t.trigger && W.stopIncompleto > 0) { W.stopIncompleto--; return j({ status: "ok", response: { type: "order" } }); }
       if (o2.t.trigger) { if (W.falloStop > 0) { W.falloStop--; return j({ status: "ok", response: { type: "order", data: { statuses: [{ error: "rechazada (prueba)" }] } } }); }
         W.stops.push({ coin: c, oid: W.oid++, side: compra ? "B" : "A", sz: String(sz), origSz: String(sz), triggerPx: o2.t.trigger.triggerPx, isTrigger: true, orderType: "Stop Market", reduceOnly: !!o2.r }); W.stopsMandados = (W.stopsMandados || 0) + 1; if (W.stopPerdido > 0) { W.stopPerdido--; return j({}, 504); } return j({ status: "ok", response: { type: "order", data: { statuses: ["waitingForTrigger"] } } }); }
@@ -64,6 +66,7 @@ export function mundo(o = {}) {
       if (W.timeoutAbrir || W.ambigua) { const p = W.pos[c] || (W.pos[c] = { szi: 0, entryPx: W.px[c] }); p.szi += compra ? sz : -sz; W.fills.push({ coin: c, dir: compra ? "Open Long" : "Open Short", time: Date.now(), px: W.px[c], sz, ...(W.retrasoFills ? { oculto: 1 } : {}) });   /* v480 · el historial puede tardar en mostrarla */
         if (W.ambigua) return j({ status: "ok", response: { type: "order" } });   /* v479 · «ok» sin estado de la orden: SÍ se ha ejecutado */
         throw new Error("The operation was aborted due to timeout"); }   // la orden SÍ entra, pero la respuesta se pierde   // la orden SÍ entra, pero la respuesta se pierde
+      if (W.err504Abre) { W.err504Abre = false; const p = W.pos[c] || (W.pos[c] = { szi: 0, entryPx: W.px[c] }); p.szi += compra ? sz : -sz; W.fills.push({ coin: c, dir: compra ? "Open Long" : "Open Short", time: Date.now(), px: W.px[c], sz }); return j({ status: "err", response: "gateway timeout" }, 504); }   /* #587 · C-01: SÍ entra, pero responde 504 + «err» */
       const q = W.parcial ? +(sz * W.parcial).toFixed(3) : sz, p = W.pos[c] || (W.pos[c] = { szi: 0, entryPx: W.px[c] }); p.szi += compra ? q : -q; p.entryPx = W.px[c];
       W.fills.push({ coin: c, dir: compra ? "Open Long" : "Open Short", time: Date.now(), px: W.px[c], sz: q });
       return j({ status: "ok", response: { type: "order", data: { statuses: [{ filled: { totalSz: String(q), avgPx: String(W.px[c] * (1 + (W.slipFill || 0) * (compra ? 1 : -1))) } }] } } });

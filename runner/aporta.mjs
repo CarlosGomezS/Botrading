@@ -42,8 +42,16 @@ export async function leeWeb(u) { const d = await leeDirecto(u); if (d.texto || 
     if (r.ok) { const t = await r.text(), tit = (t.match(/^Title:\s*(.+)$/m) || [])[1] || d.titulo || "", cuerpo = t.replace(/^(Title|URL Source|Published Time|Markdown Content|Warning):.*$/gm, "").trim();
       if (cuerpo.length >= 200) return { url: u, titulo: tit.slice(0, 200), texto: cuerpo.slice(0, 30000), via: "lector" }; } } catch (e) {}
   return d; }
+// #587 · auditoría #586 (M-04): solo webs PÚBLICAS: nada de localhost, IPs privadas/reservadas ni nombres internos, y cada redirección se vuelve a
+//   comprobar (como mucho 4). Nunca se mandan credenciales.
+export function urlPublica(u) { let x; try { x = new URL(u); } catch (e) { return false; } if (!/^https?:$/.test(x.protocol) || x.username || x.password) return false;
+  const h = x.hostname.toLowerCase().replace(/^\[|\]$/g, ""); if (!h || h === "localhost" || /\.(localhost|local|internal|lan|home|corp)$/.test(h) || !h.includes(".") && !h.includes(":")) return false;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/); if (v4) { const [a, b] = [+v4[1], +v4[2]]; if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return false; }
+  if (h.includes(":") && (h === "::1" || h === "::" || /^(fc|fd|fe8|fe9|fea|feb)/.test(h) || /^::ffff:/.test(h))) return false; if (/^\d+$/.test(h)) return false; return true; }
 async function leeDirecto(u) {
-  try { const r = await deps.fetch(u, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(25000) }); if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
+  try { let r = null, url = u; for (let i = 0; i < 5; i++) { if (!urlPublica(url)) return { url: u, error: "esa dirección no es una web pública" }; r = await deps.fetch(url, { headers: UA, redirect: "manual", signal: AbortSignal.timeout(25000) });
+      if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location"), url).href; r = null; continue; } break; }
+    if (!r) return { url: u, error: "demasiadas redirecciones" }; if (!r.ok) return { url: u, error: "la web contesta HTTP " + r.status };
     const ct = r.headers.get("content-type") || "";
     if (/pdf/i.test(ct)) { const b = Buffer.from(await r.arrayBuffer()); if (b.length > 15e6) return { url: u, error: "PDF demasiado grande" }; return { url: u, pdf: b.toString("base64") }; }
     const { titulo, texto } = textoDeHtml(await r.text()); return texto.length < 200 ? { url: u, titulo, error: "la web casi no tiene texto (puede necesitar iniciar sesión)" } : { url: u, titulo, texto };

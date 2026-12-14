@@ -51,8 +51,10 @@ export async function encrypt(txt, pw) {
   const ct = await webcrypto.subtle.encrypt({ name: "AES-GCM", iv }, await kdf(pw, salt, KDF_IT), new TextEncoder().encode(txt));
   return { s: b64(salt), i: b64(iv), c: b64(new Uint8Array(ct)), it: KDF_IT };
 }
+// #587 · auditoría #586 (M-06): solo los números de vueltas que usa la app (250.000 antiguas, 600.000 ahora); otro valor = archivo manipulado
+export const itOk = (it) => { const n = it == null || it === "" ? 250000 : +it; if (n !== 250000 && n !== 600000) throw new Error("cifrado con un número de vueltas no válido"); return n; };
 export async function decrypt(o, pw) {
-  const pt = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(o.i) }, await kdf(pw, unb64(o.s), +o.it || 250000), unb64(o.c));
+  const pt = await webcrypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(o.i) }, await kdf(pw, unb64(o.s), itOk(o.it)), unb64(o.c));
   return new TextDecoder().decode(pt);
 }
 // prueba la contraseña actual y, si se acaba de cambiar, la anterior

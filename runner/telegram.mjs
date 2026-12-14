@@ -53,7 +53,9 @@ export async function hlParar(o, F = fetch) { if (o.accion !== "parar") return t
   for (let i = 0; i < 3; i++) { try { const r = await F(`https://api.github.com/repos/${REPO}/actions/workflows/hl-ctl.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ ref: "main", inputs: { cambio: JSON.stringify({ estado: "parado" }) } }) }); if (r.status === 204) return true; if (r.status === 404) return true;   /* esta copia de la app no tiene Hyperliquid: nada que parar */ } catch (e) {} await new Promise((r) => setTimeout(r, 1500 * (i + 1))); }
   return false; }
 // v1.0 · G4-1.3 · la orden solo se da por hecha si se ha guardado en TODOS los sitios que toca (antes bastaba con uno: «PARADO» sin estarlo)
-export const todoGuardado = (accion, ok0, okBv, okHl) => (accion === "parar" || accion === "seguir" ? ok0 && okBv && okHl : ok0);
+// #587 · auditoría #586 (M-05): solo opera Hyperliquid. «/parar» está hecho si Hyperliquid ha guardado «parado» (Bitvavo y memes ya no llevan dinero:
+//   si su rama vieja falla, ya no da un falso «no se ha podido»). «/seguir» no toca Hyperliquid (se reanuda desde la app).
+export const todoGuardado = (accion, ok0, okBv, okHl) => (accion === "parar" ? !!okHl : ok0);
 
 // v479 · 🔐 solo obedece a TU usuario: el botón tiene que venir de tu chat Y pulsarlo tu cuenta de Telegram (TELEGRAM_USER; en un chat privado
 //   tu número de chat ES tu usuario, así que no hace falta configurarlo). En un grupo sin TELEGRAM_USER no se obedece a nadie.

@@ -24,6 +24,8 @@ export const RELEVANTE = /momentum|trend|time.?series|reversal|mean.?revers|vola
 export const RUIDO = /\bLLMs?\b|large.?language|language.?model|\bagents?\b|agentic|chatbot|\bGPT\b|persona|collusi|prompt|reinforcement.?learning.?from.?human|sentiment.?of.?tweets|blockchain.?consensus|smart.?contract/i;
 
 const limpia = (s) => String(s || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&#8217;|&rsquo;/g, "'").replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+// #587 · auditoría #586 (M-03): un enlace solo vale si es http(s) normal (nada de «javascript:», «data:»… ni usuario:clave@)
+export function enlaceOk(l) { try { const u = new URL(String(l || "")); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : ""; } catch (e) { return ""; } }
 // lee un RSS o Atom → [{ fuente, titulo, resumen, link, fecha }]
 export function parsea(xml, fuente, max = 40) {
   const out = [];
@@ -32,7 +34,7 @@ export function parsea(xml, fuente, max = 40) {
     const resumen = limpia((b.match(/<(description|summary|content:encoded|content)[^>]*>([\s\S]*?)<\/\1>/) || [])[2]);
     const link = limpia((b.match(/<link[^>]*href="([^"]+)"/) || b.match(/<link>([\s\S]*?)<\/link>/) || b.match(/<id>([\s\S]*?)<\/id>/) || [])[1]);
     const f = limpia((b.match(/<(pubDate|published|updated)>([\s\S]*?)<\/\1>/) || [])[2]);
-    if (titulo) out.push({ fuente, titulo: titulo.slice(0, 200), resumen: resumen.slice(0, 600), link, fecha: Date.parse(f) ? new Date(f).toISOString() : null });
+    if (titulo) out.push({ fuente, titulo: titulo.slice(0, 200), resumen: resumen.slice(0, 600), link: enlaceOk(link), fecha: Date.parse(f) ? new Date(f).toISOString() : null });
   }
   return out;
 }
