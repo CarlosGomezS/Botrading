@@ -55,7 +55,7 @@ export async function mide(D, cands, F, cartera) { const { M, U, T } = D, n = T.
       dias: z.dias ? Array.from(z.dias).slice(-Math.min(z.dias.length, 540)) : [] }); }
   return out; }
 
-export async function estudio() { const F = await import("./formula.mjs"), HLm = await import("./caza-hl.mjs"), { cartera } = HLm, out = { t: new Date().toISOString(), v: 1 };
+export async function estudio(parcial = async () => {}) { const F = await import("./formula.mjs"), HLm = await import("./caza-hl.mjs"), { cartera } = HLm, out = { t: new Date().toISOString(), v: 1 };
   const cands = await candidatos(), lab = await universoLab(); log(`🔬 ${cands.length} candidatos del investigador · el laboratorio usa ${lab.length} criptos`);
   // 1) 📜 ~3 años con las MISMAS criptos que el laboratorio
   process.env.ESTUDIO = "1"; process.env.WF_DIAS = env("ESTUDIO_DIAS") || "1100"; process.env.ESTUDIO_PAG = String(Math.ceil((+process.env.WF_DIAS * 24) / 100) + 5); process.env.ESTUDIO_SOLO = lab.join(",");
@@ -67,6 +67,8 @@ export async function estudio() { const F = await import("./formula.mjs"), HLm =
         const fills = r.ok ? await r.json() : null; out.costes = Array.isArray(fills) ? costesReales(fills, D.M, D.T) : { veredicto: "no he podido leer tus operaciones (HTTP " + r.status + ")" }; } catch (e) { out.costes = { veredicto: "no he podido leer tus operaciones" }; } }
     else out.costes = { veredicto: "sin la cartera configurada" };
     log(`💸 costes: ${out.costes.veredicto}`); } catch (e) { out.historia = { error: String(e.message).slice(0, 120) }; log("📜 historia: " + out.historia.error); }
+  try { await parcial({ ...out, parcial: 1 }); } catch (e) { log("No he podido publicar la primera parte: " + String(e.message).slice(0, 80)); }   // #593 · lo importante (historia y costes) se publica ya, por si la 2.ª parte no llega
+  process.env.ESTUDIO_N = env("ESTUDIO_N2") || "45";   // #593 · la 2.ª parte, como mucho las 45 criptos con más volumen (antes 100: no cabía en el tiempo)
   // 4) 🌐 todas las criptos que cumplen hoy las reglas del laboratorio (540 días, sin el límite de 20 nuevas por ronda) + 2) 🧬 diversidad
   process.env.WF_DIAS = "540"; process.env.ESTUDIO_PAG = "135"; delete process.env.ESTUDIO_SOLO;
   try { const D = await HLm.datos(() => {}); const m = await mide(D, cands, F, cartera);
@@ -81,4 +83,4 @@ async function guarda(o) { const A = "estudio.json", R = "estudio"; if (!TOKEN) 
   const g = (c) => execSync(`git -C "${pub}" ${c}`, { stdio: "pipe" }); g(`init -q -b ${R}`); g('config user.name "bot-trading"'); g('config user.email "bot-trading@users.noreply.github.com"'); g("add " + A); g(`commit -q -m "estudio ${o.t}"`);
   for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${R}`); log("🔬 Estudio publicado en la rama «estudio»."); return; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
   throw new Error("no he podido publicar el estudio"); }
-if (process.argv[1] && process.argv[1].endsWith("estudio.mjs")) estudio().then(guarda).catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });
+if (process.argv[1] && process.argv[1].endsWith("estudio.mjs")) estudio(guarda).then(guarda).catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });

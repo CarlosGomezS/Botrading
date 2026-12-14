@@ -17,6 +17,8 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as F from "./formula.mjs";
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
+// #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
+export const MITAD_LARGOS = 0.5, LARGOS_POOL = 60;
 export const RAMA = "investigador", ARCH = "investigador.json", COST = 0.00095, P = 5;
 const log = (...a) => console.log(...a);
 // v1.0 · #515 · ideas que el USUARIO pidió poner a competir (07/12/2026). Se examinan en CADA ronda como cualquier invento y entran al podio
@@ -197,7 +199,7 @@ TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}${vuelta ? `
 ⚡ RESULTADOS DE TU PRIMERA TANDA DE HOY (recién probadas; «pulida» = la mejor variante que encontró el motor alrededor de tu idea): ${JSON.stringify(vuelta)}
 Ahora: corrige lo que falló (usa los diagnósticos), mejora lo que funcionó y prueba alguna idea nueva.` : ""}
 ${sinWeb ? "NO LEES INTERNET: aprendes SOLO de los datos de Hyperliquid (precios, volumen, financiación, interés abierto) y de lo que te pasa el usuario." : `LO QUE HAS LEÍDO (estudios y blogs recientes): ${JSON.stringify(fuentes.slice(0, 10).map((x) => ({ t: x.titulo, r: (x.resumen || "").slice(0, 220) })))}`}
-Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (8 hipótesis distintas), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
+Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (8 hipótesis distintas: AL MENOS 4 LARGAS (dir 1) y el resto cortas; el mercado no siempre cae y hacen falta métodos para cuando suba), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
 }
 
 // ---------- examen final (solo para las 5 mejores de validación de cada ronda; una vez por fórmula) ----------
@@ -248,10 +250,13 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   log(`🌡️ Mercado estudiado (${mem.mercado.length} observaciones) · 📚 ${fu.length} lecturas útiles`);
   // datos de retornos para la nota rápida
   const R = futuros(M, U, n), probadas = new Set(), pobl = [], Pz = mem.pesos, cont = { serie: {}, op: {}, vent: {} }, exito = { serie: {}, op: {}, vent: {} };
+  const largos = [];   // #593 · 📈 cantera de métodos LARGOS: la mitad de la evolución parte de aquí (el listón para aprobar es el mismo)
   const evalua = (r, origen, idea) => { const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
     let z; try { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); z = nota(r, V, th, R, n, I0, V0); } catch (e) { return null; }
     const pz = F.piezas(r.f), ok = pasaNota(z); for (const g of ["serie", "op", "vent"]) for (const p of new Set(pz[g])) { cont[g][p] = (cont[g][p] || 0) + 1; if (ok) exito[g][p] = (exito[g][p] || 0) + 1; }
-    const sc = ok ? z.t - 0.08 * F.nodos(r.f) : -99, it = { r, k, z, sc, origen, idea }; if (ok) { pobl.push(it); pobl.sort((a, b) => b.sc - a.sc); if (pobl.length > 300) pobl.pop(); } return it; };
+    const sc = ok ? z.t - 0.08 * F.nodos(r.f) : -99, it = { r, k, z, sc, origen, idea }; if (ok) { pobl.push(it); pobl.sort((a, b) => b.sc - a.sc); if (pobl.length > 300) pobl.pop(); }
+    if (r.dir > 0 && z && Number.isFinite(+z.t)) { largos.push(it); largos.sort((a, b) => b.z.t - a.z.t); if (largos.length > LARGOS_POOL) largos.pop(); }   // #593 · los mejores LARGOS (aunque aún no aprueben), para evolucionarlos
+    return it; };
   // siembra: salón de la fama + ideas del usuario
   for (const x of mem.salon) { const r = F.valida(x.r); if (r) evalua(r, "salón"); }
   for (const x of SEMILLAS_USUARIO) { const r = F.valida(x.r); if (r) evalua(r, "usuario", x.idea); }
@@ -327,8 +332,8 @@ export async function investiga({ datosFn = () => datos(() => {}), iaFn = consul
   for (let k = 0; k < 200; k++) evalua(F.inventa(rnd, Pz), "inventada");
   // 🧬 evolución hasta agotar el tiempo
   const fin = t0 + minutos * 60e3; let gen = 0;
-  while (Date.now() < fin) { const t = rnd(), pa = () => pobl[Math.floor(Math.pow(rnd(), 2) * Math.min(pobl.length, 120))];
-    const r = !pobl.length || t < 0.25 ? F.inventa(rnd, Pz) : t < 0.65 ? F.muta(pa().r, rnd, Pz) : F.cruza(pa().r, pa().r, rnd); evalua(r, "evolución"); gen++;
+  while (Date.now() < fin) { const t = rnd(), deL = largos.length > 0 && rnd() < MITAD_LARGOS, L = deL ? largos : pobl, pa = () => L[Math.floor(Math.pow(rnd(), 2) * Math.min(L.length, 120))];   // #593 · la mitad, desde los LARGOS
+    const r = !L.length || t < 0.25 ? F.inventa(rnd, Pz) : t < 0.65 ? F.muta(pa().r, rnd, Pz) : F.cruza(pa().r, pa().r, rnd); evalua(r, deL ? "evolución (largos)" : "evolución"); gen++;
     if (gen % 2000 === 0) log(`🧬 ${probadas.size} fórmulas · ${pobl.length} buenas en entrenamiento · mejor nota ${pobl[0] ? pobl[0].sc.toFixed(2) : "-"}`); }
   // ✅ validación (3 meses siguientes, todavía antes del examen oculto)
   const val = [], ideas = new Set();
