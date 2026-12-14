@@ -9,12 +9,17 @@ const { HL, mundo, conecta } = await import("./hl-mundo.mjs");
 const leer = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const H = 3600e3, T0 = Date.UTC(2026, 11, 1, 10), vela = (t, o, h, l, c) => ({ t, o: String(o), h: String(h), l: String(l), c: String(c) });
 
-test("un corto que gana porque la cripto cae más que Bitcoin: movimientos, peor y mejor momento, mercado al entrar y lección", () => {
-  const K = [vela(T0, 100, 101, 99, 100), vela(T0 + H, 100, 104, 97, 98), vela(T0 + 2 * H, 98, 98, 94, 95)];
-  const B = [vela(T0 - 721 * H, 0, 0, 0, 80), vela(T0, 100, 100, 100, 100), vela(T0 + 2 * H, 99, 99, 98, 98)];
-  const a = HL.analizaOp({ c: "ETH", lado: -1, t0: T0 + 60e3, t1: T0 + 2 * H + 60e3, neto: 4.5, v: 100 }, K, B, { fin: 0.5, k: "esp:x", n: "🧠 CORTO cuando…" });
-  assert.equal(a.ret, 0.05); assert.equal(a.coinMov, -0.05); assert.equal(a.btcMov, -0.02); assert.equal(a.mae, 0.04); assert.equal(a.mfe, 0.06); assert.equal(a.reg, "alcista"); assert.equal(a.btc30, 0.25);
+test("un corto que gana porque la cripto cae más que Bitcoin: movimientos (con tus precios reales), peor y mejor momento SOLO dentro de la operación, mercado al entrar y lección", () => {
+  const K = [vela(T0, 100, 130, 60, 100), vela(T0 + H, 100, 104, 97, 98), vela(T0 + 2 * H, 98, 140, 50, 95)];   // #596 · la 1.ª y la 3.ª velas tienen extremos FUERA de la operación: no cuentan
+  const B = [vela(T0 - 722 * H, 0, 0, 0, 80), vela(T0 - H, 100, 100, 100, 100), vela(T0 + H, 100, 100, 98, 98), vela(T0 + 2 * H, 98, 300, 1, 200)];
+  const a = HL.analizaOp({ c: "ETH", lado: -1, t0: T0 + 60e3, t1: T0 + 2 * H + 60e3, neto: 4.5, v: 100, q: 1, vs: 95, qs: 1 }, K, B, { fin: 0.5, k: "esp:x", n: "🧠 CORTO cuando…" });
+  assert.equal(a.ret, 0.05); assert.equal(a.coinMov, -0.05, "con tus precios medios de entrada y salida"); assert.equal(a.btcMov, -0.02); assert.equal(a.mae, 0.04); assert.equal(a.mfe, 0.03); assert.equal(a.reg, "alcista"); assert.equal(a.btc30, 0.25); assert.equal(a.aprox, 1);
   assert.match(a.lec, /Ganó a favor del mercado y aún mejor/); assert.match(a.lec, /4,0 % en contra antes de salir bien/); assert.match(a.lec, /alcista fuerte: justo lo que ahora frena el semáforo/);
+});
+
+test("#596 · el análisis tiene un tope de tiempo: si se agota, lo que falte se hace en la siguiente ronda", async () => {
+  const t0 = Date.now() - 50 * H, f = [{ coin: "SOL", time: t0, side: "A", sz: "1", px: "100", startPosition: "0", closedPnl: "0", fee: "0" }, { coin: "SOL", time: t0 + 10 * H, side: "B", sz: "1", px: "99", startPosition: "-1", closedPnl: "1", fee: "0" }];
+  assert.equal((await HL.aprendeReal(f, {}, [], [], -1)).length, 0); assert.equal(HL.APRENDE_MS, 60000);
 });
 
 test("un corto que pierde porque rebota todo el mercado; sin velas, lo dice", () => {

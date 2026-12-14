@@ -71,9 +71,13 @@ export function mundo(o = {}) {
         if (W.ambigua) return j({ status: "ok", response: { type: "order" } });   /* v479 · «ok» sin estado de la orden: SÍ se ha ejecutado */
         throw new Error("The operation was aborted due to timeout"); }   // la orden SÍ entra, pero la respuesta se pierde   // la orden SÍ entra, pero la respuesta se pierde
       if (W.err504Abre) { W.err504Abre = false; const p = W.pos[c] || (W.pos[c] = { szi: 0, entryPx: W.px[c] }); p.szi += compra ? sz : -sz; W.fills.push({ coin: c, dir: compra ? "Open Long" : "Open Short", time: Date.now(), px: W.px[c], sz }); return j({ status: "err", response: "gateway timeout" }, 504); }   /* #587 · C-01: SÍ entra, pero responde 504 + «err» */
+      const hijo = a.grouping === "normalTpsl" ? a.orders[1] : null; if (hijo) W.conjuntas = (W.conjuntas || 0) + 1;   /* #596 · entrada + stop juntos */
+      if (hijo && W.tpslNo) return j({ status: "err", response: "Invalid order grouping normalTpsl (prueba)" });
       const q = W.parcial ? +(sz * W.parcial).toFixed(3) : sz, p = W.pos[c] || (W.pos[c] = { szi: 0, entryPx: W.px[c] }); p.szi += compra ? q : -q; p.entryPx = W.px[c];
       W.fills.push({ coin: c, dir: compra ? "Open Long" : "Open Short", time: Date.now(), px: W.px[c], sz: q });
-      return j({ status: "ok", response: { type: "order", data: { statuses: [{ filled: { totalSz: String(q), avgPx: String(W.px[c] * (1 + (W.slipFill || 0) * (compra ? 1 : -1))) } }] } } });
+      const hijoMal = W.tpslHijoMal || W.falloStop > 0 || W.stopIncompleto > 0 || W.stopPerdido > 0 || W.stop504Fantasma > 0 || !!W.parcial;   /* las pruebas de fallos del stop aparte siguen probando esa vía */
+      if (hijo && !hijoMal) W.stops.push({ coin: c, oid: W.oid++, side: hijo.b ? "B" : "A", sz: String(+hijo.s), origSz: String(+hijo.s), triggerPx: hijo.t.trigger.triggerPx, isTrigger: true, orderType: "Stop Market", reduceOnly: !!hijo.r });
+      return j({ status: "ok", response: { type: "order", data: { statuses: [{ filled: { totalSz: String(q), avgPx: String(W.px[c] * (1 + (W.slipFill || 0) * (compra ? 1 : -1))) } }, ...(hijo ? [hijoMal ? { error: "hijo rechazado (prueba)" } : "waitingForTrigger"] : [])] } } });
     }
     throw new Error("URL no esperada en la prueba: " + u);
   };

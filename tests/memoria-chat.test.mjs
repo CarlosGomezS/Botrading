@@ -78,7 +78,7 @@ test("#568 · de punta a punta: el chat recibe el historial (sin examen), cada i
     assert.equal(I[0].mem.tipo, "exacta"); assert.equal(I[0].mem.accion, "no_repetir"); assert.match(I[0].mem.txt, /no ganó en entrenamiento/);
     assert.equal(I[1].mem.tipo, "misma_formula"); assert.equal(I[1].mem.accion, "probar");
     assert.equal(I[2].mem.accion, "nueva"); assert.equal(I[2].mem.ref, null);
-    const L = JSON.parse(fs.readFileSync(path.join(w, "aportes-lab.json"), "utf8")); assert.deepEqual(L.ideas.map((x) => x.titulo).sort(), ["Carry 24 h", "Volumen raro"], "el duplicado exacto no se vuelve a mandar; la variante sí");
+    const L = (await (await import("../runner/privado-pub.mjs")).desprivatiza(JSON.parse(fs.readFileSync(path.join(w, "aportes-lab.json"), "utf8")), pass)).obj;   /* #596 · en la rama pública va cifrado */ assert.deepEqual(L.ideas.map((x) => x.titulo).sort(), ["Carry 24 h", "Volumen raro"], "el duplicado exacto no se vuelve a mandar; la variante sí");
     const au = JSON.parse(fs.readFileSync(path.join(w, A.AUDIT), "utf8")); assert.equal(au.enc, 1); assert.doesNotMatch(JSON.stringify(au), /Carry/, "auditoría cifrada");
     const log = JSON.parse(await decrypt(au, pass)).log; assert.equal(log.length, 1); assert.equal(log[0].id, m.id); assert.equal(log[0].coincidencias.length, 3);
     assert.match(log[0].memoria_dada, /Carry contrario de financiación/); assert.equal(log[0].huella, MEM.huella(log[0].memoria_dada)); assert.doesNotMatch(log[0].memoria_dada, SECRETO);

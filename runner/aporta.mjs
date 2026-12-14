@@ -18,6 +18,7 @@ import { encrypt, decrypt } from "./real-cfg.mjs";
 import * as F from "./formula.mjs";
 import { consultaIA, jsonSuelto, redactaPublico } from "./investigador.mjs";
 import * as MEM from "./memoria-chat.mjs";
+import { privatiza, desprivatiza, PRIV_APORTES } from "./privado-pub.mjs";   /* #596 · el texto libre, cifrado en la rama pública */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
 const log = (...a) => console.log("📥", ...a);
@@ -332,7 +333,7 @@ async function guardaRespuesta(id, m, res, extra, memTxt) { const entrada = { id
     if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H.sort((a, b) => Date.parse(a.t) - Date.parse(b.t)); H = H.slice(-200);
     for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";
     writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
-    writeFileSync(path.join(dir, LAB), JSON.stringify(mezclaLab(leeJ(path.join(dir, LAB)), id, res)));
+    { const ant = await desprivatiza(leeJ(path.join(dir, LAB)), PASS()); if (!ant.ok) throw new Error("no puedo abrir las ideas cifradas guardadas (contraseña)"); writeFileSync(path.join(dir, LAB), JSON.stringify(await privatiza(mezclaLab(ant.obj, id, res), PASS()[0], { campos: PRIV_APORTES, todo: true }))); }   // #596 · MEDIO-01
     // #568 · 🧾 auditoría (CIFRADA): qué historial recibió el chat en este mensaje, con qué coincidió cada idea y qué se decidió
     if (res && res.memoria) { const fa = path.join(dir, AUDIT), oa = leeJ(fa); let A = []; if (oa && oa.enc) { try { A = (await abre(oa)).log || []; } catch (e) { A = []; } }
       A.push({ id, ...res.memoria, memoria_dada: String(memTxt || "").slice(0, 60000) }); A = A.slice(-300); writeFileSync(fa, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ log: A }), PASS()[0])) })); }
@@ -342,7 +343,7 @@ async function contexto() { try { const { leeLab } = await import("./investigado
 // v2.0 · #568 · 🧠 memoria del chat: lee lo ya probado (datos públicos del repositorio, sin nada del examen oculto) y se lo enseña a la IA;
 //   después compara cada receta con todo lo probado (por código) y deja constancia de qué recibió y qué decidió (auditoría cifrada)
 export async function cargaMemoria(f = deps.fetch, consulta = "") { const get = async (rama, arch) => { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const [apl, inv, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]); if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }
+  const [apl0, inv0, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]), apl = (await desprivatiza(apl0, PASS())).obj, inv = (await desprivatiza(inv0, PASS())).obj;   // #596 if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }
   const cat = MEM.catalogo(apl, inv, lab), memo = MEM.bloqueMemoria(cat, apl && apl.saber, consulta); log(`🧠 memoria: ${cat.C.length} recetas en el historial · ${memo.dados.length} enseñadas al chat (${memo.relacionados.length} relacionadas con el mensaje) · clásico: ${cat.cl ? cat.cl.M.length : 0} métodos`); return { cat, memo }; }
 export async function piensa(m, ctxLab, opciones = {}, memF = cargaMemoria) { const M = await memF(undefined, String((m && m.txt) || "").slice(0, 20000)).catch(() => null), ctx = String(ctxLab || "") + MEMSEP + (M ? M.memo.txt : "HISTORIAL DE EXPERIMENTOS: (no disponible ahora mismo; si te preguntan por él, di que no lo tienes)");
   const res = await analiza(m, ctx, opciones); if (res && !res.error) res.memoria = MEM.anota(res, M ? M.cat : null, M ? M.memo : null);

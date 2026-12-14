@@ -42,7 +42,8 @@ test("de punta a punta: 2 trozos → solo uno lo procesa → respuesta cifrada e
     const w = path.join(tmp, "w"); execSync(`git clone -q -b aportes "${bare}" "${w}"`);
     const o = JSON.parse(fs.readFileSync(path.join(w, "aportes.json"), "utf8")); assert.equal(o.enc, 1); assert.doesNotMatch(JSON.stringify(o), /financiaci|Me quedo/, "cifrado");
     const H = JSON.parse(await decrypt(o, pass)).hilo; assert.equal(H.length, 1); assert.equal(H[0].ia.respuesta, "Me quedo con la idea"); assert.equal(H[0].yo.adj[0].nombre, "n.txt"); assert.equal(H[0].ia.leido[0].ok, true);
-    const L = JSON.parse(fs.readFileSync(path.join(w, "aportes-lab.json"), "utf8")); assert.equal(L.ideas[0].titulo, "T"); assert.ok(L.ideas[0].r); assert.doesNotMatch(JSON.stringify(L), /web\.de|n\.txt/);
+    const L0 = JSON.parse(fs.readFileSync(path.join(w, "aportes-lab.json"), "utf8")), PV = await import("../runner/privado-pub.mjs"); assert.equal(L0.ideas[0].titulo, PV.OCULTO, "#596 · en la rama pública, el título va cifrado"); assert.ok(L0.ideas[0].r, "la fórmula sí, en abierto");
+    const L = (await PV.desprivatiza(L0, pass)).obj; assert.equal(L.ideas[0].titulo, "T"); assert.ok(L.ideas[0].r); assert.doesNotMatch(JSON.stringify(L0), /web\.de|n\.txt/);
     assert.equal(fs.existsSync(path.join(w, "entrada", m.id)), false, "la entrada se borra");
   } finally { process.chdir(cwd); for (const k of Object.keys(process.env)) if (!(k in viejo)) delete process.env[k]; Object.assign(process.env, viejo); fs.rmSync(tmp, { recursive: true, force: true }); }
 });

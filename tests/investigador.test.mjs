@@ -44,7 +44,7 @@ test("🎲 con precios AL AZAR el investigador no aprueba nada (y la IA mala se 
 });
 test("flujo, reloj y app: cada 4 h, solo claves de IA (ninguna de exchanges) y pantalla en el laboratorio", () => {
   const W = readFileSync(new URL("../.github/workflows/investigador.yml", import.meta.url), "utf8"), Rj = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"), H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(W, /HL_AGENT_KEY|HL_WALLET|BITVAVO|OKX|REAL_VIEW_PASS/); assert.match(W, /runner\/investigador\.mjs/);
+  assert.doesNotMatch(W, /HL_AGENT_KEY|HL_WALLET|BITVAVO|OKX/);   /* #596/#597 · REAL_VIEW_PASS sí (solo LEE: cifrar su texto libre y aprender del resumen de lo real); nunca claves de exchanges */ assert.match(W, /runner\/investigador\.mjs/);
   assert.match(Rj, /\$\(\(H % 2\)\) -eq 1 \]; then lanza investigador\.yml/);
   assert.match(H, /memeGet\("investigador","investigador\.json"\)/); assert.match(H, /function investigadorHtml\(\)/); assert.match(H, /h\+=investigadorHtml\(\);/);
 });

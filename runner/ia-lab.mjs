@@ -106,7 +106,7 @@ async function cripto(MS, prev) {
   const cl = await raw("caza-lab", "caza-lab.json"); const { FILTROS } = await import("./caza-hl2.mjs"), FN = Object.keys(FILTROS);
   const resIA = (cl && cl.ia) || {}, mias = (prev && prev.recetas) || [];
   /* v1.0 · #527 · 📥 lo que el usuario enseña en el chat «Enseña al laboratorio» (solo ideas y conocimiento, nunca sus mensajes) */
-  const ap = await raw("aportes", "aportes-lab.json"), apTxt = ap ? JSON.stringify({ notas_sin_verificar: (ap.saber || []).slice(0, 15).map((x) => String(x.txt).slice(0, 250)), ideas: (ap.ideas || []).slice(0, 12).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 250) })) }) : "";
+  const ap = (await (await import("./privado-pub.mjs")).desprivatiza(await raw("aportes", "aportes-lab.json"), [process.env.REAL_VIEW_PASS, process.env.REAL_VIEW_PASS_OLD])).obj,   /* #596 */ apTxt = ap ? JSON.stringify({ notas_sin_verificar: (ap.saber || []).slice(0, 15).map((x) => String(x.txt).slice(0, 250)), ideas: (ap.ideas || []).slice(0, 12).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 250) })) }) : "";
   // v467 · 🔒 LISTA BLANCA: a la IA solo le llega lo calculado ANTES de los 90 días ocultos (veces probada, nota de búsqueda y si quedó entre las «casi»)
   const fb = mias.map((r) => ({ r, s: resIA[r.id] ? soloIS(resIA[r.id]) : null })).filter((x) => x.s && x.s.n);
   const mejores = fb.slice().sort((a, b) => (b.s.nota || 0) - (a.s.nota || 0)).slice(0, 8), peores = fb.slice().sort((a, b) => (a.s.nota || 0) - (b.s.nota || 0)).slice(0, 5);

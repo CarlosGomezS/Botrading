@@ -10,7 +10,7 @@ test("G8-1 · todas las firmas de una ronda llevan un nonce distinto y creciente
   const nonces = []; HL.deps.firma = async (accion, nonce) => { nonces.push(nonce); return { r: "0x1", s: "0x2", v: 27 }; };
   const real = Date.now, fijo = real(); Date.now = () => fijo;   // el reloj «congelado»: todo en el mismo milisegundo
   try { await silencio(() => HL.ronda()); } finally { Date.now = real; }
-  assert.ok(nonces.length >= 3, "abre y pone stops: varias firmas (" + nonces.length + ")");
+  assert.ok(nonces.length >= 2, "abre (con su stop junto, #596) y revisa: varias firmas (" + nonces.length + ")");
   for (let i = 1; i < nonces.length; i++) assert.ok(nonces[i] > nonces[i - 1], `nonce ${i} no crece: ${nonces[i - 1]} → ${nonces[i]}`);
   assert.ok(HL.siguienteNonce(0) > nonces.at(-1), "y si el reloj retrocede, sigue creciendo");
 });

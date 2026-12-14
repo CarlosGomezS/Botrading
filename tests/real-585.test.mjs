@@ -34,6 +34,6 @@ test("podio: el que PIERDE en real (con 20+ operaciones en 5+ días) sale; el qu
 test("la ronda guarda los resultados reales por método (cifrados) y el método siguiente los usa", async () => {
   const W = mundo({ quiere: [] }); conecta(W); const A = serie("m1", "A", [0.3, 0.2]); W.fills.push(...A.fills);
   await silencio(() => HL.ronda()); const S = JSON.parse(await decrypt(W.guardado, process.env.REAL_VIEW_PASS)); assert.ok(S.realM && typeof S.realM === "object");
-  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /\(prev && prev\.espK\) \|\| \[\], \(prev && prev\.realM\) \|\| null\)/);
+  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /\(prev && prev\.espK\) \|\| \[\], \(prev && prev\.realM\) \|\| null, /);   /* #597 · después van el semáforo y lo real por mercado */
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /function conf\(x\)\{const c=conf0\(x\),r=realDe\(x\);if\(!realCuenta\(r\)\)return c;if\(!\(r\.neto>0\)\)return-Infinity/);
 });

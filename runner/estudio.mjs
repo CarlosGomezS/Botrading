@@ -42,7 +42,7 @@ export function costesReales(fills, M, T) { const t0 = T[0], idx = (t) => Math.f
 const regimen = (B, i) => { if (i < 720 || !(B[i - 720] > 0)) return "lateral"; const x = B[i] / B[i - 720] - 1; return x > 0.1 ? "alcista" : x < -0.1 ? "bajista" : "lateral"; };
 
 async function candidatos() { const r = await deps.fetch(`https://raw.githubusercontent.com/${REPO}/investigador/investigador.json?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error("no he podido leer el investigador (HTTP " + r.status + ")");
-  const v = await r.json(); return (v.casi || []).filter((c) => c && c.r && c.o && +c.o.ret > 0).map((c) => ({ k: c.k, r: c.r, nom: c.titulo ? "🧠 " + c.titulo : String(c.nom || "").slice(0, 120) })); }
+  const v = await r.json(); return (v.casi || []).filter((c) => c && c.r).map((c) => ({ k: c.k, r: c.r, nom: c.titulo ? "🧠 " + c.titulo : String(c.nom || "").slice(0, 120), oculto: c.o && Number.isFinite(+c.o.ret) ? +(+c.o.ret * 100).toFixed(1) : null })); }   /* #596 · MEDIO-02 · TODOS los candidatos (antes solo los que ganaban en el examen oculto); su resultado oculto va aparte, sin decidir nada */
 async function universoLab() { try { const r = await deps.fetch(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) }); const j = await r.json(); return Array.isArray(j.criptos) ? j.criptos : []; } catch (e) { return []; } }
 
 // mide cada candidato en unos datos: umbrales como el laboratorio (últimos 540 días, antes de la validación) y operaciones en TODO el periodo
@@ -50,7 +50,7 @@ export async function mide(D, cands, F, cartera) { const { M, U, T } = D, n = T.
   for (const c of cands) { const r = F.valida(c.r); if (!r) continue; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, 260, n - 1);
     const z = cartera(o.map((q) => q.slice()), M, 260, n - 1, 5, 0, 1, { detalle: true }), tr = z.trades || [], seis = [];
     for (let a = 260; a < n - 1; a += 182 * 24) { const b = Math.min(n - 1, a + 182 * 24); seis.push({ desde: new Date(T[a]).toISOString().slice(0, 7), btc: B[a] > 0 ? +((B[b] / B[a] - 1) * 100).toFixed(0) : null, ...resume(tr.filter((q) => q[0] >= a && q[0] < b)) }); }
-    out.push({ k: c.k, nom: c.nom, dir: r.dir > 0 ? "LARGO" : "CORTO", h: F.HS[r.h], total: resume(tr), nuncaVisto: resume(tr.filter((q) => q[0] < ini540)), lab540: resume(tr.filter((q) => q[0] >= ini540)),
+    out.push({ k: c.k, nom: c.nom, oculto: c.oculto ?? null, dir: r.dir > 0 ? "LARGO" : "CORTO", h: F.HS[r.h], total: resume(tr), anteriorConUmbralReciente: resume(tr.filter((q) => q[0] < ini540)),   /* #596 · MEDIO-04 · NO es «fuera de muestra cronológico»: la misma regla, con sus umbrales de hoy, aplicada a los años anteriores */ lab540: resume(tr.filter((q) => q[0] >= ini540)),
       alcista: resume(tr.filter((q) => regimen(B, q[0]) === "alcista")), lateral: resume(tr.filter((q) => regimen(B, q[0]) === "lateral")), bajista: resume(tr.filter((q) => regimen(B, q[0]) === "bajista")), semestres: seis,
       dias: z.dias ? Array.from(z.dias).slice(-Math.min(z.dias.length, 540)) : [] }); }
   return out; }
@@ -73,10 +73,10 @@ export async function estudio(parcial = async () => {}) { const F = await import
         const fills = r.ok ? await r.json() : null; out.costes = Array.isArray(fills) ? costesReales(fills, D.M, D.T) : { veredicto: "no he podido leer tus operaciones (HTTP " + r.status + ")" }; } catch (e) { out.costes = { veredicto: "no he podido leer tus operaciones" }; } }
     else out.costes = { veredicto: "sin la cartera configurada" };
     log(`💸 costes: ${out.costes.veredicto}`);
-    out.criptos = { cumplen: D.U.length, lab: lab.length, nuevas: D.U.filter((c) => !lab.includes(c)).length, metodos: m.map((x) => ({ k: x.k, nom: x.nom, todas: x.lab540 })) };
+    out.criptos = { analizadas: D.U.length, muestraMax: +process.env.ESTUDIO_N || null, elegiblesPorVolumen: D.elegibles ?? null,   /* #596 · MEDIO-03 · «analizadas», no «cumplen» (la muestra se limita a las de más volumen) */ lab: lab.length, nuevas: D.U.filter((c) => !lab.includes(c)).length, metodos: m.map((x) => ({ k: x.k, nom: x.nom, todas: x.lab540 })) };
     const L = m.filter((x) => x.dias.length > 30), C = L.map((a) => L.map((b) => correlacion(a.dias, b.dias)));
     out.parecido = { nombres: L.map((x) => x.nom), matriz: C, grupos: grupos(L.map((x) => x.nom), C, 0.7), lim: 0.7 };
-    log(`🌐 criptos que cumplen: ${D.U.length} (el laboratorio usa ${lab.length}) · 🧬 ${out.parecido.grupos.length} ideas distintas entre ${L.length} candidatos`); } catch (e) { out.criptos = { error: String(e.message).slice(0, 120) }; log("🌐 " + out.criptos.error); }
+    log(`🌐 criptos analizadas que cumplen las reglas: ${D.U.length} de ${D.elegibles ?? "?"} con volumen (el laboratorio usa ${lab.length}) · 🧬 ${out.parecido.grupos.length} ideas distintas entre ${L.length} candidatos`); } catch (e) { out.criptos = { error: String(e.message).slice(0, 120) }; log("🌐 " + out.criptos.error); }
   return out; }
 
 async function guarda(o) { const A = "estudio.json", R = "estudio"; if (!TOKEN) { writeFileSync(A, JSON.stringify(o, null, 1)); log("Guardado en " + A); return; }

@@ -7,6 +7,8 @@
 const INFO = "https://api.hyperliquid.xyz/info";
 export const COST_EXP = 0.00095;
 const COST = 0.00045 + 0.0005, H = 3600e3;
+// #597 · 💸 si tus operaciones REALES cuestan más de lo que supone el laboratorio, los costes se multiplican (como mucho ×3). NUNCA bajan de lo de siempre.
+let COSTE_X = 1; export const setCosteX = (x) => { COSTE_X = Number.isFinite(+x) && +x > 1 ? Math.min(3, +x) : 1; return COSTE_X; }; export const costeX = () => COSTE_X;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // v1.0 · 🚦 RITMO: Hyperliquid deja 1.200 de «peso» por minuto y por IP (fundingHistory pesa 20 + 1 por cada 20 datos; candleSnapshot 20 + 1 por cada 60).
 //   Con 100 criptos hay que ir a ritmo: se lleva la cuenta del último minuto y se espera antes de pasarse (se deja margen para el resto del bot).
@@ -57,7 +59,7 @@ async function velasHl(c, desde, fin, k) { for (let t = desde; t < fin; t += 400
 async function financiacion(c, desde, fin, f) { let t = desde; for (let g = 0; g < 40 && t < fin; g++) { const r = await post({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) f.set(Math.floor(+x.time / H) * H, +x.fundingRate); const last = +r[r.length - 1].time; if (last <= t) break; t = last + 1; await deps.espera(250); } }
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
-  const U0 = universo(meta, ctxs), fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
+  const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
   const U = []; let nuevas = 0, esperan = 0;
   for (const c of U0) {
     const e = CA.c[c]; let k, f, s;
@@ -89,7 +91,7 @@ export async function datos(log) {
   //   ni puede empezar sin financiación conocida. Si falta, la cripto queda FUERA (no se rellena con precios planos ni con financiación inventada).
   for (const c of [...U]) { const q = huecos(T, D[c]); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
   const out = {}; for (const c of U) { const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0; T.forEach((t, i) => { const x = D[c].k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; const f = D[c].f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; }); out[c] = { C, F, V, Hi, Lo, O }; }   // v467 · O = apertura REAL de cada vela   // v465 · huecos cortos (≤ 24 h): la última financiación conocida; nunca un dato del futuro
-  return { T, M: out, U, cache: nueva };
+  return { T, M: out, U, cache: nueva, ...(elegibles != null ? { elegibles } : {}) };
 }
 
 // Simulación de cartera: plazas iguales; cada operación [i0, coin, dir, i1] ocupa una plaza de i0 a i1 (horas). Se paga comisión+deslizamiento al
@@ -134,10 +136,10 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1) {
       if (!a.cerr && h > a.i) { if (h >= a.i + 2) a.fund += a.dir * (d.F[h] || 0); let r = null;   /* #578 · financiación con su hora real (ver cartera) */
         if (a.sl > 0) r = salidaStop(d, h, a.p0, a.dir, a.sl, cm);
         if (r == null && h >= a.f) { r = a.dir * (d.C[h] / a.p0 - 1); if (h + 1 <= i1 - 1) a.fund += a.dir * (d.F[h + 1] || 0); }
-        if (r != null) { r -= a.fund + 2 * COST * cm; eq += (r * a.e) / plazas; a.cerr = 1; } }
+        if (r != null) { r -= a.fund + 2 * COST * cm * COSTE_X; eq += (r * a.e) / plazas; a.cerr = 1; } }
       if (h >= a.f) ab.splice(j, 1); }   // como en cartera(): una posición cerrada por stop ocupa su plaza hasta su hora de fin
     while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; if (ab.length < plazas && !ab.some((a) => a.c === o[1])) ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: stopReal(o[4] != null ? o[4] : sl) }); }
-    let v = eq; for (const a of ab) { if (a.cerr) continue; const d = M[a.c]; v += ((a.dir * (d.C[h] / a.p0 - 1) - a.fund - COST * cm) * a.e) / plazas; }
+    let v = eq; for (const a of ab) { if (a.cerr) continue; const d = M[a.c]; v += ((a.dir * (d.C[h] / a.p0 - 1) - a.fund - COST * cm * COSTE_X) * a.e) / plazas; }
     pico = Math.max(pico, v); dd = Math.max(dd, 1 - v / pico); }
   return dd;
 }
@@ -152,7 +154,7 @@ export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1, opt = null) {   
     //   vela o[0] (justo después del pago de T[o[0]+1]), así que el primer pago es el de T[o[0]+2]; al cerrar por tiempo (cierre de la vela fin) se paga
     //   también el de T[fin+1], y si salta el stop durante la vela fin, hasta el de T[fin]. Antes se contaba F[o[0]]…F[fin−1]: cobraba un pago que ya
     //   había pasado (justo el que usa H2 para elegir) y se dejaba el último. Nunca más allá del final del tramo.
-    for (let i = o[0] + 2; i <= ultF; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm; };
+    for (let i = o[0] + 2; i <= ultF; i++) r -= o[2] * d.F[i]; return r - 2 * COST * cm * COSTE_X; };
   // v2.0 · #563 · 📅 t POR DÍAS (2.ª auditoría, puntos 4 y 5): las operaciones que cierran el mismo día se suman en un solo resultado de cartera.
   //   Antes, 10 criptos que caían juntas contaban como 10 pruebas independientes y la t salía inflada (por eso aprobaban métodos con datos al azar).
   const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(o.finR != null ? o.finR : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq); bl.set(b, (bl.get(b) || 0) + (r / plazas) * e); if (TR) TR.push([o[0], o[1], o[2], r, o.finR != null ? o.finR : Math.min(o[3], i1 - 1)]); };   /* #568 · día real de cierre y peso por el capital de la cartera */

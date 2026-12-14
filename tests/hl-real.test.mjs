@@ -489,7 +489,7 @@ test("v1.0 · H-001 · si Hyperliquid devuelve el saldo incompleto o raro (con u
 
 test("v1.0 · H-002 · un stop que pones TÚ en la misma cripto justo mientras el bot la abre no se da por suyo: no se cancela ni se apunta como del bot", async () => {
   const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); W.estadoIni = { pm: {}, misStops: [] }; conecta(W); const f0 = W.fetch; let puesto = false;
-  W.fetch = async (u, init = {}) => { const r = await f0(u, init); if (!puesto && String(u).endsWith("/exchange")) { const b = JSON.parse(init.body); if (b.action.type === "order" && b.action.orders[0].t.trigger) { puesto = true; W.stops.push({ coin: "BTC", oid: 999, side: "A", sz: String(b.action.orders[0].s), origSz: String(b.action.orders[0].s), triggerPx: "85", isTrigger: true, orderType: "Stop Market", reduceOnly: true }); } } return r; };
+  W.fetch = async (u, init = {}) => { const r = await f0(u, init); if (!puesto && String(u).endsWith("/exchange")) { const b = JSON.parse(init.body); const st0 = b.action.type === "order" && b.action.orders.find((o) => o.t.trigger); /* #596 · el stop puede ir junto a la entrada */ if (st0) { puesto = true; W.stops.push({ coin: "BTC", oid: 999, side: "A", sz: String(st0.s), origSz: String(st0.s), triggerPx: "85", isTrigger: true, orderType: "Stop Market", reduceOnly: true }); } } return r; };
   conecta(W); HL.deps.fetch = W.fetch; await silencio(() => HL.ronda());
   assert.ok(puesto, "el bot ha puesto su stop");
   assert.ok(W.stops.some((s) => s.oid === 999), "tu stop sigue ahí");
