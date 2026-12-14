@@ -58,20 +58,21 @@ export async function mide(D, cands, F, cartera) { const { M, U, T } = D, n = T.
 export async function estudio(parcial = async () => {}) { const F = await import("./formula.mjs"), HLm = await import("./caza-hl.mjs"), { cartera } = HLm, out = { t: new Date().toISOString(), v: 1 };
   const cands = await candidatos(), lab = await universoLab(); log(`🔬 ${cands.length} candidatos del investigador · el laboratorio usa ${lab.length} criptos`);
   // 1) 📜 ~3 años con las MISMAS criptos que el laboratorio
-  process.env.ESTUDIO = "1"; process.env.WF_DIAS = env("ESTUDIO_DIAS") || "1100"; process.env.ESTUDIO_PAG = String(Math.ceil((+process.env.WF_DIAS * 24) / 100) + 5); process.env.ESTUDIO_SOLO = lab.join(",");
+  process.env.ESTUDIO = "1"; process.env.ESTUDIO_HUECO = "72"; process.env.WF_DIAS = env("ESTUDIO_DIAS") || "1100";   /* #595 · la historia antigua de OKX tiene algún hueco: el estudio admite hasta 72 h (el laboratorio, 6) */ process.env.ESTUDIO_PAG = String(Math.ceil((+process.env.WF_DIAS * 24) / 100) + 5); process.env.ESTUDIO_SOLO = lab.join(",");
   try { const D = await HLm.datos(() => {}); const m = await mide(D, cands, F, cartera), B = D.M.BTC.C, n = D.T.length, h = { alcista: 0, lateral: 0, bajista: 0 }; for (let i = 260; i < n; i++) h[regimen(B, i)]++;
     out.historia = { dias: Math.round(n / 24), desde: new Date(D.T[0]).toISOString().slice(0, 10), criptos: D.U.length, faltan: lab.filter((c) => !D.U.includes(c)), horasRegimen: h, metodos: m.map(({ dias, ...x }) => x) };
     log(`📜 historia: ${out.historia.dias} días con ${D.U.length} criptos`);
-    // 3) 💸 costes reales (con los mismos datos de velas)
-    const yo = env("HL_WALLET").toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(yo)) { try { const r = await deps.fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "userFillsByTime", user: yo, startTime: D.T[0], aggregateByTime: true }), signal: AbortSignal.timeout(30000) });
-        const fills = r.ok ? await r.json() : null; out.costes = Array.isArray(fills) ? costesReales(fills, D.M, D.T) : { veredicto: "no he podido leer tus operaciones (HTTP " + r.status + ")" }; } catch (e) { out.costes = { veredicto: "no he podido leer tus operaciones" }; } }
-    else out.costes = { veredicto: "sin la cartera configurada" };
-    log(`💸 costes: ${out.costes.veredicto}`); } catch (e) { out.historia = { error: String(e.message).slice(0, 120) }; log("📜 historia: " + out.historia.error); }
+ } catch (e) { out.historia = { error: String(e.message).slice(0, 120) }; log("📜 historia: " + out.historia.error); }
   try { await parcial({ ...out, parcial: 1 }); } catch (e) { log("No he podido publicar la primera parte: " + String(e.message).slice(0, 80)); }   // #593 · lo importante (historia y costes) se publica ya, por si la 2.ª parte no llega
   process.env.ESTUDIO_N = env("ESTUDIO_N2") || "45";   // #593 · la 2.ª parte, como mucho las 45 criptos con más volumen (antes 100: no cabía en el tiempo)
   // 4) 🌐 todas las criptos que cumplen hoy las reglas del laboratorio (540 días, sin el límite de 20 nuevas por ronda) + 2) 🧬 diversidad
-  process.env.WF_DIAS = "540"; process.env.ESTUDIO_PAG = "135"; delete process.env.ESTUDIO_SOLO;
+  process.env.WF_DIAS = "540"; process.env.ESTUDIO_PAG = "135"; process.env.ESTUDIO_HUECO = "6"; delete process.env.ESTUDIO_SOLO;   /* #595 · la 2.ª parte, con las MISMAS reglas que el laboratorio */
   try { const D = await HLm.datos(() => {}); const m = await mide(D, cands, F, cartera);
+    // 3) 💸 costes reales (#595 · con los datos de 540 días: cubren todas tus operaciones y no dependen de la historia larga)
+    const yo = env("HL_WALLET").toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(yo)) { try { const r = await deps.fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "userFillsByTime", user: yo, startTime: D.T[0], aggregateByTime: true }), signal: AbortSignal.timeout(30000) });
+        const fills = r.ok ? await r.json() : null; out.costes = Array.isArray(fills) ? costesReales(fills, D.M, D.T) : { veredicto: "no he podido leer tus operaciones (HTTP " + r.status + ")" }; } catch (e) { out.costes = { veredicto: "no he podido leer tus operaciones" }; } }
+    else out.costes = { veredicto: "sin la cartera configurada" };
+    log(`💸 costes: ${out.costes.veredicto}`);
     out.criptos = { cumplen: D.U.length, lab: lab.length, nuevas: D.U.filter((c) => !lab.includes(c)).length, metodos: m.map((x) => ({ k: x.k, nom: x.nom, todas: x.lab540 })) };
     const L = m.filter((x) => x.dias.length > 30), C = L.map((a) => L.map((b) => correlacion(a.dias, b.dias)));
     out.parecido = { nombres: L.map((x) => x.nom), matriz: C, grupos: grupos(L.map((x) => x.nom), C, 0.7), lim: 0.7 };

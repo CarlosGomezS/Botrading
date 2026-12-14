@@ -87,7 +87,7 @@ export async function datos(log) {
   for (const c of [...U]) if (D[c].k.size < T.length * 0.8) { U.splice(U.indexOf(c), 1); log(`  ${c}: sin historia suficiente, fuera`); }
   // v466 · 🕳️ HUECOS: dentro del periodo que se examina (desde la hora EVAL0) no puede faltar más de HUECO_MAX (24) h seguidas de velas ni de financiación,
   //   ni puede empezar sin financiación conocida. Si falta, la cripto queda FUERA (no se rellena con precios planos ni con financiación inventada).
-  for (const c of [...U]) { const q = huecos(T, D[c]); if (q.velas > HUECO_MAX || q.fund > HUECO_MAX || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
+  for (const c of [...U]) { const q = huecos(T, D[c]); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
   const out = {}; for (const c of U) { const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0; T.forEach((t, i) => { const x = D[c].k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; const f = D[c].f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; }); out[c] = { C, F, V, Hi, Lo, O }; }   // v467 · O = apertura REAL de cada vela   // v465 · huecos cortos (≤ 24 h): la última financiación conocida; nunca un dato del futuro
   return { T, M: out, U, cache: nueva };
 }
@@ -101,9 +101,10 @@ export const STOP_SLIP = 0.003, STOP_TOPE = 0.10;   /* #578 · el tope de precio
 //   habría cerrado perdiendo un 25 %. Ahora las dos cuentas son iguales.
 export const STOP_EMERG_LAB = 0.25;
 export const stopReal = (s) => (+s > 0 ? +s : STOP_EMERG_LAB);
-export const EVAL0 = 220, HUECO_MAX = 6;   /* #578 · auditoría #577 (hallazgo 14): antes 24 h; un hueco largo relleno con precio plano podía esconder una caída y un stop */
+export const EVAL0 = 220, HUECO_MAX = 6;
+export const huecoMax = () => (process.env.ESTUDIO === "1" ? +process.env.ESTUDIO_HUECO || 72 : HUECO_MAX);   /* #595 · solo el ESTUDIO (3 años) admite huecos de hasta 72 h en la historia antigua; el laboratorio sigue con 6 h */   /* #578 · auditoría #577 (hallazgo 14): antes 24 h; un hueco largo relleno con precio plano podía esconder una caída y un stop */
 export function validaBTC(T, D) { if (!D.BTC || D.BTC.k.size < T.length * 0.8) throw new Error("BTC no tiene historia suficiente: paro el examen");
-  const q = huecos(T, D.BTC); if (q.velas > HUECO_MAX || q.fund > HUECO_MAX || q.sinFund) throw new Error("BTC tiene huecos en los datos: paro el examen"); }
+  const q = huecos(T, D.BTC); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) throw new Error("BTC tiene huecos en los datos: paro el examen"); }
 // v466 · cuenta, dentro del periodo examinado, el mayor hueco seguido de velas y de financiación, y si la financiación empieza tarde
 export function huecos(T, d) { let hv = 0, hf = 0, mv = 0, mf = 0, vistoF = false, sinFund = false; for (let i = 0; i < T.length; i++) { const t = T[i], x = d.k.get(t), f = d.f.get(t);
     if (f != null && Number.isFinite(f)) { vistoF = true; hf = 0; } else hf++;

@@ -26,3 +26,9 @@ test("el laboratorio no cambia: los ajustes del estudio solo valen con ESTUDIO=1
   const s = leer("runner/caza-hl.mjs"); assert.match(s, /process\.env\.ESTUDIO === "1" \? \{ v: 1, c: \{\} \} : await leeCache\(log\)/);
   const e = leer("runner/estudio.mjs"); assert.doesNotMatch(e, /guardaCache|exchange|HL_AGENT_KEY|aCache\(/); assert.match(leer(".github/workflows/estudio.yml"), /HL_WALLET/); assert.doesNotMatch(leer(".github/workflows/estudio.yml"), /HL_AGENT_KEY/);
 });
+
+test("#595 · solo el estudio admite huecos de hasta 72 h (historia antigua); el laboratorio sigue con 6 h; los costes ya no dependen de la historia larga", () => {
+  delete process.env.ESTUDIO; process.env.ESTUDIO_HUECO = "72"; assert.equal(HLm.huecoMax(), 6, "sin ESTUDIO=1, 6 h aunque haya ESTUDIO_HUECO");
+  process.env.ESTUDIO = "1"; assert.equal(HLm.huecoMax(), 72); delete process.env.ESTUDIO; delete process.env.ESTUDIO_HUECO;
+  const e = leer("runner/estudio.mjs"); assert.ok(e.lastIndexOf("costesReales(fills") > e.indexOf('process.env.WF_DIAS = "540"'), "los costes se miden con los datos de 540 días");
+});
