@@ -35,7 +35,7 @@ export function costesReales(fills, M, T) { const t0 = T[0], idx = (t) => Math.f
     (/^Open/.test(String(f.dir)) ? ab : /^Close/.test(String(f.dir)) ? ci : []).push(sl); }
   const med = (a) => (a.length ? +((a.reduce((p, q) => p + q, 0) / a.length) * 100).toFixed(3) : null), mediana = (a) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return +(b[Math.floor(b.length / 2)] * 100).toFixed(3); };
   const lado = (a) => ({ n: a.length, media: med(a), mediana: mediana(a) }), comision = med(com), abre = lado(ab), cierra = lado(ci);
-  const real = comision != null && abre.media != null ? +(comision + (abre.media + (cierra.media ?? abre.media)) / 2).toFixed(3) : null;
+  const real = comision != null && abre.mediana != null ? +(comision + (abre.mediana + (cierra.mediana ?? abre.mediana)) / 2).toFixed(3) : null;   // #607 · valor típico (mediana): un cierre a mano o un stop a otra hora no es coste
   return { fills: (fills || []).length, comision, abre, cierra, porLadoReal: real, porLadoLab: +(COSTE_LAB * 100).toFixed(3), veredicto: real == null ? "sin datos suficientes" : real > COSTE_LAB * 100 * 1.25 ? "el laboratorio es OPTIMISTA: lo real cuesta más" : real < COSTE_LAB * 100 * 0.8 ? "el laboratorio es prudente: lo real cuesta menos" : "el laboratorio acierta con los costes" }; }
 
 // régimen de Bitcoin en cada hora: alcista (> +10 % en 30 días), bajista (< −10 %) o lateral
