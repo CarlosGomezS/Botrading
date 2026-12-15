@@ -10,7 +10,7 @@ const RAMA = process.argv[2], F = env("DIARIO_LOG"), PW = env("REAL_VIEW_PASS"),
 const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
 export function mezcla(L, nuevas, ahora, dias = 7, max = 12000) {
   const out = Array.isArray(L) ? L.slice() : [];
-  for (const [t, x] of nuevas) { let hit = null; for (let k = out.length - 1; k >= Math.max(0, out.length - 60); k--) if (out[k][1] === x && new Date(out[k][0]).toDateString() === new Date(t).toDateString()) { hit = out[k]; break; } if (hit) { hit[0] = Math.max(hit[0], t); hit[2] = (hit[2] || 1) + 1; } else out.push([t, x, 1]); }
+  for (const [t, x] of nuevas) { let hit = null; for (let k = out.length - 1; k >= Math.max(0, out.length - 60); k--) if (out[k][1] === x && Math.abs(out[k][0] - t) < 10 * 60e3) {   /* #602 · solo junta repeticiones de la MISMA ronda (antes, del mismo día: una revisión a mano se «comía» las líneas iguales de la ronda de la hora) */ hit = out[k]; break; } if (hit) { hit[0] = Math.max(hit[0], t); hit[2] = (hit[2] || 1) + 1; } else out.push([t, x, 1]); }
   out.sort((a, b) => a[0] - b[0]); return out.filter((l) => l[0] >= ahora - dias * 864e5).slice(-max);
 }
 async function main() {
