@@ -45,7 +45,7 @@ test("#493 · el diario cifrado apunta dónde mira cada método, por qué entra 
   const s0 = HL.deps.senales; HL.deps.senales = async () => ({ quiere: [], stats: [{ n0: "VWAP rebote · x", idea: "VWAP rebote", conf: "Sesión", n: 39, a: ["▼SOL", "▲ETH"], sinB: ["SOL", "ETH"], sinF: [], q: 0 }] });
   try { await silencio(() => HL.ronda()); } finally { HL.deps.senales = s0; }
   assert.ok(priv.some((t) => /^🔎 VWAP rebote: miro 39 monedas → 2 cumplen la idea «VWAP rebote» \(▼SOL, ▲ETH\) · sin confirmar por «Sesión»: SOL, ETH → no entro$/.test(t)), priv.join("\n"));
-  assert.ok(priv.some((t) => /^⏳ Mantengo BTC LARGO · va .* % · stop a \d+ % de la entrada · cierra en \d+ h$/.test(t)), priv.join("\n"));
+  assert.ok(priv.some((t) => /^⏳ Mantengo BTC LARGO · va .* % · stop a \d+ % de la entrada( \(si salta, ≈ −[\d,]+ \$\))? · cierra en \d+ h$/.test(t)), priv.join("\n"));
 });
 test("#495 · el estado guarda qué método abrió cada operación (para «Resultados»)", async () => {
   const W = mundo({ eq: 200, neto: 200, ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, recarga: false }, quiere: [{ c: "BTC", dir: 1, g: { h: 12, sl: 0.03 }, k: "esp:a" }] }); conecta(W);
