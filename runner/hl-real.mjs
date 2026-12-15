@@ -417,7 +417,30 @@ export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   const i = ctx.n - 1, quiere = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
   D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0 }); } });
   return { quiere, st }; }
-async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null) {
+// #605 · 🚫 RETIRADA AUTOMÁTICA (lo pidió el usuario: «tiene que aprender de todo», 15/12/2026). Lo real decide también QUÉ método se usa:
+//   un método con al menos 30 operaciones reales en 5 días distintos que PIERDE de forma clara (media neta negativa y t ≤ −1) se aparta 30 días.
+//   El bot pasa al siguiente aprobado del podio; si no hay, espera sin abrir. Nunca cierra nada por esto (lo abierto sigue con sus salidas).
+//   Pasados los 30 días (o si lo devuelves a mano desde la app) vuelve, y desde entonces solo cuentan sus operaciones NUEVAS.
+//   Si no se ha podido leer lo real, no se juzga nada (se conserva lo que había).
+export const APARTA_N = 30, APARTA_DIAS = 5, APARTA_T = -1, APARTA_MS = 30 * 864e5;
+const statsRet = (ops) => { const rs = ops.map((a) => +a.ret), n = rs.length; if (!n) return { n: 0, dias: 0, ret: 0, t: 0 }; const m = rs.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, n - 1));
+  return { n, dias: new Set(ops.map((a) => new Date(+a.t0).toISOString().slice(0, 10))).size, ret: +m.toFixed(5), t: sd > 0 ? +((m / sd) * Math.sqrt(n)).toFixed(3) : 0 }; };
+export const vaMal = (z) => !!z && +z.n >= APARTA_N && +z.dias >= APARTA_DIAS && +z.ret < 0 && +z.t <= APARTA_T;
+export function apartaMetodos(prevAp, realM, aprende, ahora = Date.now(), devuelto = 0) { const ap = {}, nuevos = [], vueltos = [], A = Array.isArray(aprende) ? aprende : [];
+  for (const [k, e] of Object.entries(prevAp && typeof prevAp === "object" ? prevAp : {})) { if (!e || typeof e !== "object") continue;
+    if (+e.hasta > 0) { if (ahora >= +e.hasta || (devuelto > 0 && devuelto >= +e.desde)) { ap[k] = { vuelta: Math.min(ahora, devuelto > 0 && devuelto >= +e.desde ? devuelto : ahora) }; vueltos.push({ k, nom: e.nom || null, mano: devuelto > 0 && devuelto >= +e.desde && ahora < +e.hasta }); } else ap[k] = e; }
+    else if (+e.vuelta > 0) ap[k] = { vuelta: +e.vuelta }; }
+  if (!realM || typeof realM !== "object") return { ap, nuevos, vueltos };
+  const ks = new Set([...Object.keys(realM), ...A.map((a) => a && a.k).filter(Boolean)]);
+  for (const k of ks) { const e = ap[k]; if (e && +e.hasta > 0) continue;
+    const z = e && +e.vuelta > 0 ? statsRet(A.filter((a) => a && a.k === k && a.ret != null && +a.t0 >= +e.vuelta)) : realM[k];
+    if (!vaMal(z)) continue; const nom = (A.find((a) => a && a.k === k && a.n) || {}).n || null;
+    ap[k] = { desde: ahora, hasta: ahora + APARTA_MS, n: +z.n, ret: +z.ret, nom: nom ? String(nom).split(" · ")[0].slice(0, 80) : null }; nuevos.push({ k, ...ap[k] }); }
+  const ks2 = Object.keys(ap); if (ks2.length > 60) for (const k of ks2.filter((k) => !(+ap[k].hasta > 0)).slice(0, ks2.length - 60)) delete ap[k];
+  return { ap, nuevos, vueltos }; }
+export const apartadosActivos = (ap, ahora = Date.now()) => new Set(Object.entries(ap || {}).filter(([, e]) => e && +e.hasta > ahora).map(([k]) => k));
+export const textoAparta = (x) => `🚫 Hyperliquid: aparto 30 días el método «${x.nom || "sin nombre"}»: con dinero real pierde de forma clara (${(x.ret * 100).toFixed(2).replace(".", ",")} % de media en ${x.n} operaciones). Paso al siguiente aprobado del podio; si no hay ninguno, espero sin abrir. No cierro nada de lo abierto. Puedes devolverlo desde la app.`;
+async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null) {
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v2.0 · #572 · 🎓 PRIMERO las estrategias con APROBACIÓN DEMOSTRADA por el examen nuevo (congeladas y examinadas una sola vez con datos
   //   posteriores: runner/examen.mjs), vigentes y con su sello intacto. Si no hay ninguna, el bot sigue al PODIO como antes (decisión del
@@ -430,14 +453,16 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   if (APR.estado === "ERROR") return { sinAprobacion: APR.motivo };
   // #576 · una HIPÓTESIS formal aprobada (compra unas y vende otras a la vez) aún no la sabe ejecutar el bot: no se usa (y se avisa en el registro)
   { const h = APR.lista.filter((x) => x.g && x.g.hip); if (h.length) { log(`🎓 ${h.length} hipótesis formal(es) con aprobación demostrada: el bot todavía no sabe ejecutarlas; no se usan`); APR.lista = APR.lista.filter((x) => !(x.g && x.g.hip)); } }
+  const fuera = (x) => !!(apart && apart.size && x && apart.has(String(x.k || "").split("#")[0])); let nFuera = 0; const sinApartados = (L0) => { const r = (L0 || []).filter((x) => !fuera(x)); nFuera += (L0 || []).length - r.length; return r; };   // #605 · 🚫 los apartados por ir mal en real
+  APR.lista = sinApartados(APR.lista);
   const demostrada = APR.lista.length > 0;
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
-  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : listaReal(L.aprobadas);
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal(L.aprobadas));
   // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
-  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = listaInv(invJ); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
-  let xs = !lista.length && !inv.length && esp ? eligeEspeculativos([...(L.casi || []), ...cI], ESP_N, iaUsable(IA), ant, R, sem, realReg) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (!x) return null;
+  let xs = !lista.length && !inv.length && esp ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI], ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
@@ -658,7 +683,10 @@ async function ronda0() { PUESTOS.length = 0;
   const lc = await leeCtl(env("CTL_T") || null), prevCtl = prev && prev.ctl && ["on", "pausa", "parado"].includes(prev.ctl.estado) ? validaCtl({}, prev.ctl) : null;
   const CTL = lc.ok ? lc.ctl : prevCtl ? { ...prevCtl, estado: prevCtl.estado === "on" ? "pausa" : prevCtl.estado } : { ...CTL0, estado: "pausa" };
   if (!lc.ok) { log(`Hyperliquid real: ${lc.motivo}. Por seguridad NO abro nada esta hora; lo abierto sigue con su stop y su tiempo.`); if (!prev || !prev.ctlNoLeido) await aviso(`⚠️ Hyperliquid: ${lc.motivo}. Mientras tanto no abro operaciones nuevas (lo abierto sigue con su stop). Si sigue así, vuelve a guardar los ajustes desde la app.`); }
-  const M0 = await (deps.metodo || metodo)(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h : 16;
+  // #605 · 🚫 retirada automática: se juzga con lo real de la ronda anterior; «Devolver» desde la app deja una marca hl-sigue-metodos
+  let AP = { ap: (prev && prev.apartados) || {}, nuevos: [], vueltos: [] }; try { const hay = apartadosActivos(AP.ap).size > 0; const SG = hay ? await (deps.leeSigue || leeSigue)() : null; AP = apartaMetodos(AP.ap, prev && prev.realM, prev && prev.aprende, Date.now(), (SG && SG.metodos) || 0); } catch (e) {}
+  if (AP.nuevos.length || AP.vueltos.length) log(`🚫 Retirada automática: ${AP.nuevos.length} apartado(s), ${AP.vueltos.length} vuelve(n).`);
+  const M0 = await (deps.metodo || metodo)(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap)).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h : 16;
   // v456 · cada posición recuerda SU método (duración y stop): si el método cambia, las abiertas siguen con sus reglas. Las que no lo tienen
   //   apuntado (abiertas antes de esta versión) son del método en uso.
   const pm = (prev && prev.pm) || {};
@@ -741,7 +769,8 @@ async function ronda0() { PUESTOS.length = 0;
   //   no se ha podido leer el laboratorio, se conservan las fechas (un fallo no reinicia la cuenta). La app lo enseña en cada método del podio.
   const podioDesde = (() => { const ant = (prev && prev.podioDesde) || {}; if (!M0 || !M0.x) return Object.keys(ant).length ? ant : undefined; const ids = M0.xs ? M0.xs.map((y) => (y.esp ? identEsp(y) : String(y.k || y.n))) : M0.x ? [String(M0.x.k || M0.x.n)] : [];
     const o = {}; for (const id of ids) o[id] = ant[id] || new Date().toISOString(); return Object.keys(o).length ? o : undefined; })();
-  const hechos = [], estado = { sinTpsl: (prev && prev.sinTpsl) || undefined, podioDesde, espK: M0 && M0.xs && M0.xs.some((y) => y.esp) ? M0.xs.filter((y) => y.esp).map(identEsp) : undefined, enfria: Object.keys(enfria).length ? enfria : undefined, enfriaT0: Object.keys(enfriaT0).length ? enfriaT0 : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm };
+  const hechos = [], estado = { sinTpsl: (prev && prev.sinTpsl) || undefined, podioDesde, espK: M0 && M0.xs && M0.xs.some((y) => y.esp) ? M0.xs.filter((y) => y.esp).map(identEsp) : undefined, enfria: Object.keys(enfria).length ? enfria : undefined, enfriaT0: Object.keys(enfriaT0).length ? enfriaT0 : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm, apartados: Object.keys(AP.ap).length ? AP.ap : undefined };
+  for (const x of AP.nuevos) await aviso(textoAparta(x)); for (const x of AP.vueltos) await aviso(`↩️ Hyperliquid: el método «${x.nom || "sin nombre"}» vuelve a poder usarse${x.mano ? " (lo has devuelto tú)" : " (han pasado sus 30 días apartado)"}. Desde ahora solo cuentan sus operaciones nuevas.`);
   { const nuevas = Object.keys(ajenasPos).filter((c) => !ajenasPrev[c]); if (Object.keys(ajenasPos).length) log(`Posiciones que el bot no tiene apuntadas: ${Object.keys(ajenasPos).length} (no las toco).`);
     if (nuevas.length) await aviso(`ℹ️ Hyperliquid: hay ${nuevas.length === 1 ? "una posición" : nuevas.length + " posiciones"} en la cuenta que el bot no ha abierto (${nuevas.join(", ")}). No ${nuevas.length === 1 ? "la" : "las"} toco: ni stop ni cierre por tiempo, y ocupa${nuevas.length === 1 ? "" : "n"} plaza. Si es del bot, vuelve a guardar los ajustes de Hyperliquid en la app y la gestionará.`); }
   log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.x ? (M0.eq ? "👥 equipo n.º " + CTL.puesto + " del podio (" + M0.xs.length + " métodos a la vez)" : M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
@@ -992,7 +1021,7 @@ export async function leeOrden(txt, pws, ahora = Date.now()) { let o; try { o = 
   const { openAny } = await import("./real-cfg.mjs"), r = await openAny(o, pws); if (r.error) return { err: "no se puede descifrar la orden (¿contraseña distinta?)" };
   const j = r.j, t = Date.parse(j && j.t); if (!j || !["cerrar", "levanta", "revisa"].includes(j.tipo) || !Number.isFinite(t)) return { err: "orden no válida" };
   if (ahora - t > ORDEN_VIDA_MS || t - ahora > 2 * 60e3) return { err: "orden caducada (de hace más de 15 minutos)" };
-  if (j.tipo === "levanta" || j.tipo === "revisa") return { ok: true, tipo: j.tipo, cs: [], t, veto: false };   // #601 · «revisa» = mirar señales ahora   // #598 · quitar los bloqueos de 24 h
+  if (j.tipo === "levanta" || j.tipo === "revisa") return { ok: true, tipo: j.tipo, cs: [], t, veto: false, metodos: j.tipo === "levanta" && j.metodos === true };   // #605 · «metodos» = devolver los métodos apartados   // #601 · «revisa» = mirar señales ahora   // #598 · quitar los bloqueos de 24 h
   const cs = (Array.isArray(j.cs) ? j.cs : [j.c]).map((c) => String(c || "")).filter((c) => /^[A-Za-z0-9:_-]{1,20}$/.test(c)); if (!cs.length || cs.length > 10) return { err: "orden sin criptos válidas" };
   return { ok: true, cs: [...new Set(cs)], t, veto: j.veto === true }; }   // #598 · el veto de 24 h solo si lo pides («Cerrar y no volver a entrar»)
 // #598 · 🔓 «Quitar bloqueos de 24 h»: borra TODOS los vetos (hl-veto-*) que pusiste al pulsar «Cerrar y no volver a entrar en 24 h». La orden llega
@@ -1000,6 +1029,8 @@ export async function leeOrden(txt, pws, ahora = Date.now()) { let o; try { o = 
 export async function levantaVetos() {
   const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!O.ok || O.tipo !== "levanta") { log("Quitar bloqueos: " + (O.err || "orden no válida")); return { ok: false }; }
   if (!TOKEN) { log("Quitar bloqueos: sin token"); return { ok: false }; }
+  if (O.metodos) { const ok = await ponMarca("hl-sigue", ["metodos"]); log(`Devolver métodos apartados: ${ok ? "hecho" : "NO se ha podido"}.`);   // #605 · solo eso: no toca bloqueos ni esperas
+    await aviso(ok ? "↩️ Hyperliquid: devuelvo los métodos apartados. Desde la próxima ronda se pueden volver a usar (solo contarán sus operaciones nuevas)." : "⚠️ Hyperliquid: no he podido devolver los métodos apartados. Vuelve a intentarlo en un rato."); return { ok }; }
   let n = 0, mal = 0; try { const r = await F(`https://api.github.com/repos/${REPO}/git/matching-refs/tags/hl-veto-`, { headers: HGH(), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("HTTP " + r.status);
     for (const x of ((await r.json()) || []).slice(0, 100)) { if (!/^refs\/tags\/hl-veto-/.test(String(x.ref))) continue; const d = await F(`https://api.github.com/repos/${REPO}/git/${x.ref}`, { method: "DELETE", headers: HGH(), signal: AbortSignal.timeout(15000) }).catch(() => null); if (d && (d.ok || d.status === 204 || d.status === 422)) n++; else mal++; } }
   catch (e) { log("Quitar bloqueos: no he podido leerlos (" + String(e.message).slice(0, 60) + ")"); await aviso("⚠️ Hyperliquid: no he podido quitar los bloqueos de 24 h. Vuelve a intentarlo en un rato."); return { ok: false }; }
@@ -1060,3 +1091,4 @@ export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase();
   try { await libs(); const pk = env("HL_AGENT_KEY"), mia = new ETH.Wallet(pk.startsWith("0x") ? pk : "0x" + pk).address.toLowerCase(), ag = await info({ type: "extraAgents", user: yo }), a = (ag || []).find((x) => String(x.address).toLowerCase() === mia); log(a ? `Clave del bot: válida ${Math.floor((+a.validUntil - Date.now()) / 864e5)} días más` : `Clave del bot: no aparece entre los agentes (${(ag || []).length} agentes)`); } catch (e) { log("Clave del bot: no se pudo consultar"); } }
 if (process.argv[1] && process.argv[1].endsWith("hl-real.mjs")) (process.argv[2] === "firma" ? pruebaFirma() : process.argv[2] === "stops" ? revisaStops() : process.argv[2] === "cierra" ? cierraManual() : process.argv[2] === "levanta" ? levantaVetos() : process.argv[2] === "revisa" ? revisaAhora() : process.argv[2] === "ajustes" ? guardaAjustes() : ronda()).catch(async (e) => { const t = String(e.message).split("\n")[0].replace(/0x[0-9a-fA-F]{40,}/g, "0x…").slice(0, 160); console.log("Error: " + t); if (process.argv[2] === "ajustes") await aviso("🚨 Hyperliquid: NO he podido guardar tus ajustes (" + t + "). Siguen los anteriores (y si el freno estaba echado, sigue echado). Vuelve a guardarlos desde la app en un momento."); else if (!["firma", "stops", "cierra"].includes(process.argv[2])) await aviso("🚨 Hyperliquid: la ronda de esta hora ha fallado (" + t + "). Lo vuelve a intentar en la siguiente; tus posiciones siguen con su stop de emergencia."); process.exit(1); });
 export { datosVivos as _datosVivos };   // solo para las pruebas
+export { metodo as metodoParaPruebas };   // #605 · solo para las pruebas (no cambia nada)

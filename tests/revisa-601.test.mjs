@@ -42,7 +42,7 @@ test("sin orden cifrada, o con una orden de cerrar o de quitar bloqueos, no hace
 test("la app: botón «Mirar señales ahora» al lado de «Quitar bloqueos», orden cifrada «revisa»; Informes la enseña con su hora exacta; el workflow la acepta y guarda el diario", () => {
   const h = leer("index.html"), y = leer(".github/workflows/hl-orden.yml");
   assert.match(h, /data-hllevanta[^>]*>🔓 Quitar bloqueos y esperas<\/button><button data-nobusy data-hlrevisa/);
-  assert.match(h, /hlOrdenSimple\("revisa","revisa"\)/); assert.match(h, /encrypt\(JSON\.stringify\(\{tipo,t:/);
+  assert.match(h, /hlOrdenSimple\("revisa","revisa"\)/); assert.match(h, /encrypt\(JSON\.stringify\(\{(\.\.\.\(extra\|\|\{\}\),)?tipo,t:/);
   assert.match(h, /MAN=V\.filter\(z=>\/\^🖐️ Revisión a mano\//);
   assert.match(y, /ronda\|cierra\|levanta\|revisa\) ;;/); assert.match(y, /node runner\/diario\.mjs terminal-cripto-tg/); assert.match(y, /DIARIO_LOG: \/tmp\/diario\.jsonl/);
   assert.doesNotMatch(y, /concurrency:/);

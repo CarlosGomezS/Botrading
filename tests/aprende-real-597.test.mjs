@@ -44,5 +44,5 @@ test("🚦 PASO 3: el podio deja fuera lo que pierde en el mercado de ahora (lab
   assert.deepEqual(ids(HL.eligeEspeculativos(L, 3, () => true, [], null, { r: "bajista" }, RR)), ["a", "d", "e"], "c pierde con dinero REAL en bajista (12 op.): fuera, y entra d");
   assert.ok(HL.aptoMercado(m("z", 0.1, { rg: { alcista: { n: 5, media: -0.1 } } }), { r: "alcista" }, null), "con pocas operaciones no se decide");
   const H = leer("index.html"); assert.match(H, /function aptoMercado\(x\)/); assert.match(H, /&&sin5Ok\(x\)&&aptoMercado\(x\)/); assert.match(H, /\(x\.grupo&&y\.grupo&&x\.grupo===y\.grupo\)/); assert.match(H, /Lo que aprende de tu dinero real/);
-  assert.match(leer("runner/hl-real.mjs"), /\(prev && prev\.semaforo\) \|\| null, \(prev && prev\.realReg\) \|\| null\)/);
+  assert.match(leer("runner/hl-real.mjs"), /\(prev && prev\.semaforo\) \|\| null, \(prev && prev\.realReg\) \|\| null(, apartadosActivos\(AP\.ap\))?\)/);
 });
