@@ -21,7 +21,7 @@ test("🚦 con Bitcoin en alcista fuerte el bot NO abre cortos (los largos sí) 
   await silencio(() => HL.ronda()); assert.deepEqual(cs(W), ["ETH"]);
   const S = JSON.parse(await decrypt(W.guardado, process.env.REAL_VIEW_PASS)); assert.equal(S.semaforo.r, "alcista");
   const W2 = mundo({ quiere: [{ c: "BTC", dir: -1 }] }); conecta(W2); W2.sem = { c30: -0.29, r: "bajista" }; await silencio(() => HL.ronda()); assert.deepEqual(cs(W2), ["BTC"], "en bajista, como siempre");
-  assert.match(leer("runner/hl-real.mjs"), /semaforo\.r === "alcista" \|\| estado\.semaforo\.r === "sindatos"\) && lado < 0\) \{ privado\(/, "tampoco recarga cortos");
+  assert.match(leer("runner/hl-real.mjs"), /if \(sinCortos\(estado\.semaforo\) && lado < 0\) \{ privado\(/, "tampoco recarga cortos (#603: también con rebote)");
   assert.match(leer("index.html"), /function semaforoHtml\(\)/);
 });
 

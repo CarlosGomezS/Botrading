@@ -559,12 +559,20 @@ async function cierraUna(p, I, mids, PK, holgura = SLIP) { try { const lado = +p
 // #593 · 🚦 SEMÁFORO DEL MERCADO (lo eligió el usuario): cuánto ha cambiado Bitcoin en 30 días. Si ha SUBIDO más de un 10 % («alcista fuerte»), el bot no
 //   abre ni recarga CORTOS: en el estudio de 540 días los cortos se quedaban en −0,05 a −1,2 % por operación en ese humor. Lo abierto sigue con su stop y su hora.
 export const SEMAFORO_ALZA = 0.10, SEMAFORO_BAJA = -0.10;
+// #603 · 🚦⚡ AVISO RÁPIDO: el semáforo de 30 días llega tarde a los rebotes (cuando Bitcoin ya ha subido un 10 % en un mes, los cortos llevan días
+//   perdiendo). Si Bitcoin sube más de un 8 % en 7 días, «rebote»: tampoco se abren ni se recargan cortos, aunque el humor de 30 días siga bajista.
+//   El humor (r) no cambia (lo usa «apto para este mercado»); el rebote va aparte. Sin vela real de hace 7 días → «sin datos» (por prudencia).
+export const SEMAFORO_REBOTE = 0.08;
+export const sinCortos = (S) => !!S && (S.r === "alcista" || S.r === "sindatos" || S.rebote === true);
 // #596 · auditoría #594 (MEDIO-07): los dos precios tienen que ser velas DE VERDAD (no un hueco rellenado con el precio de antes). La base se busca a ±2 h de
 //   hace 30 días; si no hay ninguna real, el semáforo queda «sin datos» y esa hora no se abren cortos (por prudencia).
 export function semaforo(D) { const X = D && D.M && D.M.BTC, B = X && X.C, R = X && X.R, n = B ? B.length : 0; if (n < 723 || !(B[n - 1] > 0)) return null;
   const real = (i) => B[i] > 0 && (!R || R[i] === 1); let j = -1; for (const d of [0, -1, 1, -2, 2]) if (real(n - 721 + d)) { j = n - 721 + d; break; }
   if (!real(n - 1) || j < 0) return { c30: null, r: "sindatos" };
-  const c30 = B[n - 1] / B[j] - 1; return { c30: +c30.toFixed(4), r: c30 > SEMAFORO_ALZA ? "alcista" : c30 < SEMAFORO_BAJA ? "bajista" : "lateral" }; }
+  let j7 = -1; for (const d of [0, -1, 1, -2, 2]) if (real(n - 169 + d)) { j7 = n - 169 + d; break; }
+  if (j7 < 0) return { c30: null, r: "sindatos" };
+  const c30 = B[n - 1] / B[j] - 1, c7 = B[n - 1] / B[j7] - 1;
+  return { c30: +c30.toFixed(4), r: c30 > SEMAFORO_ALZA ? "alcista" : c30 < SEMAFORO_BAJA ? "bajista" : "lateral", c7: +c7.toFixed(4), rebote: c7 > SEMAFORO_REBOTE }; }
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
@@ -780,7 +788,7 @@ async function ronda0() { PUESTOS.length = 0;
         // v1.0 · G6-I4 · justo antes de abrir se vuelven a leer tus ajustes: si acabas de pulsar «Parar» (o pausar) durante esta ronda, no abre nada
         { const c2 = await leeCtl().catch(() => null); if (c2 && c2.ok && c2.ctl && c2.ctl.estado && c2.ctl.estado !== "on" && quiere.length) { log("Acabas de cambiar Hyperliquid a «" + c2.ctl.estado + "»: esta ronda no abre nada."); quiere.splice(0); } }
         // #593 · 🚦 semáforo: con Bitcoin en «alcista fuerte», fuera las señales CORTAS (las largas sí pueden entrar)
-        if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (SV.sem.r === "alcista" || SV.sem.r === "sindatos") { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 días: por prudencia no abro ${nC} cortos esta hora.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
+        if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (sinCortos(SV.sem)) { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 o 7 días: por prudencia no abro ${nC} cortos esta hora.` : SV.sem.r !== "alcista" && SV.sem.rebote ? `🚦⚡ Rebote: Bitcoin +${(SV.sem.c7 * 100).toFixed(1)} % en 7 días: no abro ${nC} cortos nuevos.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
         // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
         const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(CTL.plazas || 5, Math.floor(uso / MIN_ORDEN))), libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
@@ -860,7 +868,7 @@ async function ronda0() { PUESTOS.length = 0;
             const add = Math.min(obj - nocional, libre * 0.98), sz = tamOk(add / mid, I.szd); if (!(sz * mid >= 10.2)) { if (libre < 10.2) break; continue; }
             if (guardado === null) guardado = await guarda({ ...estado, preApertura: 1 }); if (!guardado) { log("No he podido guardar el estado antes de recargar: esta hora no recargo."); break; }
             privado(`${p.coin}: es pequeña (${D2(nocional)} $ de ${D2(obj)} $) y hay dinero libre → la recargo con ${D2(sz * mid)} $`);
-            if (estado.semaforo && (estado.semaforo.r === "alcista" || estado.semaforo.r === "sindatos") && lado < 0) { privado(`${p.coin}: semáforo en alcista fuerte: no recargo cortos`); continue; }   // #593 · 🚦
+            if (sinCortos(estado.semaforo) && lado < 0) { privado(`${p.coin}: semáforo (alcista fuerte, rebote o sin datos): no recargo cortos`); continue; }   // #593 · 🚦
             { const vt = await vetada(p.coin); if (vt !== false) { privado(`${p.coin}: ${vt ? "la cerraste a mano hace menos de 24 h" : "no he podido comprobar las cerradas a mano"}: no la recargo`); if (vt === null) break; continue; } }   // #590 · H-03
             const hijoR = TPSL_JUNTOS && !estado.sinTpsl ? ordenStop(I.a, lado, mid, sz, I.szd, dist) : null;   // #596 · ALTO-01 · la parte recargada lleva su stop desde el primer momento (la revisión de abajo lo deja en uno del tamaño total)
             let r; try { r = await mandar(orden(I.a, lado > 0, precioOk(mid * (lado > 0 ? 1 + SLIP_ABRE : 1 - SLIP_ABRE), I.szd), sz, false), PK, hijoR); } catch (e) { r = { ok: false, err: String(e.message).slice(0, 60) }; }
