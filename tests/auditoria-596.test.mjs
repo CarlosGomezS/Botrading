@@ -28,7 +28,7 @@ test("ALTO-01 · si Hyperliquid rechaza el envío conjunto, se apunta y se vuelv
 test("ALTO-02 · si el veto no se puede COMPROBAR (422 sin etiqueta real), «Cerrar» cierra igual pero te avisa de que podría reabrirse", async () => {
   const W = mundo({ pos: [{ c: "BTC", szi: 0.1 }], stops: [{ c: "BTC", sz: 0.1, trig: 92, side: "A" }] }); conecta(W); await silencio(() => HL.ronda());
   const f0 = W.fetch; W.fetch = async (u, i) => { const s = String(u); if (s.endsWith("/git/refs") && i && i.method === "POST" && JSON.parse(i.body).ref.includes("hl-veto-")) return { ok: false, status: 422, json: async () => ({}), text: async () => "" }; return f0(u, i); }; HL.deps.fetch = W.fetch;
-  process.env.ORDEN = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "cerrar", cs: ["BTC"], t: new Date().toISOString() }), process.env.REAL_VIEW_PASS)) });
+  process.env.ORDEN = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "cerrar", cs: ["BTC"], t: new Date().toISOString(), veto: true }), process.env.REAL_VIEW_PASS)) });
   try { await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; }
   assert.ok(!W.pos.BTC, "cerrada"); assert.ok(W.avisos.some((a) => /No he podido apuntar que NO la vuelva a abrir en 24 h/.test(a)), "y te lo dice");
   assert.match(leer("runner/hl-real.mjs"), /const mx = await cerrojo\(6 \* 60e3\)/);

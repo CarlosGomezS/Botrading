@@ -9,7 +9,7 @@ const { HL, mundo, conecta, abiertas, silencio } = await import("./hl-mundo.mjs"
 const { encrypt } = await import("../runner/real-cfg.mjs");
 const A = await import("../runner/aporta.mjs");
 const leer = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const orden = async (cs) => { process.env.ORDEN = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "cerrar", cs, t: new Date().toISOString() }), process.env.REAL_VIEW_PASS)) }); };
+const orden = async (cs) => { process.env.ORDEN = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "cerrar", cs, t: new Date().toISOString(), veto: true }), process.env.REAL_VIEW_PASS)) }); };
 const cierra = async (cs) => { await orden(cs); try { return await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; } };
 const cs = (W) => abiertas(W).map((x) => x.c);
 

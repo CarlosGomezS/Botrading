@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "ronda (tras «Cerrar todo») o cierra (una o varias posiciones)"
+        description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) o levanta (quitar bloqueos de 24 h)"
         default: "cierra"
       orden:
         description: "orden cifrada de la app (solo para cierra)"
@@ -47,7 +47,7 @@ jobs:
           CTL_T: ${{ inputs.ctl_t }}
           FORZAR: "1"
         run: |
-          case "${ACCION}" in ronda|cierra) ;; *) echo "acción no válida"; exit 1;; esac
+          case "${ACCION}" in ronda|cierra|levanta) ;; *) echo "acción no válida"; exit 1;; esac
           node runner/hl-real.mjs "${ACCION}"
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()

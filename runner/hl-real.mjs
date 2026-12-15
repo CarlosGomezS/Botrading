@@ -8,6 +8,7 @@
 //  · freno: si la cuenta cae por debajo de la mitad de lo ingresado, cierra todo y no abre más;
 //  · los registros son públicos: nunca escriben importes, criptos ni direcciones (eso va por Telegram y al estado cifrado).
 import { execSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
@@ -48,7 +49,14 @@ async function exchange(accion, pk) { ENVIADO = true; const nonce = siguienteNon
 export const aTexto = (x) => { let s = Number(x).toFixed(8); if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s === "-0" ? "0" : s; };
 export const precioOk = (px, szd) => +(+Number(px).toPrecision(5)).toFixed(Math.max(0, 6 - szd));
 export const tamOk = (sz, szd) => Math.floor(sz * 10 ** szd + 1e-9) / 10 ** szd;
-function orden(a, compra, px, sz, reduce) { return { a, b: compra, p: aTexto(px), s: aTexto(sz), r: !!reduce, t: { limit: { tif: "Ioc" } } }; }
+function orden(a, compra, px, sz, reduce, cl) { return { a, b: compra, p: aTexto(px), s: aTexto(sz), r: !!reduce, t: { limit: { tif: "Ioc" } }, ...(cl ? { c: cl } : {}) }; }   // #599 · «c» = número propio de la orden (cloid), siempre la última clave (así se firma en Hyperliquid)
+// #599 · 🔖 NÚMERO PROPIO (cloid) en cada apertura: se guarda en la intención ANTES de mandarla y Hyperliquid lo devuelve en el historial de ejecuciones.
+//   Así, tras una respuesta dudosa, una posición idéntica abierta a mano (misma cripto, lado, minuto y tamaño) ya no se confunde con la del bot.
+//   Modo estricto solo cuando el historial demuestra que Hyperliquid devuelve los números (alguna ejecución lo lleva); si no, la regla de siempre
+//   (pero sin contar nunca una ejecución que lleva el número de OTRA orden).
+export const nuevoCl = () => "0x" + randomBytes(16).toString("hex");
+export const deIntento = (i, fl) => { const cl = i && /^0x[0-9a-f]{32}$/.test(String(i.cl || "")) ? i.cl : null; if (!cl) return () => true;
+  const estricto = (fl || []).some((z) => z && /^0x[0-9a-f]{32}$/i.test(String(z.cloid || ""))); return (z) => (estricto ? String(z.cloid || "").toLowerCase() === cl : !z.cloid || String(z.cloid).toLowerCase() === cl); };
 // v441 · 🛡️ STOP DE EMERGENCIA guardado en Hyperliquid (funciona aunque el bot esté caído): orden de cierre a mercado si el precio va un 25 % en contra
 export const STOP_EMERG = 0.25;
 // #578 · auditoría #577 (hallazgo 5): GitHub corta la ronda a los 12 min (timeout 720). Si va tarde, no se abre nada más: abrir + poner el stop
@@ -641,7 +649,7 @@ async function ronda0() { PUESTOS.length = 0;
   // v479 · PRUEBA de que una posición es del bot: en el historial hay ejecuciones de APERTURA en esa cripto y dirección dentro de la ventana de la intención,
   //   que suman exactamente el tamaño de la posición, y la posición no es mayor que la orden que mandó el bot. Devuelve la hora de apertura o null.
   const prueba = (i, p, fl) => { const lado = +p.szi > 0 ? 1 : -1; if (!i || i.c !== p.coin || Math.sign(i.dir) !== lado || !Array.isArray(fl)) return null;
-    const fx = fl.filter((z) => z.coin === p.coin && (lado > 0 ? /^Open Long/ : /^Open Short/).test(String(z.dir)) && +z.time >= i.t - 60e3 && +z.time <= i.t + INT_VENT); if (!fx.length) return null;
+    const mio = deIntento(i, fl), fx = fl.filter((z) => z.coin === p.coin && (lado > 0 ? /^Open Long/ : /^Open Short/).test(String(z.dir)) && +z.time >= i.t - 60e3 && +z.time <= i.t + INT_VENT && mio(z)); if (!fx.length) return null;
     const tam = Math.abs(+p.szi), suma = fx.reduce((a, z) => a + Math.abs(+z.sz || 0), 0);
     if (!(Math.abs(suma - tam) <= tam * 0.001 + 1e-9) || (i.sz > 0 && !(tam <= i.sz * 1.001 + 1e-9))) return null;
     return Math.min(...fx.map((z) => +z.time)); };
@@ -651,7 +659,7 @@ async function ronda0() { PUESTOS.length = 0;
   //   la posición no se da por ajena: queda «por identificar» (no se toca), se conserva la intención y se sigue sin abrir nada. Solo es ajena si el historial
   //   SÍ muestra cómo se abrió y no cuadra con la orden del bot.
   const sinAperturaVisible = (p, ints, fl) => { const lado = +p.szi > 0 ? 1 : -1, i = (ints || []).find((x) => x && x.dudosa && x.c === p.coin && Math.sign(x.dir) === lado); if (!i || !Array.isArray(fl)) return false;
-    return !fl.some((z) => z.coin === p.coin && (lado > 0 ? /^Open Long/ : /^Open Short/).test(String(z.dir)) && +z.time >= i.t - 60e3); };
+    return !fl.some((z) => z.coin === p.coin && (lado > 0 ? /^Open Long/ : /^Open Short/).test(String(z.dir)) && +z.time >= i.t - 60e3); };   /* #599 · sin filtrar por número: «aún no se ve cómo se abrió» */
   const porIdentificar = new Set();   // v479 · sin historial de ejecuciones no se puede demostrar de quién es: no se toca, no se adopta y no se da por ajena
   if (!recon) for (const p of pos) if (!pm[p.coin] && estadoOk) {
     const i = fillsOk ? intPrev.find((x) => prueba(x, p, fills) != null) : null, t = i ? prueba(i, p, fills) : null, desde = ajenasPrev[p.coin] || (prev && prev.porIdent && prev.porIdent[p.coin]) || new Date().toISOString();
@@ -664,10 +672,11 @@ async function ronda0() { PUESTOS.length = 0;
   // v479 · una apertura de resultado DESCONOCIDO se aclara con el historial: si no hay posición ni ejecución de apertura en esa cripto desde entonces, no se hizo.
   //   Mientras siga sin aclararse, no se abre nada nuevo (y se avisa una vez al día).
   for (let k = intentos.length - 1; k >= 0; k--) { const i = intentos[k]; if (!i.dudosa) continue;
-    const hayPos = pos.some((p) => p.coin === i.c), hayFill = (fills || []).some((z) => z.coin === i.c && /^Open/.test(z.dir) && +z.time >= i.t - 60e3);
+    const mio = deIntento(i, fills), hayFill = (fills || []).some((z) => z.coin === i.c && /^Open/.test(z.dir) && +z.time >= i.t - 60e3 && mio(z));
+    const hayPos = pos.some((p) => p.coin === i.c && !(ajenasPos[p.coin] && (fills || []).some((z) => z && z.cloid) && !hayFill));   /* #599 · una posición tuya (demostrado: el historial no tiene el número del bot) no mantiene viva la duda */
     if (fillsOk && !hayPos && !hayFill && ahoraR - i.t > 2 * 60e3) { intentos.splice(k, 1); log("Una apertura de resultado desconocido NO se llegó a hacer (comprobado en el historial): se da por aclarada."); continue; }
     // v1.0 · H-003 · SÍ se abrió y ya se ha cerrado entre rondas (p. ej. saltó su stop): el historial lo demuestra → aclarada (si no, bloquearía las aperturas para siempre)
-    const tOpen = Math.min(...(fills || []).filter((z) => z.coin === i.c && /^Open/.test(z.dir) && +z.time >= i.t - 60e3).map((z) => +z.time));
+    const tOpen = Math.min(...(fills || []).filter((z) => z.coin === i.c && /^Open/.test(z.dir) && +z.time >= i.t - 60e3 && mio(z)).map((z) => +z.time));
     if (fillsOk && !hayPos && hayFill && (fills || []).some((z) => z.coin === i.c && /^Close/.test(z.dir) && +z.time >= tOpen)) { intentos.splice(k, 1); log("Una apertura de resultado desconocido SÍ se hizo y ya se ha cerrado (comprobado en el historial): se da por aclarada."); } }
   const bloqueoInt = intentos.some((i) => i.dudosa);
   // v480 · una posición que lleva más de un día «por identificar» se avisa una vez al día (sigue sin tocarse y sin abrir nada nuevo)
@@ -775,7 +784,7 @@ async function ronda0() { PUESTOS.length = 0;
             const ep = exposicionPendiente(oo, mids); pendExpo = ep.v; if (!ep.ok) { antes = null; log("Hay una orden pendiente que no sé valorar: esta hora no abro nada."); } } catch (e) { antes = null; }
           if (!antes) { log("No he podido leer las órdenes abiertas antes de abrir: esta hora no abro nada."); quiere.length = 0; }
           else { const tI = Date.now(); for (const q of quiere.filter((q) => !pos.some((p) => p.coin === q.c) || estado.ops.some((o) => o.c === q.c && o.x === "cierra")).slice(0, Math.max(0, libres) + 3)) {   /* v1.0 · R6-6 · se filtra ANTES de cortar: antes, las señales de criptos ya abiertas ocupaban el corte y una nueva se mandaba sin intención apuntada */   /* v1.0 · G-4.1 · también la que se cerró esta hora y se reabre */ const I = idx.get(q.c), mid = +mids[q.c], szE = I && mid > 0 ? tamOk((Math.min(uso / plazas, eq) * 0.98) / mid, I.szd) : 0;   /* v479 · el tamaño que mandará (misma cuenta que al abrir) */
-            const gq = q.g || g; estado.intentos.push({ c: q.c, dir: q.dir, t: tI, sz: szE || undefined, g: { h: gq.h, sl: gq.sl || 0, k: q.k || M0.x.k }, antes: antes.filter((o) => o.c === q.c).map((o) => o.oid) }); } } }
+            const gq = q.g || g; estado.intentos.push({ c: q.c, dir: q.dir, t: tI, cl: nuevoCl(), sz: szE || undefined, g: { h: gq.h, sl: gq.sl || 0, k: q.k || M0.x.k }, antes: antes.filter((o) => o.c === q.c).map((o) => o.oid) }); } } }
         if (quiere.length && libres > 0 && !(await guarda({ ...estado, preApertura: 1 }))) { log("No he podido guardar el estado antes de abrir: esta hora no abro nada."); await aviso("⚠️ Hyperliquid: no he podido guardar el estado antes de abrir operaciones; esta hora no abro nada."); quiere.length = 0; }
         const enviadas = new Set(), marcaDudosa = (c) => { for (const i of estado.intentos) if (i.c === c && i.t >= ahoraR) i.dudosa = 1; }; let usadas = 0; for (const q of quiere) { if (usadas >= libres) break; if (pos.some((p) => p.coin === q.c) && !estado.ops.some((o) => o.c === q.c && o.x === "cierra")) continue;
           if (Date.now() - T_PROCESO > (deps.limiteAbrir ?? LIMITE_ABRIR_MS)) { log("⏱️ La ronda va tarde: no abro más esta hora (que GitHub no la corte justo después de abrir y antes del stop)."); break; }   /* #578 · auditoría (hallazgo 5) */
@@ -790,7 +799,8 @@ async function ronda0() { PUESTOS.length = 0;
           if (expo + sz * mid > Math.min(uso, eq)) { log("Tope de exposición: con esta orden se pasaría del dinero que se usa; no la abro."); continue; }
           { const vt = await vetada(q.c); if (vt !== false) { log(vt ? "Una cripto que cerraste a mano hace menos de 24 h: no la reabro." : "No he podido comprobar las criptos cerradas a mano: esta hora no abro nada más."); if (vt === null) break; continue; } }   // #590 · H-03
           const dS0 = g.sl > 0 ? g.sl : STOP_EMERG, hijo = TPSL_JUNTOS && !estado.sinTpsl ? ordenStop(I.a, q.dir, mid, sz, I.szd, dS0) : null;   // #596 · ALTO-01
-          enviadas.add(q.c); const r = await mandar(orden(I.a, q.dir > 0, precioOk(mid * (q.dir > 0 ? 1 + SLIP_ABRE : 1 - SLIP_ABRE), I.szd), sz, false), PK, hijo);
+          const iq = estado.intentos.find((i) => i.c === q.c && i.t >= ahoraR);   /* #599 · el número propio, ya guardado */
+          enviadas.add(q.c); const r = await mandar(orden(I.a, q.dir > 0, precioOk(mid * (q.dir > 0 ? 1 + SLIP_ABRE : 1 - SLIP_ABRE), I.szd), sz, false, iq && iq.cl), PK, hijo);
           if (!r.ok && r.tpslMal) { estado.sinTpsl = new Date().toISOString(); log("Hyperliquid no acepta la entrada con su stop junta: vuelvo al sistema de siempre (stop aparte)."); }
           if (r.ok) { pm[q.c] = { h: g.h, sl: g.sl || 0, k: kq, lado: q.dir, t0: Date.now(), sz: +r.sz || undefined, n: String(q.n || (M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140) || undefined };   /* v1.0 · #540 · + el NOMBRE del método (la app lo enseña aunque luego el método salga del laboratorio) */ propias.set(q.c, new Set((antes || []).filter((o) => o.c === q.c).map((o) => o.oid))); estado.intentos = estado.intentos.filter((i) => i.c !== q.c); anotaSlip("abre", q.dir > 0, mid, r.px); if (q.px0 > 0) anotaSlip("señal", q.dir > 0, q.px0, r.px); }   // v477 · ⏱️ y cuánto se ha movido el precio desde el cierre de la vela de la señal (el laboratorio entra a ese precio)
           // v459 · 🛡️ una posición NUNCA se queda sin su stop: si no se puede poner, se reintenta al momento y, si vuelve a fallar, se cierra ya
@@ -941,18 +951,30 @@ export const ORDEN_VIDA_MS = 15 * 60e3;
 export async function leeOrden(txt, pws, ahora = Date.now()) { let o; try { o = JSON.parse(txt || ""); } catch (e) { return { err: "orden ilegible" }; }
   if (!o || !o.enc || !o.c) return { err: "la orden no viene cifrada" };   // nunca se acepta en claro
   const { openAny } = await import("./real-cfg.mjs"), r = await openAny(o, pws); if (r.error) return { err: "no se puede descifrar la orden (¿contraseña distinta?)" };
-  const j = r.j, t = Date.parse(j && j.t); if (!j || j.tipo !== "cerrar" || !Number.isFinite(t)) return { err: "orden no válida" };
+  const j = r.j, t = Date.parse(j && j.t); if (!j || !["cerrar", "levanta"].includes(j.tipo) || !Number.isFinite(t)) return { err: "orden no válida" };
   if (ahora - t > ORDEN_VIDA_MS || t - ahora > 2 * 60e3) return { err: "orden caducada (de hace más de 15 minutos)" };
+  if (j.tipo === "levanta") return { ok: true, tipo: "levanta", cs: [], t, veto: false };   // #598 · quitar los bloqueos de 24 h
   const cs = (Array.isArray(j.cs) ? j.cs : [j.c]).map((c) => String(c || "")).filter((c) => /^[A-Za-z0-9:_-]{1,20}$/.test(c)); if (!cs.length || cs.length > 10) return { err: "orden sin criptos válidas" };
-  return { ok: true, cs: [...new Set(cs)], t }; }
+  return { ok: true, cs: [...new Set(cs)], t, veto: j.veto === true }; }   // #598 · el veto de 24 h solo si lo pides («Cerrar y no volver a entrar»)
+// #598 · 🔓 «Quitar bloqueos de 24 h»: borra TODOS los vetos (hl-veto-*) que pusiste al pulsar «Cerrar y no volver a entrar en 24 h». La orden llega
+//   cifrada como las de cerrar. No abre ni cierra nada: la siguiente ronda decide con normalidad. En el registro público solo sale el recuento.
+export async function levantaVetos() {
+  const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!O.ok || O.tipo !== "levanta") { log("Quitar bloqueos: " + (O.err || "orden no válida")); return { ok: false }; }
+  if (!TOKEN) { log("Quitar bloqueos: sin token"); return { ok: false }; }
+  let n = 0, mal = 0; try { const r = await F(`https://api.github.com/repos/${REPO}/git/matching-refs/tags/hl-veto-`, { headers: HGH(), signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("HTTP " + r.status);
+    for (const x of ((await r.json()) || []).slice(0, 100)) { if (!/^refs\/tags\/hl-veto-/.test(String(x.ref))) continue; const d = await F(`https://api.github.com/repos/${REPO}/git/${x.ref}`, { method: "DELETE", headers: HGH(), signal: AbortSignal.timeout(15000) }).catch(() => null); if (d && (d.ok || d.status === 204 || d.status === 422)) n++; else mal++; } }
+  catch (e) { log("Quitar bloqueos: no he podido leerlos (" + String(e.message).slice(0, 60) + ")"); await aviso("⚠️ Hyperliquid: no he podido quitar los bloqueos de 24 h. Vuelve a intentarlo en un rato."); return { ok: false }; }
+  log(`Quitar bloqueos: ${n} quitados, ${mal} fallidos.`);
+  await aviso(mal ? `⚠️ Hyperliquid: he quitado ${n} bloqueos de 24 h, pero ${mal} no se han podido quitar. Vuelve a pulsar «Quitar bloqueos».` : n ? `🔓 Hyperliquid: he quitado ${n} bloqueos de 24 h. Desde la próxima ronda el bot puede volver a entrar en esas criptos si su método da señal.` : "🔓 Hyperliquid: no había ningún bloqueo de 24 h que quitar.");
+  return { ok: !mal, n, mal }; }
 export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env("HL_WALLET").toLowerCase();
   if (!pk || !/^0x[0-9a-f]{40}$/.test(yo) || !/^(0x)?[0-9a-fA-F]{64}$/.test(pk)) { log("Cierre manual: faltan las claves o no tienen el formato correcto. No hago nada."); throw new Error("claves no válidas"); }
-  const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!O.ok) { log("Cierre manual: " + O.err + ". No hago nada."); await aviso("⚠️ Hyperliquid: no he hecho el cierre que pediste: " + O.err + ". Vuelve a pulsar «Cerrar» en la app."); throw new Error(O.err); }
+  const O0 = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]), O = O0.tipo === "levanta" ? { err: "esta orden no es de cerrar" } : O0; if (!O.ok) { log("Cierre manual: " + O.err + ". No hago nada."); await aviso("⚠️ Hyperliquid: no he hecho el cierre que pediste: " + O.err + ". Vuelve a pulsar «Cerrar» en la app."); throw new Error(O.err); }
   const PK = pk.startsWith("0x") ? pk : "0x" + pk, dirDe = deps.direccion || (async (k) => { await libs(); return new ETH.Wallet(k).address.toLowerCase(); }); if ((await dirDe(PK)) === yo) { log("Cierre manual: la clave es la de la cartera principal. No hago nada."); throw new Error("clave principal"); }
   // #589 · H-02 · 🔒 se coge el cerrojo de la ronda (espera hasta 3 min): mientras se cierra, ninguna ronda puede abrir ni firmar a la vez.
   //   Si no se consigue, se cierra igual (cerrar «solo reducir» es seguro), pero NO se quita ningún stop: los sobrantes los quitará la ronda.
   // #590 · H-03 · lo PRIMERO: el veto de 24 h (así una ronda que esté a punto de abrir esa cripto ya no la abre)
-  const vetoOk = await ponVeto(O.cs); if (!vetoOk) log("Cierre manual: no he podido apuntar el veto de 24 h (la ronda podría reabrirla si su método lo pide).");
+  const vetoOk = O.veto ? await ponVeto(O.cs) : true; if (!vetoOk) log("Cierre manual: no he podido apuntar el veto de 24 h (la ronda podría reabrirla si su método lo pide).");
   const mx = await cerrojo(6 * 60e3);   // #596 · espera más a la ronda (antes 3 min) antes de cerrar sin cerrojo if (!mx.ok) log("Cierre manual: no he podido coger el cerrojo (" + (mx.err || "la ronda está trabajando") + "); cierro, pero no quito stops.");
   try {
   const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals }]));
@@ -993,5 +1015,5 @@ export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase();
   // v458 · a qué distancia está cada stop (solo porcentajes, sin criptos ni importes)
   const dist = ab.map((p) => { const o = oo.find((z) => z.coin === p.coin && +z.triggerPx > 0); return o ? Math.round(Math.abs(+o.triggerPx / +p.entryPx - 1) * 1000) / 10 : null; }).filter((x) => x != null).sort((a, b) => a - b); log(`Distancia de los stops respecto a la entrada: ${dist.map((x) => "−" + x + " %").join(" · ") || "—"}`);
   try { await libs(); const pk = env("HL_AGENT_KEY"), mia = new ETH.Wallet(pk.startsWith("0x") ? pk : "0x" + pk).address.toLowerCase(), ag = await info({ type: "extraAgents", user: yo }), a = (ag || []).find((x) => String(x.address).toLowerCase() === mia); log(a ? `Clave del bot: válida ${Math.floor((+a.validUntil - Date.now()) / 864e5)} días más` : `Clave del bot: no aparece entre los agentes (${(ag || []).length} agentes)`); } catch (e) { log("Clave del bot: no se pudo consultar"); } }
-if (process.argv[1] && process.argv[1].endsWith("hl-real.mjs")) (process.argv[2] === "firma" ? pruebaFirma() : process.argv[2] === "stops" ? revisaStops() : process.argv[2] === "cierra" ? cierraManual() : process.argv[2] === "ajustes" ? guardaAjustes() : ronda()).catch(async (e) => { const t = String(e.message).split("\n")[0].replace(/0x[0-9a-fA-F]{40,}/g, "0x…").slice(0, 160); console.log("Error: " + t); if (process.argv[2] === "ajustes") await aviso("🚨 Hyperliquid: NO he podido guardar tus ajustes (" + t + "). Siguen los anteriores (y si el freno estaba echado, sigue echado). Vuelve a guardarlos desde la app en un momento."); else if (!["firma", "stops", "cierra"].includes(process.argv[2])) await aviso("🚨 Hyperliquid: la ronda de esta hora ha fallado (" + t + "). Lo vuelve a intentar en la siguiente; tus posiciones siguen con su stop de emergencia."); process.exit(1); });
+if (process.argv[1] && process.argv[1].endsWith("hl-real.mjs")) (process.argv[2] === "firma" ? pruebaFirma() : process.argv[2] === "stops" ? revisaStops() : process.argv[2] === "cierra" ? cierraManual() : process.argv[2] === "levanta" ? levantaVetos() : process.argv[2] === "ajustes" ? guardaAjustes() : ronda()).catch(async (e) => { const t = String(e.message).split("\n")[0].replace(/0x[0-9a-fA-F]{40,}/g, "0x…").slice(0, 160); console.log("Error: " + t); if (process.argv[2] === "ajustes") await aviso("🚨 Hyperliquid: NO he podido guardar tus ajustes (" + t + "). Siguen los anteriores (y si el freno estaba echado, sigue echado). Vuelve a guardarlos desde la app en un momento."); else if (!["firma", "stops", "cierra"].includes(process.argv[2])) await aviso("🚨 Hyperliquid: la ronda de esta hora ha fallado (" + t + "). Lo vuelve a intentar en la siguiente; tus posiciones siguen con su stop de emergencia."); process.exit(1); });
 export { datosVivos as _datosVivos };   // solo para las pruebas
