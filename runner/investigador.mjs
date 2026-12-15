@@ -224,6 +224,13 @@ Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por
 export function opsDe(rs, Vs, ctx, I0, V0) { const m = new Map();
   rs.forEach((r, j) => { const th = F.umbralesR(Vs[j], r, I0, V0); for (const o of F.operaciones(r, Vs[j], th, ctx.U, I0, ctx.n - 1)) { const k = o[0] + "|" + o[1]; if (!m.has(k)) m.set(k, o); } });
   return [...m.values()].sort((a, b) => a[0] - b[0] || ctx.U.indexOf(a[1]) - ctx.U.indexOf(b[1])); }
+// #610 · 🌈 a validación van IDEAS DISTINTAS: si dos fórmulas operan casi los mismos días y monedas en ENTRENAMIENTO (> lim de sus operaciones),
+//   solo pasa la mejor. Antes iban las 60 mejores de entrenamiento, que solían ser 60 copias de una misma idea (o pasaban todas o ninguna).
+//   Solo mira entrenamiento: no ve la validación ni el examen.
+export function distintas(L, opsFn, max = 60, lim = 0.5) { const out = [], usadas = [];
+  for (const it of L) { if (out.length >= max) break; let S; try { S = new Set(opsFn(it)); } catch (e) { continue; } if (!S.size) continue;
+    if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > lim * Math.min(S.size, U2.size); })) continue; usadas.push(S); out.push(it); }
+  return out; }
 export function examen(rx, ctx, R0, w, rnd) {
   const rs = Array.isArray(rx) ? rx : [rx], r = rs[0], { M, U, n } = ctx, { I0, CUT } = w, Vs = rs.map((x) => F.calcula(x.f, ctx)), V = Vs[0], o = opsDe(rs, Vs, ctx, I0, w.V0);
   const cp = (a, b, cm = 1, ops = o) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm);
@@ -236,8 +243,12 @@ export function examen(rx, ctx, R0, w, rnd) {
     .map((vv) => cartera(opsDe(vv, Vs, ctx, I0, w.V0).map((x) => x.slice()), M, CUT, n - 1, P).ret > 0);
   const vecinos = vs.length ? vs.filter(Boolean).length / vs.length : 0;
   const aprueba = is.ret > 0 && is.pf >= 1.2 && is.t >= 3 && oc.n >= 30 && oc.t >= 2 && oc.ret > 0 && oc.pf >= 1 && c2.ret > 0 && pct >= 0.95 && vecinos >= 0.75 && tramos >= 3;
+  // #610 · 🔎 POR QUÉ suspende (solo se apunta en el registro y en un contador; nunca se enseña a la IA). Las condiciones son exactamente las de «aprueba»
+  const fallos = [[!(is.ret > 0), "pierde antes del examen"], [!(is.pf >= 1.2), "antes del examen gana poco más de lo que pierde"], [!(is.t >= 3), "antes del examen no es fiable"], [!(tramos >= 3), "no gana en 3 de 4 trozos de la historia"],
+    [!(oc.n >= 30), "pocas operaciones en el examen"], [!(oc.ret > 0), "pierde en el examen"], [!(oc.pf >= 1), "en el examen pierde más de lo que gana"], [!(oc.t >= 2), "en el examen no es fiable"],
+    [!(c2.ret > 0), "no aguanta el doble de coste"], [!(pct >= 0.95), "no gana al azar"], [!(vecinos >= 0.75), "frágil: sus vecinos no ganan"]].filter((x) => x[0]).map((x) => x[1]);
   const res = (z) => ({ ret: +(z.ret * 100).toFixed(1), pf: +(+z.pf).toFixed(2), n: z.n, od: +(+z.opsDia).toFixed(2), t: +(+z.t).toFixed(2) });
-  return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos };
+  return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos, fallos };
 }
 
 export function umbralesDe(r, ctx, i0, i1) { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
@@ -377,7 +388,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     if (gen % 2000 === 0) log(`🧬 ${probadas.size} fórmulas · ${pobl.length} buenas en entrenamiento · mejor nota ${pobl[0] ? pobl[0].sc.toFixed(2) : "-"}`); }
   // ✅ validación (3 meses siguientes, todavía antes del examen oculto)
   const val = [], ideas = new Set();
-  const aValidar = [...pobl.slice(0, 60)]; for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
+  const aValidar = distintas(pobl, (it) => { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0); return F.operaciones(it.r, V, th, U, I0, V0).map((x) => x[0] + "|" + x[1]); }, 60);   /* #610 · 🌈 */
+  log(`🌈 A validación: ${aValidar.length} ideas distintas (de ${pobl.length} que ganaban en entrenamiento)`); for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
@@ -451,7 +463,9 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const txt = `Ronda ${mem.rondas}: inventé y probé ${probadas.size} fórmulas; ${pobl.length} ganaban en entrenamiento, ${val.length} siguieron ganando en validación y ${exams.length} pasaron al examen oculto (${nAp} aprobadas). La IA propuso ${semillas.length} hipótesis (${resIA.filter((x) => x.it && pasaNota(x.it.z)).length} ganaban en entrenamiento).`;
   mem.cuaderno.unshift({ t: mem.t, txt }); mem.cuaderno = mem.cuaderno.slice(0, 60);
   mem.ultima = { t: mem.t, probadas: probadas.size, buenas: pobl.length, validas: val.length, examenes: exams.map((x) => ({ nom: x.it.eq ? `👥 Equipo de ${x.it.eq.length}` : F.describe(x.it.r), aprueba: x.ex.aprueba })), ia: modelos, hipotesis: semillas.length, min: +((Date.now() - t0) / 60000).toFixed(1) };
-  log("📓 " + txt); for (const x of exams) log(`   ${x.ex.aprueba ? "✅" : "✖"} examen: ${x.it.eq ? "👥 equipo de " + x.it.eq.length : F.describe(x.it.r)}`);
+  log("📓 " + txt); for (const x of exams) log(`   ${x.ex.aprueba ? "✅" : "✖"} examen: ${x.it.eq ? "👥 equipo de " + x.it.eq.length : F.describe(x.it.r)}${!x.ex.aprueba && x.ex.fallos && x.ex.fallos.length ? " · falla: " + x.ex.fallos.join(", ") : ""}`);
+  { const C = mem.motivosEx && typeof mem.motivosEx === "object" ? mem.motivosEx : {}; for (const x of exams) if (!x.ex.aprueba) for (const f of x.ex.fallos || []) C[f] = (C[f] || 0) + 1; mem.motivosEx = C;   // #610 · contador (no lo ve la IA)
+    const top = Object.entries(C).sort((a, b) => b[1] - a[1]).slice(0, 5); if (top.length) log("🔎 Por qué suspenden (desde #610): " + top.map(([k, v]) => `${k} (${v})`).join(" · ")); }
   // v2.0 · #570 · 🗃️ FASE 1: registro de la ronda (entrenamiento + validación marcada como NO independiente; NADA del examen oculto)
   //   y análisis por PIEZAS de las 10 mejores fórmulas: cada parte por separado, en ENTRENAMIENTO, para ver dónde está la ventaja.
   let registro = null; try { const notaDe = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); return nota(r, V, th, R, n, I0, V0); }, z2 = (z) => z && { ret: +(+z.ret || 0).toFixed(4), t: +(+z.t || 0).toFixed(2), od: +(+z.od || 0).toFixed(3), n: +z.n || 0 };
