@@ -15,7 +15,7 @@ concurrency:
 jobs:
   estudio:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -27,4 +27,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HL_WALLET: ${{ secrets.HL_WALLET }}
-        run: timeout 9600 node --max-old-space-size=8000 runner/estudio.mjs
+        run: timeout 19800 node --max-old-space-size=8000 runner/estudio.mjs
