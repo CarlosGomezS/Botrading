@@ -58,9 +58,9 @@ test("✋ si la posición ya no estaba, no manda nada y lo dice", async () => {
   assert.equal(W.ordenes.length, 0); assert.ok(W.avisos.some((t) => /ya no estaba/.test(t)));
 });
 
-test("tras un cierre manual, la ronda siguiente deja esa cripto en espera (no vuelve a entrar enseguida)", async () => {
+test("tras «Cerrar y no volver a entrar en 24 h», la ronda siguiente no vuelve a entrar (#600: con «Cerrar y seguir» sí, ver espera-600)", async () => {
   const W = mundo({ pos: [{ c: "BTC", szi: 0.1, edadH: 2 }], quiere: [] }); conecta(W); await silencio(() => HL.ronda());
-  process.env.ORDEN = await orden({ tipo: "cerrar", cs: ["BTC"], t: new Date().toISOString() }); try { await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; }
+  process.env.ORDEN = await orden({ tipo: "cerrar", cs: ["BTC"], t: new Date().toISOString(), veto: true }); try { await silencio(() => HL.cierraManual()); } finally { delete process.env.ORDEN; }
   for (const r of [...W.refs]) if (r.includes("hl-lock-")) W.refs.delete(r); W.guardado.t = new Date(Date.now() - 2 * 3600e3).toISOString(); W.quiere = [{ c: "BTC", dir: 1 }];
   await silencio(() => HL.ronda()); assert.deepEqual(abiertas(W), [], "BTC espera hasta su hora");
 });

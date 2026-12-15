@@ -45,7 +45,8 @@ test("🔓 «Quitar bloqueos de 24 h»: borra todos los vetos (y nada más) y la
   process.env.ORDEN = await orden({ tipo: "levanta" }); const logs = []; const l0 = console.log; console.log = (...a) => logs.push(a.join(" "));
   let r; try { r = await HL.levantaVetos(); } finally { console.log = l0; delete process.env.ORDEN; }
   assert.equal(r.ok, true); assert.equal(r.n, 1); assert.equal([...W.refs].filter((x) => x.includes("hl-veto-")).length, 0);
-  assert.deepEqual([...W.refs].filter((x) => !x.includes("hl-veto-")).sort(), otras.sort(), "no toca candados ni otras marcas");
+  assert.deepEqual([...W.refs].filter((x) => !x.includes("hl-veto-") && !/hl-sigue-todas-\d{14}$/.test(x)).sort(), otras.sort(), "no toca candados ni otras marcas");
+  assert.equal([...W.refs].filter((x) => /hl-sigue-todas-/.test(x)).length, 1, "#600 · y libera las esperas");
   assert.doesNotMatch(logs.join("\n"), /BTC/);
   W.quiere = [{ c: "BTC", dir: 1 }]; limpiaCandados(W); await silencio(() => HL.ronda()); assert.ok(W.pos.BTC, "vuelve a entrar");
 });
