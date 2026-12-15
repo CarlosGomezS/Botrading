@@ -64,5 +64,5 @@ test("🔓 una orden de «levanta» no sirve para cerrar, y una de cerrar no sir
 
 test("🔓 la app tiene el botón y el workflow acepta «levanta»", () => {
   assert.match(html, /data-hllevanta/); assert.match(html, /tipo:"levanta"/); assert.match(html, /accion:"levanta"/);
-  assert.match(readFileSync(new URL("../.github/workflows/hl-orden.yml", import.meta.url), "utf8"), /ronda\|cierra\|levanta\)/);
+  assert.match(readFileSync(new URL("../.github/workflows/hl-orden.yml", import.meta.url), "utf8"), /ronda\|cierra\|levanta\|revisa\)/);
 });

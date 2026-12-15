@@ -87,7 +87,7 @@ test("la app: botón «Cerrar esta» en cada posición con orden cifrada a hl-or
   assert.match(h, /data-hlcierra="'\+esc\(p\.c\)/); assert.match(h, /async function hlCierra\(cs,veto\)\{[\s\S]{0,400}await encrypt\(JSON\.stringify\(\{tipo:"cerrar",cs,veto:veto===true,t:/); assert.match(h, /globalThis\.encrypt=encrypt;/);
   assert.match(h, /idea=x=>String\(x\.n\)\.replace\(\/\[«»\]\/g,""\)/, "la app elige el podio igual que el bot");
   assert.match(ctl, /workflows\/hl-orden\.yml\/dispatches"[^\n]*inputs\[ctl_t\]=\$CTL_T/); assert.doesNotMatch(yo, /concurrency:/, "no hace cola detrás de la ronda programada");
-  assert.match(yo, /ronda\|cierra\|levanta\) ;;/);   /* #598 · + quitar bloqueos */ assert.match(yo, /ORDEN: \$\{\{ inputs\.orden \}\}/);
+  assert.match(yo, /ronda\|cierra\|levanta\|revisa\) ;;/);   /* #598 · + quitar bloqueos */ assert.match(yo, /ORDEN: \$\{\{ inputs\.orden \}\}/);
 });
 
 // ---------- #581 ----------

@@ -587,18 +587,26 @@ async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return sena
 async function sueltaCandado(clave) { if (!TOKEN) return; try { await F(`https://api.github.com/repos/${REPO}/git/refs/tags/hl-lock-${clave}`, { method: "DELETE", headers: { Authorization: "Bearer " + TOKEN, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) }); log("Ronda cortada antes de operar: suelto el candado de la hora para que se pueda reintentar."); } catch (e) {} }
 // v1.0 · G-4.3 · si la ronda falla ANTES de mandar ninguna orden (p. ej. Hyperliquid no responde), el candado de la hora se suelta: el respaldo puede
 //   reintentarla esa misma hora (revisar stops, cerrar por tiempo, freno). Si ya se mandó algo, se queda puesto (nunca dos rondas que operen en la misma hora).
+// #601 · 🖐️ «Mirar señales ahora» (botón de la app): una ronda completa fuera de hora, con su PROPIO candado (una revisión a mano por hora,
+//   «hl-lock-AAAAMMDDHHm»), así no choca con la de la hora en punto, que sigue sola. El cerrojo compartido impide que dos rondas o un «Cerrar»
+//   se crucen. Usa la última vela cerrada, igual que la ronda de la hora. En el diario sale con su hora exacta.
+let MANUAL = false;
+export async function revisaAhora() { const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]);
+  if (!O.ok || O.tipo !== "revisa") { log("Revisión a mano: " + (O.err || "orden no válida")); return { ok: false }; }
+  MANUAL = true; try { privado("🖐️ Revisión a mano: la has pedido tú desde la app"); await ronda(); return { ok: true }; } finally { MANUAL = false; } }
 export async function ronda() { CAND_ACT = null; ENVIADO = false; MX_ACT = false; try { return await ronda0(); } catch (e) { if (CAND_ACT && !ENVIADO) await sueltaCandado(CAND_ACT); throw e; } finally { if (MX_ACT) { MX_ACT = false; await sueltaCerrojo(); } } }
 async function ronda0() { PUESTOS.length = 0;
-  const forzar = env("FORZAR") === "1";
+  const forzar = env("FORZAR") === "1" || MANUAL;
   // v441 · una sola ronda por hora aunque la lancen dos sitios (el bot de cada minuto y el horario de respaldo); a mano (FORZAR=1) siempre
   if (!forzar) { try { const r = await F(`https://api.github.com/repos/${REPO}/contents/${ARCH}?ref=${RAMA}`, { headers: { Accept: "application/vnd.github.raw+json", ...(TOKEN ? { Authorization: "Bearer " + TOKEN } : {}) }, signal: AbortSignal.timeout(15000) });
     if (r.ok) { const j = await r.json(), h0 = Math.floor(Date.now() / H) * H; if (j && j.t && Date.parse(j.t) >= h0) { log("Hyperliquid real: la ronda de esta hora ya está hecha."); return; } } } catch (e) {} }
   // v460 · 🔐 candado: si otro proceso ya tiene la ronda de esta hora, este no hace nada; si no se puede comprobar, este no ABRE nada (solo cierra y protege)
-  const hora = new Date().toISOString().replace(/\D/g, "").slice(0, 10), cand = await candado(hora); if (cand.ok) CAND_ACT = hora;   // v461 · también las lanzadas a mano o por el vigilante usan el candado de la hora: nunca dos rondas en la misma hora
+  const hora = new Date().toISOString().replace(/\D/g, "").slice(0, 10) + (MANUAL ? "m" : ""), cand = await candado(hora); if (cand.ok) CAND_ACT = hora;   // v461 · también las lanzadas a mano o por el vigilante usan el candado de la hora: nunca dos rondas en la misma hora
   // v1.0 · G4-1.1 · lanzada A MANO o por el botón «Parar» (FORZAR=1) con el candado ya ocupado: NO se sale; se hace la ronda sin abrir nada
   //   (cierra lo que toque, el freno y «parado», y protege). Antes salía «sin hacer nada» y «Parar» no cerraba hasta la hora siguiente.
   if (!cand.ok && cand.ocupado && !forzar) { log("Hyperliquid real: otro proceso ya está haciendo la ronda de esta hora (candado ocupado). No hago nada."); return; }
-  if (!cand.ok && cand.ocupado && forzar) log("Hyperliquid real: la ronda de esta hora ya se hizo; como es una orden tuya (p. ej. «Parar»), cierro y protejo, pero no abro nada.");
+  if (!cand.ok && cand.ocupado && MANUAL) { log("Revisión a mano: ya hiciste una esta hora; cierro y protejo, pero no abro nada."); privado("🖐️ Ya hiciste una revisión a mano esta hora: no abro nada nuevo (la ronda de la hora en punto sigue sola)."); }
+  else if (!cand.ok && cand.ocupado && forzar) log("Hyperliquid real: la ronda de esta hora ya se hizo; como es una orden tuya (p. ej. «Parar»), cierro y protejo, pero no abro nada.");
   let sinCandado = !cand.ok;
   if (cand.ok || forzar) { const mx = await cerrojo(4 * 60e3); MX_ACT = mx.ok; if (!mx.ok && !sinCandado) { sinCandado = true; log(`Hyperliquid real: el «Cerrar» inmediato está trabajando (o no he podido comprobarlo: ${mx.err || "ocupado"}). Esta hora no abro nada; solo cierro y protejo.`); } }   // #589 · H-02
   if (sinCandado && !cand.ocupado && !cand.ok) log(`Hyperliquid real: no he podido comprobar el candado (${cand.err}). Por seguridad esta hora NO abro nada; solo cierro y protejo.`);
@@ -961,9 +969,9 @@ export const ORDEN_VIDA_MS = 15 * 60e3;
 export async function leeOrden(txt, pws, ahora = Date.now()) { let o; try { o = JSON.parse(txt || ""); } catch (e) { return { err: "orden ilegible" }; }
   if (!o || !o.enc || !o.c) return { err: "la orden no viene cifrada" };   // nunca se acepta en claro
   const { openAny } = await import("./real-cfg.mjs"), r = await openAny(o, pws); if (r.error) return { err: "no se puede descifrar la orden (¿contraseña distinta?)" };
-  const j = r.j, t = Date.parse(j && j.t); if (!j || !["cerrar", "levanta"].includes(j.tipo) || !Number.isFinite(t)) return { err: "orden no válida" };
+  const j = r.j, t = Date.parse(j && j.t); if (!j || !["cerrar", "levanta", "revisa"].includes(j.tipo) || !Number.isFinite(t)) return { err: "orden no válida" };
   if (ahora - t > ORDEN_VIDA_MS || t - ahora > 2 * 60e3) return { err: "orden caducada (de hace más de 15 minutos)" };
-  if (j.tipo === "levanta") return { ok: true, tipo: "levanta", cs: [], t, veto: false };   // #598 · quitar los bloqueos de 24 h
+  if (j.tipo === "levanta" || j.tipo === "revisa") return { ok: true, tipo: j.tipo, cs: [], t, veto: false };   // #601 · «revisa» = mirar señales ahora   // #598 · quitar los bloqueos de 24 h
   const cs = (Array.isArray(j.cs) ? j.cs : [j.c]).map((c) => String(c || "")).filter((c) => /^[A-Za-z0-9:_-]{1,20}$/.test(c)); if (!cs.length || cs.length > 10) return { err: "orden sin criptos válidas" };
   return { ok: true, cs: [...new Set(cs)], t, veto: j.veto === true }; }   // #598 · el veto de 24 h solo si lo pides («Cerrar y no volver a entrar»)
 // #598 · 🔓 «Quitar bloqueos de 24 h»: borra TODOS los vetos (hl-veto-*) que pusiste al pulsar «Cerrar y no volver a entrar en 24 h». La orden llega
@@ -980,7 +988,7 @@ export async function levantaVetos() {
   return { ok: !mal, n, mal }; }
 export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env("HL_WALLET").toLowerCase();
   if (!pk || !/^0x[0-9a-f]{40}$/.test(yo) || !/^(0x)?[0-9a-fA-F]{64}$/.test(pk)) { log("Cierre manual: faltan las claves o no tienen el formato correcto. No hago nada."); throw new Error("claves no válidas"); }
-  const O0 = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]), O = O0.tipo === "levanta" ? { err: "esta orden no es de cerrar" } : O0; if (!O.ok) { log("Cierre manual: " + O.err + ". No hago nada."); await aviso("⚠️ Hyperliquid: no he hecho el cierre que pediste: " + O.err + ". Vuelve a pulsar «Cerrar» en la app."); throw new Error(O.err); }
+  const O0 = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]), O = O0.tipo === "levanta" || O0.tipo === "revisa" ? { err: "esta orden no es de cerrar" } : O0; if (!O.ok) { log("Cierre manual: " + O.err + ". No hago nada."); await aviso("⚠️ Hyperliquid: no he hecho el cierre que pediste: " + O.err + ". Vuelve a pulsar «Cerrar» en la app."); throw new Error(O.err); }
   const PK = pk.startsWith("0x") ? pk : "0x" + pk, dirDe = deps.direccion || (async (k) => { await libs(); return new ETH.Wallet(k).address.toLowerCase(); }); if ((await dirDe(PK)) === yo) { log("Cierre manual: la clave es la de la cartera principal. No hago nada."); throw new Error("clave principal"); }
   // #589 · H-02 · 🔒 se coge el cerrojo de la ronda (espera hasta 3 min): mientras se cierra, ninguna ronda puede abrir ni firmar a la vez.
   //   Si no se consigue, se cierra igual (cerrar «solo reducir» es seguro), pero NO se quita ningún stop: los sobrantes los quitará la ronda.
@@ -1029,5 +1037,5 @@ export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase();
   // v458 · a qué distancia está cada stop (solo porcentajes, sin criptos ni importes)
   const dist = ab.map((p) => { const o = oo.find((z) => z.coin === p.coin && +z.triggerPx > 0); return o ? Math.round(Math.abs(+o.triggerPx / +p.entryPx - 1) * 1000) / 10 : null; }).filter((x) => x != null).sort((a, b) => a - b); log(`Distancia de los stops respecto a la entrada: ${dist.map((x) => "−" + x + " %").join(" · ") || "—"}`);
   try { await libs(); const pk = env("HL_AGENT_KEY"), mia = new ETH.Wallet(pk.startsWith("0x") ? pk : "0x" + pk).address.toLowerCase(), ag = await info({ type: "extraAgents", user: yo }), a = (ag || []).find((x) => String(x.address).toLowerCase() === mia); log(a ? `Clave del bot: válida ${Math.floor((+a.validUntil - Date.now()) / 864e5)} días más` : `Clave del bot: no aparece entre los agentes (${(ag || []).length} agentes)`); } catch (e) { log("Clave del bot: no se pudo consultar"); } }
-if (process.argv[1] && process.argv[1].endsWith("hl-real.mjs")) (process.argv[2] === "firma" ? pruebaFirma() : process.argv[2] === "stops" ? revisaStops() : process.argv[2] === "cierra" ? cierraManual() : process.argv[2] === "levanta" ? levantaVetos() : process.argv[2] === "ajustes" ? guardaAjustes() : ronda()).catch(async (e) => { const t = String(e.message).split("\n")[0].replace(/0x[0-9a-fA-F]{40,}/g, "0x…").slice(0, 160); console.log("Error: " + t); if (process.argv[2] === "ajustes") await aviso("🚨 Hyperliquid: NO he podido guardar tus ajustes (" + t + "). Siguen los anteriores (y si el freno estaba echado, sigue echado). Vuelve a guardarlos desde la app en un momento."); else if (!["firma", "stops", "cierra"].includes(process.argv[2])) await aviso("🚨 Hyperliquid: la ronda de esta hora ha fallado (" + t + "). Lo vuelve a intentar en la siguiente; tus posiciones siguen con su stop de emergencia."); process.exit(1); });
+if (process.argv[1] && process.argv[1].endsWith("hl-real.mjs")) (process.argv[2] === "firma" ? pruebaFirma() : process.argv[2] === "stops" ? revisaStops() : process.argv[2] === "cierra" ? cierraManual() : process.argv[2] === "levanta" ? levantaVetos() : process.argv[2] === "revisa" ? revisaAhora() : process.argv[2] === "ajustes" ? guardaAjustes() : ronda()).catch(async (e) => { const t = String(e.message).split("\n")[0].replace(/0x[0-9a-fA-F]{40,}/g, "0x…").slice(0, 160); console.log("Error: " + t); if (process.argv[2] === "ajustes") await aviso("🚨 Hyperliquid: NO he podido guardar tus ajustes (" + t + "). Siguen los anteriores (y si el freno estaba echado, sigue echado). Vuelve a guardarlos desde la app en un momento."); else if (!["firma", "stops", "cierra"].includes(process.argv[2])) await aviso("🚨 Hyperliquid: la ronda de esta hora ha fallado (" + t + "). Lo vuelve a intentar en la siguiente; tus posiciones siguen con su stop de emergencia."); process.exit(1); });
 export { datosVivos as _datosVivos };   // solo para las pruebas

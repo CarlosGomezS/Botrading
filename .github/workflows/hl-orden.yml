@@ -1,4 +1,4 @@
-name: Hyperliquid · orden inmediata (cerrar ya)
+name: Hyperliquid · orden inmediata (cerrar ya, quitar bloqueos o mirar señales ahora)
 # #580 · lo lanzan la app (botón «Cerrar» de una posición) y «Cerrar todo» (a través de hl-ctl.yml). Va APARTE del horario de hl-real.yml para no
 #   quedarse en cola detrás de la ronda programada (que espera hasta el cierre de la vela). Cerrar con órdenes «solo reducir» es seguro aunque
 #   coincida con una ronda. La orden de cerrar una posición llega CIFRADA: en este registro público nunca aparece qué cripto es.
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) o levanta (quitar bloqueos de 24 h)"
+        description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) levanta (quitar bloqueos) o revisa (mirar señales ahora)"
         default: "cierra"
       orden:
         description: "orden cifrada de la app (solo para cierra)"
@@ -46,9 +46,22 @@ jobs:
           ORDEN: ${{ inputs.orden }}
           CTL_T: ${{ inputs.ctl_t }}
           FORZAR: "1"
+          DIARIO_LOG: /tmp/diario.jsonl   # #601 · lo que decide va al diario cifrado de la app (Informes), con su hora exacta
+          NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
+          DIARIO_SOLO_TG: "0"
         run: |
-          case "${ACCION}" in ronda|cierra|levanta) ;; *) echo "acción no válida"; exit 1;; esac
+          case "${ACCION}" in ronda|cierra|levanta|revisa) ;; *) echo "acción no válida"; exit 1;; esac
           node runner/hl-real.mjs "${ACCION}"
+      - name: Diario para los Informes (cifrado)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          DIARIO_LOG: /tmp/diario.jsonl
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node runner/diario.mjs terminal-cripto-tg
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:
