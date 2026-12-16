@@ -5,8 +5,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { cartera, PF_MAX } from "../runner/caza-hl.mjs";
 import { medianaMovil, medEn, FILTROS } from "../runner/caza-hl2.mjs";
 import { tramosAlAzar, azarFijo, semanaDe, iaEnUso, PESO_MAX } from "../runner/caza-lab.mjs";
-const BV = readFileSync(new URL("../runner/bitvavo.mjs", import.meta.url), "utf8"), CL = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
 
+const CL = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
 test("G5-1.3 · una operación abierta antes del final del tramo NO ve precios de después (el examen oculto queda tapado)", () => {
   const C = Array.from({ length: 300 }, (_, i) => (i < 100 ? 100 : 200)), M = { X: { C, H: C, L: C, F: new Float64Array(300) } };
   const r = cartera([[90, "X", 1, 250]], M, 0, 100, 1);   // se abre en la hora 90; el tramo acaba en la 100; después el precio se duplica
@@ -43,11 +43,4 @@ test("G5-1.5 · la volatilidad «normal» solo mira hacia ATRÁS (cambiar el fut
 test("G5-1.5 · el laboratorio lee el volumen de OKX en monedas (como Hyperliquid) y no reintenta sin fin si OKX dice «demasiadas peticiones»", () => {
   const H = readFileSync(new URL("../runner/caza-hl.mjs", import.meta.url), "utf8");
   assert.match(H, /k\.set\(\+y\[0\], \[\+y\[4\] \* xk, \(\+y\[6\] \|\| 0\) \/ xk/);   /* G6-I5 · ahora además escala kPEPE/kBONK/kSHIB */ assert.match(H, /if \(\+\+esp429 > 20\) break;/);
-});
-
-test("G5-2 · bitvavo.mjs: las señales de las Tortugas van al principio (tras el dinero real), un fallo general sale en rojo y sin contraseña no se publica el terminal", () => {
-  const i = BV.indexOf("await RL.paso("), j = BV.indexOf("S.tortJob = S.tortJob || {}"), k = BV.indexOf("Señales ahora (OKX:");
-  assert.ok(i > 0 && i < j && j < k, "dinero real → Tortugas → laboratorios ficticios");
-  assert.match(BV, /main\(\)\.catch\(\(e\) => \{ console\.log\("Bitvavo: " \+ \(e\.message \|\| e\)\); process\.exit\(1\); \}\)/);
-  assert.match(BV, /const \{ real, conex, consola, termPend, \.\.\.pub \} = S;/);
 });

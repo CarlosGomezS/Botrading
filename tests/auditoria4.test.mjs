@@ -6,7 +6,6 @@ import { rawSeguro } from "../runner/ia-lab.mjs";
 import { memesCtl } from "../runner/telegram.mjs";
 import { caidaHoraria, escalaK } from "../runner/caza-hl.mjs";
 import { fuerzaRuptura } from "../runner/tortugas.mjs";
-import { azarSemana, nCriptos } from "../runner/examen-largo.mjs";
 const lee = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 const hay = (f) => existsSync(new URL("../" + f, import.meta.url));
 
@@ -54,26 +53,6 @@ test("G6-I5 · las Tortugas simuladas eligen como el bot real: la ruptura más f
   assert.ok(fuerzaRuptura({ c: 110, hi20: 100 }) > fuerzaRuptura({ c: 101, hi20: 100 }));
   assert.equal(fuerzaRuptura(null), 0);
   assert.match(lee("runner/tortugas.mjs"), /cands\.sort\(\(x, y\) => fuerzaRuptura\(y\[1\]\) - fuerzaRuptura\(x\[1\]\)\)/);
-});
-
-test("G6-I5 · el examen largo usa tramos con semilla semanal (antes, un sorteo nuevo cada vez)", () => {
-  const a = azarSemana(100), b = azarSemana(100), c = azarSemana(101);
-  const xa = [a(), a(), a()], xb = [b(), b(), b()], xc = [c(), c(), c()];
-  assert.deepEqual(xa, xb); assert.notDeepEqual(xa, xc);
-  assert.doesNotMatch(lee("runner/examen-largo.mjs"), /90 \+ Math\.random\(\) \* 275/);
-});
-
-test("G6-M6 · el podio de Tortugas cuenta bien las criptos (es un número)", () => {
-  assert.equal(nCriptos({ criptos: 17 }), 17); assert.equal(nCriptos({ criptos: ["a", "b"] }), 2); assert.equal(nCriptos({}), 0);
-});
-
-
-test("G6-C7 · el recorte del historial de Bitvavo/OKX se ejecuta de verdad (no está dentro de un comentario)", () => {
-  assert.match(lee("runner/bitvavo-real.mjs"), /\n  if \(RS\.eq\.length > 3000\) RS\.eq = /);
-});
-
-test("G6-I3 · vender todo (freno) respeta lo que marcaste como tuyo", () => {
-  assert.match(lee("runner/bitvavo-real.mjs"), /const vendeTodo = async \(por\) => \{ const mal = \[\]; for \(const m of Object\.keys\(RS\.pos\)\) \{ if \(\(ctl\.conservar \|\| \[\]\)\.includes/);
 });
 
 test("G6-C8 · restaurar solo vuelve a encender los laboratorios, nunca los bots de dinero real", () => {

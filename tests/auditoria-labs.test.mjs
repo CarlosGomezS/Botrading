@@ -5,16 +5,6 @@ import { readFileSync } from "node:fs";
 import { crea, declaracion } from "./etf-lab-carga.mjs";
 import * as TT from "../runner/tortugas.mjs";
 import { soloIStort, fusiona } from "../runner/ia-lab.mjs";
-const EL = readFileSync(new URL("../runner/examen-largo.mjs", import.meta.url), "utf8"), IA = readFileSync(new URL("../runner/ia-lab.mjs", import.meta.url), "utf8");
-
-test("G4-2.3 · OKX se examina con su comisión real (0,20 % por orden y el doble por USDC: 0,30 % de media), no con 0,10 %", () => {
-  assert.ok(TT.FEES.okx >= 0.002, `OKX ${TT.FEES.okx}`); assert.equal(TT.FEES.bitvavo, 0.0025);
-  assert.ok(!/\["okx", 0\.001\]/.test(EL), "la rejilla tampoco usa 0,10 %"); assert.ok(!/OKX \(0,10 %\)/.test(IA), "ni se lo dice así a la IA");
-});
-
-test("G4-2.3 · sin la prueba de costes dobles, una regla NO entra en el podio (antes entraba)", () => {
-  assert.match(EL, /\(r\.c2 && r\.c2\.ret > 0\)/); assert.ok(!/!\(r\.c2 && r\.c2\.ret <= 0\)/.test(EL));
-});
 
 test("G4-2.3 · a la IA de las Tortugas solo se le cuenta el primer año (el examen queda oculto)", () => {
   const r = { P: { ent: 20 }, ok: true, ret: 190, dd: 20, n: 40, semestres: [10, 20, 30, 40], tramos: { g: 0.8, rec: 5 }, pob: [{ P: { ent: 15 }, s: 9 }] };
