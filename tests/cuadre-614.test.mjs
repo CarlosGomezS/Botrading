@@ -67,3 +67,15 @@ test("#615 · todo con la misma cuenta: riesgo = suma de lo de cada posición (d
   assert.match(H, /eqA=\(X\.live&&\(X\.live\.total!=null\?X\.live\.total:X\.live\.eq\)\)/);
   assert.match(H, /const eq=L\.total!=null\?L\.total:L\.eq!=null\?L\.eq:R\.eq,neto=L\.neto/); assert.match(H, /out\.push\("## Cuadre"/);
 });
+
+test("#617 · la financiación antigua viene en UNA fila por día: se reparte entre las operaciones de ese día según las horas abiertas", () => {
+  const D = Date.UTC(2026, 10, 11), f = (c, t, side, sz, st, cp) => ({ coin: c, time: t, side, sz, px: "10", startPosition: st, closedPnl: cp, fee: "0" });
+  const fills = [f("X", D + 2 * H1, "A", "1", "0", "0"), f("X", D + 8 * H1, "B", "1", "-1", "1"), f("X", D + 10 * H1, "A", "1", "0", "0"), f("X", D + 12 * H1, "B", "1", "-1", "1")];
+  const fund = [{ time: D, delta: { coin: "X", usdc: "-0.8", nSamples: 8 } }, { time: D + 26 * H1, delta: { coin: "X", usdc: "-5" } }];
+  const O = X.operaciones(fills, fund).sort((a, b) => a.t0 - b.t0);
+  assert.ok(Math.abs(O[0].fu + 0.6) < 1e-9, "6 de las 8 horas"); assert.ok(Math.abs(O[1].fu + 0.2) < 1e-9, "2 de las 8 horas");
+  assert.ok(Math.abs(O[0].fu + O[1].fu + 0.8) < 1e-9, "no se pierde ni se inventa nada; la de otro día no es de ninguna");
+  assert.match(H, /ok=Math\.abs\(z\.dif\)<0\.01;/); assert.match(H, /sg\(z\.dif,4\)/);
+  assert.match(H, /eq=Number\.isFinite\(window\.__hxTotal\)\?window\.__hxTotal:/, "Ajustes usa el mismo total en vivo que Real");
+  assert.match(H, /reg=\["⏳","Leyendo el mercado…"/, "sin datos no se dice cómo va el mercado");
+});
