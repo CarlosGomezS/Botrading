@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 process.env.GITHUB_TOKEN = "tok-de-prueba"; process.env.GITHUB_REPOSITORY = "prueba/repo"; process.env.GITHUB_SHA = "a".repeat(40);
 process.env.REAL_VIEW_PASS = "clave-de-prueba"; process.env.HL_AGENT_KEY = "1".repeat(64); process.env.HL_WALLET = "0x" + "b".repeat(40);
 const { encrypt, abreOrden } = await import("../runner/real-cfg.mjs");
@@ -47,5 +47,7 @@ test("la app cifra con tu contraseña los ajustes de Hyperliquid y la petición 
   assert.match(H, /inputs:\{cambio:JSON\.stringify\(sobre\)\}/); assert.doesNotMatch(H, /inputs:\{cambio:JSON\.stringify\(cambio\)\}/);
   assert.match(H, /const orden=await encrypt\(JSON\.stringify\(\{tipo:"claves",llave:spki,id,t:/); assert.match(H, /inputs:\{orden:JSON\.stringify\(orden\)\}/); assert.doesNotMatch(H, /inputs:\{llave:spki,id\}/);
   assert.match(leer(".github/workflows/hl-ctl.yml"), /CAMBIO: \$\{\{ inputs\.cambio \}\}[^\n]*\n\s+REAL_VIEW_PASS: \$\{\{ secrets\.REAL_VIEW_PASS \}\}/);
-  assert.match(leer(".github/workflows/telegram.yml"), /REAL_VIEW_PASS: \$\{\{ secrets\.REAL_VIEW_PASS \}\}/);
+  // #621 · TODOS los flujos que leen Telegram (también el reloj, que es el que más lo hace) tienen la contraseña para cifrar el /parar
+  for (const w of readdirSync(new URL("../.github/workflows/", import.meta.url)).filter((f) => /\.ya?ml$/.test(f))) { const y = leer(".github/workflows/" + w);
+    for (const paso of y.split(/\n\s+- name:/).filter((p) => /node runner\/telegram\.mjs/.test(p))) assert.match(paso, /REAL_VIEW_PASS: \$\{\{ secrets\.REAL_VIEW_PASS \}\}/, w + ": el /parar no se podría cifrar"); }
 });

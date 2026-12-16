@@ -31,6 +31,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           TELEGRAM_USER: ${{ secrets.TELEGRAM_USER }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}   # #621 · para cifrar el /parar (desde #619 el flujo de ajustes no acepta nada en claro)
         run: timeout 100 node runner/telegram.mjs
       - name: Qué toca ahora
         env:
