@@ -40,7 +40,7 @@ test("#491 · gráfica fiable (Valor/Ganancia, ejes, puntos en vivo), y laborato
   const Rl = readFileSync(new URL("../runner/reloj.sh", import.meta.url), "utf8"); assert.match(Rl, /\$\(\(H % 4\)\) -eq 3 \]; then lanza caza-lab\.yml/);
 });
 test("#495 · 📊 Resultados (operaciones desde los fills, aciertos, calendario, meses, método frente a examen) y en Real 🛡️ riesgo y 📡 radar", () => {
-  for (const f of ["function operaciones\\(fills\\)", "function stats\\(L\\)", "function resultados\\(\\)", "Por cada \\$1 perdido", "Calendario", "Por meses", "real · examen", "🛡️ Riesgo", "Si saltan todos los stops", "Freno de emergencia", "📡 Radar"]) assert.match(H, new RegExp(f), f);
+  for (const f of ["function operaciones\\(fills,fund\\)", "function stats\\(L\\)", "function resultados\\(\\)", "Por cada \\$1 perdido", "Calendario", "Por meses", "real · examen", "🛡️ Riesgo", "Si saltan todos los stops", "Freno de emergencia", "📡 Radar"]) assert.match(H, new RegExp(f), f);
 });
 
 test("#499 · 🌡️ Mercado (régimen, BTC en velas, termómetro, qué ve el bot, lo que más se mueve), 💸 costes en Resultados y 🛑 control en Real", () => {

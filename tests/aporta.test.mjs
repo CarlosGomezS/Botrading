@@ -137,7 +137,7 @@ test("#537 · mientras la IA piensa, el botón dice «Pensando…» (antes un «
 test("#538 · lo largo va por días plegables (Cerradas, Informes, Errores y el chat), con los días antiguos en un solo botón", () => {
   const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(H, /function porDiasHx\(items,o\)/); assert.match(H, /\{pre:"cerr",ab:2,caja:1,suma:/); assert.match(H, /\{pre:"inf",ab:1\}/); assert.match(H, /\{pre:"err",ab:2,caja:1\}/);
-  assert.match(H, /📅 Ver '\+r\.length\+' días anteriores/); assert.match(H, /L\.cierres=Object\.values\(ci\)\.sort\(\(a,b\)=>b\.t-a\.t\)\.slice\(0,120\)/);
+  assert.match(H, /📅 Ver '\+r\.length\+' días anteriores/); assert.match(H, /L\.cierres=operaciones\(fiT\.L,fuT\.L\)\.map\([^\n]*\.slice\(0,120\)/);   /* #614 · ahora operaciones enteras */
 });
 
 test("#539 · si todas las IAs están saturadas: espera, lo reintenta más corto y, si no, lo guarda y el reloj lo reintenta solo hasta que contesta", async () => {

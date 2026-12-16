@@ -364,6 +364,13 @@ export async function fillsCompletos(yo, fills, reg) { if (!Array.isArray(fills)
 export async function leeFunding(yo, fills) { const t0 = Math.min(...(fills || []).map((f) => +f.time).filter((t) => t > 0)); if (!Number.isFinite(t0)) return [];
   let desde = t0 - 3600e3, out = []; for (let p = 0; p < 20; p++) { const r = await info({ type: "userFunding", user: yo, startTime: desde }); if (!Array.isArray(r)) return null; out = out.concat(r); if (r.length < 500) return out; desde = Math.max(...r.map((x) => +x.time)) + 1; }
   return null; }   // #588 · N-07 · 20 páginas llenas = historial CORTADO: mejor nada que un neto con la financiación a medias
+// #614 · 🧮 TODO el historial de ingresos y retiradas (páginas de hasta 500). Antes se pedía una sola vez desde el principio: con más de 500
+//   movimientos, lo ingresado (la base del freno) se calculaba solo con los más antiguos. Si falla o no acaba → null (y no se abre nada esa hora).
+export async function leeLedger(yo, F = info) { const out = [], vistos = new Set(); let desde = 0;
+  for (let p = 0; p < 100; p++) { const r = await F({ type: "userNonFundingLedgerUpdates", user: yo, startTime: desde, endTime: Date.now() }); if (!Array.isArray(r)) return null;
+    for (const z of r) { const k = (z && z.hash) + "|" + (z && z.time) + "|" + JSON.stringify((z && z.delta) || "").slice(0, 120); if (!vistos.has(k)) { vistos.add(k); out.push(z); } }
+    if (r.length < 500) return out; const tU = Math.max(...r.map((x) => +x.time || 0)); if (!(tU >= desde)) return null; desde = tU; }
+  return null; }
 export const realDe = (x, R) => (R && x && x.g ? R["esp:" + JSON.stringify(x.g)] || null : null);
 export const realCuenta = (r) => !!(r && r.n >= REAL_MIN_N && r.dias >= REAL_MIN_DIAS);
 export const confianzaR = (x, R) => { const c = confianza(x), r = realDe(x, R); if (!realCuenta(r)) return c; if (!(r.neto > 0)) return -Infinity; return c > 0 ? c * (1 + Math.min(0.5, Math.max(0, +r.t || 0) / 4)) : c; };
@@ -663,7 +670,7 @@ async function ronda0() { PUESTOS.length = 0;
   const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals }]));
   const st = await info({ type: "clearinghouseState", user: yo }), eq = saldoValido(st), mids = await info({ type: "allMids" });
   const pos = posDe(st).map((x) => x.position).filter((p) => +p.szi !== 0);
-  let ledOk = true; const led = await info({ type: "userNonFundingLedgerUpdates", user: yo, startTime: 0 }).catch(() => { ledOk = false; return []; });   // v461 · sin el historial de ingresos no se puede calcular el freno → esta hora no se abre nada
+  let ledOk = true; const led = await leeLedger(yo).then((r) => { if (!r) { ledOk = false; return []; } return r; }, () => { ledOk = false; return []; });   /* #614 · completo */   // v461 · sin el historial de ingresos no se puede calcular el freno → esta hora no se abre nada
   const neto = netoIngresado(led, yo);   // v1.0 · cuenta también los ingresos que no llegan como «deposit»
   // v1.0 · G-4.4 · el USDC que esté en Spot también es tuyo: cuenta para el freno (mover dinero de futuros a Spot ya no lo dispara). Si no se puede leer, 0.
   let spotUsdc = 0, spotOk = true, spotOtros = 0, spotSinPx = 0; try { const sp = await info({ type: "spotClearinghouseState", user: yo }); if (!sp || !Array.isArray(sp.balances)) spotOk = false;   /* v1.0 · G3 · una respuesta sin «balances» no es un 0 */ spotUsdc = ((sp && sp.balances) || []).filter((b) => /^USDC$/i.test(b.coin)).reduce((a, b) => a + (+b.total || 0), 0); if (!(spotUsdc >= 0)) { spotUsdc = 0; spotOk = false; }
