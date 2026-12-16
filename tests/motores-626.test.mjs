@@ -46,3 +46,22 @@ test("«sin las 2 mejores»: se quitan las que más aportaron y la estrategia ya
   const sq = MO.simula(M, U, n, 24 * 30, n, VAR[0][1], { quita: r.c1.sinTop2.quitadas }); for (const c of r.c1.sinTop2.quitadas) assert.ok(!(c in sq.apor), "no se usa " + c);
   assert.ok(r.c2.ret < r.c1.ret); assert.equal(r.c1.tramos.length, 1);
 });
+
+test("2.ª vuelta: fase del neutral, tamaño prudente, ATR, recuento de operaciones y trailing hora a hora", () => {
+  const f0 = MO.neutral(M, U, { cada: 72, fase: 0 })(), f1 = MO.neutral(M, U, { cada: 72, fase: 24 })(); const h0 = [], h1 = [];
+  for (let i = 0; i < 24 * 10; i++) { if (f0(i)) h0.push(i); if (f1(i)) h1.push(i); } assert.deepEqual(h0.slice(0, 3), [0, 72, 144]); assert.deepEqual(h1.slice(0, 3), [24, 96, 168]);
+  const sube = (i) => (i < 24 * 40 ? 100 + Math.sin(i / 5) : i < 24 * 160 ? 100 * Math.exp(0.0006 * (i - 24 * 40)) : 100 * Math.exp(0.0006 * 24 * 120) * Math.exp(-0.002 * (i - 24 * 160)));
+  const MM = { A: serie(sube, 0.003) }; const pesoMax = (o) => { const st = {}, f = MO.tendencia(MM, ["A"], T, { X: 24, N: 20, S: 10, k: 3, ...o })(["A"], st); let m = 0; for (let i = 0; i < n; i++) { const w = f(i); if (w && w.A) m = Math.max(m, Math.abs(w.A)); } return [m, st]; };
+  const [w1, st] = pesoMax({}), [w6] = pesoMax({ tam: 0.6 }), [wa] = pesoMax({ objATR: 0.0001 });
+  assert.ok(Math.abs(w1 - 1 / 8) < 1e-12 && Math.abs(w6 - 0.6 / 8) < 1e-12, "60 % de la cuenta"); assert.ok(wa < w1, "por ATR: más pequeña si mueve mucho");
+  assert.equal(st.ops, st.largos + st.cortos); assert.ok(st.ops >= 1 && st.largos >= 1); assert.ok(st.salen.trailing >= 1, "sale por trailing");
+  assert.ok(st.salen.trailingFueraDeCierre >= 1, "el trailing salta en una hora que no es cierre de barra (se mira hora a hora)");
+});
+
+test("caché: lo guardado se lee igual y solo dentro de la ventana", async () => {
+  const { mkdtempSync } = await import("node:fs"), os = await import("node:os"), f = mkdtempSync(os.tmpdir() + "/mot-") + "/d.json.gz";
+  const K = { A: new Map([[0, [1, 2, 0.5]], [H, [1.1, 1.2, 1]], [2 * H, [1.2, 1.3, 1.1]]]) }, FU = { A: new Map([[H, 0.0001], [2 * H, -0.0002]]) };
+  MO.guardaCache(f, K, FU, H, 3 * H); const c = MO.cargaCache(f, H);
+  assert.deepEqual([...c.velas.A], [[H, [1.1, 1.2, 1]], [2 * H, [1.2, 1.3, 1.1]]]); assert.deepEqual([...c.fund.A], [[H, 0.0001], [2 * H, -0.0002]]); assert.equal(c.fdesde.A, H);
+  assert.deepEqual(MO.cargaCache(f + ".no", 0).velas, {});
+});
