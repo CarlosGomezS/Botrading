@@ -18,35 +18,7 @@ const api = async (m, body) => {
 };
 const say = (chat, text) => api("sendMessage", { chat_id: chat, text, disable_web_page_preview: true }).catch(() => {});
 
-// v175 · orden de Memes con dinero real: se guarda en la rama «meme-ctl» (ctl.json, sin importes)
-// v1.0 · G6-C3 · control del bot de memes: si esa rama NO EXISTE (bot de memes nunca usado, o la copia sin él) no hay nada que guardar → se da por hecho
-//   (antes /parar fallaba siempre y se quedaba repitiendo el aviso, bloqueando los demás botones). Si existe: 3 intentos y tiempo máximo.
-export async function memesCtl(o, F = fetch) {
-  const H0 = { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json" };
-  try { const rr = await F(`https://api.github.com/repos/${REPO}/git/ref/heads/meme-ctl`, { headers: H0, signal: AbortSignal.timeout(15000) }); if (rr.status === 404) return true; } catch (e) {}
-  for (let i = 0; i < 3; i++) { try { if (await memesCtl1(o, F)) return true; } catch (e) {} await new Promise((z) => setTimeout(z, 1500 * (i + 1))); } return false; }
-async function memesCtl1(o, fetch) {
-  const u = `https://api.github.com/repos/${REPO}/contents/ctl.json`, H = { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
-  const r = await fetch(u + "?ref=meme-ctl", { headers: H, signal: AbortSignal.timeout(15000) }); const cur = r.ok ? await r.json() : null; let c = { aprobado: null, parado: false };
-  try { if (cur && cur.content) c = JSON.parse(Buffer.from(cur.content, "base64").toString("utf8")); } catch (e) {}
-  if (o.accion === "aprobar") { c.aprobado = o.id; c.parado = false; } else if (o.accion === "no") c.rechazado = o.id; else if (o.accion === "parar") { c.parado = true; c.motivo = "lo has parado tú"; } else if (o.accion === "seguir") { c.parado = false; c.motivo = null; }
-  c.t = new Date().toISOString();
-  const w = await fetch(u, { method: "PUT", headers: H, signal: AbortSignal.timeout(15000), body: JSON.stringify({ message: "memes: orden desde Telegram", content: Buffer.from(JSON.stringify(c)).toString("base64"), branch: "meme-ctl", ...(cur && cur.sha ? { sha: cur.sha } : {}) }) });
-  return w.ok;
-}
-// v233 · /parar y /seguir también paran o reanudan Bitvavo con dinero real (rama «bitvavo-ctl», sin importes)
-export async function bvCtl(o, F = fetch) {   // v1.0 · G4-1.3 · hasta 3 intentos (cada uno relee el archivo y su sha: un choque con otro guardado no lo deja sin hacer)
-  if (o.accion !== "parar" && o.accion !== "seguir") return true;
-  for (let i = 0; i < 3; i++) { try { if (await bvCtl1(o, F)) return true; } catch (e) {} await new Promise((r) => setTimeout(r, 1500 * (i + 1))); } return false; }
-async function bvCtl1(o, fetch) {
-  const u = `https://api.github.com/repos/${REPO}/contents/ctl.json`, H = { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
-  const r = await fetch(u + "?ref=bitvavo-ctl", { signal: AbortSignal.timeout(15000), headers: H }); const cur = r.ok ? await r.json() : null; let c = { copia: "mix", parado: false };
-  try { if (cur && cur.content) c = JSON.parse(Buffer.from(cur.content, "base64").toString("utf8")); } catch (e) {}
-  if (o.accion === "parar") { c.parado = true; c.motivo = "lo has parado tú"; } else { c.parado = false; c.motivo = null; for (const k of Object.values(c.cuentas || {})) if (k) { k.parado = false; k.motivo = null; } }   // v243: /seguir reanuda también la cuenta parada por el freno
-  c.t = new Date().toISOString();
-  const w = await fetch(u, { signal: AbortSignal.timeout(15000), method: "PUT", headers: H, body: JSON.stringify({ message: "bitvavo: orden desde Telegram", content: Buffer.from(JSON.stringify(c)).toString("base64"), branch: "bitvavo-ctl", ...(cur && cur.sha ? { sha: cur.sha } : {}) }) });
-  return w.ok;
-}
+// #612 · los bots antiguos de memes y de Bitvavo/OKX se han quitado: /parar solo para Hyperliquid (sus ramas de control ya no existen)
 // v1.0 · G4-1.3 · /parar también PARA Hyperliquid (guarda «parado» con su flujo de ajustes, que además lo cierra todo ya). /seguir no lo reanuda solo:
 //   Hyperliquid se reanuda desde la app (así un /seguir no rearma por sorpresa su freno).
 export async function hlParar(o, F = fetch) { if (o.accion !== "parar") return true;
@@ -90,7 +62,7 @@ export function parseUpdates(ups, chat, user = "") {
   return { act, last, replies, answers, memes, items };
 }
 
-export async function procesa(ups, { api, say, memesCtl, bvCtl, CHAT, USER }) {
+export async function procesa(ups, { api, say, CHAT, USER, parar = hlParar }) {
   // v479 · 📬 cada pulsación se procesa EN ORDEN y se marca como leída justo después (si el proceso se corta, las que faltan se procesan en la siguiente
   //   vuelta: no se pierde ninguna). Una pulsación repetida (mismo botón dos veces) se ejecuta una sola vez. Si GitHub falla al lanzar una, se para ahí
   //   y se reintenta en la siguiente vuelta (las acciones de la cartera real son idempotentes: repetir una ya hecha no hace nada).
@@ -102,9 +74,9 @@ export async function procesa(ups, { api, say, memesCtl, bvCtl, CHAT, USER }) {
     if (hechas.has(it.clave)) { await api("getUpdates", { offset: it.id + 1, timeout: 0 }).catch(() => {}); continue; }
     if (it.memes) { const memes = it.memes;
       if (memes.msg) await api("editMessageReplyMarkup", { chat_id: memes.msg.chat, message_id: memes.msg.id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
-      const ok0 = await memesCtl(memes).catch(() => false), okBv = await bvCtl(memes).catch(() => false), okHl = await hlParar(memes).catch(() => false), ok = todoGuardado(memes.accion, ok0, okBv, okHl);
+      const okHl = await parar(memes).catch(() => false), ok = todoGuardado(memes.accion, true, true, okHl);
       if (!ok) { corte = it; await say(CHAT, "✖ No pude guardar la orden de Cripto en GitHub. Lo reintento en unos minutos."); break; }
-      await say(CHAT, { aprobar: "💶 Hecho: Cripto empieza a copiar al terminal con tu cartera del bot en la próxima vuelta (1-2 min).", no: "Vale: Cripto sigue en ficticio. Te volveré a preguntar si sigue ganando.", parar: "🛑 Cripto real PARADO (Bitvavo, OKX e Hyperliquid): venden lo que tengan abierto y no compran más. Para volver: /seguir (Hyperliquid se reanuda desde la app)", seguir: "▶️ Bitvavo y OKX reanudados. Hyperliquid se reanuda desde la app (💧 Hyperliquid → Activo)." }[memes.accion]);
+      await say(CHAT, { aprobar: "ℹ️ Ese botón era del bot antiguo de Cripto, que ya no está: no hago nada.", no: "ℹ️ Ese botón era del bot antiguo de Cripto, que ya no está: no hago nada.", parar: "🛑 Hyperliquid PARADO: cierra lo que tenga abierto y no abre más. Para volver, reanúdalo desde la app (💧 Hyperliquid → Activo).", seguir: "▶️ Hyperliquid se reanuda desde la app (💧 Hyperliquid → Activo)." }[memes.accion]);
       console.log("Orden de Memes procesada"); }
     if (it.act) { const act = it.act;   // v1.0 · 🪙 CriptoBot: Trading 212 ya no está en la app; un botón antiguo de su cartera solo se contesta (nunca bloquea los demás)
       if (act.msg) await api("editMessageReplyMarkup", { chat_id: act.msg.chat, message_id: act.msg.id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
@@ -135,6 +107,6 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
     const cand = await tgCandado(); if (!cand.ok) { console.log("Otro proceso está leyendo Telegram ahora mismo: no hago nada."); return; }
     try { const ups = await api("getUpdates", { timeout: 0, allowed_updates: ["message", "callback_query"] });
       if (!ups.length) { console.log("Sin novedades en Telegram."); return; }
-      await procesa(ups, { api, say, memesCtl, bvCtl, CHAT, USER }); } finally { if (cand.suelta) await cand.suelta(); }
+      await procesa(ups, { api, say, CHAT, USER }); } finally { if (cand.suelta) await cand.suelta(); }
   })().catch((e) => { console.log("Error con Telegram: " + String(e.message).slice(0, 120)); process.exit(1); });
 }

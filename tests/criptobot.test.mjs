@@ -28,7 +28,7 @@ test("🪙 la app se llama CriptoBot; la pestaña de cripto es «💶 Real» (se
 test("🪙 Telegram: un botón antiguo de Trading 212 se contesta y NO bloquea un /parar que venga después", async () => {
   const T = await import("../runner/telegram.mjs"); const dicho = [], ctl = [];
   const ups = [{ update_id: 1, callback_query: { id: "q", from: { id: 5 }, data: "ap:abc", message: { chat: { id: 5 }, message_id: 9 } } }, { update_id: 2, message: { chat: { id: 5 }, from: { id: 5 }, text: "/parar" } }];
-  await T.procesa(ups, { api: async () => ({}), say: async (c, t) => dicho.push(String(t)), memesCtl: async (o) => (ctl.push(o.accion), true), bvCtl: async () => true, CHAT: "5", USER: "" }).catch(() => {});
+  await T.procesa(ups, { api: async () => ({}), say: async (c, t) => dicho.push(String(t)), parar: async (o) => (ctl.push(o.accion), true), CHAT: "5", USER: "" }).catch(() => {});
   assert.ok(dicho.some((t) => /era de Trading 212/.test(t))); assert.deepEqual(ctl, ["parar"], "el /parar se procesa");
 });
 

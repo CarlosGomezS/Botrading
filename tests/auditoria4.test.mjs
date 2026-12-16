@@ -3,7 +3,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { rawSeguro } from "../runner/ia-lab.mjs";
-import { memesCtl } from "../runner/telegram.mjs";
 import { caidaHoraria, escalaK } from "../runner/caza-hl.mjs";
 import { fuerzaRuptura } from "../runner/tortugas.mjs";
 const lee = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -17,12 +16,6 @@ test("G6-C2 · leer las recetas: 404 = no hay (vale); 200 = se leen", async () =
   const r200 = await rawSeguro("data", "x.json", async () => ({ status: 200, ok: true, json: async () => ({ a: 1 }) }));
   assert.deepEqual(r200, { ok: true, j: { a: 1 } });
   assert.match(lee("runner/ia-lab.mjs"), /if \(!prev0\.ok\) throw new Error/);
-});
-
-test("G6-C3 · /parar no falla si no existe el bot de memes (rama meme-ctl 404)", async () => {
-  const llamadas = [];
-  const ok = await memesCtl({ paused: true }, async (u, o) => { llamadas.push(u); return { status: 404, ok: false }; });
-  assert.equal(ok, true); assert.equal(llamadas.length, 1);
 });
 
 test("G6-M3 · las etiquetas tg-lock de más de un día se borran", () => {
