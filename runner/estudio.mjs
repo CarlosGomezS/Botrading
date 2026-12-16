@@ -46,12 +46,25 @@ async function candidatos() { const r = await deps.fetch(`https://raw.githubuser
 async function universoLab() { try { const r = await deps.fetch(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) }); const j = await r.json(); return Array.isArray(j.criptos) ? j.criptos : []; } catch (e) { return []; } }
 
 // mide cada candidato en unos datos: umbrales como el laboratorio (últimos 540 días, antes de la validación) y operaciones en TODO el periodo
+// #618 · 🧪 EXPERIMENTO «PROTEGER GANANCIAS» (solo medir; el bot no cambia): con cada operación de la historia, qué habría pasado si al llegar a
+//   +act a favor se sale cuando devuelve la fracción «dev» de lo máximo ganado (dev = 1 → salir en tablas, «break-even»). Se decide con el CIERRE de cada
+//   vela de 1 h (lo que el bot ve), así que nunca mira el futuro. Aproximado: no cuenta la financiación de las horas que ya no se estaría dentro ni la plaza
+//   que quedaría libre antes. Resultado por operación, igual que «total».
+// #618 · 🧪 EXPERIMENTO «FÓRMULAS EN DÓLARES»: marca si la fórmula compara con una cantidad fija en dólares (menor/mayor con un número) o divide por el
+//   precio de Bitcoin sin pasarlo a porcentaje. Se mira después si esas fórmulas aguantan peor en el tiempo (semestres en negativo) que las demás.
+export const escalaDe = (f) => { const t = JSON.stringify(f || ""); return { dolares: /\["(menor|mayor)",-?\d/.test(t), btcSuelto: /\["\/",.*\["s","btc"\]\]/.test(t) && !/\["cambio[^"]*",\["s","btc"\]/.test(t) }; };
+export const PROTEGE = [[0.03, 0.5], [0.04, 0.5], [0.06, 0.5], [0.03, 1], [0.05, 1]];
+export function protege(tr, M, act, dev) { return tr.map((q) => { const [i0, c, dir, r, fin] = q, C = M[c] && M[c].C, p0 = C && C[i0]; if (!(p0 > 0) || !(C[fin] > 0)) return q;
+  let mx = 0; for (let i = i0 + 1; i < fin; i++) { if (!(C[i] > 0)) continue; const f = dir * (C[i] / p0 - 1); mx = Math.max(mx, f); if (mx >= act && f <= mx * (1 - dev)) return [i0, c, dir, r + (f - dir * (C[fin] / p0 - 1)), i]; }
+  return q; }); }
 export async function mide(D, cands, F, cartera) { const { M, U, T } = D, n = T.length, ctx = { M, U, n, T }, ini540 = Math.max(0, n - 540 * 24), I0 = ini540 + 260, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, B = M.BTC.C, out = [];
   for (const c of cands) { const r = F.valida(c.r); if (!r) continue; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, 260, n - 1);
     const z = cartera(o.map((q) => q.slice()), M, 260, n - 1, 5, 0, 1, { detalle: true }), tr = z.trades || [], seis = [];
     for (let a = 260; a < n - 1; a += 182 * 24) { const b = Math.min(n - 1, a + 182 * 24); seis.push({ desde: new Date(T[a]).toISOString().slice(0, 7), btc: B[a] > 0 ? +((B[b] / B[a] - 1) * 100).toFixed(0) : null, ...resume(tr.filter((q) => q[0] >= a && q[0] < b)) }); }
     out.push({ k: c.k, nom: c.nom, oculto: c.oculto ?? null, dir: r.dir > 0 ? "LARGO" : "CORTO", h: F.HS[r.h], total: resume(tr), anteriorConUmbralReciente: resume(tr.filter((q) => q[0] < ini540)),   /* #596 · MEDIO-04 · NO es «fuera de muestra cronológico»: la misma regla, con sus umbrales de hoy, aplicada a los años anteriores */ lab540: resume(tr.filter((q) => q[0] >= ini540)),
       alcista: resume(tr.filter((q) => regimen(B, q[0]) === "alcista")), lateral: resume(tr.filter((q) => regimen(B, q[0]) === "lateral")), bajista: resume(tr.filter((q) => regimen(B, q[0]) === "bajista")), semestres: seis,
+      protege: PROTEGE.map(([act, dev]) => { const t2 = protege(tr, M, act, dev); return { act, dev, total: resume(t2), alcista: resume(t2.filter((q) => regimen(B, q[0]) === "alcista")), lateral: resume(t2.filter((q) => regimen(B, q[0]) === "lateral")), bajista: resume(t2.filter((q) => regimen(B, q[0]) === "bajista")), semestresNeg: seis.map((x) => x.desde).filter((d, k) => { const a = 260 + k * 182 * 24, b = Math.min(n - 1, a + 182 * 24), z2 = resume(t2.filter((q) => q[0] >= a && q[0] < b)); return z2.n && z2.media < 0; }).length }; }),   /* #618 · 🧪 */
+      escala: escalaDe(r.f),   /* #618 · 🧪 ¿usa precios sueltos o constantes en dólares? */
       dias: z.dias ? Array.from(z.dias).slice(-Math.min(z.dias.length, 540)) : [] }); }
   return out; }
 

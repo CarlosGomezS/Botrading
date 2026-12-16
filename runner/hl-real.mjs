@@ -343,7 +343,16 @@ const conPlazo = (p, ms) => { let tm; return Promise.race([p, new Promise((_, ko
 export const APRENDE_MS = 60000;   // #596 · MEDIO-09 · como mucho 1 minuto por ronda: nunca retrasa la ronda (lo que falte, en la siguiente)
 export async function aprendeReal(fills, reg, funding, prevA, presupuesto = APRENDE_MS) { const tIni = Date.now(); const A = Array.isArray(prevA) ? prevA.slice() : [], ya = new Set(A.map((a) => a.c + "@" + a.t0)), FU = Array.isArray(funding) ? funding : [];
   const E = Object.entries(reg || {}).map(([kk, v]) => { const i = kk.lastIndexOf("@"); return { c: kk.slice(0, i), t: +kk.slice(i + 1), k: v && v.k, n: v && v.n, l: v && v.l ? +v.l : 0 }; }).filter((x) => x.k);
-  const ops = opsReales(fills).filter((o) => !ya.has(o.c + "@" + o.t0)).sort((x, y) => y.t1 - x.t1).slice(0, APRENDE_NUEVAS); const cacheB = {};
+  const todas = opsReales(fills), porK = new Map(todas.map((o) => [o.c + "@" + o.t0, o]));
+  // #618 · 🔁 las ya apuntadas se REPASAN cada ronda con el historial de ahora: si se apuntó justo al cerrar, Hyperliquid aún no había dado todas las
+  //   partes del cierre y se quedaba para siempre con una parte (GMX +0,92 en vez de +2,06; JUP +21 %). Se rehace el dinero; lo de las velas se queda.
+  for (let i = 0; i < A.length; i++) { const a = A[i], o = a && porK.get(a.c + "@" + a.t0); if (!o || !(o.v > 0)) continue;
+    const fin = +FU.reduce((s, f) => { const dl = f && f.delta; return dl && dl.coin === o.c && +f.time > o.t0 && +f.time <= o.t1 + 60e3 ? s + (+dl.usdc || 0) : s; }, 0).toFixed(4);
+    const neto = +(o.neto + fin).toFixed(2), ret = +((o.neto + fin) / o.v).toFixed(5);
+    if (a.neto === neto && a.ret === ret && a.t1 === o.t1) continue;
+    const b = { ...a, t1: o.t1, h: +((o.t1 - o.t0) / 3600e3).toFixed(1), fin, fee: +(o.fee || 0).toFixed(4), neto, ret, rev: 1 };
+    if (o.q > 0 && o.qs > 0) b.coinMov = +((o.vs / o.qs) / (o.v / o.q) - 1).toFixed(4); b.lec = leccionReal(b); A[i] = b; }
+  const ops = todas.filter((o) => !ya.has(o.c + "@" + o.t0)).sort((x, y) => y.t1 - x.t1).slice(0, APRENDE_NUEVAS); const cacheB = {};
   for (const o of ops) { if (Date.now() - tIni > presupuesto) break; let m = null, best = 4 * 3600e3; for (const e of E) { if (e.c !== o.c || (e.l && e.l !== o.lado)) continue; const d = Math.abs(e.t - o.t0); if (d < best) { best = d; m = e; } }
     const fin = +FU.reduce((s, f) => { const dl = f && f.delta; return dl && dl.coin === o.c && +f.time > o.t0 && +f.time <= o.t1 + 60e3 ? s + (+dl.usdc || 0) : s; }, 0).toFixed(4);
     let K = null, B = null; if (Date.now() - o.t0 < 4800 * 3600e3) { try { K = await conPlazo(info({ type: "candleSnapshot", req: { coin: o.c, interval: "1h", startTime: o.t0 - 2 * 3600e3, endTime: o.t1 + 3600e3 } }), presupuesto - (Date.now() - tIni)); } catch (e) { K = null; }
