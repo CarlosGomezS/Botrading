@@ -5,7 +5,7 @@
 // Supertrend, arbitraje estadístico contra BTC y financiación extrema.
 // Validación igual de dura que la caza anterior: entreno (60 % antiguo) + prueba (40 % reciente) + vecinos + mitades de la prueba.
 import { datos, cartera } from "./caza-hl.mjs";
-export const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = C[0]; for (let i = 0; i < C.length; i++) { e = Number.isFinite(C[i]) ? e + k * (C[i] - e) : e; o[i] = e; } return o; };
+export const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */
 const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0; for (let i = 0; i < C.length; i++) { s += C[i] || 0; if (i >= n) s -= C[i - n] || 0; o[i] = i >= n - 1 ? s / n : NaN; } return o; };
 const sd = (C, n, m) => { const o = new Float64Array(C.length); for (let i = n - 1; i < C.length; i++) { let s = 0; for (let k = i - n + 1; k <= i; k++) s += (C[k] - m[i]) ** 2; o[i] = Math.sqrt(s / n); } return o; };
 const rsi = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };

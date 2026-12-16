@@ -53,3 +53,12 @@ test("#495 · el estado guarda qué método abrió cada operación (para «Resul
   const S = JSON.parse(await (await import("../runner/real-cfg.mjs")).decrypt(W.guardado, process.env.REAL_VIEW_PASS));
   const e = Object.entries(S.reg || {}); assert.ok(e.some(([k, v]) => /^BTC@\d+$/.test(k) && v.k === "esp:a"), JSON.stringify(S.reg));
 });
+
+test("#619 · una recarga que Hyperliquid no confirmó pero SÍ entró sigue siendo del bot: no se toma por un cambio ajeno", async () => {
+  const { otraHora } = await import("./hl-mundo.mjs"), { decrypt } = await import("../runner/real-cfg.mjs");
+  const W = mundo({ eq: 200, neto: 200, pos: [{ c: "BTC", szi: 0.2, edadH: 2 }], stops: [{ c: "BTC", side: "A", sz: 0.2, trig: 92 }] }); W.err504Abre = true; conecta(W);
+  await silencio(() => HL.ronda()); assert.ok(W.pos.BTC.szi > 0.35, "la recarga entró aunque no se confirmó");
+  await otraHora(W); const S = JSON.parse(await decrypt(W.guardado, process.env.REAL_VIEW_PASS));
+  assert.ok(!S.pm.BTC.conflicto, "no la marca como tocada por otro"); assert.ok(Math.abs(S.pm.BTC.sz - W.pos.BTC.szi) < 1e-9);
+  assert.ok(!W.avisos.some((a) => /ha cambiado sin que lo hiciera él/.test(a)));
+});

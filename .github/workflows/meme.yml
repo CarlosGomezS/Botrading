@@ -62,13 +62,15 @@ jobs:
           #   Ya no va en cadena (28 min por tramo, las 24 h): UNA vuelta cada 15 min. Las Tortugas deciden con velas diarias y los stops
           #   de emergencia están puestos EN el exchange (Bitvavo y OKX), así que no hace falta mirar cada minuto.
           # 1) Hyperliquid: su ronda de la hora (si ya está hecha, hl-real.mjs no la repite)
-          hlP=""; if [ -n "$HL_AGENT_KEY" ]; then ( timeout 720 node runner/hl-real.mjs ronda > /tmp/hl.log 2>&1; cat /tmp/hl.log ) & hlP=$!; fi
+          # #619 · se guarda el resultado REAL de la ronda (antes el de «cat», siempre bien): si falla o se pasa de tiempo, la tarea sale en rojo y avisa
+          hlP=""; if [ -n "$HL_AGENT_KEY" ]; then ( timeout 720 node runner/hl-real.mjs ronda > /tmp/hl.log 2>&1; echo $? > /tmp/hl.rc; cat /tmp/hl.log ) & hlP=$!; fi
           # 2) el vigilante (lanza lo que GitHub se haya saltado) y avisa de arranques fallidos
           ( AVISA_ARRANQUES=1 timeout 90 bash runner/vigia.sh > /tmp/vigia.log 2>&1; grep "⚠️" /tmp/vigia.log || true ) &
           # 3) v1.0 · 💧 (27/11/2026) la app es SOLO de Hyperliquid: Bitvavo y OKX ya no se ejecutan
           # si la ronda de Hyperliquid sigue en marcha, se ESPERA a que termine (si no, GitHub la mataría a mitad de abrir o poner stops)
-          if [ -n "$hlP" ]; then wait "$hlP" 2>/dev/null || true; fi
+          if [ -n "$hlP" ]; then wait "$hlP" 2>/dev/null; fi
           wait 2>/dev/null || true
+          if [ -n "$hlP" ]; then rc=$(cat /tmp/hl.rc 2>/dev/null || echo 1); if [ "$rc" != "0" ]; then echo "❌ La ronda de Hyperliquid ha fallado (código $rc$([ "$rc" = 124 ] && echo ': se pasó de tiempo'))."; exit 1; fi; fi
       - name: Diario para el terminal (cifrado)
         if: always()
         continue-on-error: true

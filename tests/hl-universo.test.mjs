@@ -103,3 +103,14 @@ test("💧 en vivo: con caché reciente solo pide las últimas 3 h de cada cript
 test("💧 en vivo: la ronda de Hyperliquid tiene tiempo para descargar ~100 criptos a ritmo", () => {
   assert.match(readFileSync(new URL("../.github/workflows/meme.yml", import.meta.url), "utf8"), /timeout 720 node runner\/hl-real\.mjs ronda/);
 });
+
+test("#619 · en vivo: una cripto que falla al bajar (o a la que no le da tiempo) CONSERVA su copia; las que ya no se usan se van", async () => {
+  process.env.GITHUB_TOKEN = "";
+  const HL = await import("../runner/hl-real.mjs"); const fin = Math.floor(Date.now() / H) * H, ini = fin - 1200 * H;
+  const cache = { v: 1, c: { ETH: llena("hl", ini, fin - H), VIEJA: llena("hl", ini, fin - H) } };
+  HL.deps.espera = async () => {}; let guardada = null; HL.deps.guardaVivo = async (c) => { guardada = c; return true; };
+  HL.deps.fetch = async (url, o) => { if (String(url).includes("raw.githubusercontent.com")) { const b = gzipSync(Buffer.from(JSON.stringify(cache))); return { ok: true, status: 200, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }
+    const b = JSON.parse(o.body); if (b.type === "candleSnapshot" && b.req.coin === "ETH") throw new Error("fetch failed"); return { ok: true, status: 200, json: async () => [] }; };
+  await HL._datosVivos(["ETH", "BTC"]);
+  assert.ok(guardada && guardada.ETH, "ETH falló esta hora pero su copia sigue"); assert.ok(!("VIEJA" in guardada), "lo que ya no está en la lista no se arrastra");
+});

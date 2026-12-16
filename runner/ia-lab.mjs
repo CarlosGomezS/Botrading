@@ -301,8 +301,7 @@ async function main() {
   else { const MS0 = KEY ? await modelos() : [], bueno = prev.modeloOk, MS = bueno ? [bueno, ...MS0.filter((m) => m !== bueno)] : MS0;   // primero el que respondió la última vez
     log("modelos disponibles:", MS.join(", ")); const h = { t: out.t };
     try { out.cripto = await cripto(MS, prev.cripto); h.cripto = out.cripto.nuevas; } catch (e) { h.errC = String(e.message).slice(0, 80); log("cripto: la IA no respondió (" + h.errC + "); el laboratorio sigue igual"); }
-    try { out.tort = await tortugas(MS, prev.tort); h.tort = out.tort.nuevas; } catch (e) { h.errT = String(e.message).slice(0, 80); log("Tortugas: la IA no respondió (" + h.errT + "); el examen sigue igual"); }
-    try { out.etf = await etf(MS, prev.etf); h.etf = out.etf.nuevos; } catch (e) { h.errE = String(e.message).slice(0, 80); log("ETF: la IA no respondió (" + h.errE + "); el laboratorio sigue igual"); }
+    // #619 · las Tortugas y los ETF ya no existen (la app es solo de Hyperliquid): ya no se les pregunta (gastaban la cuota gratis de las IA cada 6 h)
     // v1.0 · 📈 la IA estudia el mercado (números y gráficas, solo hasta antes de los 90 días ocultos) y propone recetas propias
     try { const cl = await raw("caza-lab", "caza-lab.json"); const { FILTROS } = await import("./caza-hl2.mjs"), FN = Object.keys(FILTROS);
       if (QUEDA() > 240e3) { const L = await lectura((cl && cl.criptos) || ["BTC", "ETH", "SOL"]); log(`📈 lectura del mercado hasta ${L.hasta.slice(0, 10)}: ${Object.keys(L.criptos).length} criptos · ${L.imagenes.length} gráficas`);
@@ -315,7 +314,7 @@ async function main() {
     out.nvOk = globalThis.__NVOK || prev.nvOk || null;
     out.webN = (globalThis.__WEB || []).length; out.web = (globalThis.__WEB || []).slice(0, 12).map((x) => ({ f: x.fuente, t: x.titulo })); out.webFuentes = globalThis.__WEB_FUENTES || null;
     out.modeloOk = [out.tort && out.tort.modelo, out.cripto && out.cripto.modelo, out.etf && out.etf.modelo].map((x) => (String(x || "").match(/gemini-[\w.-]+/) || [])[0]).find(Boolean) || prev.modeloOk || null;
-    if (h.errC && h.errE) out.estado = "error"; out.hist = [h, ...out.hist].slice(0, 200); }
+    if (h.errC) out.estado = "error"; out.hist = [h, ...out.hist].slice(0, 200); }
   try { guarda("cripto", out.cripto && out.cripto.lecciones); guarda("etf", out.etf && out.etf.lecciones); guarda("tort", out.tort && out.tort.lecciones); out.memoria = MEM; log(`memoria larga: ${MEM.cripto.length} lecciones de cripto · ${MEM.tort.length} de Tortugas · ${MEM.etf.length} de ETF`); } catch (e) {}
   // publicar en la rama ia-lab (pública: solo ideas, nada de dinero ni claves)
   const dir = path.join(process.env.RUNNER_TEMP || "/tmp", "ia-lab-pub"); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });

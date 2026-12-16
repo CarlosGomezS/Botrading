@@ -58,6 +58,29 @@ export function valida(r) {
   const u = typeof r.u === "number" && Number.isFinite(r.u) && Math.abs(r.u) <= 1e6 ? +r.u.toPrecision(6) : undefined;
   return u === undefined ? { f, lado, q, dir, h, s } : { f, lado, q, dir, h, s, u };
 }
+// #619 · 📏 FÓRMULAS SIN NIVELES DE PRECIO (auditoría externa, crítico 9; lo aprobó el usuario el 16/12/2026 para las fórmulas NUEVAS):
+//   una fórmula que compara el NIVEL del precio (en dólares, o la moneda frente al precio de Bitcoin) con un umbral sacado de hace meses no es
+//   estable: cuando el mercado se mueve mucho, da la misma señal sin parar (todas cortas a la vez). Se exige que la fórmula final sea un número
+//   «sin unidades»: un cambio en %, un z, un rango entre criptos, la financiación, la hora, o el cociente de dos cosas de la MISMA magnitud
+//   (precio / media del precio). Prohibido: sumar o comparar magnitudes distintas (precio con Bitcoin, precio con un número fijo), precio × precio…
+//   Solo se usa para lo que se va a probar a partir de ahora: los métodos que ya existen no se tocan (decisión del usuario).
+const UNI = { cierre: "P", apertura: "P", maximo: "P", minimo: "P", volumen: "V", btc: "B", financiacion: "1", hora: "1", rent: "1" };
+const sinU = (u) => u === "1" || u === "k";
+export function unidad(x) {
+  if (typeof x === "number") return "k"; if (!Array.isArray(x)) return null; const [op, a, b] = x;
+  if (op === "s") return UNI[a] || null;
+  if (OP1W.includes(op)) { const A = unidad(a); if (A == null) return null; return op === "cambio" || op === "z" ? "1" : A; }
+  if (op === "rango" || op === "signo") return unidad(a) == null ? null : "1";
+  if (op === "abs" || op === "neg") return unidad(a);
+  if (op === "log") { const A = unidad(a); return A == null ? null : sinU(A) ? "1" : A[0] === "L" ? null : "L" + A; }
+  const A = unidad(a), B = unidad(b); if (A == null || B == null) return null;
+  if (op === "+" || op === "-") { if (A === B) return op === "-" && A[0] === "L" ? "1" : A; return sinU(A) && sinU(B) ? "1" : null; }
+  if (op === "*") { if (A === "k" && B === "k") return "k"; if (sinU(A)) return B; if (sinU(B)) return A; return null; }
+  if (op === "/") { if (A === "k" && B === "k") return "k"; if (A === B) return "1"; if (sinU(B)) return A; return null; }
+  if (op === "mayor" || op === "menor") return A === B || (sinU(A) && sinU(B)) ? "1" : null;
+  if (op === "y") return sinU(A) && sinU(B) ? "1" : null;
+  return null; }
+export const sinNiveles = (f) => unidad(f) === "1";
 export const nodos = (x) => (Array.isArray(x) ? (x[0] === "s" ? 1 : 1 + x.slice(1).reduce((a, y, i) => a + (OP1W.includes(x[0]) && i === 1 ? 0 : nodos(y)), 0)) : 1);
 const hsh = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 export const hshTxt = (s) => hsh(String(s));   // #581 · la misma huella corta para textos (ideas del chat sin fórmula)
@@ -146,7 +169,7 @@ export function inventaNodo(rnd, P = {}, prof = 0) {
   return [elige(OP2, P.op, rnd), inventaNodo(rnd, P, prof + 1), inventaNodo(rnd, P, prof + 1)];
 }
 export function inventa(rnd, P = {}) {
-  for (let k = 0; k < 20; k++) { const r = valida({ f: inventaNodo(rnd, P), lado: rnd() < 0.5 ? 1 : 0, q: Math.floor(rnd() * QS.length), dir: rnd() < 0.5 ? 1 : -1, h: Math.floor(rnd() * HS.length), s: Math.floor(rnd() * SLS.length) }); if (r) return r; }
+  for (let k = 0; k < 20; k++) { const r = valida({ f: inventaNodo(rnd, P), lado: rnd() < 0.5 ? 1 : 0, q: Math.floor(rnd() * QS.length), dir: rnd() < 0.5 ? 1 : -1, h: Math.floor(rnd() * HS.length), s: Math.floor(rnd() * SLS.length) }); if (r && sinNiveles(r.f)) return r; }   /* #619 · 📏 solo sin niveles de precio */
   return valida({ f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 0 });
 }
 const rutas = (x, p = [], out = []) => { out.push(p); if (Array.isArray(x) && x[0] !== "s") x.slice(1).forEach((y, i) => { if (Array.isArray(y) || typeof y === "number") { if (!(OP1W.includes(x[0]) && i === 1)) rutas(y, [...p, i + 1], out); } }); return out; };
@@ -160,12 +183,12 @@ export function muta(r, rnd, P = {}) {
     else if (t < 0.8) z.h = Math.max(0, Math.min(HS.length - 1, z.h + (rnd() < 0.5 ? -1 : 1)));
     else if (t < 0.87) z.s = Math.floor(rnd() * SLS.length);
     else if (t < 0.94) z.lado = 1 - z.lado; else z.dir = -z.dir;
-    const v = valida(z); if (v) return v; }
+    const v = valida(z); if (v && sinNiveles(v.f)) return v; }   /* #619 · 📏 */
   return inventa(rnd, P);
 }
 export function cruza(a, b, rnd) {
   for (let k = 0; k < 10; k++) { const Ra = rutas(a.f), Rb = rutas(b.f), pa = Ra[Math.floor(rnd() * Ra.length)], pb = Rb[Math.floor(rnd() * Rb.length)];
-    const v = valida({ ...a, f: pon(a.f, pa, JSON.parse(JSON.stringify(lee(b.f, pb)))), h: rnd() < 0.5 ? a.h : b.h, s: rnd() < 0.5 ? a.s : b.s }); if (v) return v; }
+    const v = valida({ ...a, f: pon(a.f, pa, JSON.parse(JSON.stringify(lee(b.f, pb)))), h: rnd() < 0.5 ? a.h : b.h, s: rnd() < 0.5 ? a.s : b.s }); if (v && sinNiveles(v.f)) return v; }   /* #619 · 📏 */
   return muta(a, rnd);
 }
 // piezas usadas por una fórmula (para aprender qué funciona)

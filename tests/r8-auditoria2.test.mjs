@@ -78,7 +78,7 @@ test("#568 · con costes dobles también se dobla el deslizamiento del stop", as
   const r1 = salidaStop(d, 2, 100, 1, 0.1), r2 = salidaStop(d, 2, 100, 1, 0.1, 2); assert.ok(r2 < r1, `${r2} < ${r1}`);
 });
 test("#568 · la t diaria usa el día REAL de cierre (si salta el stop) y el peso del capital; la del investigador cuenta todos los días", () => {
-  const h = readFileSync(new URL("../runner/caza-hl.mjs", import.meta.url), "utf8"); assert.match(h, /o\.finR = fin;/); assert.match(h, /o\.finR != null \? o\.finR : o\[3\]/); assert.match(h, /eq0\(o\) \/ Math\.max\(1e-9, eq\)/);
+  const h = readFileSync(new URL("../runner/caza-hl.mjs", import.meta.url), "utf8"); assert.match(h, /FINR\.set\(o, fin\);/); assert.match(h, /FINR\.has\(o\) \? FINR\.get\(o\) : o\[3\]/);   /* #619 · el día real de cierre se apunta aparte, sin tocar la operación */ assert.match(h, /eq0\(o\) \/ Math\.max\(1e-9, eq\)/);
   const iv = readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"); assert.match(iv, /for \(let d = 0; d < dias; d\+\+\) \{ const v = DS\[d\]; D\+\+;/);
 });
 test("#568 · el salto entre el cierre de la vela y la entrada cuenta en el freno de deslizamiento, y no se persigue más de un 0,3 %", async () => {

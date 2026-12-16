@@ -37,6 +37,9 @@ jobs:
           if [ "$m" -ge 40 ]; then w=$(( (60-m)*60 - s + 240 )); echo "Espero ${w}s (respaldo a las y 4)"; sleep $w; fi
       - name: Ronda
         env:
+          DIARIO_LOG: /tmp/diario.jsonl   # #619 · lo que hace el respaldo también llega al terminal de la app (cifrado)
+          NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
+          DIARIO_SOLO_TG: "0"
           HL_AGENT_KEY: ${{ secrets.HL_AGENT_KEY }}
           HL_WALLET: ${{ secrets.HL_WALLET }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -49,6 +52,16 @@ jobs:
         run: |
           case "${ACCION:-ronda}" in ronda|firma|stops) ;; *) echo "acción no válida"; exit 1;; esac
           node runner/hl-real.mjs "${ACCION:-ronda}"
+      - name: Diario para el terminal (cifrado)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          DIARIO_LOG: /tmp/diario.jsonl
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node runner/diario.mjs terminal-cripto-tg
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:

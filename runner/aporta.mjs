@@ -94,11 +94,15 @@ async function leeDirecto(u) { const FW = deps.fetchWeb || (deps.fetch === FETCH
   } catch (e) { if (e && (e.code === "EPRIVADA" || e.code === "ENOTFOUND" || e.code === "EAI_AGAIN")) return { url: u, error: "esa dirección no es una web pública", privada: true };   /* #590 · H-01 · el motivo de seguridad no se pierde: nada de lector externo */
     return { url: u, error: "no se ha podido abrir (" + String(e.message).slice(0, 50) + ")" }; } }
 // ---------- YouTube: título y subtítulos (si los tiene). Gemini, además, puede VER el vídeo entero ----------
+// #619 · la lista de subtítulos se saca contando corchetes (fuera de los textos): antes una pista llamada «Spanish [auto-generated]» rompía la lectura
+export function sacaLista(h, clave) { const i = String(h).indexOf(clave); if (i < 0) return null; const j = h.indexOf("[", i + clave.length); if (j < 0) return null;
+  let d = 0, enS = false, esc = false; for (let k = j; k < h.length; k++) { const c = h[k]; if (enS) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') enS = false; continue; }
+    if (c === '"') enS = true; else if (c === "[") d++; else if (c === "]" && --d === 0) return h.slice(j, k + 1); } return null; }
 export async function leeYoutube(u) { const id = idYoutube(u), out = { url: u, youtube: id };
   try { const r = await deps.fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent("https://www.youtube.com/watch?v=" + id)}&format=json`, { signal: AbortSignal.timeout(15000) }); if (r.ok) { const j = await r.json(); out.titulo = j.title; out.canal = j.author_name; } } catch (e) {}
   try { const r = await deps.fetch("https://www.youtube.com/watch?v=" + id, { headers: UA, signal: AbortSignal.timeout(20000) }); const h = await r.text();
     const d = (h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/) || [])[1]; if (d) try { out.descripcion = JSON.parse('"' + d + '"').slice(0, 4000); } catch (e) {}
-    const m = h.match(/"captionTracks":(\[.*?\])/); if (m) { const tr = JSON.parse(m[1]), el = tr.find((x) => /^es/.test(x.languageCode)) || tr.find((x) => /^en/.test(x.languageCode)) || tr[0];
+    const m = [null, sacaLista(h, '"captionTracks":')]; if (m[1]) { const tr = JSON.parse(m[1]), el = tr.find((x) => /^es/.test(x.languageCode)) || tr.find((x) => /^en/.test(x.languageCode)) || tr[0];
       if (el && el.baseUrl) { const x = await (await deps.fetch(el.baseUrl, { headers: UA, signal: AbortSignal.timeout(20000) })).text(); out.subtitulos = textoDeHtml(x.replace(/<\/text>/g, " </text>")).texto.slice(0, 30000); } }
   } catch (e) {}
   return out; }
@@ -343,7 +347,8 @@ async function contexto() { try { const { leeLab } = await import("./investigado
 // v2.0 · #568 · 🧠 memoria del chat: lee lo ya probado (datos públicos del repositorio, sin nada del examen oculto) y se lo enseña a la IA;
 //   después compara cada receta con todo lo probado (por código) y deja constancia de qué recibió y qué decidió (auditoría cifrada)
 export async function cargaMemoria(f = deps.fetch, consulta = "") { const get = async (rama, arch) => { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const [apl0, inv0, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]), apl = (await desprivatiza(apl0, PASS())).obj, inv = (await desprivatiza(inv0, PASS())).obj;   // #596 if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }
+  const [apl0, inv0, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]), apl = (await desprivatiza(apl0, PASS())).obj, inv = (await desprivatiza(inv0, PASS())).obj;
+  if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }   // #596 · #619 · se había quedado dentro del comentario
   const cat = MEM.catalogo(apl, inv, lab), memo = MEM.bloqueMemoria(cat, apl && apl.saber, consulta); log(`🧠 memoria: ${cat.C.length} recetas en el historial · ${memo.dados.length} enseñadas al chat (${memo.relacionados.length} relacionadas con el mensaje) · clásico: ${cat.cl ? cat.cl.M.length : 0} métodos`); return { cat, memo }; }
 export async function piensa(m, ctxLab, opciones = {}, memF = cargaMemoria) { const M = await memF(undefined, String((m && m.txt) || "").slice(0, 20000)).catch(() => null), ctx = String(ctxLab || "") + MEMSEP + (M ? M.memo.txt : "HISTORIAL DE EXPERIMENTOS: (no disponible ahora mismo; si te preguntan por él, di que no lo tienes)");
   const res = await analiza(m, ctx, opciones); if (res && !res.error) res.memoria = MEM.anota(res, M ? M.cat : null, M ? M.memo : null);
@@ -369,8 +374,9 @@ export async function main() {
   let partes = null; const yo = await conRepo((dir) => { const d = path.join(dir, "entrada", id); if (!existsSync(d)) return false; const fs = readdirSync(d).filter((f) => /^\d{3}$/.test(f)).sort();
     if (fs.length < n || existsSync(path.join(d, "proceso"))) return false; partes = fs.map((f) => readFileSync(path.join(d, f), "utf8")); writeFileSync(path.join(d, "proceso"), new Date().toISOString()); return true; });
   if (!yo || !partes) { log("faltan trozos o ya lo procesa otro: termino"); return; }
-  const sobre = JSON.parse(partes.join("")), m = await abre(sobre);
-  const ctxLab = await contexto(), { res, memTxt } = await piensa(m, ctxLab);
+  // #619 · 🧹 si algo falla después de juntar los trozos, se borran (antes se quedaban para siempre en «entrada», ya marcados como «en proceso»)
+  let sobre, m, ctxLab, res, memTxt; try { sobre = JSON.parse(partes.join("")); m = await abre(sobre); ctxLab = await contexto(); ({ res, memTxt } = await piensa(m, ctxLab)); }
+  catch (e) { await conRepo((dir) => { rmSync(path.join(dir, "entrada", id), { recursive: true, force: true }); return true; }).catch(() => {}); throw e; }
   log(`analizado: ${res.error ? "sin respuesta de las IAs" : `${(res.ideas || []).length} ideas (${(res.ideas || []).filter((x) => x.r).length} con fórmula) · ${(res.aprendido || []).length} cosas aprendidas · ${res.valido ? "válido" : "no válido"}`} · fuentes leídas ${(res.leido || []).filter((x) => x.ok).length} de ${(res.leido || []).length}`);
   await guardaRespuesta(id, m, res, (dir) => { rmSync(path.join(dir, "entrada", id), { recursive: true, force: true });
     if (res.error && res.reintento) { mkdirSync(path.join(dir, "reintentos"), { recursive: true }); writeFileSync(path.join(dir, "reintentos", id + ".json"), JSON.stringify({ enc: sobre, n: 1, t: new Date().toISOString() })); } }, memTxt);

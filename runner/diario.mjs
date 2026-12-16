@@ -19,19 +19,24 @@ async function main() {
   const nuevas = readFileSync(F, "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (e) { return null; } }).filter((x) => Array.isArray(x) && x[0] > 0 && x[1]);
   if (!nuevas.length) { console.log("Diario: nada que guardar"); return; }
   if (!PW || !TOKEN || !REPO) { console.log("Diario: sin clave o sin repositorio (no se guarda nada)"); return; }
-  let L = [];
-  for (let i = 0; i < 3; i++) {
-    let txt = null;
-    try { sh(`git fetch -q --depth 1 https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); txt = sh("git show FETCH_HEAD:terminal.json"); } catch (e) { if (!/couldn't find remote ref|not found/i.test(String(e.message))) { if (i === 2) { console.log("Diario: no pude leer el que hay; no lo piso"); return; } await new Promise((r) => setTimeout(r, 4000)); continue; } }
-    if (txt) { const j = JSON.parse(txt), o = await openAny(j, [PW, env("REAL_VIEW_PASS_OLD")]); if (o.error) { console.log("Diario: no pude descifrar el que hay; no lo piso"); return; } L = (o.j && o.j.l) || []; }
-    break;
+  // #619 · ✍️ sin pisar a otro proceso (auditoría externa, alto 18): si dos procesos guardan el diario a la vez, el segundo ya no borra las líneas
+  //   del primero. Se lee lo que hay (y QUÉ versión es), se mezcla y se sube SOLO si nadie lo ha cambiado entretanto; si no, se vuelve a leer.
+  const URL_ = env("DIARIO_GIT") || `https://x-access-token:${TOKEN}@github.com/${REPO}.git`;
+  for (let vuelta = 0; vuelta < 5; vuelta++) {
+    let L = [], txt = null, sha = "";
+    for (let i = 0; i < 3; i++) {
+      try { sh(`git fetch -q --depth 1 ${URL_} ${RAMA}`); sha = sh("git rev-parse FETCH_HEAD").trim(); txt = sh("git show FETCH_HEAD:terminal.json"); } catch (e) { if (!/couldn't find remote ref|not found/i.test(String(e.message))) { if (i === 2) { console.log("Diario: no pude leer el que hay; no lo piso"); return; } await new Promise((r) => setTimeout(r, 4000)); continue; } sha = ""; txt = null; }
+      if (txt) { const j = JSON.parse(txt), o = await openAny(j, [PW, env("REAL_VIEW_PASS_OLD")]); if (o.error) { console.log("Diario: no pude descifrar el que hay; no lo piso"); return; } L = (o.j && o.j.l) || []; }
+      break;
+    }
+    const l = mezcla(L, nuevas, Date.now());
+    const out = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ v: 1, l }), PW)), meta: { t: new Date().toISOString(), n: l.length } });
+    const pub = path.join(process.cwd(), ".pubdiario"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, "terminal.json"), out);
+    const g = (c) => sh(`git -C "${pub}" ${c}`);
+    g(`init -q -b ${RAMA}`); g('config user.name "bot-trading"'); g('config user.email "bot-trading@users.noreply.github.com"'); g("add terminal.json"); g(`commit -q -m "diario ${new Date().toISOString()}"`);
+    try { g(`push -q --force-with-lease=refs/heads/${RAMA}:${sha} ${URL_} ${RAMA}`); console.log(`Diario: ${nuevas.length} líneas nuevas guardadas (cifradas) en ${RAMA}`); return; }
+    catch (e) { await new Promise((r) => setTimeout(r, 2000 * (vuelta + 1))); }   // otro lo cambió entretanto (o fallo de red): se vuelve a leer y mezclar
   }
-  const l = mezcla(L, nuevas, Date.now());
-  const out = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ v: 1, l }), PW)), meta: { t: new Date().toISOString(), n: l.length } });
-  const pub = path.join(process.cwd(), ".pubdiario"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, "terminal.json"), out);
-  const g = (c) => sh(`git -C "${pub}" ${c}`);
-  g(`init -q -b ${RAMA}`); g('config user.name "bot-trading"'); g('config user.email "bot-trading@users.noreply.github.com"'); g("add terminal.json"); g(`commit -q -m "diario ${new Date().toISOString()}"`);
-  for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); console.log(`Diario: ${nuevas.length} líneas nuevas guardadas (cifradas) en ${RAMA}`); return; } catch (e) { await new Promise((r) => setTimeout(r, 3000 * (i + 1))); } }
   console.log("Diario: no pude guardarlo esta vez");
 }
 if (process.argv[1] && process.argv[1].endsWith("diario.mjs")) main().catch((e) => console.log("Diario: " + String(e.message).split("\n")[0].replace(/x-access-token:[^@]+@/g, "").slice(0, 120)));
