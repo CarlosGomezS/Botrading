@@ -48,7 +48,7 @@ export function mundo(o = {}) {
         case "extraAgents": return j([{ address: "0x" + "c".repeat(40), validUntil: Date.now() + 100 * 864e5 }]);
         case "activeAssetData": if (W.margenFallo) return j({}, 500); return j({ leverage: { type: (W.aislado || []).includes(body.coin) ? "isolated" : "cross", value: 10 } });   /* #619 */
         case "frontendOpenOrders": if (W.ordenesFallo) return j({}, 500); return j(W.stops);
-        case "userAbstraction": return W.modo ? j(W.modo) : j("default");   /* #623 */
+        case "userAbstraction": if (W.modoFallo) return j({}, 500); return W.modo ? j(W.modo) : j("default");   /* #623 · #625 */
         case "userVaultEquities": if (W.vaultFallo) return j({}, 500); return j(W.vaults || []);   /* #587 · H-01 */
         default: return j([]);
       }
