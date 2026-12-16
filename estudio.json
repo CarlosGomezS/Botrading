@@ -1,0 +1,5633 @@
+{
+ "t": "2026-12-16T08:19:31.351Z",
+ "v": 1,
+ "historia": {
+  "dias": 1100,
+  "desde": "2023-12-12",
+  "criptos": 20,
+  "faltan": [
+   "HYPE",
+   "STRK",
+   "FARTCOIN",
+   "TRUMP",
+   "TAO",
+   "ALGO",
+   "INIT",
+   "ONDO"
+  ],
+  "horasRegimen": {
+   "alcista": 5832,
+   "lateral": 15639,
+   "bajista": 4669
+  },
+  "metodos": [
+   {
+    "k": "9az6pk",
+    "nom": "CORTO cuando (((cambio6h(precio) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "oculto": 28.3,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1624,
+     "media": 0.32,
+     "gana": 55,
+     "suma": 518.8
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1256,
+     "media": -0.06,
+     "gana": 52,
+     "suma": -81.2
+    },
+    "lab540": {
+     "n": 368,
+     "media": 1.63,
+     "gana": 64,
+     "suma": 600
+    },
+    "alcista": {
+     "n": 420,
+     "media": -0.36,
+     "gana": 55,
+     "suma": -151.9
+    },
+    "lateral": {
+     "n": 958,
+     "media": 0.58,
+     "gana": 55,
+     "suma": 556.7
+    },
+    "bajista": {
+     "n": 246,
+     "media": 0.46,
+     "gana": 51,
+     "suma": 114
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 50,
+      "suma": -268.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 344,
+      "media": 1.16,
+      "gana": 53,
+      "suma": 400.6
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 167,
+      "media": 1.68,
+      "gana": 65,
+      "suma": 281.3
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 86,
+      "media": 2.14,
+      "gana": 63,
+      "suma": 183.6
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 117,
+      "media": 0.97,
+      "gana": 61,
+      "suma": 113.1
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.2,
+       "gana": 63,
+       "suma": 319.4
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.72,
+       "gana": 63,
+       "suma": -303.9
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 63,
+       "suma": 572.2
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.21,
+       "gana": 60,
+       "suma": 51.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.24,
+       "gana": 60,
+       "suma": 397.1
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.53,
+       "gana": 61,
+       "suma": -224.6
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.59,
+       "gana": 61,
+       "suma": 567.1
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.22,
+       "gana": 59,
+       "suma": 54.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.3,
+       "gana": 57,
+       "suma": 482.2
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.5,
+       "gana": 57,
+       "suma": -211.2
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.61,
+       "gana": 58,
+       "suma": 584.4
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.44,
+       "gana": 54,
+       "suma": 109.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.32,
+       "gana": 47,
+       "suma": 526.5
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.41,
+       "gana": 48,
+       "suma": -170.2
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.65,
+       "gana": 48,
+       "suma": 624.8
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.29,
+       "gana": 43,
+       "suma": 71.9
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.34,
+       "gana": 52,
+       "suma": 554.4
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.38,
+       "gana": 54,
+       "suma": -158.9
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.62,
+       "gana": 53,
+       "suma": 596.9
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.47,
+       "gana": 48,
+       "suma": 116.4
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "zil6i6",
+    "nom": "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(máximo)) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": 41.8,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 813,
+     "media": 1.11,
+     "gana": 60,
+     "suma": 903.3
+    },
+    "anteriorConUmbralReciente": {
+     "n": 660,
+     "media": 0.59,
+     "gana": 56,
+     "suma": 390.4
+    },
+    "lab540": {
+     "n": 153,
+     "media": 3.35,
+     "gana": 76,
+     "suma": 512.9
+    },
+    "alcista": {
+     "n": 242,
+     "media": 0.67,
+     "gana": 58,
+     "suma": 163.1
+    },
+    "lateral": {
+     "n": 484,
+     "media": 1.38,
+     "gana": 60,
+     "suma": 670.1
+    },
+    "bajista": {
+     "n": 87,
+     "media": 0.81,
+     "gana": 63,
+     "suma": 70.1
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 297,
+      "media": 0.19,
+      "gana": 55,
+      "suma": 55.8
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 236,
+      "media": -0.14,
+      "gana": 50,
+      "suma": -33.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 126,
+      "media": 3.12,
+      "gana": 69,
+      "suma": 393.6
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 86,
+      "media": 4.32,
+      "gana": 78,
+      "suma": 371.4
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 29,
+      "media": 3.61,
+      "gana": 79,
+      "suma": 104.7
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.29,
+      "gana": 69,
+      "suma": 11.3
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 813,
+       "media": 0.7,
+       "gana": 73,
+       "suma": 567.3
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.93,
+       "gana": 80,
+       "suma": 225.8
+      },
+      "lateral": {
+       "n": 484,
+       "media": 0.76,
+       "gana": 71,
+       "suma": 366.4
+      },
+      "bajista": {
+       "n": 87,
+       "media": -0.29,
+       "gana": 69,
+       "suma": -24.9
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 813,
+       "media": 0.89,
+       "gana": 70,
+       "suma": 727.2
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.99,
+       "gana": 73,
+       "suma": 239.1
+      },
+      "lateral": {
+       "n": 484,
+       "media": 0.98,
+       "gana": 69,
+       "suma": 472.1
+      },
+      "bajista": {
+       "n": 87,
+       "media": 0.18,
+       "gana": 70,
+       "suma": 16
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 813,
+       "media": 1.07,
+       "gana": 65,
+       "suma": 866.5
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.96,
+       "gana": 67,
+       "suma": 232.8
+      },
+      "lateral": {
+       "n": 484,
+       "media": 1.25,
+       "gana": 64,
+       "suma": 603.1
+      },
+      "bajista": {
+       "n": 87,
+       "media": 0.35,
+       "gana": 64,
+       "suma": 30.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 813,
+       "media": 0.64,
+       "gana": 42,
+       "suma": 519.6
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.78,
+       "gana": 44,
+       "suma": 187.6
+      },
+      "lateral": {
+       "n": 484,
+       "media": 0.68,
+       "gana": 42,
+       "suma": 329.5
+      },
+      "bajista": {
+       "n": 87,
+       "media": 0.03,
+       "gana": 41,
+       "suma": 2.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 813,
+       "media": 0.87,
+       "gana": 51,
+       "suma": 705.4
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.87,
+       "gana": 51,
+       "suma": 209.6
+      },
+      "lateral": {
+       "n": 484,
+       "media": 0.97,
+       "gana": 51,
+       "suma": 469.8
+      },
+      "bajista": {
+       "n": 87,
+       "media": 0.3,
+       "gana": 52,
+       "suma": 26
+      },
+      "semestresNeg": 3
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "srp4ag",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(precio)))) + suma24h(precio)",
+    "oculto": 22,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1614,
+     "media": 0.31,
+     "gana": 55,
+     "suma": 504
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1251,
+     "media": -0.05,
+     "gana": 52,
+     "suma": -66.8
+    },
+    "lab540": {
+     "n": 363,
+     "media": 1.57,
+     "gana": 63,
+     "suma": 570.8
+    },
+    "alcista": {
+     "n": 418,
+     "media": -0.52,
+     "gana": 56,
+     "suma": -218.3
+    },
+    "lateral": {
+     "n": 949,
+     "media": 0.64,
+     "gana": 55,
+     "suma": 603.4
+    },
+    "bajista": {
+     "n": 247,
+     "media": 0.48,
+     "gana": 51,
+     "suma": 118.9
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 51,
+      "suma": -266.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 339,
+      "media": 1.19,
+      "gana": 54,
+      "suma": 402.2
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 163,
+      "media": 1.77,
+      "gana": 66,
+      "suma": 288.1
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 79,
+      "media": 2.19,
+      "gana": 63,
+      "suma": 173.1
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 123,
+      "media": 0.8,
+      "gana": 59,
+      "suma": 98.2
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.23,
+       "gana": 62,
+       "suma": 378.9
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.75,
+       "gana": 63,
+       "suma": -314.8
+      },
+      "lateral": {
+       "n": 949,
+       "media": 0.65,
+       "gana": 63,
+       "suma": 613.8
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.32,
+       "gana": 60,
+       "suma": 79.8
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.28,
+       "gana": 60,
+       "suma": 446.6
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.64,
+       "gana": 61,
+       "suma": -267
+      },
+      "lateral": {
+       "n": 949,
+       "media": 0.67,
+       "gana": 60,
+       "suma": 634.4
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.32,
+       "gana": 58,
+       "suma": 79.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.29,
+       "gana": 57,
+       "suma": 460.9
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.6,
+       "gana": 57,
+       "suma": -251.7
+      },
+      "lateral": {
+       "n": 949,
+       "media": 0.65,
+       "gana": 57,
+       "suma": 616
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.39,
+       "gana": 53,
+       "suma": 96.6
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1614,
+       "media": 0.34,
+       "gana": 47,
+       "suma": 541
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.49,
+       "gana": 48,
+       "suma": -206.7
+      },
+      "lateral": {
+       "n": 949,
+       "media": 0.72,
+       "gana": 48,
+       "suma": 681.5
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.27,
+       "gana": 42,
+       "suma": 66.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1614,
+       "media": 0.34,
+       "gana": 52,
+       "suma": 555.1
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.49,
+       "gana": 54,
+       "suma": -205.5
+      },
+      "lateral": {
+       "n": 949,
+       "media": 0.69,
+       "gana": 53,
+       "suma": 654.7
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.43,
+       "gana": 48,
+       "suma": 105.9
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "2xt2vn",
+    "nom": "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": 37.5,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 811,
+     "media": 1.02,
+     "gana": 59,
+     "suma": 829.2
+    },
+    "anteriorConUmbralReciente": {
+     "n": 660,
+     "media": 0.51,
+     "gana": 55,
+     "suma": 337.4
+    },
+    "lab540": {
+     "n": 151,
+     "media": 3.26,
+     "gana": 75,
+     "suma": 491.7
+    },
+    "alcista": {
+     "n": 243,
+     "media": 0.41,
+     "gana": 56,
+     "suma": 99.4
+    },
+    "lateral": {
+     "n": 482,
+     "media": 1.44,
+     "gana": 59,
+     "suma": 693.4
+    },
+    "bajista": {
+     "n": 86,
+     "media": 0.42,
+     "gana": 63,
+     "suma": 36.3
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 297,
+      "media": 0.19,
+      "gana": 54,
+      "suma": 56.6
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 237,
+      "media": -0.17,
+      "gana": 52,
+      "suma": -39.9
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 125,
+      "media": 2.77,
+      "gana": 64,
+      "suma": 346.2
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 84,
+      "media": 4.27,
+      "gana": 76,
+      "suma": 358.4
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 29,
+      "media": 3.54,
+      "gana": 79,
+      "suma": 102.8
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.13,
+      "gana": 69,
+      "suma": 5
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 811,
+       "media": 0.6,
+       "gana": 72,
+       "suma": 489.7
+      },
+      "alcista": {
+       "n": 243,
+       "media": 0.63,
+       "gana": 76,
+       "suma": 153.6
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.83,
+       "gana": 71,
+       "suma": 399.5
+      },
+      "bajista": {
+       "n": 86,
+       "media": -0.74,
+       "gana": 65,
+       "suma": -63.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 811,
+       "media": 0.79,
+       "gana": 69,
+       "suma": 642.6
+      },
+      "alcista": {
+       "n": 243,
+       "media": 0.67,
+       "gana": 70,
+       "suma": 163.5
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.02,
+       "gana": 70,
+       "suma": 491.9
+      },
+      "bajista": {
+       "n": 86,
+       "media": -0.15,
+       "gana": 67,
+       "suma": -12.8
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 811,
+       "media": 1.03,
+       "gana": 65,
+       "suma": 833.4
+      },
+      "alcista": {
+       "n": 243,
+       "media": 0.89,
+       "gana": 65,
+       "suma": 216.5
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.31,
+       "gana": 65,
+       "suma": 630.3
+      },
+      "bajista": {
+       "n": 86,
+       "media": -0.16,
+       "gana": 63,
+       "suma": -13.4
+      },
+      "semestresNeg": 0
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 811,
+       "media": 0.54,
+       "gana": 42,
+       "suma": 435.2
+      },
+      "alcista": {
+       "n": 243,
+       "media": 0.42,
+       "gana": 43,
+       "suma": 101.2
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.79,
+       "gana": 41,
+       "suma": 383
+      },
+      "bajista": {
+       "n": 86,
+       "media": -0.57,
+       "gana": 40,
+       "suma": -49
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 811,
+       "media": 0.75,
+       "gana": 50,
+       "suma": 608.1
+      },
+      "alcista": {
+       "n": 243,
+       "media": 0.6,
+       "gana": 48,
+       "suma": 145.6
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1,
+       "gana": 51,
+       "suma": 481.3
+      },
+      "bajista": {
+       "n": 86,
+       "media": -0.22,
+       "gana": 51,
+       "suma": -18.8
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1q52mrl",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(apertura)))) + suma24h(precio",
+    "oculto": 29.7,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1624,
+     "media": 0.27,
+     "gana": 55,
+     "suma": 444.8
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1257,
+     "media": -0.08,
+     "gana": 52,
+     "suma": -105.4
+    },
+    "lab540": {
+     "n": 367,
+     "media": 1.5,
+     "gana": 63,
+     "suma": 550.3
+    },
+    "alcista": {
+     "n": 421,
+     "media": -0.33,
+     "gana": 56,
+     "suma": -139.3
+    },
+    "lateral": {
+     "n": 958,
+     "media": 0.56,
+     "gana": 55,
+     "suma": 532.8
+    },
+    "bajista": {
+     "n": 245,
+     "media": 0.21,
+     "gana": 50,
+     "suma": 51.4
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 50,
+      "suma": -268.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 345,
+      "media": 1.09,
+      "gana": 54,
+      "suma": 376.3
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 165,
+      "media": 1.67,
+      "gana": 65,
+      "suma": 276.3
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 82,
+      "media": 1.91,
+      "gana": 62,
+      "suma": 156.7
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 122,
+      "media": 0.78,
+      "gana": 59,
+      "suma": 95.4
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.2,
+       "gana": 63,
+       "suma": 319.1
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.71,
+       "gana": 63,
+       "suma": -300.5
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 63,
+       "suma": 576.8
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.17,
+       "gana": 60,
+       "suma": 42.8
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.24,
+       "gana": 60,
+       "suma": 383.4
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.56,
+       "gana": 61,
+       "suma": -237.8
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 61,
+       "suma": 579
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.17,
+       "gana": 58,
+       "suma": 42.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.27,
+       "gana": 57,
+       "suma": 436.6
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.5,
+       "gana": 57,
+       "suma": -209.1
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.61,
+       "gana": 58,
+       "suma": 579.7
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.27,
+       "gana": 53,
+       "suma": 66
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.3,
+       "gana": 48,
+       "suma": 488.5
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.34,
+       "gana": 49,
+       "suma": -142.5
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.63,
+       "gana": 48,
+       "suma": 607.9
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.09,
+       "gana": 43,
+       "suma": 23.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.31,
+       "gana": 52,
+       "suma": 506.4
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.32,
+       "gana": 54,
+       "suma": -136.6
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 53,
+       "suma": 574.3
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.28,
+       "gana": 48,
+       "suma": 68.7
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "4wgxuz",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "oculto": 29.7,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1624,
+     "media": 0.27,
+     "gana": 55,
+     "suma": 441.8
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1257,
+     "media": -0.09,
+     "gana": 52,
+     "suma": -106.9
+    },
+    "lab540": {
+     "n": 367,
+     "media": 1.5,
+     "gana": 63,
+     "suma": 548.7
+    },
+    "alcista": {
+     "n": 421,
+     "media": -0.33,
+     "gana": 56,
+     "suma": -140.8
+    },
+    "lateral": {
+     "n": 958,
+     "media": 0.55,
+     "gana": 55,
+     "suma": 531.2
+    },
+    "bajista": {
+     "n": 245,
+     "media": 0.21,
+     "gana": 50,
+     "suma": 51.4
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 50,
+      "suma": -268.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 345,
+      "media": 1.09,
+      "gana": 54,
+      "suma": 374.8
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 165,
+      "media": 1.67,
+      "gana": 65,
+      "suma": 274.8
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 82,
+      "media": 1.91,
+      "gana": 62,
+      "suma": 156.7
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 122,
+      "media": 0.78,
+      "gana": 59,
+      "suma": 95.3
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.2,
+       "gana": 63,
+       "suma": 317.3
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.71,
+       "gana": 63,
+       "suma": -300.5
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 63,
+       "suma": 575
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.17,
+       "gana": 60,
+       "suma": 42.8
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.24,
+       "gana": 60,
+       "suma": 395.8
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.55,
+       "gana": 61,
+       "suma": -231.4
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.61,
+       "gana": 61,
+       "suma": 585
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.17,
+       "gana": 58,
+       "suma": 42.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1624,
+       "media": 0.27,
+       "gana": 57,
+       "suma": 433.6
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.5,
+       "gana": 57,
+       "suma": -210.6
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 58,
+       "suma": 578.1
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.27,
+       "gana": 53,
+       "suma": 66
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.29,
+       "gana": 47,
+       "suma": 477.6
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.34,
+       "gana": 49,
+       "suma": -144
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.62,
+       "gana": 48,
+       "suma": 598.6
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.09,
+       "gana": 43,
+       "suma": 23.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1624,
+       "media": 0.31,
+       "gana": 52,
+       "suma": 503.4
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.33,
+       "gana": 54,
+       "suma": -138.1
+      },
+      "lateral": {
+       "n": 958,
+       "media": 0.6,
+       "gana": 53,
+       "suma": 572.8
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.28,
+       "gana": 48,
+       "suma": 68.7
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1s4xcdb",
+    "nom": "🧠 Corto tras tirón del Bitcoin",
+    "oculto": 30.2,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 579,
+     "media": 0.16,
+     "gana": 57,
+     "suma": 92.8
+    },
+    "anteriorConUmbralReciente": {
+     "n": 326,
+     "media": -1.29,
+     "gana": 47,
+     "suma": -421.6
+    },
+    "lab540": {
+     "n": 253,
+     "media": 2.03,
+     "gana": 70,
+     "suma": 514.4
+    },
+    "alcista": {
+     "n": 134,
+     "media": -2.34,
+     "gana": 49,
+     "suma": -313.6
+    },
+    "lateral": {
+     "n": 368,
+     "media": 0.64,
+     "gana": 57,
+     "suma": 237.1
+    },
+    "bajista": {
+     "n": 77,
+     "media": 2.2,
+     "gana": 70,
+     "suma": 169.2
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 114,
+      "media": -0.07,
+      "gana": 48,
+      "suma": -8.5
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 105,
+      "media": -2.84,
+      "gana": 44,
+      "suma": -297.7
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 102,
+      "media": -1.28,
+      "gana": 48,
+      "suma": -130.8
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 83,
+      "media": 2.15,
+      "gana": 67,
+      "suma": 178.8
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 86,
+      "media": 3.13,
+      "gana": 77,
+      "suma": 269.1
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 89,
+      "media": 0.92,
+      "gana": 65,
+      "suma": 82
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 579,
+       "media": 0.19,
+       "gana": 67,
+       "suma": 109.5
+      },
+      "alcista": {
+       "n": 134,
+       "media": -1.05,
+       "gana": 69,
+       "suma": -140
+      },
+      "lateral": {
+       "n": 368,
+       "media": 0.53,
+       "gana": 64,
+       "suma": 194.3
+      },
+      "bajista": {
+       "n": 77,
+       "media": 0.72,
+       "gana": 78,
+       "suma": 55.3
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 579,
+       "media": 0.19,
+       "gana": 65,
+       "suma": 111.5
+      },
+      "alcista": {
+       "n": 134,
+       "media": -1.42,
+       "gana": 64,
+       "suma": -190.7
+      },
+      "lateral": {
+       "n": 368,
+       "media": 0.6,
+       "gana": 63,
+       "suma": 221
+      },
+      "bajista": {
+       "n": 77,
+       "media": 1.05,
+       "gana": 78,
+       "suma": 81.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 579,
+       "media": 0.15,
+       "gana": 60,
+       "suma": 86.5
+      },
+      "alcista": {
+       "n": 134,
+       "media": -2.26,
+       "gana": 54,
+       "suma": -303.5
+      },
+      "lateral": {
+       "n": 368,
+       "media": 0.62,
+       "gana": 60,
+       "suma": 228.9
+      },
+      "bajista": {
+       "n": 77,
+       "media": 2.09,
+       "gana": 73,
+       "suma": 161.1
+      },
+      "semestresNeg": 3
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 579,
+       "media": 0.03,
+       "gana": 48,
+       "suma": 19
+      },
+      "alcista": {
+       "n": 134,
+       "media": -1.62,
+       "gana": 38,
+       "suma": -216.7
+      },
+      "lateral": {
+       "n": 368,
+       "media": 0.5,
+       "gana": 51,
+       "suma": 185
+      },
+      "bajista": {
+       "n": 77,
+       "media": 0.66,
+       "gana": 52,
+       "suma": 50.7
+      },
+      "semestresNeg": 3
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 579,
+       "media": 0.11,
+       "gana": 54,
+       "suma": 65.6
+      },
+      "alcista": {
+       "n": 134,
+       "media": -1.9,
+       "gana": 46,
+       "suma": -254
+      },
+      "lateral": {
+       "n": 368,
+       "media": 0.52,
+       "gana": 56,
+       "suma": 192.6
+      },
+      "bajista": {
+       "n": 77,
+       "media": 1.65,
+       "gana": 62,
+       "suma": 126.9
+      },
+      "semestresNeg": 3
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "17gootl",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(máximo)))) + suma24h(precio)",
+    "oculto": 20.9,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1615,
+     "media": 0.3,
+     "gana": 54,
+     "suma": 486.3
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1251,
+     "media": -0.05,
+     "gana": 52,
+     "suma": -66.8
+    },
+    "lab540": {
+     "n": 364,
+     "media": 1.52,
+     "gana": 62,
+     "suma": 553.1
+    },
+    "alcista": {
+     "n": 418,
+     "media": -0.54,
+     "gana": 56,
+     "suma": -227.1
+    },
+    "lateral": {
+     "n": 951,
+     "media": 0.61,
+     "gana": 55,
+     "suma": 579
+    },
+    "bajista": {
+     "n": 246,
+     "media": 0.55,
+     "gana": 51,
+     "suma": 134.4
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 51,
+      "suma": -266.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 339,
+      "media": 1.19,
+      "gana": 54,
+      "suma": 402.2
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 162,
+      "media": 1.79,
+      "gana": 66,
+      "suma": 289.6
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 79,
+      "media": 2.22,
+      "gana": 63,
+      "suma": 175.7
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 125,
+      "media": 0.61,
+      "gana": 56,
+      "suma": 76.4
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1615,
+       "media": 0.23,
+       "gana": 62,
+       "suma": 377.7
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.77,
+       "gana": 63,
+       "suma": -323.4
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.64,
+       "gana": 63,
+       "suma": 606.6
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.38,
+       "gana": 60,
+       "suma": 94.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1615,
+       "media": 0.27,
+       "gana": 60,
+       "suma": 439
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.66,
+       "gana": 61,
+       "suma": -275.5
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.66,
+       "gana": 60,
+       "suma": 626.8
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.36,
+       "gana": 59,
+       "suma": 87.8
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1615,
+       "media": 0.28,
+       "gana": 57,
+       "suma": 451.7
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.62,
+       "gana": 57,
+       "suma": -260.4
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.63,
+       "gana": 57,
+       "suma": 598.6
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.46,
+       "gana": 54,
+       "suma": 113.6
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1615,
+       "media": 0.33,
+       "gana": 47,
+       "suma": 524.9
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.52,
+       "gana": 48,
+       "suma": -215.5
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.7,
+       "gana": 48,
+       "suma": 662.9
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.31,
+       "gana": 43,
+       "suma": 77.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1615,
+       "media": 0.33,
+       "gana": 52,
+       "suma": 535.6
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.51,
+       "gana": 54,
+       "suma": -214.2
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.67,
+       "gana": 52,
+       "suma": 636
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.46,
+       "gana": 48,
+       "suma": 113.9
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "e3stz8",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(mínimo)))) + suma24h(precio))",
+    "oculto": 27.7,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1622,
+     "media": 0.26,
+     "gana": 55,
+     "suma": 424.7
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1256,
+     "media": -0.09,
+     "gana": 52,
+     "suma": -107.2
+    },
+    "lab540": {
+     "n": 366,
+     "media": 1.45,
+     "gana": 62,
+     "suma": 531.8
+    },
+    "alcista": {
+     "n": 420,
+     "media": -0.34,
+     "gana": 56,
+     "suma": -143.7
+    },
+    "lateral": {
+     "n": 957,
+     "media": 0.55,
+     "gana": 55,
+     "suma": 521.9
+    },
+    "bajista": {
+     "n": 245,
+     "media": 0.19,
+     "gana": 49,
+     "suma": 46.5
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 50,
+      "suma": -268.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 344,
+      "media": 1.09,
+      "gana": 54,
+      "suma": 374.6
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 166,
+      "media": 1.61,
+      "gana": 64,
+      "suma": 267.4
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 79,
+      "media": 1.99,
+      "gana": 63,
+      "suma": 156.8
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 123,
+      "media": 0.7,
+      "gana": 58,
+      "suma": 85.7
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1622,
+       "media": 0.18,
+       "gana": 63,
+       "suma": 294.1
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.72,
+       "gana": 63,
+       "suma": -304
+      },
+      "lateral": {
+       "n": 957,
+       "media": 0.59,
+       "gana": 63,
+       "suma": 560.2
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.15,
+       "gana": 59,
+       "suma": 37.9
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1622,
+       "media": 0.23,
+       "gana": 60,
+       "suma": 370.2
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.55,
+       "gana": 61,
+       "suma": -229.3
+      },
+      "lateral": {
+       "n": 957,
+       "media": 0.59,
+       "gana": 61,
+       "suma": 562.3
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.15,
+       "gana": 58,
+       "suma": 37.3
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1622,
+       "media": 0.26,
+       "gana": 57,
+       "suma": 417.3
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.5,
+       "gana": 57,
+       "suma": -211.3
+      },
+      "lateral": {
+       "n": 957,
+       "media": 0.59,
+       "gana": 58,
+       "suma": 567.5
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.25,
+       "gana": 53,
+       "suma": 61.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1622,
+       "media": 0.29,
+       "gana": 48,
+       "suma": 467.1
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.36,
+       "gana": 49,
+       "suma": -153
+      },
+      "lateral": {
+       "n": 957,
+       "media": 0.63,
+       "gana": 48,
+       "suma": 601.9
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.07,
+       "gana": 42,
+       "suma": 18.2
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1622,
+       "media": 0.3,
+       "gana": 52,
+       "suma": 489.3
+      },
+      "alcista": {
+       "n": 420,
+       "media": -0.34,
+       "gana": 54,
+       "suma": -142.2
+      },
+      "lateral": {
+       "n": 957,
+       "media": 0.59,
+       "gana": 53,
+       "suma": 567.7
+      },
+      "bajista": {
+       "n": 245,
+       "media": 0.26,
+       "gana": 48,
+       "suma": 63.8
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "etria6",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(apertura)))) + suma24h(prec",
+    "oculto": 27.6,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1619,
+     "media": 0.28,
+     "gana": 55,
+     "suma": 457.6
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1256,
+     "media": -0.09,
+     "gana": 52,
+     "suma": -108.4
+    },
+    "lab540": {
+     "n": 363,
+     "media": 1.56,
+     "gana": 63,
+     "suma": 566
+    },
+    "alcista": {
+     "n": 421,
+     "media": -0.33,
+     "gana": 56,
+     "suma": -140.6
+    },
+    "lateral": {
+     "n": 952,
+     "media": 0.58,
+     "gana": 55,
+     "suma": 551.6
+    },
+    "bajista": {
+     "n": 246,
+     "media": 0.19,
+     "gana": 50,
+     "suma": 46.6
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 50,
+      "suma": -268.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 344,
+      "media": 1.09,
+      "gana": 54,
+      "suma": 373.3
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 164,
+      "media": 1.84,
+      "gana": 65,
+      "suma": 302.4
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 79,
+      "media": 1.95,
+      "gana": 63,
+      "suma": 154.2
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 122,
+      "media": 0.72,
+      "gana": 58,
+      "suma": 87.6
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1619,
+       "media": 0.2,
+       "gana": 63,
+       "suma": 319
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.72,
+       "gana": 63,
+       "suma": -304.2
+      },
+      "lateral": {
+       "n": 952,
+       "media": 0.62,
+       "gana": 64,
+       "suma": 587.8
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.14,
+       "gana": 59,
+       "suma": 35.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1619,
+       "media": 0.24,
+       "gana": 60,
+       "suma": 393
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.56,
+       "gana": 61,
+       "suma": -235.1
+      },
+      "lateral": {
+       "n": 952,
+       "media": 0.62,
+       "gana": 61,
+       "suma": 592
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.15,
+       "gana": 58,
+       "suma": 36.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1619,
+       "media": 0.27,
+       "gana": 57,
+       "suma": 444.2
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.51,
+       "gana": 57,
+       "suma": -212.9
+      },
+      "lateral": {
+       "n": 952,
+       "media": 0.63,
+       "gana": 58,
+       "suma": 597.2
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.24,
+       "gana": 53,
+       "suma": 59.9
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1619,
+       "media": 0.31,
+       "gana": 48,
+       "suma": 496.9
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.35,
+       "gana": 48,
+       "suma": -148.2
+      },
+      "lateral": {
+       "n": 952,
+       "media": 0.66,
+       "gana": 49,
+       "suma": 631.7
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.05,
+       "gana": 42,
+       "suma": 13.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1619,
+       "media": 0.32,
+       "gana": 52,
+       "suma": 517.3
+      },
+      "alcista": {
+       "n": 421,
+       "media": -0.33,
+       "gana": 54,
+       "suma": -139.1
+      },
+      "lateral": {
+       "n": 952,
+       "media": 0.63,
+       "gana": 53,
+       "suma": 597.4
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.24,
+       "gana": 48,
+       "suma": 59
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1ekpcu5",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(precio)))) + suma24h(preci",
+    "oculto": 21.5,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1614,
+     "media": 0.32,
+     "gana": 55,
+     "suma": 523.7
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1251,
+     "media": -0.05,
+     "gana": 52,
+     "suma": -66.8
+    },
+    "lab540": {
+     "n": 363,
+     "media": 1.63,
+     "gana": 63,
+     "suma": 590.5
+    },
+    "alcista": {
+     "n": 417,
+     "media": -0.52,
+     "gana": 56,
+     "suma": -217
+    },
+    "lateral": {
+     "n": 951,
+     "media": 0.64,
+     "gana": 55,
+     "suma": 610
+    },
+    "bajista": {
+     "n": 246,
+     "media": 0.53,
+     "gana": 51,
+     "suma": 130.7
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 51,
+      "suma": -266.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 339,
+      "media": 1.19,
+      "gana": 54,
+      "suma": 402.2
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 162,
+      "media": 1.94,
+      "gana": 67,
+      "suma": 314.2
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 78,
+      "media": 2.39,
+      "gana": 65,
+      "suma": 186.7
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 125,
+      "media": 0.63,
+      "gana": 56,
+      "suma": 78.1
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.26,
+       "gana": 62,
+       "suma": 419.5
+      },
+      "alcista": {
+       "n": 417,
+       "media": -0.75,
+       "gana": 63,
+       "suma": -313.4
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.66,
+       "gana": 63,
+       "suma": 629.8
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.42,
+       "gana": 60,
+       "suma": 103.1
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.3,
+       "gana": 60,
+       "suma": 484.7
+      },
+      "alcista": {
+       "n": 417,
+       "media": -0.64,
+       "gana": 61,
+       "suma": -265.6
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.69,
+       "gana": 60,
+       "suma": 657.8
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.38,
+       "gana": 59,
+       "suma": 92.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1614,
+       "media": 0.31,
+       "gana": 57,
+       "suma": 497.6
+      },
+      "alcista": {
+       "n": 417,
+       "media": -0.6,
+       "gana": 57,
+       "suma": -250.3
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.66,
+       "gana": 57,
+       "suma": 629.6
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.48,
+       "gana": 54,
+       "suma": 118.3
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1614,
+       "media": 0.35,
+       "gana": 47,
+       "suma": 559.5
+      },
+      "alcista": {
+       "n": 417,
+       "media": -0.49,
+       "gana": 48,
+       "suma": -205.4
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.72,
+       "gana": 48,
+       "suma": 686.1
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.32,
+       "gana": 43,
+       "suma": 78.7
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1614,
+       "media": 0.36,
+       "gana": 52,
+       "suma": 578
+      },
+      "alcista": {
+       "n": 417,
+       "media": -0.49,
+       "gana": 54,
+       "suma": -204.1
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.7,
+       "gana": 52,
+       "suma": 667
+      },
+      "bajista": {
+       "n": 246,
+       "media": 0.47,
+       "gana": 48,
+       "suma": 115.1
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "5fq3ts",
+    "nom": "CORTO cuando (z24h(suma4h(min3h(mínimo))) - mínimo) está por debajo de su 2 % · 48 h · stop no",
+    "oculto": 19,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1526,
+     "media": 0.59,
+     "gana": 57,
+     "suma": 894.6
+    },
+    "anteriorConUmbralReciente": {
+     "n": 958,
+     "media": 0.2,
+     "gana": 55,
+     "suma": 188.6
+    },
+    "lab540": {
+     "n": 568,
+     "media": 1.24,
+     "gana": 60,
+     "suma": 706
+    },
+    "alcista": {
+     "n": 386,
+     "media": 0.22,
+     "gana": 58,
+     "suma": 84.1
+    },
+    "lateral": {
+     "n": 919,
+     "media": 0.75,
+     "gana": 57,
+     "suma": 687.2
+    },
+    "bajista": {
+     "n": 221,
+     "media": 0.56,
+     "gana": 52,
+     "suma": 123.3
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 368,
+      "media": 0.34,
+      "gana": 57,
+      "suma": 125.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 317,
+      "media": -0.79,
+      "gana": 49,
+      "suma": -251.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 273,
+      "media": 1.15,
+      "gana": 58,
+      "suma": 314.8
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 232,
+      "media": 1.45,
+      "gana": 61,
+      "suma": 336.2
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 154,
+      "media": 1.15,
+      "gana": 60,
+      "suma": 177
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 182,
+      "media": 1.06,
+      "gana": 59,
+      "suma": 192.7
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1526,
+       "media": 0.5,
+       "gana": 66,
+       "suma": 757.7
+      },
+      "alcista": {
+       "n": 386,
+       "media": 0.5,
+       "gana": 70,
+       "suma": 192
+      },
+      "lateral": {
+       "n": 919,
+       "media": 0.6,
+       "gana": 65,
+       "suma": 549.9
+      },
+      "bajista": {
+       "n": 221,
+       "media": 0.07,
+       "gana": 62,
+       "suma": 15.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1526,
+       "media": 0.54,
+       "gana": 63,
+       "suma": 824.6
+      },
+      "alcista": {
+       "n": 386,
+       "media": 0.39,
+       "gana": 66,
+       "suma": 150
+      },
+      "lateral": {
+       "n": 919,
+       "media": 0.68,
+       "gana": 63,
+       "suma": 623.2
+      },
+      "bajista": {
+       "n": 221,
+       "media": 0.23,
+       "gana": 60,
+       "suma": 51.5
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1526,
+       "media": 0.53,
+       "gana": 59,
+       "suma": 810.8
+      },
+      "alcista": {
+       "n": 386,
+       "media": 0.29,
+       "gana": 62,
+       "suma": 112
+      },
+      "lateral": {
+       "n": 919,
+       "media": 0.7,
+       "gana": 58,
+       "suma": 638.8
+      },
+      "bajista": {
+       "n": 221,
+       "media": 0.27,
+       "gana": 56,
+       "suma": 60
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1526,
+       "media": 0.52,
+       "gana": 47,
+       "suma": 801
+      },
+      "alcista": {
+       "n": 386,
+       "media": 0.35,
+       "gana": 48,
+       "suma": 136.3
+      },
+      "lateral": {
+       "n": 919,
+       "media": 0.63,
+       "gana": 48,
+       "suma": 582.8
+      },
+      "bajista": {
+       "n": 221,
+       "media": 0.37,
+       "gana": 43,
+       "suma": 81.9
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1526,
+       "media": 0.51,
+       "gana": 53,
+       "suma": 776.7
+      },
+      "alcista": {
+       "n": 386,
+       "media": 0.12,
+       "gana": 53,
+       "suma": 46.4
+      },
+      "lateral": {
+       "n": 919,
+       "media": 0.69,
+       "gana": 54,
+       "suma": 635.7
+      },
+      "bajista": {
+       "n": 221,
+       "media": 0.43,
+       "gana": 48,
+       "suma": 94.6
+      },
+      "semestresNeg": 1
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "9tsyjn",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(precio)) + suma24h(precio)))) + suma24h(precio)",
+    "oculto": 21,
+    "dir": "CORTO",
+    "h": 48,
+    "total": {
+     "n": 1616,
+     "media": 0.3,
+     "gana": 55,
+     "suma": 477.4
+    },
+    "anteriorConUmbralReciente": {
+     "n": 1251,
+     "media": -0.05,
+     "gana": 52,
+     "suma": -66.8
+    },
+    "lab540": {
+     "n": 365,
+     "media": 1.49,
+     "gana": 62,
+     "suma": 544.2
+    },
+    "alcista": {
+     "n": 418,
+     "media": -0.53,
+     "gana": 56,
+     "suma": -222.8
+    },
+    "lateral": {
+     "n": 951,
+     "media": 0.62,
+     "gana": 55,
+     "suma": 593.2
+    },
+    "bajista": {
+     "n": 247,
+     "media": 0.43,
+     "gana": 51,
+     "suma": 106.9
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 455,
+      "media": -0.42,
+      "gana": 53,
+      "suma": -191.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 455,
+      "media": -0.59,
+      "gana": 51,
+      "suma": -266.4
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 339,
+      "media": 1.19,
+      "gana": 54,
+      "suma": 402.2
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 163,
+      "media": 1.76,
+      "gana": 66,
+      "suma": 286.3
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 78,
+      "media": 2.27,
+      "gana": 64,
+      "suma": 177
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 126,
+      "media": 0.55,
+      "gana": 56,
+      "suma": 69.4
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 1616,
+       "media": 0.23,
+       "gana": 62,
+       "suma": 375.1
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.76,
+       "gana": 63,
+       "suma": -319.3
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.65,
+       "gana": 63,
+       "suma": 620.9
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.3,
+       "gana": 60,
+       "suma": 73.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 1616,
+       "media": 0.27,
+       "gana": 60,
+       "suma": 435.2
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.65,
+       "gana": 61,
+       "suma": -271.4
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.67,
+       "gana": 60,
+       "suma": 641
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.27,
+       "gana": 58,
+       "suma": 65.6
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 1616,
+       "media": 0.27,
+       "gana": 57,
+       "suma": 444.1
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.61,
+       "gana": 57,
+       "suma": -256.1
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.64,
+       "gana": 57,
+       "suma": 612.9
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.35,
+       "gana": 53,
+       "suma": 87.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 1616,
+       "media": 0.32,
+       "gana": 47,
+       "suma": 523.6
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.51,
+       "gana": 48,
+       "suma": -211.2
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.71,
+       "gana": 48,
+       "suma": 677.2
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.23,
+       "gana": 43,
+       "suma": 57.6
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 1616,
+       "media": 0.33,
+       "gana": 52,
+       "suma": 531.7
+      },
+      "alcista": {
+       "n": 418,
+       "media": -0.5,
+       "gana": 54,
+       "suma": -209.9
+      },
+      "lateral": {
+       "n": 951,
+       "media": 0.68,
+       "gana": 52,
+       "suma": 650.3
+      },
+      "bajista": {
+       "n": 247,
+       "media": 0.37,
+       "gana": 48,
+       "suma": 91.3
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1rx1okv",
+    "nom": "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(apertura)) está por debajo de su 2 % · 72 ",
+    "oculto": 29.5,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 815,
+     "media": 1.22,
+     "gana": 59,
+     "suma": 992.4
+    },
+    "anteriorConUmbralReciente": {
+     "n": 659,
+     "media": 0.66,
+     "gana": 55,
+     "suma": 437.9
+    },
+    "lab540": {
+     "n": 156,
+     "media": 3.55,
+     "gana": 75,
+     "suma": 554.4
+    },
+    "alcista": {
+     "n": 249,
+     "media": 1.03,
+     "gana": 58,
+     "suma": 256.9
+    },
+    "lateral": {
+     "n": 482,
+     "media": 1.45,
+     "gana": 59,
+     "suma": 700.2
+    },
+    "bajista": {
+     "n": 84,
+     "media": 0.42,
+     "gana": 60,
+     "suma": 35.3
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 296,
+      "media": 0.14,
+      "gana": 53,
+      "suma": 41.8
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 234,
+      "media": 0.04,
+      "gana": 52,
+      "suma": 8.8
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 128,
+      "media": 3.23,
+      "gana": 65,
+      "suma": 412.9
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 84,
+      "media": 4.71,
+      "gana": 80,
+      "suma": 395.5
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 34,
+      "media": 3.09,
+      "gana": 74,
+      "suma": 104.9
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.73,
+      "gana": 64,
+      "suma": 28.5
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 815,
+       "media": 0.84,
+       "gana": 74,
+       "suma": 687
+      },
+      "alcista": {
+       "n": 249,
+       "media": 1.07,
+       "gana": 78,
+       "suma": 266.4
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.96,
+       "gana": 74,
+       "suma": 462.8
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.5,
+       "gana": 65,
+       "suma": -42.3
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 815,
+       "media": 0.92,
+       "gana": 71,
+       "suma": 750.2
+      },
+      "alcista": {
+       "n": 249,
+       "media": 1.11,
+       "gana": 73,
+       "suma": 275.1
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.02,
+       "gana": 71,
+       "suma": 489.9
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.18,
+       "gana": 67,
+       "suma": -14.8
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 815,
+       "media": 1.16,
+       "gana": 65,
+       "suma": 947.8
+      },
+      "alcista": {
+       "n": 249,
+       "media": 1.26,
+       "gana": 65,
+       "suma": 314.6
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.32,
+       "gana": 65,
+       "suma": 637.2
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.05,
+       "gana": 61,
+       "suma": -3.9
+      },
+      "semestresNeg": 0
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 815,
+       "media": 0.72,
+       "gana": 42,
+       "suma": 584.3
+      },
+      "alcista": {
+       "n": 249,
+       "media": 0.97,
+       "gana": 45,
+       "suma": 241
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.8,
+       "gana": 41,
+       "suma": 385.9
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.51,
+       "gana": 38,
+       "suma": -42.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 815,
+       "media": 0.91,
+       "gana": 51,
+       "suma": 743.5
+      },
+      "alcista": {
+       "n": 249,
+       "media": 1.12,
+       "gana": 51,
+       "suma": 277.7
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.02,
+       "gana": 51,
+       "suma": 490.7
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.3,
+       "gana": 50,
+       "suma": -24.9
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "132i2rm",
+    "nom": "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema48h(media6h(precio))) está por debajo de su 2 % · 72 h ",
+    "oculto": 21.2,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 812,
+     "media": 1.07,
+     "gana": 58,
+     "suma": 869.5
+    },
+    "anteriorConUmbralReciente": {
+     "n": 657,
+     "media": 0.57,
+     "gana": 55,
+     "suma": 372.7
+    },
+    "lab540": {
+     "n": 155,
+     "media": 3.21,
+     "gana": 70,
+     "suma": 496.8
+    },
+    "alcista": {
+     "n": 242,
+     "media": 0.42,
+     "gana": 56,
+     "suma": 102.8
+    },
+    "lateral": {
+     "n": 485,
+     "media": 1.51,
+     "gana": 58,
+     "suma": 734.7
+    },
+    "bajista": {
+     "n": 85,
+     "media": 0.38,
+     "gana": 58,
+     "suma": 32.1
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 297,
+      "media": 0.25,
+      "gana": 54,
+      "suma": 74.2
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 236,
+      "media": -0.17,
+      "gana": 53,
+      "suma": -41.2
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 123,
+      "media": 2.97,
+      "gana": 61,
+      "suma": 365.3
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 85,
+      "media": 4.16,
+      "gana": 73,
+      "suma": 353.6
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 32,
+      "media": 3.4,
+      "gana": 75,
+      "suma": 108.9
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.23,
+      "gana": 56,
+      "suma": 8.8
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 812,
+       "media": 0.64,
+       "gana": 72,
+       "suma": 521.4
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.68,
+       "gana": 78,
+       "suma": 164.9
+      },
+      "lateral": {
+       "n": 485,
+       "media": 0.86,
+       "gana": 71,
+       "suma": 416.9
+      },
+      "bajista": {
+       "n": 85,
+       "media": -0.71,
+       "gana": 65,
+       "suma": -60.5
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 812,
+       "media": 0.76,
+       "gana": 69,
+       "suma": 618.9
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.71,
+       "gana": 71,
+       "suma": 172.4
+      },
+      "lateral": {
+       "n": 485,
+       "media": 0.92,
+       "gana": 69,
+       "suma": 445.7
+      },
+      "bajista": {
+       "n": 85,
+       "media": 0.01,
+       "gana": 68,
+       "suma": 0.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 812,
+       "media": 0.97,
+       "gana": 63,
+       "suma": 785
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.72,
+       "gana": 63,
+       "suma": 175.3
+      },
+      "lateral": {
+       "n": 485,
+       "media": 1.25,
+       "gana": 63,
+       "suma": 604.9
+      },
+      "bajista": {
+       "n": 85,
+       "media": 0.06,
+       "gana": 62,
+       "suma": 4.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 812,
+       "media": 0.67,
+       "gana": 42,
+       "suma": 543
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.5,
+       "gana": 43,
+       "suma": 121
+      },
+      "lateral": {
+       "n": 485,
+       "media": 0.98,
+       "gana": 42,
+       "suma": 473.8
+      },
+      "bajista": {
+       "n": 85,
+       "media": -0.61,
+       "gana": 38,
+       "suma": -51.9
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 812,
+       "media": 0.79,
+       "gana": 49,
+       "suma": 640.7
+      },
+      "alcista": {
+       "n": 242,
+       "media": 0.45,
+       "gana": 47,
+       "suma": 109.3
+      },
+      "lateral": {
+       "n": 485,
+       "media": 1.13,
+       "gana": 51,
+       "suma": 549.9
+      },
+      "bajista": {
+       "n": 85,
+       "media": -0.22,
+       "gana": 49,
+       "suma": -18.5
+      },
+      "semestresNeg": 1
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1wvqt0q",
+    "nom": "LARGO cuando (min72h((Bitcoin mayor mínimo)) + (mínimo / min3h(Bitcoin))) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": -23.7,
+    "dir": "LARGO",
+    "h": 72,
+    "total": {
+     "n": 626,
+     "media": 1.04,
+     "gana": 49,
+     "suma": 653.1
+    },
+    "anteriorConUmbralReciente": {
+     "n": 236,
+     "media": 1.08,
+     "gana": 47,
+     "suma": 253.8
+    },
+    "lab540": {
+     "n": 390,
+     "media": 1.02,
+     "gana": 49,
+     "suma": 399.3
+    },
+    "alcista": {
+     "n": 144,
+     "media": 3.65,
+     "gana": 54,
+     "suma": 526.2
+    },
+    "lateral": {
+     "n": 340,
+     "media": 0.03,
+     "gana": 45,
+     "suma": 10.8
+    },
+    "bajista": {
+     "n": 142,
+     "media": 0.82,
+     "gana": 51,
+     "suma": 116.1
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 99,
+      "media": 0.32,
+      "gana": 39,
+      "suma": 32
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 80,
+      "media": 2.52,
+      "gana": 55,
+      "suma": 201.7
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 55,
+      "media": -0.01,
+      "gana": 47,
+      "suma": -0.5
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 41,
+      "media": 3.08,
+      "gana": 71,
+      "suma": 126.1
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 81,
+      "media": 2.82,
+      "gana": 64,
+      "suma": 228.8
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 270,
+      "media": 0.24,
+      "gana": 42,
+      "suma": 65.1
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 626,
+       "media": 0.47,
+       "gana": 56,
+       "suma": 294
+      },
+      "alcista": {
+       "n": 144,
+       "media": 2.12,
+       "gana": 63,
+       "suma": 305.5
+      },
+      "lateral": {
+       "n": 340,
+       "media": 0.03,
+       "gana": 53,
+       "suma": 11.4
+      },
+      "bajista": {
+       "n": 142,
+       "media": -0.16,
+       "gana": 59,
+       "suma": -22.9
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 626,
+       "media": 0.71,
+       "gana": 53,
+       "suma": 447.5
+      },
+      "alcista": {
+       "n": 144,
+       "media": 2.79,
+       "gana": 60,
+       "suma": 402.4
+      },
+      "lateral": {
+       "n": 340,
+       "media": -0.1,
+       "gana": 48,
+       "suma": -34.2
+      },
+      "bajista": {
+       "n": 142,
+       "media": 0.56,
+       "gana": 56,
+       "suma": 79.3
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 626,
+       "media": 0.86,
+       "gana": 50,
+       "suma": 536.8
+      },
+      "alcista": {
+       "n": 144,
+       "media": 3.29,
+       "gana": 56,
+       "suma": 473.3
+      },
+      "lateral": {
+       "n": 340,
+       "media": -0.06,
+       "gana": 46,
+       "suma": -20.2
+      },
+      "bajista": {
+       "n": 142,
+       "media": 0.59,
+       "gana": 51,
+       "suma": 83.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 626,
+       "media": 0.87,
+       "gana": 41,
+       "suma": 546.8
+      },
+      "alcista": {
+       "n": 144,
+       "media": 3.09,
+       "gana": 46,
+       "suma": 445.4
+      },
+      "lateral": {
+       "n": 340,
+       "media": -0.05,
+       "gana": 39,
+       "suma": -18.2
+      },
+      "bajista": {
+       "n": 142,
+       "media": 0.84,
+       "gana": 42,
+       "suma": 119.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 626,
+       "media": 0.96,
+       "gana": 46,
+       "suma": 599.2
+      },
+      "alcista": {
+       "n": 144,
+       "media": 3.45,
+       "gana": 51,
+       "suma": 497.3
+      },
+      "lateral": {
+       "n": 340,
+       "media": -0.08,
+       "gana": 43,
+       "suma": -27.7
+      },
+      "bajista": {
+       "n": 142,
+       "media": 0.91,
+       "gana": 49,
+       "suma": 129.7
+      },
+      "semestresNeg": 0
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "fxhf5d",
+    "nom": "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h ",
+    "oculto": 17.2,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 814,
+     "media": 1.22,
+     "gana": 59,
+     "suma": 992.9
+    },
+    "anteriorConUmbralReciente": {
+     "n": 658,
+     "media": 0.69,
+     "gana": 55,
+     "suma": 454
+    },
+    "lab540": {
+     "n": 156,
+     "media": 3.45,
+     "gana": 76,
+     "suma": 538.9
+    },
+    "alcista": {
+     "n": 248,
+     "media": 1.01,
+     "gana": 57,
+     "suma": 250.6
+    },
+    "lateral": {
+     "n": 482,
+     "media": 1.42,
+     "gana": 60,
+     "suma": 683
+    },
+    "bajista": {
+     "n": 84,
+     "media": 0.71,
+     "gana": 61,
+     "suma": 59.3
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 296,
+      "media": 0.16,
+      "gana": 53,
+      "suma": 48.6
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 234,
+      "media": 0.07,
+      "gana": 53,
+      "suma": 16.3
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 127,
+      "media": 3.26,
+      "gana": 65,
+      "suma": 414.6
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 84,
+      "media": 4.58,
+      "gana": 79,
+      "suma": 385
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 34,
+      "media": 3.03,
+      "gana": 71,
+      "suma": 102.9
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.65,
+      "gana": 72,
+      "suma": 25.5
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 814,
+       "media": 0.81,
+       "gana": 74,
+       "suma": 660.6
+      },
+      "alcista": {
+       "n": 248,
+       "media": 0.93,
+       "gana": 78,
+       "suma": 230.5
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.92,
+       "gana": 72,
+       "suma": 441.8
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.14,
+       "gana": 67,
+       "suma": -11.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 814,
+       "media": 0.88,
+       "gana": 71,
+       "suma": 719.2
+      },
+      "alcista": {
+       "n": 248,
+       "media": 1.06,
+       "gana": 74,
+       "suma": 262.9
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.91,
+       "gana": 70,
+       "suma": 438.7
+      },
+      "bajista": {
+       "n": 84,
+       "media": 0.21,
+       "gana": 69,
+       "suma": 17.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 814,
+       "media": 1.08,
+       "gana": 64,
+       "suma": 880.8
+      },
+      "alcista": {
+       "n": 248,
+       "media": 1.18,
+       "gana": 64,
+       "suma": 292.3
+      },
+      "lateral": {
+       "n": 482,
+       "media": 1.17,
+       "gana": 65,
+       "suma": 564.9
+      },
+      "bajista": {
+       "n": 84,
+       "media": 0.28,
+       "gana": 62,
+       "suma": 23.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 814,
+       "media": 0.79,
+       "gana": 43,
+       "suma": 644.5
+      },
+      "alcista": {
+       "n": 248,
+       "media": 1.01,
+       "gana": 44,
+       "suma": 249.9
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.84,
+       "gana": 43,
+       "suma": 406.9
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.15,
+       "gana": 39,
+       "suma": -12.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 814,
+       "media": 0.92,
+       "gana": 51,
+       "suma": 750.6
+      },
+      "alcista": {
+       "n": 248,
+       "media": 1.16,
+       "gana": 51,
+       "suma": 286.5
+      },
+      "lateral": {
+       "n": 482,
+       "media": 0.97,
+       "gana": 51,
+       "suma": 468.4
+      },
+      "bajista": {
+       "n": 84,
+       "media": -0.05,
+       "gana": 51,
+       "suma": -4.4
+      },
+      "semestresNeg": 3
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1t65rlh",
+    "nom": "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema12h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": 16.5,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 819,
+     "media": 1.27,
+     "gana": 59,
+     "suma": 1038.9
+    },
+    "anteriorConUmbralReciente": {
+     "n": 661,
+     "media": 0.72,
+     "gana": 55,
+     "suma": 476.9
+    },
+    "lab540": {
+     "n": 158,
+     "media": 3.56,
+     "gana": 74,
+     "suma": 562.1
+    },
+    "alcista": {
+     "n": 247,
+     "media": 0.72,
+     "gana": 57,
+     "suma": 178.9
+    },
+    "lateral": {
+     "n": 489,
+     "media": 1.57,
+     "gana": 59,
+     "suma": 765.5
+    },
+    "bajista": {
+     "n": 83,
+     "media": 1.14,
+     "gana": 60,
+     "suma": 94.5
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 298,
+      "media": 0.31,
+      "gana": 54,
+      "suma": 92.1
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 234,
+      "media": 0.05,
+      "gana": 53,
+      "suma": 11.5
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 128,
+      "media": 3.12,
+      "gana": 64,
+      "suma": 398.8
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 86,
+      "media": 4.51,
+      "gana": 78,
+      "suma": 388.3
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 36,
+      "media": 3.61,
+      "gana": 72,
+      "suma": 129.9
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 37,
+      "media": 0.5,
+      "gana": 65,
+      "suma": 18.4
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 0.88,
+       "gana": 74,
+       "suma": 723.4
+      },
+      "alcista": {
+       "n": 247,
+       "media": 0.94,
+       "gana": 81,
+       "suma": 231.6
+      },
+      "lateral": {
+       "n": 489,
+       "media": 0.92,
+       "gana": 72,
+       "suma": 450.6
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.5,
+       "gana": 67,
+       "suma": 41.2
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 1.01,
+       "gana": 71,
+       "suma": 825.6
+      },
+      "alcista": {
+       "n": 247,
+       "media": 1.05,
+       "gana": 74,
+       "suma": 259.5
+      },
+      "lateral": {
+       "n": 489,
+       "media": 1.05,
+       "gana": 70,
+       "suma": 512.3
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.65,
+       "gana": 69,
+       "suma": 53.7
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 1.3,
+       "gana": 65,
+       "suma": 1061.4
+      },
+      "alcista": {
+       "n": 247,
+       "media": 1.27,
+       "gana": 66,
+       "suma": 313.9
+      },
+      "lateral": {
+       "n": 489,
+       "media": 1.4,
+       "gana": 65,
+       "suma": 686.4
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.74,
+       "gana": 61,
+       "suma": 61.2
+      },
+      "semestresNeg": 0
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 819,
+       "media": 0.84,
+       "gana": 43,
+       "suma": 691.2
+      },
+      "alcista": {
+       "n": 247,
+       "media": 1.05,
+       "gana": 46,
+       "suma": 258.2
+      },
+      "lateral": {
+       "n": 489,
+       "media": 0.8,
+       "gana": 42,
+       "suma": 390.6
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.51,
+       "gana": 42,
+       "suma": 42.4
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 819,
+       "media": 0.97,
+       "gana": 51,
+       "suma": 793.1
+      },
+      "alcista": {
+       "n": 247,
+       "media": 1.01,
+       "gana": 51,
+       "suma": 250.6
+      },
+      "lateral": {
+       "n": 489,
+       "media": 1.06,
+       "gana": 51,
+       "suma": 518.8
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.28,
+       "gana": 51,
+       "suma": 23.6
+      },
+      "semestresNeg": 1
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "54o9ji",
+    "nom": "CORTO cuando ((min24h(máximo) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": 14.1,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 816,
+     "media": 1.24,
+     "gana": 59,
+     "suma": 1009.8
+    },
+    "anteriorConUmbralReciente": {
+     "n": 657,
+     "media": 0.69,
+     "gana": 55,
+     "suma": 454.9
+    },
+    "lab540": {
+     "n": 159,
+     "media": 3.49,
+     "gana": 75,
+     "suma": 555
+    },
+    "alcista": {
+     "n": 246,
+     "media": 0.98,
+     "gana": 57,
+     "suma": 241.4
+    },
+    "lateral": {
+     "n": 487,
+     "media": 1.44,
+     "gana": 60,
+     "suma": 701.7
+    },
+    "bajista": {
+     "n": 83,
+     "media": 0.8,
+     "gana": 60,
+     "suma": 66.7
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 295,
+      "media": 0.2,
+      "gana": 53,
+      "suma": 59
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 234,
+      "media": 0.02,
+      "gana": 52,
+      "suma": 4.5
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 127,
+      "media": 3.28,
+      "gana": 65,
+      "suma": 416.9
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 84,
+      "media": 4.65,
+      "gana": 77,
+      "suma": 390.3
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 37,
+      "media": 2.87,
+      "gana": 70,
+      "suma": 106.3
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.84,
+      "gana": 72,
+      "suma": 32.8
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 816,
+       "media": 0.76,
+       "gana": 73,
+       "suma": 623.7
+      },
+      "alcista": {
+       "n": 246,
+       "media": 0.83,
+       "gana": 78,
+       "suma": 204
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.89,
+       "gana": 72,
+       "suma": 433.3
+      },
+      "bajista": {
+       "n": 83,
+       "media": -0.16,
+       "gana": 65,
+       "suma": -13.6
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 816,
+       "media": 0.86,
+       "gana": 71,
+       "suma": 700.7
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.01,
+       "gana": 74,
+       "suma": 247.9
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.91,
+       "gana": 70,
+       "suma": 441.4
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.14,
+       "gana": 67,
+       "suma": 11.4
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 816,
+       "media": 1.08,
+       "gana": 64,
+       "suma": 884.6
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.13,
+       "gana": 64,
+       "suma": 277.3
+      },
+      "lateral": {
+       "n": 487,
+       "media": 1.19,
+       "gana": 64,
+       "suma": 580.1
+      },
+      "bajista": {
+       "n": 83,
+       "media": 0.33,
+       "gana": 60,
+       "suma": 27.2
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 816,
+       "media": 0.78,
+       "gana": 43,
+       "suma": 637.1
+      },
+      "alcista": {
+       "n": 246,
+       "media": 0.96,
+       "gana": 44,
+       "suma": 237.1
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.83,
+       "gana": 43,
+       "suma": 404.5
+      },
+      "bajista": {
+       "n": 83,
+       "media": -0.05,
+       "gana": 41,
+       "suma": -4.5
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 816,
+       "media": 0.93,
+       "gana": 51,
+       "suma": 758.1
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.15,
+       "gana": 51,
+       "suma": 283
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.99,
+       "gana": 51,
+       "suma": 481.4
+      },
+      "bajista": {
+       "n": 83,
+       "media": -0.07,
+       "gana": 51,
+       "suma": -6.2
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   },
+   {
+    "k": "1d9kxe6",
+    "nom": "CORTO cuando ((min12h(precio) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "oculto": 14.1,
+    "dir": "CORTO",
+    "h": 72,
+    "total": {
+     "n": 819,
+     "media": 1.27,
+     "gana": 59,
+     "suma": 1042
+    },
+    "anteriorConUmbralReciente": {
+     "n": 658,
+     "media": 0.72,
+     "gana": 55,
+     "suma": 473.2
+    },
+    "lab540": {
+     "n": 161,
+     "media": 3.53,
+     "gana": 76,
+     "suma": 568.8
+    },
+    "alcista": {
+     "n": 246,
+     "media": 0.96,
+     "gana": 57,
+     "suma": 235.8
+    },
+    "lateral": {
+     "n": 487,
+     "media": 1.43,
+     "gana": 59,
+     "suma": 696.8
+    },
+    "bajista": {
+     "n": 86,
+     "media": 1.27,
+     "gana": 64,
+     "suma": 109.3
+    },
+    "semestres": [
+     {
+      "desde": "2023-12",
+      "btc": 48,
+      "n": 295,
+      "media": 0.2,
+      "gana": 53,
+      "suma": 59
+     },
+     {
+      "desde": "2024-06",
+      "btc": 52,
+      "n": 235,
+      "media": 0.05,
+      "gana": 53,
+      "suma": 11.6
+     },
+     {
+      "desde": "2024-12",
+      "btc": 6,
+      "n": 127,
+      "media": 3.29,
+      "gana": 65,
+      "suma": 417.5
+     },
+     {
+      "desde": "2025-06",
+      "btc": -15,
+      "n": 85,
+      "media": 4.94,
+      "gana": 79,
+      "suma": 419.6
+     },
+     {
+      "desde": "2025-12",
+      "btc": -28,
+      "n": 38,
+      "media": 2.67,
+      "gana": 71,
+      "suma": 101.5
+     },
+     {
+      "desde": "2026-06",
+      "btc": -30,
+      "n": 39,
+      "media": 0.84,
+      "gana": 72,
+      "suma": 32.8
+     }
+    ],
+    "protege": [
+     {
+      "act": 0.03,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 0.83,
+       "gana": 74,
+       "suma": 682.5
+      },
+      "alcista": {
+       "n": 246,
+       "media": 0.87,
+       "gana": 78,
+       "suma": 213
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.93,
+       "gana": 72,
+       "suma": 451.4
+      },
+      "bajista": {
+       "n": 86,
+       "media": 0.21,
+       "gana": 67,
+       "suma": 18
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.04,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 0.94,
+       "gana": 71,
+       "suma": 766.5
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.04,
+       "gana": 74,
+       "suma": 254.8
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.96,
+       "gana": 70,
+       "suma": 465.3
+      },
+      "bajista": {
+       "n": 86,
+       "media": 0.54,
+       "gana": 71,
+       "suma": 46.4
+      },
+      "semestresNeg": 1
+     },
+     {
+      "act": 0.06,
+      "dev": 0.5,
+      "total": {
+       "n": 819,
+       "media": 1.15,
+       "gana": 64,
+       "suma": 944.5
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.15,
+       "gana": 64,
+       "suma": 284.1
+      },
+      "lateral": {
+       "n": 487,
+       "media": 1.21,
+       "gana": 64,
+       "suma": 588.7
+      },
+      "bajista": {
+       "n": 86,
+       "media": 0.83,
+       "gana": 64,
+       "suma": 71.7
+      },
+      "semestresNeg": 0
+     },
+     {
+      "act": 0.03,
+      "dev": 1,
+      "total": {
+       "n": 819,
+       "media": 0.86,
+       "gana": 43,
+       "suma": 701.4
+      },
+      "alcista": {
+       "n": 246,
+       "media": 0.92,
+       "gana": 43,
+       "suma": 226.2
+      },
+      "lateral": {
+       "n": 487,
+       "media": 0.89,
+       "gana": 43,
+       "suma": 435.6
+      },
+      "bajista": {
+       "n": 86,
+       "media": 0.46,
+       "gana": 42,
+       "suma": 39.7
+      },
+      "semestresNeg": 2
+     },
+     {
+      "act": 0.05,
+      "dev": 1,
+      "total": {
+       "n": 819,
+       "media": 0.98,
+       "gana": 51,
+       "suma": 799.2
+      },
+      "alcista": {
+       "n": 246,
+       "media": 1.12,
+       "gana": 51,
+       "suma": 276.7
+      },
+      "lateral": {
+       "n": 487,
+       "media": 1.01,
+       "gana": 51,
+       "suma": 490.5
+      },
+      "bajista": {
+       "n": 86,
+       "media": 0.37,
+       "gana": 52,
+       "suma": 32.1
+      },
+      "semestresNeg": 2
+     }
+    ],
+    "escala": {
+     "dolares": false,
+     "btcSuelto": false
+    }
+   }
+  ]
+ },
+ "costes": {
+  "fills": 73,
+  "comision": 0.045,
+  "abre": {
+   "n": 35,
+   "media": 0.029,
+   "mediana": 0.045
+  },
+  "cierra": {
+   "n": 28,
+   "media": 0.313,
+   "mediana": 0.016
+  },
+  "porLadoReal": 0.075,
+  "porLadoLab": 0.095,
+  "veredicto": "el laboratorio es prudente: lo real cuesta menos"
+ },
+ "criptos": {
+  "analizadas": 29,
+  "muestraMax": 45,
+  "elegiblesPorVolumen": 43,
+  "lab": 28,
+  "nuevas": 1,
+  "metodos": [
+   {
+    "k": "9az6pk",
+    "nom": "CORTO cuando (((cambio6h(precio) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "todas": {
+     "n": 486,
+     "media": 1.44,
+     "gana": 62,
+     "suma": 698.7
+    }
+   },
+   {
+    "k": "zil6i6",
+    "nom": "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(máximo)) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 264,
+     "media": 2.82,
+     "gana": 69,
+     "suma": 745.5
+    }
+   },
+   {
+    "k": "srp4ag",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(precio)))) + suma24h(precio)",
+    "todas": {
+     "n": 488,
+     "media": 1.53,
+     "gana": 61,
+     "suma": 746.8
+    }
+   },
+   {
+    "k": "2xt2vn",
+    "nom": "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 265,
+     "media": 2.79,
+     "gana": 69,
+     "suma": 739
+    }
+   },
+   {
+    "k": "1q52mrl",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(apertura)))) + suma24h(precio",
+    "todas": {
+     "n": 486,
+     "media": 1.5,
+     "gana": 62,
+     "suma": 730.3
+    }
+   },
+   {
+    "k": "4wgxuz",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "todas": {
+     "n": 486,
+     "media": 1.5,
+     "gana": 62,
+     "suma": 730.3
+    }
+   },
+   {
+    "k": "1s4xcdb",
+    "nom": "🧠 Corto tras tirón del Bitcoin",
+    "todas": {
+     "n": 290,
+     "media": 2.17,
+     "gana": 64,
+     "suma": 629.4
+    }
+   },
+   {
+    "k": "17gootl",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(máximo)))) + suma24h(precio)",
+    "todas": {
+     "n": 491,
+     "media": 1.49,
+     "gana": 61,
+     "suma": 733.9
+    }
+   },
+   {
+    "k": "e3stz8",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(mínimo)))) + suma24h(precio))",
+    "todas": {
+     "n": 485,
+     "media": 1.47,
+     "gana": 61,
+     "suma": 712.5
+    }
+   },
+   {
+    "k": "etria6",
+    "nom": "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(apertura)))) + suma24h(prec",
+    "todas": {
+     "n": 483,
+     "media": 1.52,
+     "gana": 62,
+     "suma": 736.5
+    }
+   },
+   {
+    "k": "1ekpcu5",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(precio)))) + suma24h(preci",
+    "todas": {
+     "n": 493,
+     "media": 1.51,
+     "gana": 61,
+     "suma": 742.3
+    }
+   },
+   {
+    "k": "5fq3ts",
+    "nom": "CORTO cuando (z24h(suma4h(min3h(mínimo))) - mínimo) está por debajo de su 2 % · 48 h · stop no",
+    "todas": {
+     "n": 713,
+     "media": 0.95,
+     "gana": 59,
+     "suma": 673.8
+    }
+   },
+   {
+    "k": "9tsyjn",
+    "nom": "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(precio)) + suma24h(precio)))) + suma24h(precio)",
+    "todas": {
+     "n": 494,
+     "media": 1.44,
+     "gana": 61,
+     "suma": 713.5
+    }
+   },
+   {
+    "k": "1rx1okv",
+    "nom": "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(apertura)) está por debajo de su 2 % · 72 ",
+    "todas": {
+     "n": 269,
+     "media": 2.78,
+     "gana": 66,
+     "suma": 746.8
+    }
+   },
+   {
+    "k": "132i2rm",
+    "nom": "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema48h(media6h(precio))) está por debajo de su 2 % · 72 h ",
+    "todas": {
+     "n": 265,
+     "media": 2.51,
+     "gana": 65,
+     "suma": 664.1
+    }
+   },
+   {
+    "k": "1wvqt0q",
+    "nom": "LARGO cuando (min72h((Bitcoin mayor mínimo)) + (mínimo / min3h(Bitcoin))) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 435,
+     "media": 1.54,
+     "gana": 51,
+     "suma": 670.2
+    }
+   },
+   {
+    "k": "fxhf5d",
+    "nom": "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h ",
+    "todas": {
+     "n": 269,
+     "media": 2.65,
+     "gana": 66,
+     "suma": 711.7
+    }
+   },
+   {
+    "k": "1t65rlh",
+    "nom": "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema12h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 276,
+     "media": 2.63,
+     "gana": 65,
+     "suma": 726.2
+    }
+   },
+   {
+    "k": "54o9ji",
+    "nom": "CORTO cuando ((min24h(máximo) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 269,
+     "media": 2.49,
+     "gana": 65,
+     "suma": 670.7
+    }
+   },
+   {
+    "k": "1d9kxe6",
+    "nom": "CORTO cuando ((min12h(precio) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "todas": {
+     "n": 273,
+     "media": 2.49,
+     "gana": 66,
+     "suma": 680.7
+    }
+   }
+  ]
+ },
+ "parecido": {
+  "nombres": [
+   "CORTO cuando (((cambio6h(precio) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+   "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(máximo)) está por debajo de su 2 % · 72 h · stop no",
+   "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(precio)))) + suma24h(precio)",
+   "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(precio)) está por debajo de su 2 % · 72 h · stop no",
+   "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(apertura)))) + suma24h(precio",
+   "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+   "🧠 Corto tras tirón del Bitcoin",
+   "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(máximo)))) + suma24h(precio)",
+   "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(mínimo)))) + suma24h(precio))",
+   "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(apertura)))) + suma24h(prec",
+   "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(precio)))) + suma24h(preci",
+   "CORTO cuando (z24h(suma4h(min3h(mínimo))) - mínimo) está por debajo de su 2 % · 48 h · stop no",
+   "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(precio)) + suma24h(precio)))) + suma24h(precio)",
+   "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(apertura)) está por debajo de su 2 % · 72 ",
+   "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema48h(media6h(precio))) está por debajo de su 2 % · 72 h ",
+   "LARGO cuando (min72h((Bitcoin mayor mínimo)) + (mínimo / min3h(Bitcoin))) está por debajo de su 2 % · 72 h · stop no",
+   "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h ",
+   "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema12h(precio)) está por debajo de su 2 % · 72 h · stop no",
+   "CORTO cuando ((min24h(máximo) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+   "CORTO cuando ((min12h(precio) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no"
+  ],
+  "matriz": [
+   [
+    1,
+    0.217,
+    0.888,
+    0.233,
+    0.948,
+    0.948,
+    0.062,
+    0.89,
+    0.947,
+    0.942,
+    0.889,
+    0.34,
+    0.886,
+    0.215,
+    0.223,
+    -0.226,
+    0.213,
+    0.225,
+    0.299,
+    0.277
+   ],
+   [
+    0.217,
+    1,
+    0.219,
+    0.94,
+    0.241,
+    0.241,
+    0.157,
+    0.222,
+    0.238,
+    0.261,
+    0.25,
+    0.23,
+    0.221,
+    0.674,
+    0.872,
+    -0.149,
+    0.558,
+    0.468,
+    0.477,
+    0.457
+   ],
+   [
+    0.888,
+    0.219,
+    1,
+    0.232,
+    0.888,
+    0.888,
+    0.039,
+    0.998,
+    0.888,
+    0.881,
+    0.987,
+    0.379,
+    0.991,
+    0.21,
+    0.223,
+    -0.222,
+    0.212,
+    0.228,
+    0.31,
+    0.289
+   ],
+   [
+    0.233,
+    0.94,
+    0.232,
+    1,
+    0.254,
+    0.254,
+    0.155,
+    0.235,
+    0.252,
+    0.266,
+    0.255,
+    0.271,
+    0.234,
+    0.683,
+    0.848,
+    -0.169,
+    0.596,
+    0.463,
+    0.505,
+    0.482
+   ],
+   [
+    0.948,
+    0.241,
+    0.888,
+    0.254,
+    1,
+    1,
+    0.066,
+    0.89,
+    0.997,
+    0.992,
+    0.892,
+    0.337,
+    0.886,
+    0.234,
+    0.247,
+    -0.23,
+    0.228,
+    0.24,
+    0.317,
+    0.299
+   ],
+   [
+    0.948,
+    0.241,
+    0.888,
+    0.254,
+    1,
+    1,
+    0.066,
+    0.89,
+    0.997,
+    0.992,
+    0.892,
+    0.337,
+    0.886,
+    0.234,
+    0.247,
+    -0.23,
+    0.228,
+    0.24,
+    0.317,
+    0.299
+   ],
+   [
+    0.062,
+    0.157,
+    0.039,
+    0.155,
+    0.066,
+    0.066,
+    1,
+    0.039,
+    0.065,
+    0.062,
+    0.04,
+    0.027,
+    0.04,
+    0.2,
+    0.159,
+    -0.087,
+    0.151,
+    0.142,
+    0.149,
+    0.17
+   ],
+   [
+    0.89,
+    0.222,
+    0.998,
+    0.235,
+    0.89,
+    0.89,
+    0.039,
+    1,
+    0.89,
+    0.884,
+    0.99,
+    0.378,
+    0.992,
+    0.213,
+    0.225,
+    -0.221,
+    0.215,
+    0.231,
+    0.312,
+    0.288
+   ],
+   [
+    0.947,
+    0.238,
+    0.888,
+    0.252,
+    0.997,
+    0.997,
+    0.065,
+    0.89,
+    1,
+    0.995,
+    0.892,
+    0.338,
+    0.886,
+    0.237,
+    0.244,
+    -0.232,
+    0.229,
+    0.244,
+    0.32,
+    0.302
+   ],
+   [
+    0.942,
+    0.261,
+    0.881,
+    0.266,
+    0.992,
+    0.992,
+    0.062,
+    0.884,
+    0.995,
+    1,
+    0.895,
+    0.339,
+    0.88,
+    0.253,
+    0.259,
+    -0.205,
+    0.235,
+    0.259,
+    0.336,
+    0.318
+   ],
+   [
+    0.889,
+    0.25,
+    0.987,
+    0.255,
+    0.892,
+    0.892,
+    0.04,
+    0.99,
+    0.892,
+    0.895,
+    1,
+    0.381,
+    0.983,
+    0.238,
+    0.249,
+    -0.205,
+    0.23,
+    0.253,
+    0.339,
+    0.315
+   ],
+   [
+    0.34,
+    0.23,
+    0.379,
+    0.271,
+    0.337,
+    0.337,
+    0.027,
+    0.378,
+    0.338,
+    0.339,
+    0.381,
+    1,
+    0.383,
+    0.272,
+    0.245,
+    -0.197,
+    0.299,
+    0.238,
+    0.276,
+    0.276
+   ],
+   [
+    0.886,
+    0.221,
+    0.991,
+    0.234,
+    0.886,
+    0.886,
+    0.04,
+    0.992,
+    0.886,
+    0.88,
+    0.983,
+    0.383,
+    1,
+    0.212,
+    0.225,
+    -0.22,
+    0.214,
+    0.23,
+    0.311,
+    0.288
+   ],
+   [
+    0.215,
+    0.674,
+    0.21,
+    0.683,
+    0.234,
+    0.234,
+    0.2,
+    0.213,
+    0.237,
+    0.253,
+    0.238,
+    0.272,
+    0.212,
+    1,
+    0.681,
+    -0.134,
+    0.898,
+    0.696,
+    0.741,
+    0.716
+   ],
+   [
+    0.223,
+    0.872,
+    0.223,
+    0.848,
+    0.247,
+    0.247,
+    0.159,
+    0.225,
+    0.244,
+    0.259,
+    0.249,
+    0.245,
+    0.225,
+    0.681,
+    1,
+    -0.183,
+    0.584,
+    0.487,
+    0.502,
+    0.479
+   ],
+   [
+    -0.226,
+    -0.149,
+    -0.222,
+    -0.169,
+    -0.23,
+    -0.23,
+    -0.087,
+    -0.221,
+    -0.232,
+    -0.205,
+    -0.205,
+    -0.197,
+    -0.22,
+    -0.134,
+    -0.183,
+    1,
+    -0.154,
+    -0.104,
+    -0.131,
+    -0.118
+   ],
+   [
+    0.213,
+    0.558,
+    0.212,
+    0.596,
+    0.228,
+    0.228,
+    0.151,
+    0.215,
+    0.229,
+    0.235,
+    0.23,
+    0.299,
+    0.214,
+    0.898,
+    0.584,
+    -0.154,
+    1,
+    0.791,
+    0.832,
+    0.812
+   ],
+   [
+    0.225,
+    0.468,
+    0.228,
+    0.463,
+    0.24,
+    0.24,
+    0.142,
+    0.231,
+    0.244,
+    0.259,
+    0.253,
+    0.238,
+    0.23,
+    0.696,
+    0.487,
+    -0.104,
+    0.791,
+    1,
+    0.846,
+    0.846
+   ],
+   [
+    0.299,
+    0.477,
+    0.31,
+    0.505,
+    0.317,
+    0.317,
+    0.149,
+    0.312,
+    0.32,
+    0.336,
+    0.339,
+    0.276,
+    0.311,
+    0.741,
+    0.502,
+    -0.131,
+    0.832,
+    0.846,
+    1,
+    0.963
+   ],
+   [
+    0.277,
+    0.457,
+    0.289,
+    0.482,
+    0.299,
+    0.299,
+    0.17,
+    0.288,
+    0.302,
+    0.318,
+    0.315,
+    0.276,
+    0.288,
+    0.716,
+    0.479,
+    -0.118,
+    0.812,
+    0.846,
+    0.963,
+    1
+   ]
+  ],
+  "grupos": [
+   [
+    "CORTO cuando (((cambio6h(precio) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(precio)))) + suma24h(precio)",
+    "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(apertura)))) + suma24h(precio",
+    "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(precio)))) + suma24h(precio))",
+    "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(mínimo)) + suma24h(máximo)))) + suma24h(precio)",
+    "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(máximo)) + suma24h(mínimo)))) + suma24h(precio))",
+    "CORTO cuando (((cambio6h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(apertura)))) + suma24h(prec",
+    "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(apertura)) + suma24h(precio)))) + suma24h(preci",
+    "CORTO cuando (((cambio12h(mínimo) / suma12h(((cambio6h(mínimo) / suma12h(precio)) + suma24h(precio)))) + suma24h(precio)"
+   ],
+   [
+    "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(apertura)) está por debajo de su 2 % · 72 ",
+    "CORTO cuando ((min48h(media6h(precio)) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h ",
+    "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema12h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "CORTO cuando ((min24h(máximo) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "CORTO cuando ((min12h(precio) mayor desv12h(ema168h(hora))) - ema24h(precio)) está por debajo de su 2 % · 72 h · stop no"
+   ],
+   [
+    "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(máximo)) está por debajo de su 2 % · 72 h · stop no",
+    "CORTO cuando ((min72h(máximo) mayor desv12h(ema168h(hora))) - ema48h(precio)) está por debajo de su 2 % · 72 h · stop no",
+    "CORTO cuando ((min48h(máximo) mayor desv12h(ema168h(hora))) - ema48h(media6h(precio))) está por debajo de su 2 % · 72 h "
+   ],
+   [
+    "🧠 Corto tras tirón del Bitcoin"
+   ],
+   [
+    "CORTO cuando (z24h(suma4h(min3h(mínimo))) - mínimo) está por debajo de su 2 % · 48 h · stop no"
+   ],
+   [
+    "LARGO cuando (min72h((Bitcoin mayor mínimo)) + (mínimo / min3h(Bitcoin))) está por debajo de su 2 % · 72 h · stop no"
+   ]
+  ],
+  "lim": 0.7
+ }
+}
