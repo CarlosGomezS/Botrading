@@ -47,8 +47,33 @@ export function senales(D) {
   // 6) Rebote tras un día extremo (reversión de corto plazo en cripto): movimiento de 24 h de más de z desviaciones de su último mes → a la contra
   for (const z of [2, 3]) add("Rebote tras un día extremo", { z }, (d) => { const o = new Int8Array(d.C.length), R = new Float64Array(d.C.length); for (let i = 24; i < d.C.length; i++) R[i] = d.C[i - 24] > 0 ? Math.log(d.C[i] / d.C[i - 24]) : 0;
     const m = sma(R, 720), s = sd(R, 720, m); for (let i = 744; i < d.C.length; i++) if (s[i] > 0) { const q = (R[i] - m[i]) / s[i]; o[i] = q > z ? -1 : q < -z ? 1 : 0; } return o; });
+  // #627 · 🐢 TENDENCIA LENTA EN VELAS DIARIAS (pedido del usuario tras la prueba de 3 años «motores»). Señal solo al CIERRE del día (vela de las
+  //   23 h UTC ya cerrada). Estas familias llevan «lenta»: sus operaciones no cierran por reloj sino por TRAILING de k × ATR diario (mirado cada
+  //   hora) o por GIRO (la señal contraria). Van al final para no mover los índices de las anteriores.
+  for (const [f, s2] of [[10, 50], [20, 50], [20, 100]]) S.push({ fam: "Tendencia lenta (medias diarias)", p: { f, s: s2 }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), a = smaD(Dd.c, f), b = smaD(Dd.c, s2);
+    for (let k = s2; k < Dd.c.length; k++) { const up = a[k] > b[k], up0 = a[k - 1] > b[k - 1]; if (!Number.isFinite(b[k - 1])) continue; if (up && !up0) o[Dd.i[k]] = 1; else if (!up && up0) o[Dd.i[k]] = -1; } return o; } });
+  for (const N of [20, 40, 55]) S.push({ fam: "Donchian lento (diario)", p: { N }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+    for (let k = N; k < Dd.c.length; k++) { let hi = -1e18, lo = 1e18; for (let z = k - N; z < k; z++) { if (Dd.h[z] > hi) hi = Dd.h[z]; if (Dd.l[z] < lo) lo = Dd.l[z]; } if (Dd.c[k] > hi) o[Dd.i[k]] = 1; else if (Dd.c[k] < lo) o[Dd.i[k]] = -1; } return o; } });
   return S;
 }
+// #627 · velas DIARIAS a partir de las de 1 h (T = hora de APERTURA de cada vela): el día cierra con la vela de las 23 h UTC. Solo días completos.
+export const finDia = (T, i) => new Date(T[i]).getUTCHours() === 23;
+const DIAS_CACHE = new WeakMap();
+export function diarias(d, T) { if (DIAS_CACHE.has(d) && DIAS_CACHE.get(d).T === T) return DIAS_CACHE.get(d).D;
+  const D = { i: [], c: [], h: [], l: [] }; let hi = -Infinity, lo = Infinity, n = 0;
+  for (let i = 0; i < d.C.length; i++) { const c = d.C[i]; if (c > 0) { hi = Math.max(hi, d.Hi && d.Hi[i] > 0 ? d.Hi[i] : c); lo = Math.min(lo, d.Lo && d.Lo[i] > 0 ? d.Lo[i] : c); n++; }
+    if (finDia(T, i)) { if (n >= 20 && c > 0) { D.i.push(i); D.c.push(c); D.h.push(hi); D.l.push(lo); } hi = -Infinity; lo = Infinity; n = 0; } }
+  DIAS_CACHE.set(d, { T, D }); return D; }
+const smaD = (C, n) => { const o = new Float64Array(C.length).fill(NaN); let s = 0; for (let i = 0; i < C.length; i++) { s += C[i]; if (i >= n) s -= C[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
+// ATR diario (media de los 14 últimos rangos verdaderos de días YA cerrados hasta la hora i), en fracción del precio
+export function atrDiario(d, T, i, n = 14) { const D = diarias(d, T); let k = -1, lo = 0, hi = D.i.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (D.i[m] <= i) { k = m; lo = m + 1; } else hi = m - 1; }
+  if (k < n) return NaN; let s = 0; for (let z = k - n + 1; z <= k; z++) s += Math.max(D.h[z] - D.l[z], Math.abs(D.h[z] - D.c[z - 1]), Math.abs(D.l[z] - D.c[z - 1])); return s / n / D.c[k]; }
+// salida de una operación «lenta»: la primera hora en la que el cierre cruza el trailing (máximo/mínimo desde la entrada ∓ k × ATR diario de la
+//   entrada) o en la que la señal da la contraria (giro). Solo usa datos hasta cada hora. Sin ATR fiable: 168 h, como un método normal lento.
+export const TRS = [2, 3, 4];
+export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d, T, i0), p0 = d.C[i0]; if (!(atr0 > 0) || !(p0 > 0)) return Math.min(fin, i0 + 168);
+  const dist = k * atr0 * p0; let ext = p0; for (let j = i0 + 1; j <= fin; j++) { const px = d.C[j]; if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px);
+    if (dir > 0 ? px < ext - dist : px > ext + dist) return j; if (sig && sig[j] === -dir) return j; } return fin; }
 export const FILTROS = { "sin filtro": () => true, "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === X.btcUp[i], "a favor de la propia cripto (media 100 h)": (dir, i, X, c) => (dir > 0) === X.up[c][i], "solo con poca volatilidad": (dir, i, X, c) => X.vol[c][i] <= medEn(X.volMed[c], i), "solo con mucha volatilidad": (dir, i, X, c) => X.vol[c][i] > medEn(X.volMed[c], i) };
 // v1.0 · G5-1.5 · la volatilidad «normal» de cada momento = mediana de las 1.200 horas ANTERIORES (se recalcula cada 24 h). La misma cuenta en el
 //   laboratorio y en el real (antes: el laboratorio usaba casi un año, futuro incluido para las horas tempranas, y el real 50 días).

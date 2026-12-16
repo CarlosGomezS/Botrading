@@ -8,7 +8,7 @@
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
 import { datos, cartera, caidaHoraria, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
-import { senales, FILTROS } from "./caza-hl2.mjs";
+import { senales, FILTROS, salidaTr, TRS } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -117,7 +117,7 @@ export const OOS_N = 30, OOS_T = 3, IS_T = 4;
 // v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
 export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
-export function minCuar(g, is, dias) { const base = g && g.h >= 48 ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
+export function minCuar(g, is, dias) { const base = g && (g.h >= 48 || g.tr > 0) ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
 export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) || 0)).toFixed(4); }
 export function cuarPasa(dias, z, min, ddMax) { return !!(z && dias >= CUAR_DIAS && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }
 // v478 · la caída de la cuarentena se mide también HORA A HORA (con lo abierto valorado a precio de cada hora), igual que en los exámenes:
@@ -172,20 +172,23 @@ export async function lab(log = console.log) {
   const idxDe = (f) => { const js = S.map((s, j) => (s.fam === f ? j : -1)).filter((j) => j >= 0); return js[Math.floor(rndL() * js.length)]; };
   const FN = Object.keys(FILTROS), SAL = [1, 2, 4, 8, 16, 24, 48, 72, 120, 168], STP = [0, 0.02, 0.03, 0.05, 0.08];
   // v455 · 🐢 MÉTODOS LENTOS: si cada operación dura 2 días o más, basta con ~2 operaciones por semana (el resto del examen es el mismo, igual de exigente)
-  const lento = (g) => g.h >= 48, minOps = (g) => (lento(g) ? 0.25 : 4), minOpsB = (g) => (lento(g) ? 0.15 : 3);
+  const lento1 = (g) => g.h >= 48 || g.tr > 0, lento = (g) => (Array.isArray(g.eq) ? g.eq.every(lento1) : lento1(g)), minOps = (g) => (lento(g) ? 0.25 : 4), minOpsB = (g) => (lento(g) ? 0.15 : 3);
   const nuevo = () => ({ a: idxDe(elige()), b: rndL() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(rndL() * FN.length)], h: SAL[Math.floor(rndL() * SAL.length)], sl: STP[Math.floor(rndL() * STP.length)] });
   // v1.0 · #496 · 🧬 CRUCE: hija de dos «casi» (la señal de una, confirmada por la señal de la otra; filtro, duración o stop de cualquiera de las dos)
   const cruza = (g) => { const o = fixG(mem.casi[Math.floor(rndL() * mem.casi.length)].g); if (!o || Array.isArray(o.eq) || !S[o.a]) return muta(g); const r = () => rndL() < 0.5; return sinEco({ a: g.a, b: o.a, f: r() ? g.f : o.f, h: r() ? g.h : o.h, sl: r() ? g.sl : o.sl }); };
-  const sinEco = (g) => { if (g.b === g.a) g.b = null; return g; };
-  const muta = (g) => { const x = { ...g }, q = Math.floor(rndL() * 5); if (q === 0) x.f = FN[Math.floor(rndL() * FN.length)]; else if (q === 1) x.h = SAL[Math.floor(rndL() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(rndL() * STP.length)]; else if (q === 3) x.b = rndL() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
-  const clave = (g) => (Array.isArray(g.eq) ? "👥" + g.eq.map(clave).sort().join("&") : clave1(g)), clave1 = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${g.f}|${g.h}|${g.sl}`;
+  const sinEco = (g) => { if (g.b === g.a) g.b = null; return lentaOk(g); };
+  // #627 · 🐢 una familia «lenta» (tendencia en velas diarias) no cierra por reloj: sale por trailing de tr × ATR diario o por giro (h = 0, sin stop fijo).
+  //   Cualquier otra nunca lleva «tr» (así sus claves y su comportamiento no cambian).
+  const lentaOk = (g) => { if (g && S[g.a] && S[g.a].lenta) { g.h = 0; g.sl = 0; if (!TRS.includes(g.tr)) g.tr = TRS[Math.floor(rndL() * TRS.length)]; } else if (g) { delete g.tr; if (!(g.h > 0)) g.h = SAL[Math.floor(rndL() * SAL.length)]; } return g; };
+  const muta = (g) => { const x = { ...g }, q = Math.floor(rndL() * 5); if (q === 0) x.f = FN[Math.floor(rndL() * FN.length)]; else if ((q === 1 || q === 2) && x.tr) x.tr = TRS[Math.floor(rndL() * TRS.length)]; else if (q === 1) x.h = SAL[Math.floor(rndL() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(rndL() * STP.length)]; else if (q === 3) x.b = rndL() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
+  const clave = (g) => (Array.isArray(g.eq) ? "👥" + g.eq.map(clave).sort().join("&") : clave1(g)), clave1 = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${g.f}|${g.h}${g.tr ? "~tr" + g.tr : ""}|${g.sl}`;
   const nomS = (x) => (x.ia ? `🤖 IA «${x.ia.nombre}»` : `${x.fam} ${JSON.stringify(x.p)}`);
-  const nombre = (g) => (Array.isArray(g.eq) ? `👥 Equipo de ${g.eq.length}: ` + g.eq.map((y) => nombre(y).split(" · ")[0]).join(" ‖ ") : nombre1(g)), nombre1 = (g) => `${nomS(S[g.a])}${g.b != null ? " + confirma " + nomS(S[g.b]) : ""} · ${g.f} · cada operación dura ${g.h} h · stop ${g.sl ? "−" + g.sl * 100 + " %" : "no"}`;
+  const nombre = (g) => (Array.isArray(g.eq) ? `👥 Equipo de ${g.eq.length}: ` + g.eq.map((y) => nombre(y).split(" · ")[0]).join(" ‖ ") : nombre1(g)), nombre1 = (g) => `${nomS(S[g.a])}${g.b != null ? " + confirma " + nomS(S[g.b]) : ""} · ${g.f} · ${g.tr ? `sale por trailing de ${g.tr} ATR o por giro` : `cada operación dura ${g.h} h`} · stop ${g.sl ? "−" + g.sl * 100 + " %" : "no"}`;
   // v475 · 🔒 el ORDEN del podio sale SOLO de lo anterior a los 90 días ocultos (rentabilidad al año antes del examen − 0,8 × su caída hora a hora antes del examen).
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
   const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
-    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260; i < n - 1; i++) { if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; ops.push([i, c, a[i], i + g.h]); lib = i + g.h; } }
+    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260; i < n - 1; i++) { if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, n - 1) : i + g.h; ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
     return ops; };
   // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí
@@ -217,6 +220,7 @@ export async function lab(log = console.log) {
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
   const vecinos = (g) => { if (Array.isArray(g.eq)) { const vs = g.eq.map(vecinos); return [0, 1].map((j) => equipo(vs.map((v, m) => v[j] || g.eq[m]))); }   /* v1.0 · #496 · 👥 todos los miembros con la duración vecina / con el stop vecino */
+    if (g.tr) { const it = TRS.indexOf(g.tr); return [{ ...g, tr: TRS[it > 0 ? it - 1 : it + 1] }, { ...g, tr: TRS[it < TRS.length - 1 ? it + 1 : it - 1] }]; }   /* #627 · las lentas: el trailing vecino por los dos lados */
     const iH = SAL.indexOf(g.h), iS = STP.indexOf(g.sl), out = [];
     out.push({ ...g, h: SAL[iH > 0 ? iH - 1 : iH + 1] ?? g.h }); out.push({ ...g, sl: STP[iS >= 0 && iS < STP.length - 1 ? iS + 1 : Math.max(0, iS - 1)] ?? g.sl }); return out; };
   const equipo = (eq) => ({ eq, h: Math.min(...eq.map((y) => y.h)), sl: 0 });
