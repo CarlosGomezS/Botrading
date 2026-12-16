@@ -1,0 +1,3960 @@
+{
+ "t": "2026-12-16T21:10:22.466Z",
+ "dias": 1160,
+ "criptos": 27,
+ "auditoria": "Velas de OKX con hora de APERTURA: la barra diaria cierra con la vela de 23:00 UTC y la señal se toma con ese cierre; la posición empieza a contar desde ese precio (nunca antes). El trailing se mira CADA HORA con el cierre horario (ver salen.trailingFueraDeCierre). La salida por giro solo en el cierre de barra. Nunca por reloj.",
+ "nota": "sin apalancamiento · costes 0,19 % ida y vuelta (×1) y 0,38 % (×2) · financiación real de Hyperliquid hora a hora · caída máxima hora a hora",
+ "financiacionCobertura": {
+  "BTC": 100,
+  "ETH": 100,
+  "HYPE": 100,
+  "SOL": 100,
+  "XRP": 100,
+  "NEAR": 98,
+  "LTC": 100,
+  "TRUMP": 100,
+  "STRK": 100,
+  "FARTCOIN": 100,
+  "DOGE": 100,
+  "WLD": 100,
+  "AAVE": 100,
+  "ADA": 99,
+  "kPEPE": 100,
+  "TAO": 100,
+  "BNB": 100,
+  "UNI": 100,
+  "LINK": 100,
+  "SUI": 100,
+  "INIT": 100,
+  "CFX": 100,
+  "APE": 100,
+  "CRV": 100,
+  "ALGO": 64,
+  "ZRO": 100,
+  "TRX": 100
+ },
+ "sinFinanciacion": [
+  "ALGO (64 %)"
+ ],
+ "tramos": [
+  {
+   "desde": "2023-12-13",
+   "hasta": "2024-06-12",
+   "btc": 57.5
+  },
+  {
+   "desde": "2024-06-12",
+   "hasta": "2024-12-11",
+   "btc": 48.5
+  },
+  {
+   "desde": "2024-12-11",
+   "hasta": "2025-06-11",
+   "btc": 7.3
+  },
+  {
+   "desde": "2025-06-11",
+   "hasta": "2025-12-10",
+   "btc": -14.7
+  },
+  {
+   "desde": "2025-12-10",
+   "hasta": "2026-06-10",
+   "btc": -33
+  },
+  {
+   "desde": "2026-06-10",
+   "hasta": "2026-12-09",
+   "btc": -19.2
+  },
+  {
+   "desde": "2024-01-01",
+   "hasta": "2024-12-31",
+   "btc": 120.3
+  },
+  {
+   "desde": "2025-01-01",
+   "hasta": "2025-12-31",
+   "btc": -7.2
+  },
+  {
+   "desde": "2026-01-01",
+   "hasta": "2026-12-16",
+   "btc": -50.1
+  }
+ ],
+ "btcTodo": 2.1,
+ "variantes": [
+  {
+   "nom": "REF · NEUTRAL 14 d · cada 24 h (fijado antes en la 1.ª)",
+   "c1": {
+    "ret": 69.6,
+    "anual": 19.2,
+    "dd": 39.2,
+    "costes": 91.5,
+    "financiacion": -16.1,
+    "rotacionDia": 0.88,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "CRV"
+     ],
+     "ret": 92.3,
+     "dd": 43.7
+    },
+    "ganadoLargos": 188.6,
+    "ganadoCortos": -11.4,
+    "tramos": [
+     {
+      "ret": 76.9,
+      "dd": 15.6
+     },
+     {
+      "ret": -0.4,
+      "dd": 39.2
+     },
+     {
+      "ret": -20.6,
+      "dd": 32.7
+     },
+     {
+      "ret": 29,
+      "dd": 16
+     },
+     {
+      "ret": 17.1,
+      "dd": 32.9
+     },
+     {
+      "ret": -16.9,
+      "dd": 37
+     },
+     {
+      "ret": 148.3,
+      "dd": 32.2
+     },
+     {
+      "ret": -9.5,
+      "dd": 32
+     },
+     {
+      "ret": 8.8,
+      "dd": 35.1
+     }
+    ]
+   },
+   "c2": {
+    "ret": -2.4,
+    "anual": -0.8,
+    "dd": 53.8,
+    "costes": 138.6,
+    "financiacion": -13.3,
+    "rotacionDia": 0.66,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "SUI"
+     ],
+     "ret": -24.2,
+     "dd": 49
+    },
+    "ganadoLargos": 161.4,
+    "ganadoCortos": -11.9,
+    "tramos": [
+     {
+      "ret": 62.6,
+      "dd": 16.3
+     },
+     {
+      "ret": -9.1,
+      "dd": 42.7
+     },
+     {
+      "ret": -28.4,
+      "dd": 35.3
+     },
+     {
+      "ret": 18,
+      "dd": 17.1
+     },
+     {
+      "ret": 7.5,
+      "dd": 36
+     },
+     {
+      "ret": -24.8,
+      "dd": 38.1
+     },
+     {
+      "ret": 106.5,
+      "dd": 36
+     },
+     {
+      "ret": -25.2,
+      "dd": 37.4
+     },
+     {
+      "ret": -8.9,
+      "dd": 42.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "REF · TENDENCIA Donchian 20/10 diario (fijado antes en la 1.ª)",
+   "c1": {
+    "ret": 46.3,
+    "anual": 13.5,
+    "dd": 61.4,
+    "costes": 11.8,
+    "financiacion": -40.4,
+    "rotacionDia": 0.11,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "FARTCOIN"
+     ],
+     "ret": 6.1,
+     "dd": 52.6
+    },
+    "ganadoLargos": 100.4,
+    "ganadoCortos": -1.8,
+    "operaciones": 374,
+    "largos": 190,
+    "cortos": 184,
+    "salen": {
+     "trailing": 251,
+     "trailingFueraDeCierre": 242,
+     "giro": 117
+    },
+    "diasMedios": 20.9,
+    "tramos": [
+     {
+      "ret": 20.9,
+      "dd": 31.9
+     },
+     {
+      "ret": 35.7,
+      "dd": 38.3
+     },
+     {
+      "ret": 17.1,
+      "dd": 26
+     },
+     {
+      "ret": -27.1,
+      "dd": 47.5
+     },
+     {
+      "ret": 5.7,
+      "dd": 25.7
+     },
+     {
+      "ret": 2.7,
+      "dd": 29.8
+     },
+     {
+      "ret": 37.8,
+      "dd": 44.9
+     },
+     {
+      "ret": -11,
+      "dd": 55.2
+     },
+     {
+      "ret": 26.2,
+      "dd": 31
+     }
+    ]
+   },
+   "c2": {
+    "ret": 34,
+    "anual": 10.2,
+    "dd": 63.1,
+    "costes": 22.7,
+    "financiacion": -39.4,
+    "rotacionDia": 0.11,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "FARTCOIN"
+     ],
+     "ret": -2.9,
+     "dd": 55.3
+    },
+    "ganadoLargos": 98.4,
+    "ganadoCortos": -2.4,
+    "operaciones": 374,
+    "largos": 190,
+    "cortos": 184,
+    "salen": {
+     "trailing": 251,
+     "trailingFueraDeCierre": 242,
+     "giro": 117
+    },
+    "diasMedios": 20.9,
+    "tramos": [
+     {
+      "ret": 19.2,
+      "dd": 32.5
+     },
+     {
+      "ret": 33.5,
+      "dd": 38.9
+     },
+     {
+      "ret": 15.7,
+      "dd": 26.3
+     },
+     {
+      "ret": -28.3,
+      "dd": 48.1
+     },
+     {
+      "ret": 4.2,
+      "dd": 26.1
+     },
+     {
+      "ret": 1.1,
+      "dd": 30.6
+     },
+     {
+      "ret": 33.7,
+      "dd": 46
+     },
+     {
+      "ret": -13.5,
+      "dd": 56
+     },
+     {
+      "ret": 22.8,
+      "dd": 32.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "MEDIAS 20/100 diario · trailing 3 ATR (lo que salió bien)",
+   "c1": {
+    "ret": 299.7,
+    "anual": 58.4,
+    "dd": 45.2,
+    "costes": 9.3,
+    "financiacion": -27,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "CFX"
+     ],
+     "ret": 228.2,
+     "dd": 44.3
+    },
+    "ganadoLargos": 150.9,
+    "ganadoCortos": 185.1,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 2.8,
+      "dd": 35.8
+     },
+     {
+      "ret": 85,
+      "dd": 27.2
+     },
+     {
+      "ret": 53.4,
+      "dd": 23.6
+     },
+     {
+      "ret": -12.3,
+      "dd": 30.7
+     },
+     {
+      "ret": 11.1,
+      "dd": 11.6
+     },
+     {
+      "ret": 55.8,
+      "dd": 13.5
+     },
+     {
+      "ret": 60.5,
+      "dd": 45.2
+     },
+     {
+      "ret": 64.1,
+      "dd": 31.7
+     },
+     {
+      "ret": 55.5,
+      "dd": 15.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 281.1,
+    "anual": 55.9,
+    "dd": 45.9,
+    "costes": 18.1,
+    "financiacion": -26.4,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "CFX"
+     ],
+     "ret": 213.2,
+     "dd": 44.9
+    },
+    "ganadoLargos": 148,
+    "ganadoCortos": 177.6,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 1.9,
+      "dd": 36.2
+     },
+     {
+      "ret": 83.4,
+      "dd": 27.2
+     },
+     {
+      "ret": 52.6,
+      "dd": 23.7
+     },
+     {
+      "ret": -13.3,
+      "dd": 31.1
+     },
+     {
+      "ret": 10.4,
+      "dd": 11.8
+     },
+     {
+      "ret": 54.8,
+      "dd": 13.5
+     },
+     {
+      "ret": 57.6,
+      "dd": 45.9
+     },
+     {
+      "ret": 61.6,
+      "dd": 32.4
+     },
+     {
+      "ret": 53.5,
+      "dd": 16.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · medias 10/50",
+   "c1": {
+    "ret": 112.1,
+    "anual": 28.4,
+    "dd": 52.3,
+    "costes": 9.6,
+    "financiacion": -22.4,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "CRV",
+      "HYPE"
+     ],
+     "ret": 37.6,
+     "dd": 54.9
+    },
+    "ganadoLargos": 55.9,
+    "ganadoCortos": 88.2,
+    "operaciones": 323,
+    "largos": 152,
+    "cortos": 171,
+    "salen": {
+     "trailing": 268,
+     "trailingFueraDeCierre": 259,
+     "giro": 47
+    },
+    "diasMedios": 22.6,
+    "tramos": [
+     {
+      "ret": 10.9,
+      "dd": 22.1
+     },
+     {
+      "ret": 26.9,
+      "dd": 37.2
+     },
+     {
+      "ret": 20.6,
+      "dd": 22.8
+     },
+     {
+      "ret": -17.5,
+      "dd": 53.1
+     },
+     {
+      "ret": -4.3,
+      "dd": 32.9
+     },
+     {
+      "ret": 55.2,
+      "dd": 14.9
+     },
+     {
+      "ret": 41,
+      "dd": 39.8
+     },
+     {
+      "ret": 13.7,
+      "dd": 51.8
+     },
+     {
+      "ret": 54.3,
+      "dd": 32.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 96.6,
+    "anual": 25.2,
+    "dd": 53.4,
+    "costes": 18.5,
+    "financiacion": -21.8,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "CRV",
+      "HYPE"
+     ],
+     "ret": 27.2,
+     "dd": 55.9
+    },
+    "ganadoLargos": 55,
+    "ganadoCortos": 82,
+    "operaciones": 323,
+    "largos": 152,
+    "cortos": 171,
+    "salen": {
+     "trailing": 268,
+     "trailingFueraDeCierre": 259,
+     "giro": 47
+    },
+    "diasMedios": 22.6,
+    "tramos": [
+     {
+      "ret": 9.7,
+      "dd": 22.4
+     },
+     {
+      "ret": 24.9,
+      "dd": 38.1
+     },
+     {
+      "ret": 19.3,
+      "dd": 23
+     },
+     {
+      "ret": -18.8,
+      "dd": 53.7
+     },
+     {
+      "ret": -5.6,
+      "dd": 33.3
+     },
+     {
+      "ret": 53.7,
+      "dd": 15.2
+     },
+     {
+      "ret": 37.4,
+      "dd": 40.9
+     },
+     {
+      "ret": 10.7,
+      "dd": 52.4
+     },
+     {
+      "ret": 51.1,
+      "dd": 33.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · medias 20/50",
+   "c1": {
+    "ret": 154.1,
+    "anual": 36.3,
+    "dd": 50.4,
+    "costes": 13.1,
+    "financiacion": -31.5,
+    "rotacionDia": 0.13,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "XRP"
+     ],
+     "ret": 73.2,
+     "dd": 52
+    },
+    "ganadoLargos": 91,
+    "ganadoCortos": 107.7,
+    "operaciones": 307,
+    "largos": 146,
+    "cortos": 161,
+    "salen": {
+     "trailing": 255,
+     "trailingFueraDeCierre": 249,
+     "giro": 44
+    },
+    "diasMedios": 21.8,
+    "tramos": [
+     {
+      "ret": 71.4,
+      "dd": 27.3
+     },
+     {
+      "ret": 17.4,
+      "dd": 51.6
+     },
+     {
+      "ret": 43.2,
+      "dd": 22.3
+     },
+     {
+      "ret": -12,
+      "dd": 37.9
+     },
+     {
+      "ret": 1,
+      "dd": 22.3
+     },
+     {
+      "ret": 26.7,
+      "dd": 18
+     },
+     {
+      "ret": 75.7,
+      "dd": 50.4
+     },
+     {
+      "ret": 36.3,
+      "dd": 37.9
+     },
+     {
+      "ret": 24.8,
+      "dd": 23.1
+     }
+    ]
+   },
+   "c2": {
+    "ret": 136.5,
+    "anual": 33.1,
+    "dd": 51.5,
+    "costes": 25.3,
+    "financiacion": -30.7,
+    "rotacionDia": 0.12,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "XRP"
+     ],
+     "ret": 61.2,
+     "dd": 53
+    },
+    "ganadoLargos": 91.4,
+    "ganadoCortos": 101,
+    "operaciones": 307,
+    "largos": 146,
+    "cortos": 161,
+    "salen": {
+     "trailing": 255,
+     "trailingFueraDeCierre": 249,
+     "giro": 44
+    },
+    "diasMedios": 21.8,
+    "tramos": [
+     {
+      "ret": 69.7,
+      "dd": 27.4
+     },
+     {
+      "ret": 15.5,
+      "dd": 52.3
+     },
+     {
+      "ret": 42,
+      "dd": 22.3
+     },
+     {
+      "ret": -13.2,
+      "dd": 38.4
+     },
+     {
+      "ret": -0.3,
+      "dd": 22.7
+     },
+     {
+      "ret": 25.7,
+      "dd": 18.5
+     },
+     {
+      "ret": 70.9,
+      "dd": 51.5
+     },
+     {
+      "ret": 33.4,
+      "dd": 38.4
+     },
+     {
+      "ret": 22.1,
+      "dd": 23.8
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · medias 30/150",
+   "c1": {
+    "ret": 80.2,
+    "anual": 21.6,
+    "dd": 52.7,
+    "costes": 4.4,
+    "financiacion": -14.3,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "APE"
+     ],
+     "ret": 73.6,
+     "dd": 51.5
+    },
+    "ganadoLargos": 15.1,
+    "ganadoCortos": 83.8,
+    "operaciones": 151,
+    "largos": 71,
+    "cortos": 80,
+    "salen": {
+     "trailing": 141,
+     "trailingFueraDeCierre": 137,
+     "giro": 4
+    },
+    "diasMedios": 25.1,
+    "tramos": [
+     {
+      "ret": -5.8,
+      "dd": 14.4
+     },
+     {
+      "ret": 72.2,
+      "dd": 21.9
+     },
+     {
+      "ret": 28.6,
+      "dd": 23
+     },
+     {
+      "ret": -30.8,
+      "dd": 40.8
+     },
+     {
+      "ret": -2.1,
+      "dd": 9.8
+     },
+     {
+      "ret": 57.9,
+      "dd": 12.7
+     },
+     {
+      "ret": 45.2,
+      "dd": 25.4
+     },
+     {
+      "ret": -13.5,
+      "dd": 52.7
+     },
+     {
+      "ret": 51.4,
+      "dd": 15
+     }
+    ]
+   },
+   "c2": {
+    "ret": 74.1,
+    "anual": 20.2,
+    "dd": 53.3,
+    "costes": 8.7,
+    "financiacion": -14.1,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "APE"
+     ],
+     "ret": 67.9,
+     "dd": 52
+    },
+    "ganadoLargos": 15.1,
+    "ganadoCortos": 81.9,
+    "operaciones": 151,
+    "largos": 71,
+    "cortos": 80,
+    "salen": {
+     "trailing": 141,
+     "trailingFueraDeCierre": 137,
+     "giro": 4
+    },
+    "diasMedios": 25.1,
+    "tramos": [
+     {
+      "ret": -6.2,
+      "dd": 14.5
+     },
+     {
+      "ret": 71.3,
+      "dd": 21.9
+     },
+     {
+      "ret": 28.1,
+      "dd": 23.3
+     },
+     {
+      "ret": -31.4,
+      "dd": 41.1
+     },
+     {
+      "ret": -2.4,
+      "dd": 9.9
+     },
+     {
+      "ret": 57,
+      "dd": 12.8
+     },
+     {
+      "ret": 43.7,
+      "dd": 25.5
+     },
+     {
+      "ret": -14.7,
+      "dd": 53.3
+     },
+     {
+      "ret": 49.9,
+      "dd": 15.4
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · medias 50/200",
+   "c1": {
+    "ret": 128,
+    "anual": 31.5,
+    "dd": 28.1,
+    "costes": 3.8,
+    "financiacion": -11.2,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ETH"
+     ],
+     "ret": 80.8,
+     "dd": 33.9
+    },
+    "ganadoLargos": 29.7,
+    "ganadoCortos": 113.2,
+    "operaciones": 121,
+    "largos": 56,
+    "cortos": 65,
+    "salen": {
+     "trailing": 114,
+     "trailingFueraDeCierre": 110,
+     "giro": 1
+    },
+    "diasMedios": 26,
+    "tramos": [
+     {
+      "ret": -6.4,
+      "dd": 12.3
+     },
+     {
+      "ret": 39.7,
+      "dd": 21.4
+     },
+     {
+      "ret": 12.3,
+      "dd": 18.9
+     },
+     {
+      "ret": 38.4,
+      "dd": 17.7
+     },
+     {
+      "ret": 1.7,
+      "dd": 4.8
+     },
+     {
+      "ret": 25.4,
+      "dd": 15.9
+     },
+     {
+      "ret": 12.3,
+      "dd": 28.1
+     },
+     {
+      "ret": 69.7,
+      "dd": 27.9
+     },
+     {
+      "ret": 29,
+      "dd": 20.2
+     }
+    ]
+   },
+   "c2": {
+    "ret": 121.8,
+    "anual": 30.3,
+    "dd": 28.3,
+    "costes": 7.4,
+    "financiacion": -11,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ETH"
+     ],
+     "ret": 75.9,
+     "dd": 34.4
+    },
+    "ganadoLargos": 29.5,
+    "ganadoCortos": 110.8,
+    "operaciones": 121,
+    "largos": 56,
+    "cortos": 65,
+    "salen": {
+     "trailing": 114,
+     "trailingFueraDeCierre": 110,
+     "giro": 1
+    },
+    "diasMedios": 26,
+    "tramos": [
+     {
+      "ret": -6.6,
+      "dd": 12.5
+     },
+     {
+      "ret": 39,
+      "dd": 21.4
+     },
+     {
+      "ret": 11.9,
+      "dd": 19.2
+     },
+     {
+      "ret": 37.5,
+      "dd": 17.8
+     },
+     {
+      "ret": 1.5,
+      "dd": 4.9
+     },
+     {
+      "ret": 24.7,
+      "dd": 16.1
+     },
+     {
+      "ret": 11.4,
+      "dd": 28.2
+     },
+     {
+      "ret": 67.9,
+      "dd": 28.3
+     },
+     {
+      "ret": 28.1,
+      "dd": 20.5
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · trailing 2 ATR",
+   "c1": {
+    "ret": 75.8,
+    "anual": 20.6,
+    "dd": 38.5,
+    "costes": 7,
+    "financiacion": -9,
+    "rotacionDia": 0.07,
+    "sinTop2": {
+     "quitadas": [
+      "CFX",
+      "ZRO"
+     ],
+     "ret": 28.7,
+     "dd": 38
+    },
+    "ganadoLargos": 42.8,
+    "ganadoCortos": 49,
+    "operaciones": 257,
+    "largos": 126,
+    "cortos": 131,
+    "salen": {
+     "trailing": 245,
+     "trailingFueraDeCierre": 231,
+     "giro": 8
+    },
+    "diasMedios": 11.7,
+    "tramos": [
+     {
+      "ret": -13.1,
+      "dd": 23.4
+     },
+     {
+      "ret": 18.5,
+      "dd": 25
+     },
+     {
+      "ret": 21.7,
+      "dd": 23.8
+     },
+     {
+      "ret": -6.5,
+      "dd": 26.9
+     },
+     {
+      "ret": 13.9,
+      "dd": 11.5
+     },
+     {
+      "ret": 24.3,
+      "dd": 18.7
+     },
+     {
+      "ret": 1.3,
+      "dd": 38.5
+     },
+     {
+      "ret": 28,
+      "dd": 26.9
+     },
+     {
+      "ret": 35.6,
+      "dd": 18.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 65.5,
+    "anual": 18.2,
+    "dd": 39.3,
+    "costes": 13.6,
+    "financiacion": -8.7,
+    "rotacionDia": 0.07,
+    "sinTop2": {
+     "quitadas": [
+      "CFX",
+      "ZRO"
+     ],
+     "ret": 21.5,
+     "dd": 38.8
+    },
+    "ganadoLargos": 41.9,
+    "ganadoCortos": 46,
+    "operaciones": 257,
+    "largos": 126,
+    "cortos": 131,
+    "salen": {
+     "trailing": 245,
+     "trailingFueraDeCierre": 231,
+     "giro": 8
+    },
+    "diasMedios": 11.7,
+    "tramos": [
+     {
+      "ret": -13.9,
+      "dd": 23.8
+     },
+     {
+      "ret": 17.1,
+      "dd": 25.5
+     },
+     {
+      "ret": 20.6,
+      "dd": 24.1
+     },
+     {
+      "ret": -7.7,
+      "dd": 27.3
+     },
+     {
+      "ret": 13.1,
+      "dd": 11.7
+     },
+     {
+      "ret": 23.2,
+      "dd": 19.1
+     },
+     {
+      "ret": -0.7,
+      "dd": 39.3
+     },
+     {
+      "ret": 25.2,
+      "dd": 27.3
+     },
+     {
+      "ret": 33.3,
+      "dd": 19.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · trailing 4 ATR",
+   "c1": {
+    "ret": 192.6,
+    "anual": 42.8,
+    "dd": 49.9,
+    "costes": 6.5,
+    "financiacion": -29.3,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "APE",
+      "XRP"
+     ],
+     "ret": 137.5,
+     "dd": 52.4
+    },
+    "ganadoLargos": 84.7,
+    "ganadoCortos": 143.8,
+    "operaciones": 176,
+    "largos": 84,
+    "cortos": 92,
+    "salen": {
+     "trailing": 154,
+     "trailingFueraDeCierre": 151,
+     "giro": 14
+    },
+    "diasMedios": 36.5,
+    "tramos": [
+     {
+      "ret": 12.1,
+      "dd": 35.3
+     },
+     {
+      "ret": 34.4,
+      "dd": 32.4
+     },
+     {
+      "ret": 52.8,
+      "dd": 25.9
+     },
+     {
+      "ret": -7.5,
+      "dd": 28.2
+     },
+     {
+      "ret": 11.5,
+      "dd": 10.6
+     },
+     {
+      "ret": 31.9,
+      "dd": 22.7
+     },
+     {
+      "ret": 21.9,
+      "dd": 49.9
+     },
+     {
+      "ret": 76.9,
+      "dd": 32.6
+     },
+     {
+      "ret": 38.4,
+      "dd": 22.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 181.1,
+    "anual": 40.9,
+    "dd": 50.4,
+    "costes": 12.8,
+    "financiacion": -28.8,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "APE",
+      "XRP"
+     ],
+     "ret": 128.1,
+     "dd": 53
+    },
+    "ganadoLargos": 83.7,
+    "ganadoCortos": 139,
+    "operaciones": 176,
+    "largos": 84,
+    "cortos": 92,
+    "salen": {
+     "trailing": 154,
+     "trailingFueraDeCierre": 151,
+     "giro": 14
+    },
+    "diasMedios": 36.5,
+    "tramos": [
+     {
+      "ret": 11.3,
+      "dd": 35.6
+     },
+     {
+      "ret": 33.3,
+      "dd": 32.7
+     },
+     {
+      "ret": 52.2,
+      "dd": 26
+     },
+     {
+      "ret": -8.3,
+      "dd": 28.5
+     },
+     {
+      "ret": 11,
+      "dd": 10.6
+     },
+     {
+      "ret": 31,
+      "dd": 22.9
+     },
+     {
+      "ret": 19.9,
+      "dd": 50.4
+     },
+     {
+      "ret": 74.9,
+      "dd": 33.1
+     },
+     {
+      "ret": 36.8,
+      "dd": 22.9
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · sin trailing (solo cruce)",
+   "c1": {
+    "ret": -17.3,
+    "anual": -6.1,
+    "dd": 68.9,
+    "costes": 2.3,
+    "financiacion": -12.4,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "ETH",
+      "DOGE"
+     ],
+     "ret": -12,
+     "dd": 69.9
+    },
+    "ganadoLargos": 8.3,
+    "ganadoCortos": -10.9,
+    "operaciones": 114,
+    "largos": 55,
+    "cortos": 59,
+    "salen": {
+     "trailing": 0,
+     "trailingFueraDeCierre": 0,
+     "giro": 106
+    },
+    "diasMedios": 76.5,
+    "tramos": [
+     {
+      "ret": -28.1,
+      "dd": 68.9
+     },
+     {
+      "ret": 57.1,
+      "dd": 23.9
+     },
+     {
+      "ret": 27.7,
+      "dd": 28.7
+     },
+     {
+      "ret": -35.3,
+      "dd": 54.7
+     },
+     {
+      "ret": -0.7,
+      "dd": 13.8
+     },
+     {
+      "ret": -4,
+      "dd": 37.8
+     },
+     {
+      "ret": -1.3,
+      "dd": 68.9
+     },
+     {
+      "ret": -9.4,
+      "dd": 53.8
+     },
+     {
+      "ret": 0.6,
+      "dd": 31.8
+     }
+    ]
+   },
+   "c2": {
+    "ret": -19.7,
+    "anual": -7,
+    "dd": 69,
+    "costes": 4.6,
+    "financiacion": -12.4,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "ETH",
+      "DOGE"
+     ],
+     "ret": -14.3,
+     "dd": 69.9
+    },
+    "ganadoLargos": 8.8,
+    "ganadoCortos": -11.5,
+    "operaciones": 114,
+    "largos": 55,
+    "cortos": 59,
+    "salen": {
+     "trailing": 0,
+     "trailingFueraDeCierre": 0,
+     "giro": 106
+    },
+    "diasMedios": 76.5,
+    "tramos": [
+     {
+      "ret": -28.5,
+      "dd": 69
+     },
+     {
+      "ret": 56.5,
+      "dd": 23.9
+     },
+     {
+      "ret": 27.3,
+      "dd": 28.7
+     },
+     {
+      "ret": -35.7,
+      "dd": 54.9
+     },
+     {
+      "ret": -1,
+      "dd": 13.8
+     },
+     {
+      "ret": -4.5,
+      "dd": 38
+     },
+     {
+      "ret": -2.3,
+      "dd": 69
+     },
+     {
+      "ret": -10.4,
+      "dd": 54.2
+     },
+     {
+      "ret": -0.3,
+      "dd": 32.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · velas 4 h, medias 120/600 (= 20/100 días)",
+   "c1": {
+    "ret": 57.1,
+    "anual": 16.2,
+    "dd": 35.1,
+    "costes": 8.9,
+    "financiacion": -10.7,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "CFX"
+     ],
+     "ret": 8.6,
+     "dd": 38.7
+    },
+    "ganadoLargos": 72.5,
+    "ganadoCortos": 4.2,
+    "operaciones": 304,
+    "largos": 147,
+    "cortos": 157,
+    "salen": {
+     "trailing": 302,
+     "trailingFueraDeCierre": 233,
+     "giro": 2
+    },
+    "diasMedios": 4.6,
+    "tramos": [
+     {
+      "ret": 16.5,
+      "dd": 24.3
+     },
+     {
+      "ret": 4.7,
+      "dd": 16.3
+     },
+     {
+      "ret": -3.6,
+      "dd": 18
+     },
+     {
+      "ret": -7.4,
+      "dd": 23.7
+     },
+     {
+      "ret": 25,
+      "dd": 10
+     },
+     {
+      "ret": 13.6,
+      "dd": 13.7
+     },
+     {
+      "ret": 22,
+      "dd": 35.1
+     },
+     {
+      "ret": -5.3,
+      "dd": 23.7
+     },
+     {
+      "ret": 36,
+      "dd": 13.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 46.1,
+    "anual": 13.4,
+    "dd": 36.1,
+    "costes": 17.2,
+    "financiacion": -10.5,
+    "rotacionDia": 0.08,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "CFX"
+     ],
+     "ret": 1.6,
+     "dd": 41.2
+    },
+    "ganadoLargos": 71.4,
+    "ganadoCortos": 2.4,
+    "operaciones": 304,
+    "largos": 147,
+    "cortos": 157,
+    "salen": {
+     "trailing": 302,
+     "trailingFueraDeCierre": 233,
+     "giro": 2
+    },
+    "diasMedios": 4.6,
+    "tramos": [
+     {
+      "ret": 15.4,
+      "dd": 24.8
+     },
+     {
+      "ret": 3.4,
+      "dd": 16.9
+     },
+     {
+      "ret": -4.8,
+      "dd": 18.4
+     },
+     {
+      "ret": -8.9,
+      "dd": 24.5
+     },
+     {
+      "ret": 23.9,
+      "dd": 10.3
+     },
+     {
+      "ret": 12.2,
+      "dd": 14.2
+     },
+     {
+      "ret": 19.3,
+      "dd": 36.1
+     },
+     {
+      "ret": -8,
+      "dd": 24.5
+     },
+     {
+      "ret": 33.1,
+      "dd": 14.2
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · velas 4 h, medias 20/100",
+   "c1": {
+    "ret": -55.5,
+    "anual": -23.6,
+    "dd": 69.6,
+    "costes": 25.6,
+    "financiacion": -11,
+    "rotacionDia": 0.24,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "XRP"
+     ],
+     "ret": -70.2,
+     "dd": 74.4
+    },
+    "ganadoLargos": 4.8,
+    "ganadoCortos": -23.7,
+    "operaciones": 1371,
+    "largos": 684,
+    "cortos": 687,
+    "salen": {
+     "trailing": 1232,
+     "trailingFueraDeCierre": 955,
+     "giro": 133
+    },
+    "diasMedios": 4,
+    "tramos": [
+     {
+      "ret": -20.4,
+      "dd": 37.3
+     },
+     {
+      "ret": 21.8,
+      "dd": 31.8
+     },
+     {
+      "ret": -28.4,
+      "dd": 43.2
+     },
+     {
+      "ret": -5.3,
+      "dd": 24.3
+     },
+     {
+      "ret": -26.6,
+      "dd": 37
+     },
+     {
+      "ret": -10.1,
+      "dd": 26.7
+     },
+     {
+      "ret": 19.5,
+      "dd": 41.3
+     },
+     {
+      "ret": -34.2,
+      "dd": 46.3
+     },
+     {
+      "ret": -39.2,
+      "dd": 51.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": -67.9,
+    "anual": -31.5,
+    "dd": 75.4,
+    "costes": 44.5,
+    "financiacion": -10.2,
+    "rotacionDia": 0.21,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "XRP"
+     ],
+     "ret": -78.3,
+     "dd": 79.8
+    },
+    "ganadoLargos": 8.8,
+    "ganadoCortos": -22,
+    "operaciones": 1371,
+    "largos": 684,
+    "cortos": 687,
+    "salen": {
+     "trailing": 1232,
+     "trailingFueraDeCierre": 955,
+     "giro": 133
+    },
+    "diasMedios": 4,
+    "tramos": [
+     {
+      "ret": -24.9,
+      "dd": 39.3
+     },
+     {
+      "ret": 16,
+      "dd": 33.6
+     },
+     {
+      "ret": -32.2,
+      "dd": 46.1
+     },
+     {
+      "ret": -10.2,
+      "dd": 25.6
+     },
+     {
+      "ret": -30.4,
+      "dd": 39.5
+     },
+     {
+      "ret": -15,
+      "dd": 29.1
+     },
+     {
+      "ret": 7.8,
+      "dd": 45.6
+     },
+     {
+      "ret": -41.1,
+      "dd": 49.3
+     },
+     {
+      "ret": -45.3,
+      "dd": 54.9
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  tamaño · 60 % de la cuenta",
+   "c1": {
+    "ret": 145.5,
+    "anual": 34.8,
+    "dd": 30.9,
+    "costes": 4.4,
+    "financiacion": -14.2,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 94.3,
+     "dd": 34.3
+    },
+    "ganadoLargos": 84.5,
+    "ganadoCortos": 79.6,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 2.2,
+      "dd": 24.4
+     },
+     {
+      "ret": 52,
+      "dd": 20.9
+     },
+     {
+      "ret": 30.4,
+      "dd": 15.7
+     },
+     {
+      "ret": -6.7,
+      "dd": 20.1
+     },
+     {
+      "ret": 7,
+      "dd": 7.2
+     },
+     {
+      "ret": 32.3,
+      "dd": 8.6
+     },
+     {
+      "ret": 37.4,
+      "dd": 30.9
+     },
+     {
+      "ret": 37,
+      "dd": 20.7
+     },
+     {
+      "ret": 32.5,
+      "dd": 10.2
+     }
+    ]
+   },
+   "c2": {
+    "ret": 138.5,
+    "anual": 33.5,
+    "dd": 31.5,
+    "costes": 8.7,
+    "financiacion": -14,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 88.9,
+     "dd": 34.8
+    },
+    "ganadoLargos": 83.6,
+    "ganadoCortos": 77.6,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 1.7,
+      "dd": 24.6
+     },
+     {
+      "ret": 51.2,
+      "dd": 20.9
+     },
+     {
+      "ret": 30,
+      "dd": 15.8
+     },
+     {
+      "ret": -7.3,
+      "dd": 20.4
+     },
+     {
+      "ret": 6.6,
+      "dd": 7.3
+     },
+     {
+      "ret": 31.8,
+      "dd": 8.7
+     },
+     {
+      "ret": 35.8,
+      "dd": 31.5
+     },
+     {
+      "ret": 35.7,
+      "dd": 21.2
+     },
+     {
+      "ret": 31.4,
+      "dd": 10.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  tamaño · 50 % de la cuenta",
+   "c1": {
+    "ret": 114.6,
+    "anual": 28.9,
+    "dd": 26.7,
+    "costes": 3.4,
+    "financiacion": -11.4,
+    "rotacionDia": 0.03,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 76.4,
+     "dd": 29.6
+    },
+    "ganadoLargos": 69.2,
+    "ganadoCortos": 60.3,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 2,
+      "dd": 21
+     },
+     {
+      "ret": 43.5,
+      "dd": 18.7
+     },
+     {
+      "ret": 25,
+      "dd": 13.5
+     },
+     {
+      "ret": -5.4,
+      "dd": 17.2
+     },
+     {
+      "ret": 5.9,
+      "dd": 6
+     },
+     {
+      "ret": 26.7,
+      "dd": 7.3
+     },
+     {
+      "ret": 31.3,
+      "dd": 26.7
+     },
+     {
+      "ret": 30.4,
+      "dd": 17.7
+     },
+     {
+      "ret": 26.9,
+      "dd": 8.6
+     }
+    ]
+   },
+   "c2": {
+    "ret": 109.5,
+    "anual": 27.8,
+    "dd": 27.2,
+    "costes": 6.8,
+    "financiacion": -11.3,
+    "rotacionDia": 0.03,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 72.2,
+     "dd": 30.1
+    },
+    "ganadoLargos": 68.6,
+    "ganadoCortos": 59,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 1.6,
+      "dd": 21.3
+     },
+     {
+      "ret": 42.9,
+      "dd": 18.7
+     },
+     {
+      "ret": 24.7,
+      "dd": 13.5
+     },
+     {
+      "ret": -5.9,
+      "dd": 17.4
+     },
+     {
+      "ret": 5.6,
+      "dd": 6.1
+     },
+     {
+      "ret": 26.2,
+      "dd": 7.4
+     },
+     {
+      "ret": 30.1,
+      "dd": 27.2
+     },
+     {
+      "ret": 29.4,
+      "dd": 18.1
+     },
+     {
+      "ret": 26,
+      "dd": 8.8
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  tamaño · por ATR (objetivo 3 %/día)",
+   "c1": {
+    "ret": 116.7,
+    "anual": 29.3,
+    "dd": 26.5,
+    "costes": 3.3,
+    "financiacion": -11.7,
+    "rotacionDia": 0.03,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "DOGE"
+     ],
+     "ret": 77.3,
+     "dd": 29.4
+    },
+    "ganadoLargos": 73.1,
+    "ganadoCortos": 58.6,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 2.5,
+      "dd": 19.8
+     },
+     {
+      "ret": 36.9,
+      "dd": 17.4
+     },
+     {
+      "ret": 17.5,
+      "dd": 9.2
+     },
+     {
+      "ret": -0.4,
+      "dd": 16.2
+     },
+     {
+      "ret": 9.6,
+      "dd": 6.4
+     },
+     {
+      "ret": 31.7,
+      "dd": 8
+     },
+     {
+      "ret": 27.8,
+      "dd": 26.5
+     },
+     {
+      "ret": 24.8,
+      "dd": 16.2
+     },
+     {
+      "ret": 36.8,
+      "dd": 9.5
+     }
+    ]
+   },
+   "c2": {
+    "ret": 111.6,
+    "anual": 28.3,
+    "dd": 26.9,
+    "costes": 6.5,
+    "financiacion": -11.6,
+    "rotacionDia": 0.03,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "DOGE"
+     ],
+     "ret": 73.1,
+     "dd": 29.9
+    },
+    "ganadoLargos": 72.3,
+    "ganadoCortos": 57.4,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 2.1,
+      "dd": 20
+     },
+     {
+      "ret": 36.3,
+      "dd": 17.4
+     },
+     {
+      "ret": 17.3,
+      "dd": 9.3
+     },
+     {
+      "ret": -0.8,
+      "dd": 16.4
+     },
+     {
+      "ret": 9.2,
+      "dd": 6.5
+     },
+     {
+      "ret": 31.2,
+      "dd": 8
+     },
+     {
+      "ret": 26.6,
+      "dd": 26.9
+     },
+     {
+      "ret": 23.9,
+      "dd": 16.4
+     },
+     {
+      "ret": 35.8,
+      "dd": 9.7
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  tamaño · 60 % y por ATR (3 %/día)",
+   "c1": {
+    "ret": 61.8,
+    "anual": 17.3,
+    "dd": 17.1,
+    "costes": 1.8,
+    "financiacion": -6.6,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 43,
+     "dd": 19.1
+    },
+    "ganadoLargos": 41.4,
+    "ganadoCortos": 28.7,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 1.6,
+      "dd": 12.7
+     },
+     {
+      "ret": 22.5,
+      "dd": 12.1
+     },
+     {
+      "ret": 10.3,
+      "dd": 5.8
+     },
+     {
+      "ret": 0,
+      "dd": 10.2
+     },
+     {
+      "ret": 5.8,
+      "dd": 3.9
+     },
+     {
+      "ret": 18.5,
+      "dd": 5
+     },
+     {
+      "ret": 16.9,
+      "dd": 17.1
+     },
+     {
+      "ret": 14.5,
+      "dd": 10.2
+     },
+     {
+      "ret": 21.3,
+      "dd": 6
+     }
+    ]
+   },
+   "c2": {
+    "ret": 59.5,
+    "anual": 16.8,
+    "dd": 17.4,
+    "costes": 3.5,
+    "financiacion": -6.5,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "ADA"
+     ],
+     "ret": 41,
+     "dd": 19.4
+    },
+    "ganadoLargos": 41.1,
+    "ganadoCortos": 28.4,
+    "operaciones": 207,
+    "largos": 98,
+    "cortos": 109,
+    "salen": {
+     "trailing": 186,
+     "trailingFueraDeCierre": 178,
+     "giro": 14
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": 1.4,
+      "dd": 12.9
+     },
+     {
+      "ret": 22.1,
+      "dd": 12.1
+     },
+     {
+      "ret": 10.2,
+      "dd": 5.8
+     },
+     {
+      "ret": -0.3,
+      "dd": 10.3
+     },
+     {
+      "ret": 5.6,
+      "dd": 4
+     },
+     {
+      "ret": 18.2,
+      "dd": 5
+     },
+     {
+      "ret": 16.2,
+      "dd": 17.4
+     },
+     {
+      "ret": 14.1,
+      "dd": 10.3
+     },
+     {
+      "ret": 20.8,
+      "dd": 6.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "DONCHIAN lento · 40/20 diario · trailing 3 ATR",
+   "c1": {
+    "ret": 67.5,
+    "anual": 18.7,
+    "dd": 49.2,
+    "costes": 6.8,
+    "financiacion": -33.4,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "STRK"
+     ],
+     "ret": 28,
+     "dd": 59.1
+    },
+    "ganadoLargos": 71.4,
+    "ganadoCortos": 36.3,
+    "operaciones": 291,
+    "largos": 152,
+    "cortos": 139,
+    "salen": {
+     "trailing": 280,
+     "trailingFueraDeCierre": 268,
+     "giro": 3
+    },
+    "diasMedios": 23.6,
+    "tramos": [
+     {
+      "ret": -8.8,
+      "dd": 38.7
+     },
+     {
+      "ret": 35.3,
+      "dd": 34.7
+     },
+     {
+      "ret": -18.5,
+      "dd": 35.1
+     },
+     {
+      "ret": -10.2,
+      "dd": 37.1
+     },
+     {
+      "ret": -1.3,
+      "dd": 29.7
+     },
+     {
+      "ret": 75,
+      "dd": 20.2
+     },
+     {
+      "ret": 16.1,
+      "dd": 44.8
+     },
+     {
+      "ret": -12.5,
+      "dd": 40.6
+     },
+     {
+      "ret": 91,
+      "dd": 24.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 56.4,
+    "anual": 16,
+    "dd": 51.5,
+    "costes": 13.1,
+    "financiacion": -32.8,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "STRK"
+     ],
+     "ret": 19.4,
+     "dd": 61.5
+    },
+    "ganadoLargos": 69.1,
+    "ganadoCortos": 33.2,
+    "operaciones": 291,
+    "largos": 152,
+    "cortos": 139,
+    "salen": {
+     "trailing": 280,
+     "trailingFueraDeCierre": 268,
+     "giro": 3
+    },
+    "diasMedios": 23.6,
+    "tramos": [
+     {
+      "ret": -9.9,
+      "dd": 39.1
+     },
+     {
+      "ret": 33.8,
+      "dd": 35.3
+     },
+     {
+      "ret": -19.4,
+      "dd": 35.4
+     },
+     {
+      "ret": -11.4,
+      "dd": 37.6
+     },
+     {
+      "ret": -2.6,
+      "dd": 30.1
+     },
+     {
+      "ret": 73.5,
+      "dd": 20.5
+     },
+     {
+      "ret": 13.5,
+      "dd": 45.7
+     },
+     {
+      "ret": -14.5,
+      "dd": 41.6
+     },
+     {
+      "ret": 87.3,
+      "dd": 25.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "DONCHIAN lento · 60/30 diario · trailing 3 ATR",
+   "c1": {
+    "ret": 15.3,
+    "anual": 4.8,
+    "dd": 64.7,
+    "costes": 5.4,
+    "financiacion": -30.4,
+    "rotacionDia": 0.05,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "STRK"
+     ],
+     "ret": 15.1,
+     "dd": 59.7
+    },
+    "ganadoLargos": 41.1,
+    "ganadoCortos": 10,
+    "operaciones": 259,
+    "largos": 130,
+    "cortos": 129,
+    "salen": {
+     "trailing": 251,
+     "trailingFueraDeCierre": 240,
+     "giro": 0
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": -14.5,
+      "dd": 40.4
+     },
+     {
+      "ret": 46.4,
+      "dd": 34.1
+     },
+     {
+      "ret": 3.1,
+      "dd": 31
+     },
+     {
+      "ret": -34,
+      "dd": 48.8
+     },
+     {
+      "ret": -8.6,
+      "dd": 28.6
+     },
+     {
+      "ret": 57.6,
+      "dd": 22.4
+     },
+     {
+      "ret": 10.9,
+      "dd": 50.6
+     },
+     {
+      "ret": -30.6,
+      "dd": 61.5
+     },
+     {
+      "ret": 65.1,
+      "dd": 32.3
+     }
+    ]
+   },
+   "c2": {
+    "ret": 8.4,
+    "anual": 2.7,
+    "dd": 65.9,
+    "costes": 10.4,
+    "financiacion": -29.9,
+    "rotacionDia": 0.05,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "STRK"
+     ],
+     "ret": 8.4,
+     "dd": 61.6
+    },
+    "ganadoLargos": 40.5,
+    "ganadoCortos": 8.2,
+    "operaciones": 259,
+    "largos": 130,
+    "cortos": 129,
+    "salen": {
+     "trailing": 251,
+     "trailingFueraDeCierre": 240,
+     "giro": 0
+    },
+    "diasMedios": 23.3,
+    "tramos": [
+     {
+      "ret": -15.4,
+      "dd": 40.8
+     },
+     {
+      "ret": 45,
+      "dd": 34.6
+     },
+     {
+      "ret": 2.2,
+      "dd": 31.3
+     },
+     {
+      "ret": -34.8,
+      "dd": 49.4
+     },
+     {
+      "ret": -9.6,
+      "dd": 28.8
+     },
+     {
+      "ret": 56.1,
+      "dd": 22.8
+     },
+     {
+      "ret": 8.8,
+      "dd": 51.2
+     },
+     {
+      "ret": -32.1,
+      "dd": 62.2
+     },
+     {
+      "ret": 62.1,
+      "dd": 33.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "NEUTRAL 30 d · cada 72 h · fase día 0",
+   "c1": {
+    "ret": 194.9,
+    "anual": 43.2,
+    "dd": 33.2,
+    "costes": 40.5,
+    "financiacion": -8,
+    "rotacionDia": 0.39,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "CRV"
+     ],
+     "ret": 127.6,
+     "dd": 31.1
+    },
+    "ganadoLargos": 149.1,
+    "ganadoCortos": 94.3,
+    "tramos": [
+     {
+      "ret": 38.5,
+      "dd": 18.5
+     },
+     {
+      "ret": 55.7,
+      "dd": 15.4
+     },
+     {
+      "ret": -7.7,
+      "dd": 26
+     },
+     {
+      "ret": 5,
+      "dd": 20.2
+     },
+     {
+      "ret": 10.7,
+      "dd": 19.5
+     },
+     {
+      "ret": 20.1,
+      "dd": 22.1
+     },
+     {
+      "ret": 59.8,
+      "dd": 27.5
+     },
+     {
+      "ret": 21.8,
+      "dd": 21.8
+     },
+     {
+      "ret": -26.5,
+      "dd": 50.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 136.3,
+    "anual": 33,
+    "dd": 34.7,
+    "costes": 71.5,
+    "financiacion": -8.2,
+    "rotacionDia": 0.34,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "CRV"
+     ],
+     "ret": 82.6,
+     "dd": 31.7
+    },
+    "ganadoLargos": 138.6,
+    "ganadoCortos": 77.3,
+    "tramos": [
+     {
+      "ret": 33.6,
+      "dd": 19.4
+     },
+     {
+      "ret": 50.6,
+      "dd": 16.9
+     },
+     {
+      "ret": -11.5,
+      "dd": 26.9
+     },
+     {
+      "ret": 1.5,
+      "dd": 20.7
+     },
+     {
+      "ret": 6.5,
+      "dd": 20.4
+     },
+     {
+      "ret": 15.6,
+      "dd": 23.5
+     },
+     {
+      "ret": 48.6,
+      "dd": 29
+     },
+     {
+      "ret": 12.9,
+      "dd": 22.4
+     },
+     {
+      "ret": -31.7,
+      "dd": 51.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  fase día 1",
+   "c1": {
+    "ret": 40,
+    "anual": 11.8,
+    "dd": 35,
+    "costes": 25.1,
+    "financiacion": -7.1,
+    "rotacionDia": 0.24,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "XRP"
+     ],
+     "ret": 47.7,
+     "dd": 41.8
+    },
+    "ganadoLargos": 56.3,
+    "ganadoCortos": 15.8,
+    "tramos": [
+     {
+      "ret": 16.7,
+      "dd": 17
+     },
+     {
+      "ret": 12.3,
+      "dd": 33.2
+     },
+     {
+      "ret": 10,
+      "dd": 22.1
+     },
+     {
+      "ret": -5.7,
+      "dd": 20.6
+     },
+     {
+      "ret": 38,
+      "dd": 15.1
+     },
+     {
+      "ret": 10.8,
+      "dd": 24.1
+     },
+     {
+      "ret": 59.2,
+      "dd": 23.2
+     },
+     {
+      "ret": 4,
+      "dd": 24.5
+     },
+     {
+      "ret": 25.5,
+      "dd": 27.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": 11.9,
+    "anual": 3.8,
+    "dd": 39.6,
+    "costes": 44.8,
+    "financiacion": -7.1,
+    "rotacionDia": 0.21,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "XRP"
+     ],
+     "ret": 18.6,
+     "dd": 44.6
+    },
+    "ganadoLargos": 55.7,
+    "ganadoCortos": 8.2,
+    "tramos": [
+     {
+      "ret": 12.4,
+      "dd": 17.5
+     },
+     {
+      "ret": 8.3,
+      "dd": 34.7
+     },
+     {
+      "ret": 5.5,
+      "dd": 23.3
+     },
+     {
+      "ret": -9,
+      "dd": 20.9
+     },
+     {
+      "ret": 33.4,
+      "dd": 15.8
+     },
+     {
+      "ret": 6.8,
+      "dd": 25.5
+     },
+     {
+      "ret": 48.1,
+      "dd": 25
+     },
+     {
+      "ret": -3.8,
+      "dd": 24.9
+     },
+     {
+      "ret": 16.9,
+      "dd": 28.9
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  fase día 2",
+   "c1": {
+    "ret": 225.1,
+    "anual": 47.9,
+    "dd": 36.2,
+    "costes": 48.4,
+    "financiacion": -6.7,
+    "rotacionDia": 0.46,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "CRV"
+     ],
+     "ret": 145.3,
+     "dd": 40.8
+    },
+    "ganadoLargos": 98.9,
+    "ganadoCortos": 181.4,
+    "tramos": [
+     {
+      "ret": 46.8,
+      "dd": 15.2
+     },
+     {
+      "ret": -7.1,
+      "dd": 32.4
+     },
+     {
+      "ret": 13.6,
+      "dd": 20.3
+     },
+     {
+      "ret": 5.1,
+      "dd": 23.5
+     },
+     {
+      "ret": 19,
+      "dd": 16.5
+     },
+     {
+      "ret": 16.5,
+      "dd": 28
+     },
+     {
+      "ret": 100.1,
+      "dd": 22.2
+     },
+     {
+      "ret": -3.7,
+      "dd": 25.9
+     },
+     {
+      "ret": 70.4,
+      "dd": 23.6
+     }
+    ]
+   },
+   "c2": {
+    "ret": 162.6,
+    "anual": 37.8,
+    "dd": 37.2,
+    "costes": 85.9,
+    "financiacion": -7.4,
+    "rotacionDia": 0.41,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "CRV"
+     ],
+     "ret": 98.2,
+     "dd": 45.3
+    },
+    "ganadoLargos": 100.9,
+    "ganadoCortos": 155,
+    "tramos": [
+     {
+      "ret": 41.9,
+      "dd": 15.4
+     },
+     {
+      "ret": -10.4,
+      "dd": 33.9
+     },
+     {
+      "ret": 9,
+      "dd": 20.9
+     },
+     {
+      "ret": 2,
+      "dd": 23.8
+     },
+     {
+      "ret": 15,
+      "dd": 17.4
+     },
+     {
+      "ret": 11.9,
+      "dd": 29.6
+     },
+     {
+      "ret": 87.2,
+      "dd": 22.2
+     },
+     {
+      "ret": -10.5,
+      "dd": 26.7
+     },
+     {
+      "ret": 59.4,
+      "dd": 23.7
+     }
+    ]
+   }
+  },
+  {
+   "nom": "NEUTRAL 14 d · cada 72 h · fase día 0",
+   "c1": {
+    "ret": 230.6,
+    "anual": 48.8,
+    "dd": 37.4,
+    "costes": 60.7,
+    "financiacion": -11.8,
+    "rotacionDia": 0.58,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "WLD"
+     ],
+     "ret": 178.3,
+     "dd": 35
+    },
+    "ganadoLargos": 176.7,
+    "ganadoCortos": 126.3,
+    "tramos": [
+     {
+      "ret": 77.7,
+      "dd": 18.2
+     },
+     {
+      "ret": 9.1,
+      "dd": 25.1
+     },
+     {
+      "ret": -21.2,
+      "dd": 31.7
+     },
+     {
+      "ret": 13.1,
+      "dd": 22.2
+     },
+     {
+      "ret": -9.4,
+      "dd": 41
+     },
+     {
+      "ret": 3.8,
+      "dd": 26.2
+     },
+     {
+      "ret": 102.8,
+      "dd": 37.2
+     },
+     {
+      "ret": -11,
+      "dd": 36.3
+     },
+     {
+      "ret": -30.3,
+      "dd": 43
+     }
+    ]
+   },
+   "c2": {
+    "ret": 145.9,
+    "anual": 34.8,
+    "dd": 39.5,
+    "costes": 103,
+    "financiacion": -11.3,
+    "rotacionDia": 0.49,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "WLD"
+     ],
+     "ret": 107,
+     "dd": 37.1
+    },
+    "ganadoLargos": 158.1,
+    "ganadoCortos": 102.1,
+    "tramos": [
+     {
+      "ret": 69.7,
+      "dd": 18.9
+     },
+     {
+      "ret": 3.5,
+      "dd": 27.9
+     },
+     {
+      "ret": -25.5,
+      "dd": 32.8
+     },
+     {
+      "ret": 7.8,
+      "dd": 23.4
+     },
+     {
+      "ret": -13.8,
+      "dd": 41.6
+     },
+     {
+      "ret": -1.6,
+      "dd": 26.7
+     },
+     {
+      "ret": 83.8,
+      "dd": 38.9
+     },
+     {
+      "ret": -19.5,
+      "dd": 39.1
+     },
+     {
+      "ret": -37,
+      "dd": 45.8
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  fase día 1",
+   "c1": {
+    "ret": 65.7,
+    "anual": 18.3,
+    "dd": 43.8,
+    "costes": 46.6,
+    "financiacion": -16.9,
+    "rotacionDia": 0.45,
+    "sinTop2": {
+     "quitadas": [
+      "CRV",
+      "DOGE"
+     ],
+     "ret": 40.7,
+     "dd": 52.8
+    },
+    "ganadoLargos": 118,
+    "ganadoCortos": 11.3,
+    "tramos": [
+     {
+      "ret": 91.5,
+      "dd": 13.8
+     },
+     {
+      "ret": 5.6,
+      "dd": 37.4
+     },
+     {
+      "ret": -4,
+      "dd": 23.8
+     },
+     {
+      "ret": 12.1,
+      "dd": 19.9
+     },
+     {
+      "ret": 30.7,
+      "dd": 21.7
+     },
+     {
+      "ret": -27.9,
+      "dd": 39.1
+     },
+     {
+      "ret": 119.1,
+      "dd": 39.3
+     },
+     {
+      "ret": -18.7,
+      "dd": 41.3
+     },
+     {
+      "ret": 56.2,
+      "dd": 26
+     }
+    ]
+   },
+   "c2": {
+    "ret": 23.1,
+    "anual": 7.2,
+    "dd": 53.9,
+    "costes": 80.8,
+    "financiacion": -15,
+    "rotacionDia": 0.39,
+    "sinTop2": {
+     "quitadas": [
+      "CRV",
+      "DOGE"
+     ],
+     "ret": 4.4,
+     "dd": 61.2
+    },
+    "ganadoLargos": 111.4,
+    "ganadoCortos": 7.6,
+    "tramos": [
+     {
+      "ret": 83.2,
+      "dd": 14.2
+     },
+     {
+      "ret": 0.4,
+      "dd": 39.5
+     },
+     {
+      "ret": -9.2,
+      "dd": 24.9
+     },
+     {
+      "ret": 7.1,
+      "dd": 21.2
+     },
+     {
+      "ret": 24.5,
+      "dd": 22.5
+     },
+     {
+      "ret": -31.9,
+      "dd": 40.1
+     },
+     {
+      "ret": 98.9,
+      "dd": 42.1
+     },
+     {
+      "ret": -26.4,
+      "dd": 44.3
+     },
+     {
+      "ret": 42,
+      "dd": 26.4
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  fase día 2",
+   "c1": {
+    "ret": 81,
+    "anual": 21.8,
+    "dd": 44.5,
+    "costes": 68.3,
+    "financiacion": -46.8,
+    "rotacionDia": 0.65,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "kPEPE"
+     ],
+     "ret": 31.2,
+     "dd": 47.5
+    },
+    "ganadoLargos": 224,
+    "ganadoCortos": -27.9,
+    "tramos": [
+     {
+      "ret": 112.4,
+      "dd": 14.7
+     },
+     {
+      "ret": -7.7,
+      "dd": 39.1
+     },
+     {
+      "ret": -6.1,
+      "dd": 21.8
+     },
+     {
+      "ret": 21.2,
+      "dd": 13
+     },
+     {
+      "ret": -6.3,
+      "dd": 43.2
+     },
+     {
+      "ret": 15.1,
+      "dd": 23.3
+     },
+     {
+      "ret": 110.9,
+      "dd": 25.8
+     },
+     {
+      "ret": 27.3,
+      "dd": 26.7
+     },
+     {
+      "ret": 11.9,
+      "dd": 38.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 33.1,
+    "anual": 10,
+    "dd": 51.6,
+    "costes": 116.7,
+    "financiacion": -38.1,
+    "rotacionDia": 0.56,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "kPEPE"
+     ],
+     "ret": -2.7,
+     "dd": 48.6
+    },
+    "ganadoLargos": 211.4,
+    "ganadoCortos": -23.6,
+    "tramos": [
+     {
+      "ret": 103,
+      "dd": 14.7
+     },
+     {
+      "ret": -12.1,
+      "dd": 41.3
+     },
+     {
+      "ret": -10.7,
+      "dd": 24.6
+     },
+     {
+      "ret": 15.6,
+      "dd": 13.2
+     },
+     {
+      "ret": -10.8,
+      "dd": 44.8
+     },
+     {
+      "ret": 9.3,
+      "dd": 23.7
+     },
+     {
+      "ret": 91,
+      "dd": 28.3
+     },
+     {
+      "ret": 15.1,
+      "dd": 27.7
+     },
+     {
+      "ret": 1.7,
+      "dd": 40.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 30 d · cada 48 h",
+   "c1": {
+    "ret": 150.6,
+    "anual": 35.7,
+    "dd": 33.5,
+    "costes": 43.7,
+    "financiacion": -9.1,
+    "rotacionDia": 0.42,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "XRP"
+     ],
+     "ret": 68.5,
+     "dd": 39
+    },
+    "ganadoLargos": 166.4,
+    "ganadoCortos": 37,
+    "tramos": [
+     {
+      "ret": 22.6,
+      "dd": 15.4
+     },
+     {
+      "ret": 32.8,
+      "dd": 26.6
+     },
+     {
+      "ret": 7.8,
+      "dd": 21.5
+     },
+     {
+      "ret": -14.9,
+      "dd": 24.3
+     },
+     {
+      "ret": 47.6,
+      "dd": 17.5
+     },
+     {
+      "ret": 18,
+      "dd": 28.2
+     },
+     {
+      "ret": 94,
+      "dd": 22.6
+     },
+     {
+      "ret": -25.6,
+      "dd": 34.4
+     },
+     {
+      "ret": 6.2,
+      "dd": 22.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": 89.6,
+    "anual": 23.7,
+    "dd": 37.8,
+    "costes": 75.1,
+    "financiacion": -8.9,
+    "rotacionDia": 0.36,
+    "sinTop2": {
+     "quitadas": [
+      "SUI",
+      "XRP"
+     ],
+     "ret": 28.1,
+     "dd": 41.5
+    },
+    "ganadoLargos": 149,
+    "ganadoCortos": 24.6,
+    "tramos": [
+     {
+      "ret": 16.7,
+      "dd": 16.2
+     },
+     {
+      "ret": 27.2,
+      "dd": 28.5
+     },
+     {
+      "ret": 2.2,
+      "dd": 22.9
+     },
+     {
+      "ret": -18.4,
+      "dd": 25.6
+     },
+     {
+      "ret": 41.3,
+      "dd": 17.7
+     },
+     {
+      "ret": 12.5,
+      "dd": 30
+     },
+     {
+      "ret": 78.8,
+      "dd": 22.6
+     },
+     {
+      "ret": -32.5,
+      "dd": 38.6
+     },
+     {
+      "ret": -2.7,
+      "dd": 24.5
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 30 d · cada 96 h",
+   "c1": {
+    "ret": 130,
+    "anual": 31.9,
+    "dd": 33.4,
+    "costes": 35.6,
+    "financiacion": -6.2,
+    "rotacionDia": 0.34,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "UNI"
+     ],
+     "ret": 76.4,
+     "dd": 34.3
+    },
+    "ganadoLargos": 48.4,
+    "ganadoCortos": 123.4,
+    "tramos": [
+     {
+      "ret": 26.8,
+      "dd": 19.8
+     },
+     {
+      "ret": 13.2,
+      "dd": 34.2
+     },
+     {
+      "ret": 4.5,
+      "dd": 20.5
+     },
+     {
+      "ret": 4.3,
+      "dd": 19.9
+     },
+     {
+      "ret": 21.9,
+      "dd": 17.3
+     },
+     {
+      "ret": 31.4,
+      "dd": 24.8
+     },
+     {
+      "ret": 61.7,
+      "dd": 22.6
+     },
+     {
+      "ret": -4.4,
+      "dd": 27.6
+     },
+     {
+      "ret": -11,
+      "dd": 41.1
+     }
+    ]
+   },
+   "c2": {
+    "ret": 90.1,
+    "anual": 23.8,
+    "dd": 34.3,
+    "costes": 64.1,
+    "financiacion": -6.6,
+    "rotacionDia": 0.31,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "UNI"
+     ],
+     "ret": 46.4,
+     "dd": 39.3
+    },
+    "ganadoLargos": 54.2,
+    "ganadoCortos": 106.6,
+    "tramos": [
+     {
+      "ret": 22.7,
+      "dd": 20.8
+     },
+     {
+      "ret": 9.6,
+      "dd": 35.4
+     },
+     {
+      "ret": 0.8,
+      "dd": 21.3
+     },
+     {
+      "ret": 1.3,
+      "dd": 20.2
+     },
+     {
+      "ret": 18.1,
+      "dd": 18
+     },
+     {
+      "ret": 27.2,
+      "dd": 26.1
+     },
+     {
+      "ret": 51.9,
+      "dd": 22.6
+     },
+     {
+      "ret": -10.6,
+      "dd": 28.2
+     },
+     {
+      "ret": -16.5,
+      "dd": 43.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 30 d · cada 120 h",
+   "c1": {
+    "ret": 185.1,
+    "anual": 41.6,
+    "dd": 34.8,
+    "costes": 29.1,
+    "financiacion": -1.3,
+    "rotacionDia": 0.28,
+    "sinTop2": {
+     "quitadas": [
+      "INIT",
+      "XRP"
+     ],
+     "ret": 141.8,
+     "dd": 35.7
+    },
+    "ganadoLargos": 122.1,
+    "ganadoCortos": 93.4,
+    "tramos": [
+     {
+      "ret": 29.1,
+      "dd": 25.5
+     },
+     {
+      "ret": 28.3,
+      "dd": 22
+     },
+     {
+      "ret": 4.6,
+      "dd": 20.7
+     },
+     {
+      "ret": 27.4,
+      "dd": 16.7
+     },
+     {
+      "ret": 30.8,
+      "dd": 14.2
+     },
+     {
+      "ret": 14.1,
+      "dd": 19.7
+     },
+     {
+      "ret": 64.7,
+      "dd": 24.3
+     },
+     {
+      "ret": 35.3,
+      "dd": 23.3
+     },
+     {
+      "ret": 29.5,
+      "dd": 24.8
+     }
+    ]
+   },
+   "c2": {
+    "ret": 141.5,
+    "anual": 34,
+    "dd": 35.5,
+    "costes": 52.9,
+    "financiacion": -2.3,
+    "rotacionDia": 0.25,
+    "sinTop2": {
+     "quitadas": [
+      "INIT",
+      "XRP"
+     ],
+     "ret": 105.4,
+     "dd": 36.4
+    },
+    "ganadoLargos": 118.1,
+    "ganadoCortos": 78.6,
+    "tramos": [
+     {
+      "ret": 25.6,
+      "dd": 26.3
+     },
+     {
+      "ret": 24.7,
+      "dd": 22
+     },
+     {
+      "ret": 1.7,
+      "dd": 21.2
+     },
+     {
+      "ret": 24.2,
+      "dd": 17
+     },
+     {
+      "ret": 27.5,
+      "dd": 14.7
+     },
+     {
+      "ret": 10.9,
+      "dd": 20.8
+     },
+     {
+      "ret": 55.5,
+      "dd": 24.6
+     },
+     {
+      "ret": 28.1,
+      "dd": 23.9
+     },
+     {
+      "ret": 22.6,
+      "dd": 25.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 21 d · cada 72 h",
+   "c1": {
+    "ret": 241.1,
+    "anual": 50.3,
+    "dd": 30.1,
+    "costes": 50,
+    "financiacion": -11.3,
+    "rotacionDia": 0.48,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "STRK"
+     ],
+     "ret": 121.1,
+     "dd": 43.8
+    },
+    "ganadoLargos": 160.9,
+    "ganadoCortos": 141.5,
+    "tramos": [
+     {
+      "ret": 38.1,
+      "dd": 22.3
+     },
+     {
+      "ret": 29,
+      "dd": 18.2
+     },
+     {
+      "ret": 0.4,
+      "dd": 24.9
+     },
+     {
+      "ret": 15.6,
+      "dd": 18.6
+     },
+     {
+      "ret": 8.8,
+      "dd": 25
+     },
+     {
+      "ret": 33.2,
+      "dd": 22.3
+     },
+     {
+      "ret": 133,
+      "dd": 23
+     },
+     {
+      "ret": -2.9,
+      "dd": 34.6
+     },
+     {
+      "ret": -12.6,
+      "dd": 49.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": 161.5,
+    "anual": 37.6,
+    "dd": 33,
+    "costes": 86.2,
+    "financiacion": -10.6,
+    "rotacionDia": 0.41,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "STRK"
+     ],
+     "ret": 69.6,
+     "dd": 48.6
+    },
+    "ganadoLargos": 147.6,
+    "ganadoCortos": 110.7,
+    "tramos": [
+     {
+      "ret": 32.2,
+      "dd": 22.9
+     },
+     {
+      "ret": 23.6,
+      "dd": 20.2
+     },
+     {
+      "ret": -4.4,
+      "dd": 26
+     },
+     {
+      "ret": 10.8,
+      "dd": 20.5
+     },
+     {
+      "ret": 4.2,
+      "dd": 27.3
+     },
+     {
+      "ret": 27.4,
+      "dd": 22.6
+     },
+     {
+      "ret": 113.9,
+      "dd": 25
+     },
+     {
+      "ret": -11.4,
+      "dd": 38.7
+     },
+     {
+      "ret": -19.6,
+      "dd": 49.9
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 21 d · cada 72 h · ATR inverso",
+   "c1": {
+    "ret": 169.7,
+    "anual": 39,
+    "dd": 35.9,
+    "costes": 47,
+    "financiacion": -12.9,
+    "rotacionDia": 0.45,
+    "sinTop2": {
+     "quitadas": [
+      "STRK",
+      "FARTCOIN"
+     ],
+     "ret": 105.7,
+     "dd": 40.4
+    },
+    "ganadoLargos": 115.7,
+    "ganadoCortos": 113.9,
+    "tramos": [
+     {
+      "ret": 26.8,
+      "dd": 21.4
+     },
+     {
+      "ret": 35.2,
+      "dd": 20.3
+     },
+     {
+      "ret": -8.6,
+      "dd": 27.9
+     },
+     {
+      "ret": 11.3,
+      "dd": 17.2
+     },
+     {
+      "ret": 20,
+      "dd": 17.2
+     },
+     {
+      "ret": 41.5,
+      "dd": 12.4
+     },
+     {
+      "ret": 103.7,
+      "dd": 26.8
+     },
+     {
+      "ret": -16.9,
+      "dd": 37.1
+     },
+     {
+      "ret": -2.4,
+      "dd": 40.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 100.1,
+    "anual": 25.9,
+    "dd": 39.8,
+    "costes": 80,
+    "financiacion": -11.8,
+    "rotacionDia": 0.38,
+    "sinTop2": {
+     "quitadas": [
+      "STRK",
+      "FARTCOIN"
+     ],
+     "ret": 53.4,
+     "dd": 43.3
+    },
+    "ganadoLargos": 106.5,
+    "ganadoCortos": 85.4,
+    "tramos": [
+     {
+      "ret": 20.7,
+      "dd": 22.6
+     },
+     {
+      "ret": 29,
+      "dd": 22.5
+     },
+     {
+      "ret": -13.5,
+      "dd": 29.8
+     },
+     {
+      "ret": 5.8,
+      "dd": 19.7
+     },
+     {
+      "ret": 14.3,
+      "dd": 18.1
+     },
+     {
+      "ret": 34.9,
+      "dd": 13.4
+     },
+     {
+      "ret": 85.1,
+      "dd": 29.2
+     },
+     {
+      "ret": -25,
+      "dd": 41.4
+     },
+     {
+      "ret": -11,
+      "dd": 41.2
+     }
+    ]
+   }
+  },
+  {
+   "nom": "  vecino · 30 d · cada 72 h · ATR inverso",
+   "c1": {
+    "ret": 221.2,
+    "anual": 47.3,
+    "dd": 31.9,
+    "costes": 46.7,
+    "financiacion": -18.4,
+    "rotacionDia": 0.45,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "INIT"
+     ],
+     "ret": 166.3,
+     "dd": 31.4
+    },
+    "ganadoLargos": 160,
+    "ganadoCortos": 126.3,
+    "tramos": [
+     {
+      "ret": 38.7,
+      "dd": 21.1
+     },
+     {
+      "ret": 61.8,
+      "dd": 17.3
+     },
+     {
+      "ret": -10,
+      "dd": 22.5
+     },
+     {
+      "ret": 9.9,
+      "dd": 16.1
+     },
+     {
+      "ret": 15.5,
+      "dd": 18.4
+     },
+     {
+      "ret": 27.2,
+      "dd": 21.4
+     },
+     {
+      "ret": 57.1,
+      "dd": 26.8
+     },
+     {
+      "ret": 19.7,
+      "dd": 19.1
+     },
+     {
+      "ret": -14.5,
+      "dd": 41.1
+     }
+    ]
+   },
+   "c2": {
+    "ret": 150.6,
+    "anual": 35.7,
+    "dd": 33.6,
+    "costes": 81.3,
+    "financiacion": -16.6,
+    "rotacionDia": 0.39,
+    "sinTop2": {
+     "quitadas": [
+      "WLD",
+      "INIT"
+     ],
+     "ret": 108.6,
+     "dd": 32.6
+    },
+    "ganadoLargos": 146.2,
+    "ganadoCortos": 102.3,
+    "tramos": [
+     {
+      "ret": 33.4,
+      "dd": 22.2
+     },
+     {
+      "ret": 55.8,
+      "dd": 18.6
+     },
+     {
+      "ret": -13.9,
+      "dd": 24.3
+     },
+     {
+      "ret": 5.4,
+      "dd": 16.6
+     },
+     {
+      "ret": 10.4,
+      "dd": 19.1
+     },
+     {
+      "ret": 22,
+      "dd": 23
+     },
+     {
+      "ret": 45,
+      "dd": 28.1
+     },
+     {
+      "ret": 9.8,
+      "dd": 19.9
+     },
+     {
+      "ret": -21.3,
+      "dd": 42.7
+     }
+    ]
+   }
+  },
+  {
+   "nom": "JUNTAS · medias 20/100 + neutral 30 d/72 h (50/50)",
+   "c1": {
+    "ret": 233.4,
+    "anual": 49.2,
+    "dd": 26.9,
+    "costes": 26.9,
+    "financiacion": -14.6,
+    "rotacionDia": 0.26,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "DOGE"
+     ],
+     "ret": 168.8,
+     "dd": 33.2
+    },
+    "ganadoLargos": 153.7,
+    "ganadoCortos": 121.2,
+    "tramos": [
+     {
+      "ret": 20.6,
+      "dd": 17
+     },
+     {
+      "ret": 57.5,
+      "dd": 18
+     },
+     {
+      "ret": 24.3,
+      "dd": 16.7
+     },
+     {
+      "ret": -5.2,
+      "dd": 19.9
+     },
+     {
+      "ret": 12.9,
+      "dd": 13.4
+     },
+     {
+      "ret": 47.8,
+      "dd": 12.7
+     },
+     {
+      "ret": 57.1,
+      "dd": 25.4
+     },
+     {
+      "ret": 35.3,
+      "dd": 22.4
+     },
+     {
+      "ret": 8.5,
+      "dd": 25.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": 187.7,
+    "anual": 42,
+    "dd": 29.1,
+    "costes": 49.5,
+    "financiacion": -13.9,
+    "rotacionDia": 0.24,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "DOGE"
+     ],
+     "ret": 132.4,
+     "dd": 35.3
+    },
+    "ganadoLargos": 145.4,
+    "ganadoCortos": 105.8,
+    "tramos": [
+     {
+      "ret": 17.8,
+      "dd": 17.4
+     },
+     {
+      "ret": 53.9,
+      "dd": 19
+     },
+     {
+      "ret": 21.1,
+      "dd": 16.8
+     },
+     {
+      "ret": -7.6,
+      "dd": 20.8
+     },
+     {
+      "ret": 10.3,
+      "dd": 14.1
+     },
+     {
+      "ret": 44.3,
+      "dd": 13
+     },
+     {
+      "ret": 49.6,
+      "dd": 27.6
+     },
+     {
+      "ret": 28.5,
+      "dd": 23.6
+     },
+     {
+      "ret": 3.5,
+      "dd": 26
+     }
+    ]
+   }
+  }
+ ]
+}
