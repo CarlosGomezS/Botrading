@@ -1,0 +1,843 @@
+{
+ "t": "2026-12-16T15:42:16.442Z",
+ "dias": 1100,
+ "criptos": 28,
+ "metodos": [
+  "9az6pk",
+  "1s4xcdb"
+ ],
+ "senales": 5198,
+ "btc": [
+  {
+   "desde": "2023-12",
+   "btc": 48
+  },
+  {
+   "desde": "2024-06",
+   "btc": 53
+  },
+  {
+   "desde": "2024-12",
+   "btc": 6
+  },
+  {
+   "desde": "2025-06",
+   "btc": -15
+  },
+  {
+   "desde": "2025-12",
+   "btc": -28
+  },
+  {
+   "desde": "2026-06",
+   "btc": -32
+  }
+ ],
+ "variantes": [
+  {
+   "nom": "COMO EL BOT HOY (semáforo)",
+   "saltosNuncaVisto": 0,
+   "todo": {
+    "ret": 849.9,
+    "dd": 54.3,
+    "peorSemana": -21.7,
+    "n": 1209
+   },
+   "nunca_visto": {
+    "ret": 15.5,
+    "dd": 54.3,
+    "peorSemana": -21.7,
+    "n": 814
+   },
+   "visto": {
+    "ret": 698.1,
+    "dd": 12.8,
+    "peorSemana": -9.6,
+    "n": 395
+   },
+   "semestres": [
+    6.1,
+    -8.4,
+    43,
+    73,
+    134.9,
+    89.7
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.14,
+    "bajista": 0.8
+   }
+  },
+  {
+   "nom": "  … con costes ×2",
+   "saltosNuncaVisto": 0,
+   "todo": {
+    "ret": 502,
+    "dd": 58.5,
+    "peorSemana": -22.2,
+    "n": 1209
+   },
+   "nunca_visto": {
+    "ret": -15.1,
+    "dd": 58.5,
+    "peorSemana": -22.2,
+    "n": 814
+   },
+   "visto": {
+    "ret": 589.4,
+    "dd": 12.9,
+    "peorSemana": -9.9,
+    "n": 395
+   },
+   "semestres": [
+    -2.5,
+    -17.4,
+    27.4,
+    63.9,
+    126,
+    79.7
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.95,
+    "bajista": 0.61
+   }
+  },
+  {
+   "nom": "semáforo + máx. 3 cortos (1/5 cada uno)",
+   "saltosNuncaVisto": 0,
+   "todo": {
+    "ret": 460.3,
+    "dd": 34.3,
+    "peorSemana": -15.1,
+    "n": 802
+   },
+   "nunca_visto": {
+    "ret": 24.2,
+    "dd": 34.3,
+    "peorSemana": -15.1,
+    "n": 504
+   },
+   "visto": {
+    "ret": 344.7,
+    "dd": 10.3,
+    "peorSemana": -8.8,
+    "n": 298
+   },
+   "semestres": [
+    9.1,
+    -7.6,
+    23.1,
+    51.6,
+    75.6,
+    58
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.14,
+    "bajista": 1.23
+   }
+  },
+  {
+   "nom": "  … con costes ×2",
+   "saltosNuncaVisto": 0,
+   "todo": {
+    "ret": 314,
+    "dd": 38,
+    "peorSemana": -15.4,
+    "n": 802
+   },
+   "nunca_visto": {
+    "ret": 2.7,
+    "dd": 38,
+    "peorSemana": -15.4,
+    "n": 504
+   },
+   "visto": {
+    "ret": 297.8,
+    "dd": 10.4,
+    "peorSemana": -8.9,
+    "n": 298
+   },
+   "semestres": [
+    3.7,
+    -13.3,
+    14.3,
+    45.5,
+    70.8,
+    51.3
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.95,
+    "bajista": 1.04
+   }
+  },
+  {
+   "nom": "semáforo + cerrar si BTC +4 %/24 h",
+   "saltosNuncaVisto": 61,
+   "todo": {
+    "ret": 401.6,
+    "dd": 59.2,
+    "peorSemana": -24.7,
+    "n": 1215
+   },
+   "nunca_visto": {
+    "ret": 5,
+    "dd": 59.2,
+    "peorSemana": -24.7,
+    "n": 824
+   },
+   "visto": {
+    "ret": 385.7,
+    "dd": 13.6,
+    "peorSemana": -10.8,
+    "n": 391
+   },
+   "semestres": [
+    7.6,
+    1.4,
+    -5.1,
+    47.1,
+    77,
+    77
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.87,
+    "bajista": 0.46
+   }
+  },
+  {
+   "nom": "  … costes ×2 y +0,3 % al cerrar",
+   "saltosNuncaVisto": 61,
+   "todo": {
+    "ret": 155.6,
+    "dd": 65.7,
+    "peorSemana": -26,
+    "n": 1215
+   },
+   "nunca_visto": {
+    "ret": -34.4,
+    "dd": 65.7,
+    "peorSemana": -26,
+    "n": 824
+   },
+   "visto": {
+    "ret": 298.4,
+    "dd": 14.2,
+    "peorSemana": -11.5,
+    "n": 391
+   },
+   "semestres": [
+    -4.9,
+    -13.3,
+    -20.8,
+    36.7,
+    66.1,
+    65.2
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.61,
+    "bajista": 0.15
+   }
+  },
+  {
+   "nom": "  … costes ×2 y 24 h sin cortos tras saltar",
+   "saltosNuncaVisto": 48,
+   "todo": {
+    "ret": 210.9,
+    "dd": 55.8,
+    "peorSemana": -20.8,
+    "n": 1081
+   },
+   "nunca_visto": {
+    "ret": -4.3,
+    "dd": 55.8,
+    "peorSemana": -20.8,
+    "n": 727
+   },
+   "visto": {
+    "ret": 227.3,
+    "dd": 15.2,
+    "peorSemana": -9.9,
+    "n": 355
+   },
+   "semestres": [
+    8.1,
+    -1.4,
+    -15,
+    30.9,
+    63.1,
+    45.3
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.79,
+    "bajista": 0.08
+   }
+  },
+  {
+   "nom": "semáforo + cerrar si BTC +5 %/24 h",
+   "saltosNuncaVisto": 40,
+   "todo": {
+    "ret": 717.8,
+    "dd": 46.1,
+    "peorSemana": -20.9,
+    "n": 1220
+   },
+   "nunca_visto": {
+    "ret": 48.7,
+    "dd": 46.1,
+    "peorSemana": -20.9,
+    "n": 821
+   },
+   "visto": {
+    "ret": 457.8,
+    "dd": 12.7,
+    "peorSemana": -9.7,
+    "n": 399
+   },
+   "semestres": [
+    17.7,
+    13.5,
+    20.8,
+    56.1,
+    92.6,
+    73.3
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.03,
+    "bajista": 0.83
+   }
+  },
+  {
+   "nom": "  … costes ×2 y +0,3 % al cerrar",
+   "saltosNuncaVisto": 40,
+   "todo": {
+    "ret": 349.8,
+    "dd": 53.1,
+    "peorSemana": -22.5,
+    "n": 1220
+   },
+   "nunca_visto": {
+    "ret": -1.6,
+    "dd": 53.1,
+    "peorSemana": -22.5,
+    "n": 821
+   },
+   "visto": {
+    "ret": 365.8,
+    "dd": 13.5,
+    "peorSemana": -10.5,
+    "n": 399
+   },
+   "semestres": [
+    5.5,
+    -0.6,
+    2.7,
+    47.1,
+    82.6,
+    61.4
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.79,
+    "bajista": 0.55
+   }
+  },
+  {
+   "nom": "  … costes ×2 y 24 h sin cortos tras saltar",
+   "saltosNuncaVisto": 31,
+   "todo": {
+    "ret": 383.3,
+    "dd": 48.9,
+    "peorSemana": -20.6,
+    "n": 1138
+   },
+   "nunca_visto": {
+    "ret": 5.9,
+    "dd": 48.9,
+    "peorSemana": -20.6,
+    "n": 762
+   },
+   "visto": {
+    "ret": 368.5,
+    "dd": 12.4,
+    "peorSemana": -9.9,
+    "n": 377
+   },
+   "semestres": [
+    15,
+    11,
+    -14.4,
+    41.5,
+    90.7,
+    60.4
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.94,
+    "bajista": 0.38
+   }
+  },
+  {
+   "nom": "semáforo + cerrar si BTC +6 %/24 h",
+   "saltosNuncaVisto": 21,
+   "todo": {
+    "ret": 725.2,
+    "dd": 48.3,
+    "peorSemana": -25.8,
+    "n": 1209
+   },
+   "nunca_visto": {
+    "ret": 20.7,
+    "dd": 48.3,
+    "peorSemana": -25.8,
+    "n": 820
+   },
+   "visto": {
+    "ret": 563.3,
+    "dd": 14.3,
+    "peorSemana": -11.2,
+    "n": 389
+   },
+   "semestres": [
+    11.5,
+    -4.7,
+    25.9,
+    65.1,
+    112.1,
+    82.9
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.12,
+    "bajista": 0.59
+   }
+  },
+  {
+   "nom": "  … costes ×2 y +0,3 % al cerrar",
+   "saltosNuncaVisto": 21,
+   "todo": {
+    "ret": 388.8,
+    "dd": 54,
+    "peorSemana": -27.1,
+    "n": 1209
+   },
+   "nunca_visto": {
+    "ret": -16.2,
+    "dd": 54,
+    "peorSemana": -27.1,
+    "n": 820
+   },
+   "visto": {
+    "ret": 467.1,
+    "dd": 15.2,
+    "peorSemana": -12,
+    "n": 389
+   },
+   "semestres": [
+    1.7,
+    -15.6,
+    8.8,
+    56.5,
+    102.8,
+    72.6
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.91,
+    "bajista": 0.35
+   }
+  },
+  {
+   "nom": "  … costes ×2 y 24 h sin cortos tras saltar",
+   "saltosNuncaVisto": 17,
+   "todo": {
+    "ret": 346,
+    "dd": 56.2,
+    "peorSemana": -22.6,
+    "n": 1183
+   },
+   "nunca_visto": {
+    "ret": -22.9,
+    "dd": 56.2,
+    "peorSemana": -22.6,
+    "n": 797
+   },
+   "visto": {
+    "ret": 462.6,
+    "dd": 15.2,
+    "peorSemana": -12,
+    "n": 386
+   },
+   "semestres": [
+    -0.2,
+    -7.3,
+    -7.2,
+    56.5,
+    102.8,
+    71.2
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.84,
+    "bajista": 0.48
+   }
+  },
+  {
+   "nom": "semáforo + cerrar si BTC +7 %/24 h",
+   "saltosNuncaVisto": 15,
+   "todo": {
+    "ret": 677.7,
+    "dd": 51.3,
+    "peorSemana": -23.3,
+    "n": 1211
+   },
+   "nunca_visto": {
+    "ret": 8.8,
+    "dd": 51.3,
+    "peorSemana": -23.3,
+    "n": 822
+   },
+   "visto": {
+    "ret": 593.3,
+    "dd": 12.8,
+    "peorSemana": -9.6,
+    "n": 389
+   },
+   "semestres": [
+    7.6,
+    -2.4,
+    24.7,
+    67,
+    118.6,
+    83.4
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.1,
+    "bajista": 0.56
+   }
+  },
+  {
+   "nom": "  … costes ×2 y +0,3 % al cerrar",
+   "saltosNuncaVisto": 15,
+   "todo": {
+    "ret": 369.8,
+    "dd": 56.2,
+    "peorSemana": -24.8,
+    "n": 1211
+   },
+   "nunca_visto": {
+    "ret": -23.2,
+    "dd": 56.2,
+    "peorSemana": -24.8,
+    "n": 822
+   },
+   "visto": {
+    "ret": 494.7,
+    "dd": 12.9,
+    "peorSemana": -9.9,
+    "n": 389
+   },
+   "semestres": [
+    -2.3,
+    -12.7,
+    8.7,
+    58.3,
+    109.6,
+    73.1
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.9,
+    "bajista": 0.33
+   }
+  },
+  {
+   "nom": "  … costes ×2 y 24 h sin cortos tras saltar",
+   "saltosNuncaVisto": 10,
+   "todo": {
+    "ret": 361.1,
+    "dd": 55.5,
+    "peorSemana": -21.6,
+    "n": 1186
+   },
+   "nunca_visto": {
+    "ret": -24,
+    "dd": 55.5,
+    "peorSemana": -21.6,
+    "n": 800
+   },
+   "visto": {
+    "ret": 489.9,
+    "dd": 12.9,
+    "peorSemana": -9.9,
+    "n": 386
+   },
+   "semestres": [
+    -1.9,
+    -6.1,
+    -0.5,
+    58.3,
+    109.6,
+    71.7
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.87,
+    "bajista": 0.46
+   }
+  },
+  {
+   "nom": "semáforo + cerrar si BTC +8 %/24 h",
+   "saltosNuncaVisto": 10,
+   "todo": {
+    "ret": 812.6,
+    "dd": 46.1,
+    "peorSemana": -21.1,
+    "n": 1213
+   },
+   "nunca_visto": {
+    "ret": 22,
+    "dd": 46.1,
+    "peorSemana": -21.1,
+    "n": 815
+   },
+   "visto": {
+    "ret": 626,
+    "dd": 12.8,
+    "peorSemana": -9.6,
+    "n": 398
+   },
+   "semestres": [
+    6.6,
+    8.5,
+    27,
+    74.4,
+    120.4,
+    82.5
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1.12,
+    "bajista": 0.82
+   }
+  },
+  {
+   "nom": "  … costes ×2 y +0,3 % al cerrar",
+   "saltosNuncaVisto": 10,
+   "todo": {
+    "ret": 454.8,
+    "dd": 51.1,
+    "peorSemana": -21.6,
+    "n": 1213
+   },
+   "nunca_visto": {
+    "ret": -13,
+    "dd": 51.1,
+    "peorSemana": -21.6,
+    "n": 815
+   },
+   "visto": {
+    "ret": 519.5,
+    "dd": 12.9,
+    "peorSemana": -9.9,
+    "n": 398
+   },
+   "semestres": [
+    -2.4,
+    -2.7,
+    10.7,
+    65.1,
+    111.2,
+    71.6
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.92,
+    "bajista": 0.59
+   }
+  },
+  {
+   "nom": "  … costes ×2 y 24 h sin cortos tras saltar",
+   "saltosNuncaVisto": 8,
+   "todo": {
+    "ret": 379.4,
+    "dd": 52.8,
+    "peorSemana": -21.6,
+    "n": 1187
+   },
+   "nunca_visto": {
+    "ret": -19.3,
+    "dd": 52.8,
+    "peorSemana": -21.6,
+    "n": 801
+   },
+   "visto": {
+    "ret": 477.4,
+    "dd": 13.4,
+    "peorSemana": -10.2,
+    "n": 386
+   },
+   "semestres": [
+    -3.9,
+    -6.1,
+    8,
+    58,
+    107.1,
+    70.5
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.86,
+    "bajista": 0.58
+   }
+  },
+  {
+   "nom": "semáforo + máx. 3 + cerrar si +4 % (costes ×2, 24 h)",
+   "saltosNuncaVisto": 48,
+   "todo": {
+    "ret": 148.5,
+    "dd": 38,
+    "peorSemana": -15,
+    "n": 728
+   },
+   "nunca_visto": {
+    "ret": 1.1,
+    "dd": 38,
+    "peorSemana": -15,
+    "n": 452
+   },
+   "visto": {
+    "ret": 147.5,
+    "dd": 13,
+    "peorSemana": -8.9,
+    "n": 277
+   },
+   "semestres": [
+    4.8,
+    -4.3,
+    -7.4,
+    24.9,
+    46.1,
+    28.6
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.75,
+    "bajista": 0.55
+   }
+  },
+  {
+   "nom": "semáforo + máx. 3 + cerrar si +5 % (costes ×2, 24 h)",
+   "saltosNuncaVisto": 31,
+   "todo": {
+    "ret": 263,
+    "dd": 33.3,
+    "peorSemana": -15.5,
+    "n": 764
+   },
+   "nunca_visto": {
+    "ret": 22.6,
+    "dd": 33.3,
+    "peorSemana": -15.5,
+    "n": 475
+   },
+   "visto": {
+    "ret": 201.5,
+    "dd": 10.6,
+    "peorSemana": -8.9,
+    "n": 290
+   },
+   "semestres": [
+    13.1,
+    -3.6,
+    -0.3,
+    30.3,
+    54.2,
+    38.5
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 1,
+    "bajista": 0.66
+   }
+  },
+  {
+   "nom": "semáforo + máx. 3 + cerrar si +6 % (costes ×2, 24 h)",
+   "saltosNuncaVisto": 17,
+   "todo": {
+    "ret": 242.3,
+    "dd": 40.3,
+    "peorSemana": -14,
+    "n": 787
+   },
+   "nunca_visto": {
+    "ret": -1.2,
+    "dd": 40.3,
+    "peorSemana": -14,
+    "n": 493
+   },
+   "visto": {
+    "ret": 241.9,
+    "dd": 10.4,
+    "peorSemana": -8.9,
+    "n": 294
+   },
+   "semestres": [
+    4.4,
+    -12.2,
+    6.8,
+    39.7,
+    60.7,
+    44
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.92,
+    "bajista": 0.68
+   }
+  },
+  {
+   "nom": "semáforo + máx. 3 + cerrar si +7 % (costes ×2, 24 h)",
+   "saltosNuncaVisto": 10,
+   "todo": {
+    "ret": 243,
+    "dd": 38,
+    "peorSemana": -15.4,
+    "n": 789
+   },
+   "nunca_visto": {
+    "ret": -3.1,
+    "dd": 38,
+    "peorSemana": -15.4,
+    "n": 495
+   },
+   "visto": {
+    "ret": 249.3,
+    "dd": 10.4,
+    "peorSemana": -8.9,
+    "n": 294
+   },
+   "semestres": [
+    3.4,
+    -13.3,
+    8.1,
+    41.4,
+    61.8,
+    44.4
+   ],
+   "porOperacion": {
+    "alcista": null,
+    "lateral": 0.94,
+    "bajista": 0.63
+   }
+  }
+ ]
+}
