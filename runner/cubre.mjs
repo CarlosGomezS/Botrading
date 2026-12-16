@@ -18,7 +18,11 @@ async function velas(c, desde) { const k = new Map(); let after = "";
   for (let p = 0; p < 400; p++) { await ritmo(); let j = null; for (let i = 0; i < 6; i++) { try { const r = await fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${inst(c)}&bar=1H&limit=100${after ? "&after=" + after : ""}`, { signal: AbortSignal.timeout(20000) }); if (r.status === 429) { await sleep(2000); continue; } j = await r.json(); break; } catch (e) { await sleep(1500); } }
     const d = (j && Array.isArray(j.data) && j.data) || []; if (!d.length) break; for (const x of d) k.set(+x[0], [+x[4], +x[5] || 0, +x[2], +x[3], +x[1]]); after = d[d.length - 1][0]; if (+after <= desde) break; }
   return k; }
-export function simula(M, B, ops, n, i0, { stop = 0.25, maxLado = 5, rebote = 0 } = {}) {
+// #623 · «semaforo»: como el bot real, no abre cortos si BTC ha subido más de un 10 % en 30 días o más de un 8 % en 7 días.
+//   «soloBajista»: más estricto, cortos solo si BTC ha BAJADO en 30 días.
+export const sinCortosEn = (B, i, s) => { const c30 = i >= 720 && B[i - 720] > 0 ? B[i] / B[i - 720] - 1 : null, c7 = i >= 168 && B[i - 168] > 0 ? B[i] / B[i - 168] - 1 : null;
+  if (s === "bajista") return !(c30 != null && c30 < 0); return c30 == null || c30 > 0.1 || (c7 != null && c7 > 0.08); };
+export function simula(M, B, ops, n, i0, { stop = 0.25, maxLado = 5, rebote = 0, semaforo = null } = {}) {
   let eq = 1, pico = 1, dd = 0, k = 0; const ab = [], serie = new Float64Array(n).fill(NaN), cer = [];
   for (let i = i0; i < n; i++) {
     for (let j = ab.length - 1; j >= 0; j--) { const a = ab[j], d = M[a.c], px = d.C[i]; if (!(px > 0)) continue;
@@ -27,7 +31,7 @@ export function simula(M, B, ops, n, i0, { stop = 0.25, maxLado = 5, rebote = 0 
       else if (rebote && a.dir < 0 && i >= 24 && B[i - 24] > 0 && B[i] / B[i - 24] - 1 >= rebote) r = a.dir * (px / a.p0 - 1);
       else if (i >= a.f) r = a.dir * (px / a.p0 - 1);
       if (r != null) { r -= COST; eq = Math.max(0, eq + (r * a.e) / P); cer.push([a.i, r]); ab.splice(j, 1); } }
-    while (k < ops.length && ops[k][0] <= i) { const o = ops[k++]; if (o[0] !== i || eq <= 0) continue; if (ab.length >= P || ab.some((a) => a.c === o[1]) || ab.filter((a) => a.dir === o[2]).length >= maxLado) continue;
+    while (k < ops.length && ops[k][0] <= i) { const o = ops[k++]; if (o[0] !== i || eq <= 0) continue; if (ab.length >= P || ab.some((a) => a.c === o[1]) || ab.filter((a) => a.dir === o[2]).length >= maxLado) continue; if (semaforo && o[2] < 0 && sinCortosEn(B, i, semaforo)) continue;
       const p0 = M[o[1]].C[i]; if (p0 > 0) ab.push({ c: o[1], dir: o[2], p0, f: o[3], e: eq, i }); }
     let v = eq; for (const a of ab) { const px = M[a.c].C[i]; if (px > 0) v += ((a.dir * (px / a.p0 - 1)) * a.e) / P; } serie[i] = v; pico = Math.max(pico, v); dd = Math.max(dd, 1 - v / pico); }
   return { serie, cer, dd, ret: eq - 1 }; }
@@ -44,7 +48,10 @@ async function main() { const t0 = Date.now(), FX = await import("./formula.mjs"
   const ctx = { U, M, n, T }, B = M.BTC.C, i0 = 260; let ops = [];
   for (const c of cands) { const r = FX.valida(c.r); if (!r) continue; const V = FX.calcula(r.f, ctx), th = U.map((u) => (Number.isFinite(c.th[u]) ? c.th[u] : NaN)); ops.push(...FX.operaciones(r, V, th, U, i0, n - 1)); }
   ops.sort((a, b) => a[0] - b[0]); const corte = n - 540 * 24;   // antes del corte: datos que el laboratorio nunca vio
-  const VAR = [["tal cual (stop 25 %)", {}], ["como mucho 3 de 5 en cortos", { maxLado: 3 }], ["como mucho 2 de 5 en cortos", { maxLado: 2 }], ["cerrar cortos si BTC +5 % en 24 h", { rebote: 0.05 }], ["cerrar cortos si BTC +3 % en 24 h", { rebote: 0.03 }], ["cerrar cortos si BTC +8 % en 24 h", { rebote: 0.08 }], ["stop 8 %", { stop: 0.08 }], ["stop 12 %", { stop: 0.12 }], ["tope 3 + cerrar si BTC +5 %", { maxLado: 3, rebote: 0.05 }]];
+  const SEM = { semaforo: "bot" }, VAR = [["SIN semáforo (referencia)", {}], ["COMO EL BOT HOY (semáforo)", SEM], ["semáforo + máx. 3 cortos", { ...SEM, maxLado: 3 }], ["semáforo + máx. 2 cortos", { ...SEM, maxLado: 2 }],
+    ["semáforo + cerrar si BTC +5 %/24 h", { ...SEM, rebote: 0.05 }], ["semáforo + cerrar si BTC +3 %/24 h", { ...SEM, rebote: 0.03 }], ["semáforo + máx. 3 + cerrar si +5 %", { ...SEM, maxLado: 3, rebote: 0.05 }],
+    ["cortos SOLO con BTC bajando 30 días", { semaforo: "bajista" }], ["solo bajando + máx. 3", { semaforo: "bajista", maxLado: 3 }], ["solo bajando + cerrar si +5 %", { semaforo: "bajista", rebote: 0.05 }], ["solo bajando + máx. 3 + cerrar si +5 %", { semaforo: "bajista", maxLado: 3, rebote: 0.05 }]];
+  const VAR_VIEJAS = [["tal cual (stop 25 %)", {}], ["como mucho 3 de 5 en cortos", { maxLado: 3 }], ["como mucho 2 de 5 en cortos", { maxLado: 2 }], ["cerrar cortos si BTC +5 % en 24 h", { rebote: 0.05 }], ["cerrar cortos si BTC +3 % en 24 h", { rebote: 0.03 }], ["cerrar cortos si BTC +8 % en 24 h", { rebote: 0.08 }], ["stop 8 %", { stop: 0.08 }], ["stop 12 %", { stop: 0.12 }], ["tope 3 + cerrar si BTC +5 %", { maxLado: 3, rebote: 0.05 }]];
   const tramo = (o, a, b) => { const s = simula(M, B, ops.filter((x) => x[0] >= a && x[0] < b), n, a, o), v = s.serie; let p7 = 0; for (let i = a + 168; i < b; i++) if (v[i] > 0 && v[i - 168] > 0) p7 = Math.min(p7, v[i] / v[i - 168] - 1); return { ret: +((v[b - 1] - 1) * 100).toFixed(1), dd: +(s.dd * 100).toFixed(1), peorSemana: +(p7 * 100).toFixed(1), n: s.cer.length }; };
   const semis = []; for (let a = i0; a + 24 * 90 <= n; a += 24 * 182) semis.push([a, Math.min(n, a + 24 * 182)]);
   const out = { t: new Date().toISOString(), dias: DIAS, criptos: U.length, metodos: cands.map((c) => c.k), senales: ops.length, btc: semis.map(([a, b]) => ({ desde: new Date(T[a]).toISOString().slice(0, 7), btc: +((B[b - 1] / B[a] - 1) * 100).toFixed(0) })), variantes: [] };

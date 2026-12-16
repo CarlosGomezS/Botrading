@@ -17,3 +17,8 @@ test("solo informe: no carga el bot real ni usa claves de Hyperliquid", () => {
   const s = readFileSync(new URL("../runner/cubre.mjs", import.meta.url), "utf8"), y = readFileSync(new URL("../.github/workflows/cubre.yml", import.meta.url), "utf8");
   assert.doesNotMatch(s, /hl-real|HL_AGENT_KEY|exchange/); assert.doesNotMatch(y, /HL_AGENT_KEY|HL_WALLET|REAL_VIEW_PASS/);
 });
+test("semáforo como el bot: sin cortos nuevos si BTC sube >10 % en 30 días o >8 % en 7 días; «solo bajista»: solo si BTC baja en 30 días", async () => {
+  const { sinCortosEn } = await import("../runner/cubre.mjs"), B = Float64Array.from({ length: 1000 }, (_, i) => 100 + i * 0.005);
+  assert.equal(sinCortosEn(B, 900, "bot"), false, "+4 % en 30 días: aún se permiten"); assert.equal(sinCortosEn(B, 900, "bajista"), true, "sube: con «solo bajista» no");
+  const C = Float64Array.from({ length: 1000 }, (_, i) => 100 + i * 0.1); assert.equal(sinCortosEn(C, 900, "bot"), true, "+20 % en 30 días: no");
+});
