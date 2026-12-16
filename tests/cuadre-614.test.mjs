@@ -61,3 +61,9 @@ test("el bot: lo ingresado (base del freno) con TODO el historial; si no lo pued
   assert.equal(await HL.leeLedger("u", async () => Array.from({ length: 500 }, () => ({ time: T, hash: "x", delta: {} }))), null, "si no avanza → null (nunca medio historial)");
   assert.match(readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), /const led = await leeLedger\(yo\)\.then\(\(r\) => \{ if \(!r\) \{ ledOk = false; return \[\]; \}/);
 });
+
+test("#615 · todo con la misma cuenta: riesgo = suma de lo de cada posición (desde la entrada), % de la gráfica y exportar con el total, y el cuadre también en el archivo", () => {
+  assert.match(H, /const q=\(R\.pos\|\|\[\]\)\.find\(z=>z\.c===p\.c\)\|\|\{\},st=stops\[p\.c\],z=hlStop\(/); assert.doesNotMatch(H, /Math\.abs\(\+p\.v\|\|0\)\*0\.25/, "nada de suponer un 25 %");
+  assert.match(H, /eqA=\(X\.live&&\(X\.live\.total!=null\?X\.live\.total:X\.live\.eq\)\)/);
+  assert.match(H, /const eq=L\.total!=null\?L\.total:L\.eq!=null\?L\.eq:R\.eq,neto=L\.neto/); assert.match(H, /out\.push\("## Cuadre"/);
+});
