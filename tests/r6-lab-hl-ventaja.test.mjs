@@ -13,16 +13,22 @@ const { mundo } = await import("./r6/hl-ventaja.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
 
 test("R6-5 · CONTROL: con una ventaja REAL (tendencia hora a hora) el laboratorio SÍ aprueba", { timeout: 1800000 }, async () => {
+  // #628 · el azar de la búsqueda dependía de la HORA en que se pasaba la prueba (semilla = hora actual): unas horas aprobaba y otras no, con el
+  //   mismo código (comprobado también con #627). Ahora es repetible: hasta 3 búsquedas con semillas fijas (1, 2 y 3), cada una en un mundo nuevo,
+  //   y basta con que UNA apruebe (es el control de que el examen no es imposible; el de puro azar sigue exigiendo que no apruebe NINGUNA).
+  let ap = []; for (const semB of [1, 2, 3]) { process.env.CAZA_SEMILLA = String(semB);
   const W = mundo(+process.env.SEMILLA || 7); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
   const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
   const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
   OFF = -22 * 864e5; let out; for (let k = 0; k < 3; k++) out = await ronda();
   const ap1 = out.aprobadas.length;
   OFF = 0; out = await ronda();
-  const ap = out.aprobadas, listos = ap.filter((x) => x.cuar && x.cuar.ok === true);
+  ap = out.aprobadas; const listos = ap.filter((x) => x.cuar && x.cuar.ok === true);
   { const hs = {}; for (const x of ap) hs[x.g.h] = (hs[x.g.h] || 0) + 1; console.log("duración (h) de los aprobados hoy: " + JSON.stringify(hs) + " · operaciones/día antes del examen: " + ap.map((x) => x.is.opsDia.toFixed(2)).join(" ")); }
   console.log(`aprobados hace 22 días: ${ap1} · siguen aprobados hoy: ${ap.length} · pasan la cuarentena (listos para dinero real): ${listos.length}`);
   for (const x of out.podio) console.log(`  podio: ${x.n.slice(0, 120)} · antes del examen ${(x.is.ret * 100).toFixed(0)} % · examen oculto ${(x.o.ret * 100).toFixed(1)} % · cuarentena ${x.cuar ? `${x.cuar.dias} d, ${x.cuar.n} op, ${(x.cuar.ret * 100).toFixed(1)} %, ok=${x.cuar.ok}` : "—"}`);
   for (const x of listos.slice(0, 5)) console.log(`  LISTO PARA REAL: ${x.n.slice(0, 120)} · cuarentena ${x.cuar.n} op, ${(x.cuar.ret * 100).toFixed(1)} %, PF ${x.cuar.pf}`);
+  if (ap.length) break; }
+  delete process.env.CAZA_SEMILLA;
   assert.ok(ap.length > 0, 'con ventaja real no aprueba nada: el examen sería demasiado duro');
 });

@@ -18,7 +18,7 @@ test("📅 el diario del investigador: todo por días, lo más nuevo arriba, y l
   const H = leer("index.html"), i = H.indexOf(" function investigadorHtml(){"), j = H.indexOf(' document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-hxdia]")');
   const D = 864e5, ahora = Date.now(), iso = (ms) => new Date(ms).toISOString();
   const v = { t: iso(ahora), pesos: {}, cuaderno: [{ t: iso(ahora - 10 * 60e3), txt: "ronda de hoy" }, { t: iso(ahora - 3 * D), txt: "ronda vieja" }], hipotesis: [{ t: iso(ahora - D), idea: "hipótesis de ayer", res: "pierde" }],
-    lecciones: ["lección con fecha", "lección antigua"], lecT: [{ t: iso(ahora - 2 * 3600e3), txt: "lección con fecha" }], notasMercado: [{ t: iso(ahora - D - 60e3), txt: "Bitcoin de lado" }], saberHist: [{ t: iso(ahora - 5 * 60e3), txt: "libro nuevo" }] };
+    lecciones: ["lección con fecha", "lección antigua"], lecT: [{ t: iso(ahora - 2 * 60e3), txt: "lección con fecha" }]   /* #628 · 2 min (con 2 h fallaba de 0 a 2 de la madrugada: era «ayer») */, notasMercado: [{ t: iso(ahora - D - 60e3), txt: "Bitcoin de lado" }], saberHist: [{ t: iso(ahora - 5 * 60e3), txt: "libro nuevo" }] };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f = new Function("X", "esc", "hace", "cl", "pc", H.slice(i, j) + "; return investigadorHtml;")({ inv: v, diasAb: {} }, esc, () => "", () => "", (x) => String(x));
   const h = f().slice(f().indexOf("Su diario"));   // (arriba sigue la tarjeta con su última ronda)
