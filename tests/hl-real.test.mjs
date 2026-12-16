@@ -187,7 +187,8 @@ test("v466 · ESTADO DESAPARECIDO con posiciones: no las adopta, no abre, no cie
   assert.equal(aperturas(W).length, 0); assert.equal(abiertas(W).length, 1, "no la cierra por tiempo"); assert.deepEqual(W.stops.map((s) => +s.triggerPx), [108], "su stop sigue igual");
   assert.ok(W.avisos.some((t) => /no tiene su estado guardado/.test(t)));
   await otraHora(W); assert.equal(aperturas(W).length, 0, "sigue bloqueado en la ronda siguiente"); assert.equal(abiertas(W).length, 1);
-  W.ctl = { ...W.ctl, t: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.ok(!abiertas(W).some((x) => x.c === "BTC"), "revisado: ya la gestiona (cerrada por tiempo)");
+  W.ctl = { ...W.ctl, t: new Date(Date.now() + 2000).toISOString() }; await otraHora(W); assert.ok(abiertas(W).some((x) => x.c === "BTC"), "#622 · tocar un ajuste cualquiera ya NO basta");
+  W.ctl = { ...W.ctl, adopta: new Date(Date.now() + 3000).toISOString() }; await otraHora(W); assert.ok(!abiertas(W).some((x) => x.c === "BTC"), "con «🤝 Son del bot»: ya la gestiona (cerrada por tiempo)");
 });
 test("v466 · lo ingresado neto no es positivo: no abre y avisa", async () => {
   const W = mundo({ neto: 0, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0); assert.ok(W.avisos.some((t) => /no es positivo/.test(t)));
@@ -349,7 +350,7 @@ test("v477 · H-07: una posición que el bot no tiene apuntada (p. ej. abierta a
   assert.equal(W.avisos.filter((t) => /no ha abierto/.test(t)).length, 2, "aviso de la posición y de que está sin stop");
   await otraHora(W); assert.ok(!W.ordenes.some((o) => o.c === "BTC")); assert.equal(W.avisos.filter((t) => /no ha abierto/.test(t)).length, 2, "no repite avisos");
   // si vuelves a guardar los ajustes después del aviso, la da por suya (y le pone su stop)
-  W.ctl = { ...W.ctl, t: new Date(Date.now() + 60e3).toISOString() }; await otraHora(W);
+  W.ctl = { ...W.ctl, adopta: new Date(Date.now() + 60e3).toISOString() }; await otraHora(W);   /* #622 · con el botón «🤝 Son del bot» */
   assert.ok(W.ordenes.some((o) => o.c === "BTC"), "ahora sí la gestiona");
 });
 
@@ -469,7 +470,7 @@ test("v480 · una posición que lleva más de un día «por identificar» se avi
   W.estadoIni = { pm: {}, misStops: [], porIdent: { BTC: new Date(Date.now() - 25 * H).toISOString() }, intentos: [{ c: "BTC", dir: 1, t: Date.now() - 30 * H, sz: 0.1, dudosa: 1, g: { h: 168, sl: 0.08, k: "m1" }, antes: [] }] };
   conecta(W); await silencio(() => HL.ronda()); assert.equal(W.avisos.filter((t) => /sin poder identificarse/.test(t)).length, 1); assert.ok(!W.ordenes.some((o) => o.c === "BTC"), "no se toca");
   await otraHora(W); assert.equal(W.avisos.filter((t) => /sin poder identificarse/.test(t)).length, 1, "una vez al día");
-  W.ctl = { ...W.ctl, t: new Date(Date.now() + 60e3).toISOString() }; await otraHora(W); assert.ok((await estadoDe(W)).pm.BTC, "guardando los ajustes, la gestiona el bot");
+  W.ctl = { ...W.ctl, adopta: new Date(Date.now() + 60e3).toISOString() }; await otraHora(W); assert.ok((await estadoDe(W)).pm.BTC, "con «🤝 Son del bot», la gestiona el bot");   /* #622 */
 });
 
 test("v1.0 · H-001 · si Hyperliquid devuelve el saldo incompleto o raro (con un 200): no lo toma como 0 €, no echa el freno ni cierra nada; la ronda se para y avisa", async () => {

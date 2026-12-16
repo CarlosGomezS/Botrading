@@ -44,6 +44,6 @@ test("🧠 selector de modelo: si eliges uno, contesta SOLO ese; si no está lib
 test("💬 la app: nota de voz, dictado, selector de modelo ordenado por potencia, visor de documentos y marcas de estado", () => {
   assert.match(H, /new MediaRecorder\(/); assert.match(H, /webkitSpeechRecognition/); assert.match(H, /id="hc-mic"/);
   assert.match(H, /const CHAT_MODELOS=\[\["consejo"/); assert.match(H, /modelo:apModelo\(\)/, "el modelo elegido viaja (cifrado) con el mensaje");
-  assert.match(H, /function apVer\(/); assert.match(H, /pdf\.js\/3\.11\.174\/pdf\.min\.js/); assert.match(H, /indexedDB\.open\("hxChat"/);
+  assert.match(H, /function apVer\(/); assert.match(H, /vendor\/pdfjs-3\.11\.174\/pdf\.min\.js/);   /* #622 · desde la propia web */ assert.match(H, /indexedDB\.open\("hxChat"/);
   assert.match(H, /class="hc-ticks/);
 });

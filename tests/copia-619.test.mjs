@@ -24,11 +24,11 @@ test("copia diaria: no copia código y borra las etiquetas con código viejo (re
   sh(`git push -q origin --tags`, w);
   const s = path.join(base, "paso.sh"); writeFileSync(s, paso("copia.yml", "Foto de todas las ramas")); const out = execSync(`bash "${s}"`, { cwd: w, env: E }).toString();
   const tags = sh(`git ls-remote --tags "${origin}"`, w).split("\n").map((l) => l.split("refs/tags/")[1]).filter(Boolean);
-  assert.ok(!tags.includes("copia/2026-12-01/main"), "la copia vieja del código se borra"); assert.ok(!tags.includes(`hl-lock-${hace3h}`)); assert.ok(!tags.includes(`tg-lock-${hace3h}00`)); assert.ok(!tags.includes("hl-sigue-todas-20261215073812"));
+  assert.ok(!tags.includes("copia/2026-12-01/main"), "la copia vieja del código se borra"); assert.ok(!tags.includes(`hl-lock-${hace3h}`)); assert.ok(!tags.includes(`tg-lock-${hace3h}00`)); assert.ok(tags.includes("hl-sigue-todas-20261215073812"), "#622 · las marcas que importan (freno, devoluciones, cerrojo) no se borran");
   assert.ok(tags.includes(`hl-lock-${ahora}`), "un bloqueo de esta hora puede estar en uso: se respeta"); assert.ok(tags.includes("hl-veto-abc-20261216090000"), "los vetos caducan solos");
   assert.ok(tags.includes("copia/2026-12-01/datos"), "las copias de datos se quedan"); assert.ok(tags.some((t) => /^hl-lock-\d+99$/.test(t)), "con el código arreglado no se toca");
   const hoy = sh("TZ=Europe/Madrid date +%F", w).trim(); assert.ok(tags.includes(`copia/${hoy}/datos`)); assert.ok(!tags.includes(`copia/${hoy}/main`), "el código ya no se copia");
-  assert.match(out, /Etiquetas con código viejo borradas: 4/);
+  assert.match(out, /Etiquetas con código viejo borradas: 3/);
 });
 
 test("restaurar: nunca el código ni nada del dinero real, aunque se pida por su nombre", () => {

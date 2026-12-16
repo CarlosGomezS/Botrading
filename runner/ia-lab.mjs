@@ -51,7 +51,10 @@ async function geminiSolo(prompt, MS) {
 //   de la lista (el bot real busca aquí la receta de su método: si se cayera, no sabría construirla)
 export const LIM_RECETAS = 200;
 export function fusiona(nuevas, viejas, cl) {
-  const todas = [...(nuevas || []), ...(viejas || [])].filter((r, i, A) => r && r.id && A.findIndex((z) => z.id === r.id) === i);
+  // #621 · si la IA vuelve a proponer una receta que ya existía (mismo id), se queda la de antes tal cual (nombre e idea incluidos): un examen
+  //   congelado guarda su huella y, si cambiaba el nombre, se daba por «no reproducible» y se perdían hasta 90 días de espera
+  const vj = new Map((viejas || []).filter((r) => r && r.id).map((r) => [r.id, r]));
+  const todas = [...(nuevas || []).map((r) => (r && r.id && vj.has(r.id) ? vj.get(r.id) : r)), ...(viejas || [])].filter((r, i, A) => r && r.id && A.findIndex((z) => z.id === r.id) === i);
   // v1.0 · G4-2.3 · sin el estado del laboratorio (descarga fallida) no se sabe cuáles están en uso: no se recorta NINGUNA (podría ser la que opera con dinero real)
   if (!cl) return todas;
   const usadas = JSON.stringify([(cl && cl.aprobadas) || [], (cl && cl.casi) || [], (cl && cl.podio) || [], (cl && cl.mejoresCasi) || []]), fija = (r) => usadas.includes(r.id);

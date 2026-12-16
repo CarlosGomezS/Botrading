@@ -127,6 +127,7 @@ RECETA: {"f": fórmula, "lado": 1 (entra si la fórmula está POR ENCIMA de su c
 Ejemplo: {"f":["-",["rango",["cambio",["s","cierre"],24]],["rango",["z",["s","volumen"],24]]],"lado":0,"q":1,"dir":1,"h":5,"s":2}
 CÓMO ESCRIBIR BIEN LAS RECETAS (la fórmula tiene que hacer EXACTAMENTE lo que dice la idea):
 · VWAP de 24 h (cópialo EXACTO, no lo reescribas) = ["/",["suma",["*",["s","cierre"],["s","volumen"]],24],["suma",["s","volumen"],24]]; distancia al VWAP = ["/",["-",["s","cierre"],VWAP],VWAP] (con signo: positivo = por encima).
+· REGLA OBLIGATORIA: la fórmula FINAL tiene que ser un número sin unidades (un cambio en %, un z, un rango, la financiación, la hora, o un cociente de dos cosas de la MISMA magnitud como «distancia al VWAP»). El VWAP solo, el precio solo, «precio / Bitcoin» o «precio mayor que 0,28» se descartan sin probar: comparar el NIVEL del precio con un umbral del pasado deja de funcionar cuando el mercado se mueve.
 · Máximo de las últimas 20 h = ["max",["s","maximo"],24] (usa la ventana más cercana); «rompe el máximo» = ["mayor",["s","cierre"],["retraso",["max",["s","maximo"],24],1]].
 · Hora del día (UTC 0-23) = ["s","hora"]; «solo de 13 a 16 h» = ["y",["mayor",["s","hora"],12.5],["menor",["s","hora"],16.5]]. Únelo con «y» a la condición de precio (la hora sola no vale). Si la idea habla de horas, la fórmula TIENE que usar "hora".
 · Si la fórmula es una condición que vale 1 (sí) o 0 (no) —con "y", "mayor", "menor"—, añade "u":0.5 a la receta para que entre justo cuando se cumple.

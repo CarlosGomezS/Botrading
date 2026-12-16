@@ -9,11 +9,11 @@ on:
         description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) levanta (quitar bloqueos) o revisa (mirar señales ahora)"
         default: "cierra"
       orden:
-        description: "orden cifrada de la app (solo para cierra)"
+        description: "orden cifrada con tu contraseña (cierra, levanta, revisa y la ronda tras «Parar»)"
         required: false
         default: ""
       ctl_t:
-        description: "hora del guardado de ajustes que la lanza (solo para ronda)"
+        description: "(antiguo: se ignora si no va firmada dentro de «orden»)"
         required: false
         default: ""
 permissions:

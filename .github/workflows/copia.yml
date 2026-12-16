@@ -46,7 +46,8 @@ jobs:
           for t in $(git tag -l 'copia/*' 'hl-*' 'tg-*'); do
             git cat-file -e "$t:.github/workflows" 2>/dev/null || continue
             git show "$t:runner/claves-traer.mjs" 2>/dev/null | grep -q 'leePeticion' && continue
-            case "$t" in hl-veto-*) continue;; hl-lock-*|tg-lock-*) k=${t#*-lock-}; h=$(date -u -d "${k:0:8} ${k:8:2}:00" +%s 2>/dev/null || echo 0); [ $((ahora - h)) -lt 7200 ] && continue;; esac
+            # #622 · marcas que importan (freno echado, devoluciones, cerrojo, vetos): nunca se borran
+            case "$t" in hl-veto-*|hl-freno-*|hl-sigue-*|hl-mx|hl-mx-*) continue;; hl-lock-*|tg-lock-*) k=${t#*-lock-}; h=$(date -u -d "${k:0:8} ${k:8:2}:00" +%s 2>/dev/null || echo 0); [ $((ahora - h)) -lt 7200 ] && continue;; esac
             git push -q origin ":refs/tags/$t" && viejas=$((viejas+1)) || true
           done
           echo "🔐 Etiquetas con código viejo borradas: $viejas"

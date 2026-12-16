@@ -2,13 +2,10 @@ name: Claves · copiar las comunes a otra app tuya
 on:
   workflow_dispatch:
     inputs:
-      destino:
-        description: "Repositorio de destino (dueño/nombre)"
+      # #621 · 🔐 el destino y las claves del chat llegan DENTRO de una orden cifrada con tu contraseña (la pone la app)
+      orden:
+        description: "orden cifrada con tu contraseña (la pone la app)"
         required: true
-      chat:
-        description: "Claves del chat, ya cifradas con la clave de la app de destino (opcional)"
-        required: false
-        default: ""
 permissions:
   contents: read
 jobs:
@@ -24,8 +21,9 @@ jobs:
           node-version: 22
       - run: cd runner && npm i --no-save --no-audit --no-fund --ignore-scripts --before=2026-06-01 libsodium-wrappers@0.7.15 >/dev/null 2>&1 && node copiar-claves.mjs
         env:
-          DESTINO: ${{ inputs.destino }}
-          CHAT: ${{ inputs.chat }}
+          ORDEN: ${{ inputs.orden }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}   # solo para comprobar la orden: nunca se copia
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
           DESTINO_TOKEN: ${{ secrets.DESTINO_TOKEN }}
           ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}

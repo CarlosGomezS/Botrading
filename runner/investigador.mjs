@@ -342,7 +342,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
       if (J.mercado) { mem.notaMercado = { t: new Date().toISOString(), txt: String(J.mercado).slice(0, 300), ia: x.modelo }; mem.notasMercado = [mem.notaMercado, ...(Array.isArray(mem.notasMercado) ? mem.notasMercado : [])].slice(0, 200); }
       if (typeof J.saber === "string" && J.saber.length > 200) { const nv = J.saber.slice(0, 4000); if (nv !== mem.saber) mem.saberHist = [{ t: new Date().toISOString(), txt: nv }, ...(Array.isArray(mem.saberHist) ? mem.saberHist : [])].slice(0, 30); mem.saber = nv; } }   /* #591 · 📅 cada versión de su libro, con fecha */
     return out; };
-  const prueba = (lista, ms) => lista.map((s) => { const it = evalua(s.r, "IA", s.idea); if (!it) return { s, it: null };
+  const prueba = (lista, ms) => lista.map((s) => { const it = evalua(s.r, "IA", s.idea); if (!it) return { s, it: null, niveles: !!(s.r && s.r.f && !F.sinNiveles(s.r.f)) };   /* #621 · distinguir «compara niveles» de «repetida» */
     let inv = null; try { inv = notaDe({ ...s.r, dir: -s.r.dir }); } catch (e) {} const dg = diagnostica(it.z, inv), pu = pule(it, ms); return { s, it, dg, pu: pu !== it ? pu : null }; });
   let vuelta = null;
   // 📥 v1.0 · #521 · las ideas con fórmula que sacó la IA de tus aportes se examinan una vez (entrenamiento, pulido, validación y, si llegan, examen oculto)
@@ -460,8 +460,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     mem.entreno = [...ent.values()].sort((a, b) => b.tr.t - a.tr.t).slice(0, 40); }
   // resultado de cada hipótesis de la IA (solo entrenamiento y validación: el examen oculto nunca se le cuenta)
   mem.archivo = mem.archivo || [];
-  for (const { s, it, dg, pu } of resIA) { const v = it && (pobl.find((x) => x.k === it.k) || apGan.find((x) => x.k === it.k)), vp = pu && (pobl.find((x) => x.k === pu.k) || apGan.find((x) => x.k === pu.k));
-    const res = !it ? "repetida" : (!pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : ""))
+  for (const { s, it, dg, pu, niveles } of resIA) { const v = it && (pobl.find((x) => x.k === it.k) || apGan.find((x) => x.k === it.k)), vp = pu && (pobl.find((x) => x.k === pu.k) || apGan.find((x) => x.k === pu.k));
+    const res = !it ? (niveles ? "descartada sin probar: compara NIVELES de precio (usa cambios, z, rangos o cocientes de lo mismo, p. ej. precio / su media o precio / VWAP)" : "repetida") : (!pasaNota(it.z) ? `no gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, ${it.z.od.toFixed(2)} op/día)` : `gana en entrenamiento (${(it.z.ret * 100).toFixed(1)} %, t ${it.z.t.toFixed(2)})` + (v && v.va ? ` · validación ${v.va.ret} %` : ""))
       + (pu ? ` · pulida: ${pasaNota(pu.z) ? "gana" : "no gana"} (${(pu.z.ret * 100).toFixed(1)} %, ${pu.z.od.toFixed(2)} op/día)${vp && vp.va ? ` · validación ${vp.va.ret} %` : ""}` : "");
     if (s.ap && it) { const I = apI(s.ap), mx = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b)), r1 = (x) => +(x * 100).toFixed(1);
       I.t = new Date().toISOString(); I.tr = mx(I.tr, r1(it.z.ret)); if (pu) I.pu = mx(I.pu, r1(pu.z.ret)); const best = pu && pasaNota(pu.z) ? pu : it; if (pasaNota(best.z)) I.od = +best.z.od.toFixed(2);

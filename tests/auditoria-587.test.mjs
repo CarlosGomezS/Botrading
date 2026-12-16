@@ -27,7 +27,7 @@ test("C-03 · la ronda lanzada por «Cerrar todo» no ve aún el guardado: NO us
   const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); const f0 = W.fetch; const viejo = { ...W.ctl, t: new Date(Date.now() - 3600e3).toISOString() };
   W.fetch = async (u, i) => (String(u).includes("/hl-ctl/") || String(u).includes("/contents/ctl.json") ? { ok: true, status: 200, json: async () => viejo, text: async () => JSON.stringify(viejo) } : f0(u, i)); HL.deps.fetch = W.fetch;
   const r = await HL.leeCtl(new Date().toISOString()); assert.equal(r.ok, false);
-  process.env.CTL_T = new Date().toISOString(); try { await silencio(() => HL.ronda()); } finally { delete process.env.CTL_T; } assert.deepEqual(abiertas(W), [], "ajustes sin confirmar → no abre");
+  process.env.ORDEN = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "ronda", ctl_t: new Date().toISOString(), t: new Date().toISOString() }), process.env.REAL_VIEW_PASS)) }); try { await silencio(() => HL.ronda()); } finally { delete process.env.ORDEN; }   /* #621 · firmada */ assert.deepEqual(abiertas(W), [], "ajustes sin confirmar → no abre");
 });
 
 test("C-04 + M-07 · cierre manual: si después no se puede comprobar cómo ha quedado, el stop NO se quita y no se cuenta como cerrada", async () => {

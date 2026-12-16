@@ -11,6 +11,7 @@ process.env.HL_AGENT_KEY = "1".repeat(64);
 process.env.HL_WALLET = "0x" + "b".repeat(40);
 const { HL, mundo, conecta, abiertas, silencio } = await import("./hl-mundo.mjs");
 const { encrypt } = await import("../runner/real-cfg.mjs");
+const firmada = async (ctl_t, pw = process.env.REAL_VIEW_PASS) => JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "ronda", ctl_t, t: new Date().toISOString() }), pw)) });
 
 // GitHub que tarda en enseñar lo recién guardado por raw (lo que pasó el 11/12): raw devuelve el ajuste VIEJO; la API, el nuevo (tras «n» lecturas)
 function ctlConRetraso(W, viejo, nuevo, apiTardaN = 0) { const f0 = W.fetch; let api = 0; W.lecturasApi = 0;
@@ -22,8 +23,8 @@ function ctlConRetraso(W, viejo, nuevo, apiTardaN = 0) { const f0 = W.fetch; let
 test("«Cerrar todo»: la ronda que lanza el botón lee el «parado» recién guardado aunque raw siga enseñando «activo» (antes no cerraba hasta la hora siguiente)", async () => {
   const W = mundo({ pos: [{ c: "BTC", szi: 0.1 }, { c: "ETH", szi: 1 }] }); conecta(W);
   const viejo = { ...W.ctl, t: new Date(Date.now() - 3600e3).toISOString() }, nuevo = { ...W.ctl, estado: "parado", t: new Date().toISOString() };
-  ctlConRetraso(W, viejo, nuevo, 2); process.env.FORZAR = "1"; process.env.CTL_T = nuevo.t;
-  try { await silencio(() => HL.ronda()); } finally { delete process.env.FORZAR; delete process.env.CTL_T; }
+  ctlConRetraso(W, viejo, nuevo, 2); process.env.FORZAR = "1"; process.env.ORDEN = await firmada(nuevo.t);   /* #621 · la hora va firmada */
+  try { await silencio(() => HL.ronda()); } finally { delete process.env.FORZAR; delete process.env.ORDEN; }
   assert.deepEqual(abiertas(W), [], "lo ha cerrado todo en ESTA ronda"); assert.ok(W.lecturasApi >= 3, "ha esperado a ver el guardado nuevo");
   assert.ok(W.ordenes.filter((o) => !o.stop).every((o) => o.reduce), "solo órdenes de reducir");
 });
@@ -86,7 +87,7 @@ test("la app: botón «Cerrar esta» en cada posición con orden cifrada a hl-or
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), ctl = readFileSync(new URL("../.github/workflows/hl-ctl.yml", import.meta.url), "utf8"), yo = readFileSync(new URL("../.github/workflows/hl-orden.yml", import.meta.url), "utf8");
   assert.match(h, /data-hlcierra="'\+esc\(p\.c\)/); assert.match(h, /async function hlCierra\(cs,veto\)\{[\s\S]{0,400}await encrypt\(JSON\.stringify\(\{tipo:"cerrar",cs,veto:veto===true,t:/); assert.match(h, /globalThis\.encrypt=encrypt;/);
   assert.match(h, /idea=x=>String\(x\.n\)\.replace\(\/\[«»\]\/g,""\)/, "la app elige el podio igual que el bot");
-  assert.match(ctl, /workflows\/hl-orden\.yml\/dispatches"[^\n]*inputs\[ctl_t\]=\$CTL_T/); assert.doesNotMatch(yo, /concurrency:/, "no hace cola detrás de la ronda programada");
+  assert.match(ctl, /workflows\/hl-orden\.yml\/dispatches"[^\n]*inputs\[orden\]=\$ORDEN/); assert.match(ctl, /ORDEN: \$\{\{ steps\.guardar\.outputs\.orden \}\}/);   /* #621 · firmada */ assert.doesNotMatch(yo, /concurrency:/, "no hace cola detrás de la ronda programada");
   assert.match(yo, /ronda\|cierra\|levanta\|revisa\) ;;/);   /* #598 · + quitar bloqueos */ assert.match(yo, /ORDEN: \$\{\{ inputs\.orden \}\}/);
 });
 
@@ -103,4 +104,11 @@ test("#583 · 🎯 podio por CONFIANZA: tiene que ganar en las DOS mitades (ante
 test("#581 · la tarjeta de cada posición cierra bien sus cajas (antes cada una quedaba dentro de la anterior)", () => {
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8"), i = H.indexOf("h+='<div class=\"hx-card\"><div class=\"hx-row\">"), j = H.indexOf("/* #581 · antes faltaba cerrar esta caja", i), t = H.slice(i, j);
   assert.ok(i > 0 && j > i); assert.equal((t.match(/<div/g) || []).length, (t.match(/<\/div>/g) || []).length);
+});
+
+test("#621 · una hora de guardado SIN firmar (o firmada con otra contraseña) se ignora: no deja al bot sin abrir esa hora", async () => {
+  for (const pon of [() => { process.env.CTL_T = new Date(Date.now() + 864e5 * 365).toISOString(); }, async () => { process.env.ORDEN = await firmada(new Date(Date.now() + 864e5 * 365).toISOString(), "del-atacante"); }]) {
+    const W = mundo({ quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); await pon();
+    try { await silencio(() => HL.ronda()); } finally { delete process.env.CTL_T; delete process.env.ORDEN; }
+    assert.ok(W.ordenes.some((o) => o.c === "BTC" && !o.reduce && !o.stop), "abre con normalidad"); }
 });

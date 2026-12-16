@@ -64,22 +64,26 @@ export function valida(r) {
 //   «sin unidades»: un cambio en %, un z, un rango entre criptos, la financiación, la hora, o el cociente de dos cosas de la MISMA magnitud
 //   (precio / media del precio). Prohibido: sumar o comparar magnitudes distintas (precio con Bitcoin, precio con un número fijo), precio × precio…
 //   Solo se usa para lo que se va a probar a partir de ahora: los métodos que ya existen no se tocan (decisión del usuario).
-const UNI = { cierre: "P", apertura: "P", maximo: "P", minimo: "P", volumen: "V", btc: "B", financiacion: "1", hora: "1", rent: "1" };
-const sinU = (u) => u === "1" || u === "k";
-export function unidad(x) {
-  if (typeof x === "number") return "k"; if (!Array.isArray(x)) return null; const [op, a, b] = x;
-  if (op === "s") return UNI[a] || null;
-  if (OP1W.includes(op)) { const A = unidad(a); if (A == null) return null; return op === "cambio" || op === "z" ? "1" : A; }
-  if (op === "rango" || op === "signo") return unidad(a) == null ? null : "1";
-  if (op === "abs" || op === "neg") return unidad(a);
-  if (op === "log") { const A = unidad(a); return A == null ? null : sinU(A) ? "1" : A[0] === "L" ? null : "L" + A; }
-  const A = unidad(a), B = unidad(b); if (A == null || B == null) return null;
-  if (op === "+" || op === "-") { if (A === B) return op === "-" && A[0] === "L" ? "1" : A; return sinU(A) && sinU(B) ? "1" : null; }
-  if (op === "*") { if (A === "k" && B === "k") return "k"; if (sinU(A)) return B; if (sinU(B)) return A; return null; }
-  if (op === "/") { if (A === "k" && B === "k") return "k"; if (A === B) return "1"; if (sinU(B)) return A; return null; }
-  if (op === "mayor" || op === "menor") return A === B || (sinU(A) && sinU(B)) ? "1" : null;
-  if (op === "y") return sinU(A) && sinU(B) ? "1" : null;
+//   #621 · las unidades se MULTIPLICAN y DIVIDEN de verdad (precio × volumen ÷ volumen = precio): así vale el VWAP y «precio / VWAP» no tiene unidades.
+const UNI = { cierre: "P", apertura: "P", maximo: "P", minimo: "P", volumen: "V", btc: "B", financiacion: "", hora: "", rent: "" };
+const uTxt = (u) => Object.keys(u).filter((k) => u[k]).sort().map((k) => k + u[k]).join(""), uDe = (k) => (k ? { [k]: 1 } : {});
+const comb = (A, B, sg) => { if (A.log || B.log) return null; const u = { ...A.u }; for (const [k, v] of Object.entries(B.u)) u[k] = (u[k] || 0) + sg * v; for (const k of Object.keys(u)) if (!u[k]) delete u[k]; return { u, k: A.k && B.k }; };
+const igual = (A, B) => uTxt(A.u) === uTxt(B.u) && !!A.log === !!B.log, adim = (A) => !A.log && !uTxt(A.u);
+function uni(x) {
+  if (typeof x === "number") return { u: {}, k: true }; if (!Array.isArray(x)) return null; const [op, a, b] = x;
+  if (op === "s") return a in UNI ? { u: uDe(UNI[a]) } : null;
+  if (OP1W.includes(op)) { const A = uni(a); if (A == null) return null; return op === "cambio" || op === "z" ? { u: {} } : { u: { ...A.u }, log: A.log }; }
+  if (op === "rango" || op === "signo") return uni(a) == null ? null : { u: {} };
+  if (op === "abs" || op === "neg") return uni(a);
+  if (op === "log") { const A = uni(a); return A == null || A.log ? null : adim(A) ? { u: {} } : { u: { ...A.u }, log: true }; }
+  const A = uni(a), B = uni(b); if (A == null || B == null) return null;
+  if (op === "+" || op === "-") { if (igual(A, B)) return op === "-" && A.log ? { u: {} } : { ...A, k: A.k && B.k }; return adim(A) && adim(B) ? { u: {} } : null; }
+  if (op === "*") return comb(A, B, 1);
+  if (op === "/") return comb(A, B, -1);
+  if (op === "mayor" || op === "menor") return igual(A, B) || (adim(A) && adim(B)) ? { u: {} } : null;
+  if (op === "y") return adim(A) && adim(B) ? { u: {} } : null;
   return null; }
+export function unidad(x) { const z = uni(x); return z == null ? null : z.log ? "log " + uTxt(z.u) : uTxt(z.u) || "1"; }
 export const sinNiveles = (f) => unidad(f) === "1";
 export const nodos = (x) => (Array.isArray(x) ? (x[0] === "s" ? 1 : 1 + x.slice(1).reduce((a, y, i) => a + (OP1W.includes(x[0]) && i === 1 ? 0 : nodos(y)), 0)) : 1);
 const hsh = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
