@@ -30,6 +30,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           TELEGRAM_USER: ${{ secrets.TELEGRAM_USER }}   # v479 · opcional: solo hace falta si usas un grupo (en un chat privado, tu chat ya es tu usuario)
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}   # #619 · para cifrar el /parar (el flujo de ajustes no acepta nada en claro)
         run: node runner/telegram.mjs
       # v95 · que el bot no se pare NUNCA: GitHub desactiva los horarios de un repositorio público tras 60 días sin cambios.
       # Cada vez que se ejecuta comprueba que todos los procesos siguen activos (si alguno está desactivado, lo reactiva) y,
@@ -40,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           R="repos/${{ github.repository }}"
-          for wf in telegram.yml meme.yml hl-real.yml examen-largo.yml caza-lab.yml ia-lab.yml; do
+          for wf in telegram.yml meme.yml hl-real.yml reloj.yml vigilante.yml caza-lab.yml investigador.yml ia-lab.yml copia.yml; do   # #619 · los de ahora (examen-largo ya no existe)
             st=$(gh api "$R/actions/workflows/$wf" -q .state 2>/dev/null || echo "?")
             if [ "$st" != "active" ] && [ "$st" != "?" ]; then gh api -X PUT "$R/actions/workflows/$wf/enable" && echo "Reactivado: $wf"; fi
           done

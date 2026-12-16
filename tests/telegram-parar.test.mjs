@@ -1,8 +1,9 @@
 // v1.0 · auditoría 2 (Gemini) · /parar de Telegram
 import test from "node:test";
 import assert from "node:assert/strict";
-process.env.GITHUB_REPOSITORY = "yo/repo"; process.env.GITHUB_TOKEN = "t";
+process.env.GITHUB_REPOSITORY = "yo/repo"; process.env.GITHUB_TOKEN = "t"; process.env.REAL_VIEW_PASS = "clave-de-prueba";
 const TG = await import("../runner/telegram.mjs");
+const { abreOrden } = await import("../runner/real-cfg.mjs");
 
 test("G4-1.3 · /parar solo se da por hecho si se ha guardado en TODOS los sitios (antes bastaba con uno)", () => {
   assert.equal(TG.todoGuardado("parar", true, false, true), true, "#587 · Bitvavo ya no lleva dinero: si su rama vieja falla, Hyperliquid parado = PARADO");
@@ -14,7 +15,9 @@ test("G4-1.3 · /parar también para Hyperliquid (lanza su flujo de ajustes con 
   const llamadas = []; let n = 0;
   const F = async (url, o) => { llamadas.push({ url, body: JSON.parse(o.body) }); return { status: ++n < 2 ? 500 : 204 }; };
   assert.equal(await TG.hlParar({ accion: "parar" }, F), true);
-  assert.equal(llamadas.length, 2, "reintenta"); assert.match(llamadas[0].url, /workflows\/hl-ctl\.yml\/dispatches$/); assert.deepEqual(JSON.parse(llamadas[0].body.inputs.cambio), { estado: "parado" });
+  assert.equal(llamadas.length, 2, "reintenta"); assert.match(llamadas[0].url, /workflows\/hl-ctl\.yml\/dispatches$/); const O = await abreOrden(llamadas[0].body.inputs.cambio, ["clave-de-prueba"], ["ajustes"]); assert.ok(O.ok, "#619 · va cifrado con la contraseña"); assert.deepEqual(O.j.cambio, { estado: "parado" });
+  assert.doesNotMatch(llamadas[0].body.inputs.cambio, /parado/, "#619 · nada en claro");
+  assert.equal(await TG.hlParar({ accion: "parar" }, async () => ({ status: 204 }), ""), false, "#619 · sin contraseña no se da por hecho");
   assert.equal(await TG.hlParar({ accion: "seguir" }, async () => { throw new Error("no debe llamarse"); }), true, "/seguir no reanuda Hyperliquid solo");
 });
 

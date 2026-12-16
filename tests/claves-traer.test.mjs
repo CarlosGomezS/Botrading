@@ -16,7 +16,7 @@ test("cifra para la llave del móvil y solo esa llave lo abre", () => {
 test("nunca la contraseña de la app ni claves en el registro", () => {
   assert.ok(!NOMBRES.includes("REAL_VIEW_PASS") && !NOMBRES.includes("REAL_VIEW_PASS_OLD"));
   const W = readFileSync(new URL("../.github/workflows/claves-traer.yml", import.meta.url), "utf8"), Rm = readFileSync(new URL("../runner/claves-traer.mjs", import.meta.url), "utf8");
-  assert.doesNotMatch(W, /REAL_VIEW_PASS/); assert.doesNotMatch(W, /echo|GITHUB_STEP_SUMMARY/); assert.match(W, /workflow_dispatch/); assert.doesNotMatch(W, /schedule|push:/);
+  assert.doesNotMatch(W.replace(/^.*REAL_VIEW_PASS(_OLD)?: \$\{\{ secrets\.REAL_VIEW_PASS(_OLD)? \}\}.*$/gm, ""), /REAL_VIEW_PASS/, "#619 · la contraseña solo para comprobar la orden"); assert.doesNotMatch(W, /echo|GITHUB_STEP_SUMMARY/); assert.match(W, /workflow_dispatch/); assert.doesNotMatch(W, /schedule|push:/);
   assert.doesNotMatch(Rm, /console\.log\([^)]*datos\[|console\.log\([^)]*JSON\.stringify\(datos/);
 });
 test("la app: llave de un solo uso con la parte privada NO extraíble, y solo guarda nombres de la lista", () => {

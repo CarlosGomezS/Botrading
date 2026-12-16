@@ -14,9 +14,16 @@ export function cifraPara(pubB64, datos) {
   const k = crypto.randomBytes(32), iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", k, iv), ct = Buffer.concat([c.update(JSON.stringify(datos), "utf8"), c.final(), c.getAuthTag()]);
   return { v: 1, k: crypto.publicEncrypt({ key: pub, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" }, k).toString("base64"), i: iv.toString("base64"), c: ct.toString("base64") };
 }
+// #619 · 🔐 (auditoría externa, crítico 1) la llave y el id solo valen si llegan DENTRO de una orden cifrada con tu contraseña y reciente.
+//   Antes bastaba un token que pudiera lanzar flujos para pedir tus claves cifradas para una llave AJENA.
+export async function leePeticion(txt, pws, ahora = Date.now()) { const { abreOrden } = await import("./real-cfg.mjs"), O = await abreOrden(txt, pws, ["claves"], ahora);
+  if (!O.ok) return { err: O.err }; const llave = String(O.j.llave || "").trim(), id = String(O.j.id || "").trim();
+  if (!/^[a-f0-9]{16,40}$/.test(id)) return { err: "id no válido" }; if (!/^[A-Za-z0-9+/=]{300,1200}$/.test(llave)) return { err: "llave pública no válida" };
+  return { ok: true, llave, id }; }
 if (process.argv[1] && process.argv[1].endsWith("claves-traer.mjs")) {
-  const pubB64 = (process.env.LLAVE || "").trim(), id = (process.env.ID || "").trim(), REPO = process.env.GITHUB_REPOSITORY, TOKEN = process.env.GITHUB_TOKEN;
-  try { if (!/^[a-f0-9]{16,40}$/.test(id)) throw new Error("id no válido");
+  const REPO = process.env.GITHUB_REPOSITORY, TOKEN = process.env.GITHUB_TOKEN;
+  try { const P = await leePeticion(process.env.ORDEN, [process.env.REAL_VIEW_PASS, process.env.REAL_VIEW_PASS_OLD]); if (!P.ok) throw new Error("petición rechazada: " + P.err);
+    const pubB64 = P.llave, id = P.id;
     const datos = {}; for (const n of NOMBRES) { const v = (process.env[n] || "").trim(); if (v) datos[n] = v; }
     const sobre = { ...cifraPara(pubB64, datos), id, t: new Date().toISOString() };
     const pub = path.join(process.cwd(), ".pubclaves"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, id + ".json"), JSON.stringify(sobre));

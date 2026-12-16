@@ -206,7 +206,11 @@ export function filtraVersiones(c, vs0) { const vs = { ...(vs0 && typeof vs0 ===
   for (const [k, val] of Object.entries(c || {})) { if (k === "_v") continue; const conV = Number.isFinite(+v[k]) && +v[k] > 0, t = conV ? Math.min(+v[k], ahora + 10 * 60e3) : Math.max(ahora, (+vs[k] || 0) + 1);   /* sin versión (Telegram, app vieja): siempre vale */
     if (conV && +vs[k] >= t) continue; out[k] = val; vs[k] = t; }
   return { c: out, vs }; }
-export async function guardaAjustes() { let c = {}; try { c = JSON.parse(env("CAMBIO") || "{}"); } catch (e) { log("Ajuste no válido."); throw new Error("ajuste no válido"); }
+export async function guardaAjustes() { let c = {};
+  // #619 · 🔐 el cambio llega CIFRADO con tu contraseña (lo cifra la app o el /parar de Telegram); uno en claro o caducado no se guarda
+  { const { abreOrden } = await import("./real-cfg.mjs"), O = await abreOrden(env("CAMBIO"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")], ["ajustes"]);
+    if (!O.ok) { log("Ajuste rechazado: " + O.err); throw new Error("ajuste rechazado: " + O.err); }
+    c = O.j.cambio; if (!c || typeof c !== "object" || Array.isArray(c)) { log("Ajuste no válido."); throw new Error("ajuste no válido"); } }
   // v460 · nunca se escriben ajustes encima de los tuyos sin haberlos leído bien (si no existen todavía, se parte de «en pausa»)
   const lc = await leeCtl(); if (!lc.ok && lc.motivo !== "no hay ajustes guardados") { log("No he podido leer tus ajustes actuales: NO guardo nada para no pisarlos. Vuelve a intentarlo en un momento."); throw new Error("ajustes no leídos"); }
   // v2.0 · #567 · 🧾 VERSIONES POR AJUSTE (3.ª auditoría, punto 3): la app manda con cada ajuste la hora en que lo pulsaste (c._v). Un cambio MÁS VIEJO que

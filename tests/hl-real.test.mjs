@@ -37,8 +37,8 @@ test("sin ajustes guardados y sin estado anterior: se queda en pausa (no abre)",
 });
 
 test("ajustes ilegibles NUNCA se sobrescriben: guardar un cambio sin poder leer los actuales falla sin escribir", async () => {
-  const W = mundo({ ctlFallo: 500 }); conecta(W); process.env.CAMBIO = JSON.stringify({ uso: 50 });
-  await assert.rejects(() => silencio(() => HL.guardaAjustes())); delete process.env.CAMBIO;
+  const W = mundo({ ctlFallo: 500 }); conecta(W); process.env.CAMBIO = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "ajustes", cambio: { uso: 50 }, t: new Date().toISOString() }), process.env.REAL_VIEW_PASS)) });   /* #619 · cifrado */
+  await assert.rejects(() => silencio(() => HL.guardaAjustes()), /ajustes no leídos/); delete process.env.CAMBIO;
 });
 
 test("dos rondas a la vez en la misma hora: solo UNA opera (candado atómico), no se duplican las posiciones", async () => {

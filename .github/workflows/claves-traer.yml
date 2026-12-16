@@ -3,8 +3,9 @@ name: Claves · ☁️ traer a tu móvil (cifradas solo para él)
 on:
   workflow_dispatch:
     inputs:
-      llave: { description: "llave pública de un solo uso (la pone la app)", required: true }
-      id: { description: "identificador (lo pone la app)", required: true }
+      # #619 · 🔐 la llave de un solo uso y el identificador llegan DENTRO de una orden cifrada con tu contraseña (lo pone la app).
+      #   Sin tu contraseña nadie puede pedir tus claves, aunque tenga un token que lance flujos.
+      orden: { description: "orden cifrada con tu contraseña (la pone la app)", required: true }
 permissions:
   contents: write
 concurrency:
@@ -24,8 +25,9 @@ jobs:
       - name: Cifrar tus claves para tu móvil
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LLAVE: ${{ inputs.llave }}
-          ID: ${{ inputs.id }}
+          ORDEN: ${{ inputs.orden }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}   # solo para comprobar la orden: nunca se incluye entre las claves que se mandan
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
           HL_WALLET: ${{ secrets.HL_WALLET }}
           HL_AGENT_KEY: ${{ secrets.HL_AGENT_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

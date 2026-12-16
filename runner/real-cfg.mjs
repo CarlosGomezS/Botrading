@@ -64,6 +64,20 @@ export async function openAny(o, pws) {
   return { error: "no se puede descifrar con la contraseña de la cartera (REAL_VIEW_PASS)" };
 }
 
+// #619 · 🔐 ORDEN FIRMADA CON TU CONTRASEÑA (auditoría externa, crítico 1): los flujos que tocan claves o ajustes de dinero real solo obedecen
+//   a un sobre cifrado con la contraseña de la app (REAL_VIEW_PASS), del tipo esperado y de hace menos de 15 minutos. Un token que solo puede
+//   lanzar flujos (cron-job.org, un móvil perdido sin contraseña) ya no basta. Nunca se acepta nada en claro.
+export const ORDEN_VIDA = 15 * 60e3;
+export async function abreOrden(txt, pws, tipos, ahora = Date.now(), vida = ORDEN_VIDA) {
+  let o; try { o = JSON.parse(txt || ""); } catch (e) { return { err: "orden ilegible" }; }
+  if (!o || typeof o !== "object" || !o.enc || !o.c || !o.s || !o.i) return { err: "la orden no viene cifrada con tu contraseña" };
+  if (!(pws || []).filter(Boolean).length) return { err: "falta la contraseña de la app en GitHub (REAL_VIEW_PASS)" };
+  const r = await openAny(o, pws); if (r.error) return { err: "no se puede descifrar la orden (¿contraseña distinta?)" };
+  const j = r.j, t = Date.parse(j && j.t); if (!j || typeof j !== "object" || !tipos.includes(j.tipo) || !Number.isFinite(t)) return { err: "orden no válida" };
+  if (ahora - t > vida || t - ahora > 2 * 60e3) return { err: "orden caducada (de hace más de 15 minutos)" };
+  return { ok: true, j, t };
+}
+
 // Mezcla `inp` sobre `prev` validando cada campo. Devuelve {cfg} o {error}. Los errores no incluyen valores (los registros son públicos).
 export function validate(inp, prev = {}) {
   const out = { ...DEF, ...clean(prev) };

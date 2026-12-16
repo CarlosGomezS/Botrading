@@ -35,9 +35,10 @@ test("#563 · punto 11: los ajustes de Hyperliquid no se pierden si GitHub cance
   const mem = {}, envios = [], MM = { hlCtl: null };
   const localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
   const window = { __CLOUD: { tok: () => "t", ri: () => ({ o: "o", r: "r" }) } };
-  const fetch = async (u, i) => { const c = JSON.parse(JSON.parse(i.body).inputs.cambio); assert.ok(c._v && Object.keys(c._v).length, "#567 · lleva la hora de cada ajuste"); delete c._v; envios.push(c); return { status: 204 }; };
-  const F = new Function("localStorage", "window", "fetch", "MM", "globalThis", h.slice(a, b) + "\nreturn { hlPendVivo, hlPendLee, hlPendPon, hlCambio, hlEnvia, hlPendRevisa };");
-  const X = F(localStorage, window, fetch, MM, { __errC() {} });
+  const pwGet = () => "clave", encrypt = async (txt, pw) => ({ enc: 1, c: txt, pw });   /* #619 · el cambio va cifrado con la contraseña */
+  const fetch = async (u, i) => { const sob = JSON.parse(JSON.parse(i.body).inputs.cambio); assert.equal(sob.enc, 1); assert.equal(sob.pw, "clave"); const o = JSON.parse(sob.c); assert.equal(o.tipo, "ajustes"); const c = o.cambio; assert.ok(c._v && Object.keys(c._v).length, "#567 · lleva la hora de cada ajuste"); delete c._v; envios.push(c); return { status: 204 }; };
+  const F = new Function("localStorage", "window", "fetch", "MM", "globalThis", "pwGet", "encrypt", h.slice(a, b) + "\nreturn { hlPendVivo, hlPendLee, hlPendPon, hlCambio, hlEnvia, hlPendRevisa };");
+  const X = F(localStorage, window, fetch, MM, { __errC() {} }, pwGet, encrypt);
   // dos cambios seguidos: el segundo envío lleva también el primero
   const clic = async (k, v) => { const P = X.hlPendVivo(null); P[k] = { v, t: Date.now() }; await X.hlEnvia(X.hlCambio(P)); X.hlPendPon(P); };
   await clic("freno", 0.25); await clic("estado", "parado");

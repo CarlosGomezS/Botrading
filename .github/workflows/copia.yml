@@ -29,6 +29,9 @@ jobs:
           git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*" --tags
           d=$(TZ=Europe/Madrid date +%F); n=0
           for b in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -v '^HEAD$'); do
+            # #619 · 🔐 el CÓDIGO (lo que lleva flujos de GitHub) ya no se copia: GitHub deja lanzar un flujo desde CUALQUIER rama o etiqueta,
+            #   y una copia vieja del código permitiría usar una versión con los agujeros ya cerrados. El código ya está en la historia de git.
+            git cat-file -e "refs/remotes/origin/$b:.github" 2>/dev/null && continue
             git tag -f "copia/$d/$b" "refs/remotes/origin/$b" >/dev/null; n=$((n+1))
           done
           git push -f origin "refs/tags/copia/$d/*:refs/tags/copia/$d/*" 2>&1 | tail -2
@@ -36,4 +39,15 @@ jobs:
           # se borran las copias de hace más de 60 días
           lim=$(TZ=Europe/Madrid date -d '-60 days' +%F)
           for t in $(git tag -l 'copia/*'); do f=$(echo "$t" | cut -d/ -f2); if [[ "$f" < "$lim" ]]; then git push -q origin ":refs/tags/$t" || true; fi; done
+          # #619 · 🔐 se borran las etiquetas con código ANTERIOR al arreglo de seguridad (copias viejas y marcas del bot): desde ellas se podía lanzar
+          #   un flujo viejo que entregaba tus claves sin contraseña. Las marcas de bloqueo de menos de 2 horas se respetan (pueden estar en uso)
+          #   y los vetos de 24 h también (caducan solos). Solo se miran los nombres: nunca se toca el dinero.
+          viejas=0; ahora=$(date -u +%s)
+          for t in $(git tag -l 'copia/*' 'hl-*' 'tg-*'); do
+            git cat-file -e "$t:.github/workflows" 2>/dev/null || continue
+            git show "$t:runner/claves-traer.mjs" 2>/dev/null | grep -q 'leePeticion' && continue
+            case "$t" in hl-veto-*) continue;; hl-lock-*|tg-lock-*) k=${t#*-lock-}; h=$(date -u -d "${k:0:8} ${k:8:2}:00" +%s 2>/dev/null || echo 0); [ $((ahora - h)) -lt 7200 ] && continue;; esac
+            git push -q origin ":refs/tags/$t" && viejas=$((viejas+1)) || true
+          done
+          echo "🔐 Etiquetas con código viejo borradas: $viejas"
           echo "Copias disponibles:"; git ls-remote --tags origin 'copia/*' | sed 's|.*refs/tags/copia/||' | cut -d/ -f1 | sort -u | tail -10

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cambio:
-        description: "JSON con el cambio"
+        description: "cambio cifrado con tu contraseña (lo pone la app)"
         required: true
 permissions:
   contents: write
@@ -27,7 +27,9 @@ jobs:
         id: guardar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CAMBIO: ${{ inputs.cambio }}
+          CAMBIO: ${{ inputs.cambio }}   # #619 · llega cifrado con tu contraseña: sin ella no se guarda nada
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
         run: node runner/hl-real.mjs ajustes
       - name: Si es «parar», cerrar ya (sin esperar a la hora en punto)
         # v2.0 · #567 · solo si de verdad se ha GUARDADO «parado» (un «Parar» viejo, ignorado por su versión, ya no cierra nada)
