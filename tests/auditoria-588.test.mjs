@@ -27,9 +27,8 @@ test("N-01 · cierre manual: si tras cerrar llega un 200 sin posiciones, no se d
   assert.notEqual(r && r.cerradas, 1); assert.ok(W.pos.BTC); assert.equal(W.stops.filter((z) => z.coin === "BTC").length, 1);
 });
 
-test("N-02 · el capital ya no viaja por el formulario público ni se imprime ajustes.json en el registro", () => {
-  const y = leer(".github/workflows/ajustes.yml");
-  assert.doesNotMatch(y, /CAP:\s*\$\{\{\s*inputs\.capital/); assert.doesNotMatch(y, /cat ajustes\.json/); assert.match(y, /delete out\.capital/);
+test("N-02 · #624 · la tarea vieja de ajustes (laboratorio de ETF) ya no existe: escribía en el código sin pedir contraseña", async () => {
+  const { existsSync } = await import("node:fs"); assert.ok(!existsSync(new URL("../.github/workflows/ajustes.yml", import.meta.url)));
 });
 
 test("N-03 · un nombre que apunta a una IP privada (p. ej. *.nip.io) no se lee, ni directamente ni por el lector público", async () => {

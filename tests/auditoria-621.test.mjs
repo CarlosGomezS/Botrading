@@ -87,3 +87,7 @@ test("app · el stop de cada posición es un stop de verdad (un take profit no l
   const app = leer("index.html"); assert.doesNotMatch(app, /if\(o\.isTrigger&&\+o\.triggerPx>0\)L\.stops\[o\.coin\]=\+o\.triggerPx/);
   assert.match(app, /L\.stops=\{\};for\(const p of L\.pos\)\{const z=hlStop\(\{c:p\.c,lado:p\.lado,sz:p\.sz,v:p\.v,pnl:p\.pnl,entrada:p\.ent\},L\.oo,0\);if\(z&&z\.real\)L\.stops\[p\.c\]=z\.tp\}/);
 });
+
+test("#624 · la app nueva reenvía los ajustes que GitHub no guardó", () => {
+  const h = leer("index.html"), a = h.indexOf('<script id="hl-app">'); assert.match(h.slice(a), /MM\.hlCtl=c;if\(typeof hlPendRevisa==="function"\)await hlPendRevisa\(\)/);
+});
