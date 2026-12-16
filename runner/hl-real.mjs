@@ -271,6 +271,7 @@ export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? apro
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.
 export const ESP_N = 3;
+export const MAX_CORTOS = 3;   // #623 · 🛡️ como mucho 3 cortos a la vez (cada uno de su tamaño normal)
 // v1.0 · #514 · «usable»: un método cuya receta de IA ya no existe NO se puede calcular → antes se saltaba en silencio y el bot vigilaba con 2 de 3;
 //   ahora se elige el siguiente, para vigilar SIEMPRE con 3 que funcionen
 export function iaUsable(IA) { const ids = new Set((IA || []).map((r) => r && r.id)); return (x) => !!x && !!x.g && (!x.g.ia || ids.has(x.g.ia)) && (!x.g.iab || ids.has(x.g.iab)); }
@@ -735,7 +736,13 @@ async function ronda0() { PUESTOS.length = 0;
   // v1.0 · R6-11 · el dinero que tengas en un vault (p. ej. HLP) sigue siendo tuyo: cuenta para el freno (si no se puede leer, 0, como antes)
   //   #587 · auditoría #586 (H-01): si NO se puede leer, ya no cuenta como 0 a secas: «vaultOk» = false y, como con Spot, no se echa el freno por eso
   let vaultOk = true; try { const v = await info({ type: "userVaultEquities", user: yo }); if (Array.isArray(v)) spotOtros += v.reduce((a, x) => a + (+(x && x.equity) > 0 ? +x.equity : 0), 0); else vaultOk = false; } catch (e) { vaultOk = false; }
-  if (saldoCeroSospechoso(eq, pos, neto, ledOk)) throw new Error(msgSaldoCero(spotUsdc));
+  // #623 · 🏦 CUENTA UNIFICADA (auditoría Gemini): en modo «unifiedAccount» o «portfolioMargin» Hyperliquid pone TODO el saldo en Spot y lo de futuros
+  //   no vale por separado; sumar los dos contaba el dinero dos veces (el freno no saltaba). Ahora, como la app: en esos modos el total es Spot + vaults.
+  //   Si no se puede leer el modo, se usa el de la ronda anterior; sin ninguno, el normal (el de tu cuenta hoy).
+  let modo = null; try { const m = await info({ type: "userAbstraction", user: yo }); if (typeof m === "string") modo = m; } catch (e) {}
+  const unificada = /^(unifiedAccount|portfolioMargin)$/.test(modo || "");
+  const totalCuenta = unificada ? spotUsdc + spotOtros : eq + spotUsdc + spotOtros;
+  if (saldoCeroSospechoso(unificada ? totalCuenta : eq, pos, neto, ledOk)) throw new Error(msgSaldoCero(spotUsdc));
   const netoMal = ledOk && !(neto > 0);   // v466 · lo ingresado neto no es positivo: el freno no tiene base fiable → no se abre nada
   let fillsOk = true; const fills = await info({ type: "userFills", user: yo }).catch(() => { fillsOk = false; return []; });   // v465 · si falla, NO se inventa la antigüedad de las posiciones
   const abierta = (c) => { const f = (fills || []).filter((z) => z.coin === c && /^Open/.test(z.dir)).sort((a, b) => b.time - a.time)[0]; return f ? +f.time : null; };
@@ -851,7 +858,7 @@ async function ronda0() { PUESTOS.length = 0;
   if (!frenoSlip && prev && prev.frenoSlip) await aviso("✅ Hyperliquid: el deslizamiento medio ha vuelto a lo normal; vuelvo a poder abrir operaciones.");
   SLIPS = estado.slip;   // v476 · aquí se van apuntando los deslizamientos de esta ronda
   const frenoMarca = FM.ok && FM.t && !reArmF(new Date(FM.t).toISOString()) ? new Date(FM.t).toISOString() : null;   // v466 · la segunda vía
-  const frenoAhora = neto > 0 && eq + spotUsdc + spotOtros < neto * (1 - CTL.freno),   /* v1.0 · R6-11 · también las otras criptos de Spot y los vaults: cambiar USDC por otra cosa no es una pérdida */ frenoEst = prev && prev.frenoDesde && !reArmF(prev.frenoDesde) ? prev.frenoDesde : null, frenoPrev = frenoEst || frenoMarca;
+  const frenoAhora = neto > 0 && totalCuenta < neto * (1 - CTL.freno),   /* #623 · sin contar dos veces en cuenta unificada */   /* v1.0 · R6-11 · también las otras criptos de Spot y los vaults: cambiar USDC por otra cosa no es una pérdida */ frenoEst = prev && prev.frenoDesde && !reArmF(prev.frenoDesde) ? prev.frenoDesde : null, frenoPrev = frenoEst || frenoMarca;
   // v1.0 · G2-4 · si NO se ha podido leer Spot y sin él saltaría el freno (y no estaba ya echado), no se sabe si es una caída de verdad: esta hora no se hace nada
   if (frenoAhora && !spotOk && !frenoPrev) throw new Error("No he podido leer tu saldo en Spot y sin él saltaría el freno. Esta hora no hago nada (ni echo el freno); lo reintento.");
   if (frenoAhora && !vaultOk && !frenoPrev) throw new Error("No he podido leer tu dinero en vaults y sin él saltaría el freno. Esta hora no hago nada (ni echo el freno); lo reintento.");   /* #587 · H-01 */
@@ -898,6 +905,14 @@ async function ronda0() { PUESTOS.length = 0;
         // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
         const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(CTL.plazas || 5, Math.floor(uso / MIN_ORDEN))), libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
+        // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
+        //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los
+        //   que se cierran esta hora. Las señales cortas que no caben se quitan ANTES de apuntar intenciones, para que no le quiten el sitio a una larga.
+        //   No cambia el tamaño: cada posición sigue siendo su parte (uso / plazas); las plazas que no se usan para cortos quedan libres o para largos.
+        { const sigueAb = (c) => pos.some((p) => p.coin === c) && !estado.ops.some((o) => o.c === c && o.x === "cierra");
+          const vivos = pos.filter((p) => +p.szi < 0 && sigueAb(p.coin)).length; let cupo = Math.max(0, MAX_CORTOS - vivos), fuera = 0;
+          for (let z = 0; z < quiere.length; z++) { const q = quiere[z]; if (!(q.dir < 0) || sigueAb(q.c)) continue; if (cupo > 0) { cupo--; continue; } quiere.splice(z, 1); z--; fuera++; }
+          if (fuera) { log(`Tope de cortos: ya hay ${vivos} abiertos (como mucho ${MAX_CORTOS}); dejo pasar ${fuera} señal(es) corta(s).`); privado(`🛡️ Tope de ${MAX_CORTOS} cortos a la vez: ${fuera} señal(es) corta(s) se quedan fuera esta hora (las largas sí pueden entrar)`); } }
         estado.plazas = plazas; estado.senales = quiere.length;
         log(`Señales esta hora: ${quiere.length} · plazas ${plazas} · libres ${Math.max(0, libres)}`);
         { const nom = (q) => { const k = String(q.k || (M0.x && M0.x.k) || ""), x = (M0.xs || [M0.x]).find((y) => y && y.k === k) || M0.x; return x && x.n ? String(x.n).split(" · ")[0].slice(0, 60) : "método"; };
