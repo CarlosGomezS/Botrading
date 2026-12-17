@@ -511,10 +511,12 @@ export const textoAparta = (x) => `🚫 Hyperliquid: aparto 30 días el método 
 //   emergencia, el freno y /parar siguen igual. Con «motor: podio» en Ajustes vuelve a seguir el podio como antes.
 // #630 · el usuario (17/12/2026, 06:40): «métele todo el dinero» → cada posición 1/8 de lo que usa, sin achicar por ATR (en la prueba de 3 años:
 //   +281 % con costes ×2, pero caídas de hasta el 46 %: con el freno en −25 % o −35 % puede saltar y parar el bot).
-export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 1, objATR: 0, k: "tendencia-20-100" };
+// #634 · las criptos de la tendencia quedan FIJAS: las mismas con las que se probó (lista del laboratorio del 16/12/2026). El laboratorio ahora
+//   examina más criptos (historia corta) y no debe cambiar a escondidas con qué opera el dinero real.
+export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 1, objATR: 0, k: "tendencia-20-100",
+  U: ["BTC", "ETH", "HYPE", "SOL", "XRP", "NEAR", "LTC", "TRUMP", "DOGE", "STRK", "AAVE", "FARTCOIN", "WLD", "BNB", "TAO", "kPEPE", "ADA", "LINK", "INIT", "ALGO", "SUI", "ZRO", "UNI", "CFX", "CRV", "AVAX", "TRX", "ARB", "INJ"] };
 export async function metodoTendencia() {
-  const r = await F(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status);
-  const L = await r.json(), U = Array.isArray(L && L.criptos) ? L.criptos.filter((c) => typeof c === "string") : []; if (!U.length) throw new Error("sin criptos");
+  const U = TEND.U.slice();
   const S = senales({}), a = S.findIndex((x) => x.lenta && x.fam === "Tendencia lenta (medias diarias)" && x.p.f === TEND.f && x.p.s === TEND.s); if (a < 0) throw new Error("no encuentro la familia de tendencia");
   const g = { a, b: null, f: "sin filtro", h: 0, sl: 0, tr: TEND.tr }, n = `${S[a].fam} ${JSON.stringify(S[a].p)} · sin filtro · sale por trailing de ${TEND.tr} ATR o por giro · stop no`;
   return { x: { g, n, k: TEND.k }, xs: null, eq: null, IA: [], U, demostrada: false, autorizado: true, tend: true, alias: {} }; }
@@ -862,7 +864,7 @@ async function ronda0() { PUESTOS.length = 0;
   for (const x of AP.nuevos) await aviso(textoAparta(x)); for (const x of AP.vueltos) await aviso(`↩️ Hyperliquid: el método «${x.nom || "sin nombre"}» vuelve a poder usarse${x.mano ? " (lo has devuelto tú)" : " (han pasado sus 30 días apartado)"}. Desde ahora solo cuentan sus operaciones nuevas.`);
   { const nuevas = Object.keys(ajenasPos).filter((c) => !ajenasPrev[c]); if (Object.keys(ajenasPos).length) log(`Posiciones que el bot no tiene apuntadas: ${Object.keys(ajenasPos).length} (no las toco).`);
     if (nuevas.length) await aviso(`ℹ️ Hyperliquid: hay ${nuevas.length === 1 ? "una posición" : nuevas.length + " posiciones"} en la cuenta que el bot no ha abierto (${nuevas.join(", ")}). No ${nuevas.length === 1 ? "la" : "las"} toco: ni stop ni cierre por tiempo, y ocupa${nuevas.length === 1 ? "" : "n"} plaza. Si es del bot, pulsa «🤝 Son del bot» en los ajustes de Hyperliquid de la app y la gestionará.`); }
-  log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.x ? (M0.eq ? "👥 equipo n.º " + CTL.puesto + " del podio (" + M0.xs.length + " métodos a la vez)" : M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
+  log(`Hyperliquid real: ${pos.length} posiciones abiertas · ${CTL.estado === "on" ? "activo" : CTL.estado === "pausa" ? "en pausa (no abre nuevas)" : "parado (cierra todo)"} · método ${M0 && M0.tend ? "🐢 tendencia lenta (medias 20/100 diario, trailing 3 ATR)" : M0 && M0.x ? (M0.eq ? "👥 equipo n.º " + CTL.puesto + " del podio (" + M0.xs.length + " métodos a la vez)" : M0.xs ? "🎲 especulativo (" + M0.xs.length + " casi aprobados a la vez)" : "n.º " + CTL.puesto + " del podio") : CTL.esp ? "🎲 especulativo: ningún casi aprobado sirve ahora" : "no disponible"}`);
 
   // 1) freno: la cuenta ha caído por debajo de lo ingresado menos el freno → cerrar todo y no abrir
   // v465 · 🧯 FRENO ENCLAVADO: una vez salta, se queda echado aunque la cuenta se recupere; solo se rearma cuando TÚ vuelves a guardar los ajustes de Hyperliquid en la app

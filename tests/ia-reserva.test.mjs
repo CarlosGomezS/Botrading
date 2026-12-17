@@ -134,7 +134,7 @@ test("#552 si el juez falla, se juntan los análisis a mano sin repetir ideas", 
 test("#555 «lleva tu dinero» sale en el método que de verdad usa el bot (misma regla que listaReal), no siempre en el n.º 1", async () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(h, /const cuarOk=z=>z&&z\.cuar&&z\.cuar\.ok===true,listaR=\(c\.aprobadas\|\|\[\]\)\.filter\(cuarOk\),listaQ=listaR\.length\?listaR:/);
-  assert.match(h, /const sigue=j=>tipo==="apr"\?!!\(elegido&&pod\[j\]&&pod\[j\]\.k===elegido\.k\):k\.esp/);
+  assert.match(h, /const tend=k\.motor!=="podio",sigue=j=>tend\?false:tipo==="apr"\?!!\(elegido&&pod\[j\]&&pod\[j\]\.k===elegido\.k\):k\.esp/);   /* #634 · con la tendencia lenta ningún método del laboratorio lleva el dinero */
   assert.doesNotMatch(h, /sigue=j=>tipo==="apr"\?j===k\.puesto-1/);
   const { listaReal } = await import("../runner/hl-real.mjs");
   const A = [{ k: "a", cuar: { ok: false } }, { k: "b", cuar: { ok: true } }, { k: "c", cuar: { ok: false, provisional: true, exento: true } }];
@@ -156,9 +156,9 @@ test("#556b el ranking enseña los porcentajes aunque la idea se examinara antes
   assert.match(h, /i=\{\.\.\.apCifras\(r&&r\.res\),\.\.\.\(I\[x\.k\]\|\|\{\}\)\}/);
 });
 
-test("#559 la versión se llama v2.0 «Brújula» en la cabecera y al pie (y ya no «Ancla»)", () => {
+test("#559 · #634 la versión se llama v3.0 «Tortuga» en la cabecera y al pie (y ya no «Ancla» ni «Brújula»)", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), vb = h.match(/VB="(\d+)"/)[1];
-  assert.ok(h.includes(`✦ v2.0 «Brújula» <small>#${vb}</small>`)); assert.ok(h.includes(`v2.0 «Brújula» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla/);
+  assert.ok(h.includes(`✦ v3.0 «Tortuga» <small>#${vb}</small>`)); assert.ok(h.includes(`v3.0 «Tortuga» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla|«Brújula»/);
 });
 
 test("#561 la pestaña Real tiene «📤 Exportar mis datos reales» con todo (cuenta, ajustes, método, posiciones, operaciones, diario) y oculta direcciones y claves", () => {

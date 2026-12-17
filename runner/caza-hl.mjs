@@ -37,6 +37,12 @@ export function universo(meta, ctxs) {
 //   no cabe en el límite de Hyperliquid (1.200 de peso por minuto): se guarda lo descargado y en cada ronda solo se pide lo nuevo (y las últimas
 //   REFRESCO_H horas otra vez, por si la última vela cambió). Las criptos que aún no están en la caché se descargan enteras, como mucho NUEVAS_MAX
 //   por ronda (BTC siempre); el resto entra en las rondas siguientes. La fuente de cada cripto (OKX o Hyperliquid) no cambia nunca: no se mezclan.
+// #634 · 📜 MÁS HISTORIA Y MÁS CRIPTOS (pedido del usuario, 17/12/2026: «haz los 3», aunque salgan métodos de una operación a la semana).
+//   · LAB_DIAS (el laboratorio de verdad pide 1.100 días ≈ 3 años; sin nada, 540 como siempre; el walk-forward manda con WF_DIAS).
+//   · LAB_PARCIALES=1: entra también una cripto con historia MÁS CORTA que la ventana si tiene ≥ 240 días seguidos hasta hoy; solo se examina desde su
+//     principio (+ 260 h de arranque de indicadores, como todas). Así hay más criptos y más operaciones con las que distinguir una ventaja de la suerte.
+//   · En la parte vieja (más de 540 días) se admiten huecos de hasta 72 h (la historia antigua de OKX los tiene, #595); en los últimos 540 días, 6 h como siempre.
+export const diasLab = () => (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : +process.env.LAB_DIAS > 0 ? +process.env.LAB_DIAS : 540), PARC_DIAS = 240, HUECO_VIEJO = 72;
 export const CACHE_RAMA = "hl-datos", CACHE_ARCH = "hl-datos.json.gz", NUEVAS_MAX = 20, REFRESCO_H = 48;
 export function cacheValida(j) { if (!j || typeof j !== "object" || j.v !== 1 || !j.c || typeof j.c !== "object") return null;
   const c = {}; for (const [k, e] of Object.entries(j.c)) { if (!e || !["okx", "hl"].includes(e.s) || !Number.isFinite(+e.t0) || !Array.isArray(e.k) || !Array.isArray(e.f)) continue; c[k] = e; } return { v: 1, c }; }
@@ -47,7 +53,7 @@ const P8 = (x) => (Number.isFinite(x) ? +(+x).toPrecision(9) : 0);
 export function aCache(s, k, f, ini, fin) { const t0 = ini, n = Math.max(0, Math.round((fin - ini) / H)), K = new Array(n).fill(0), Fz = new Array(n).fill(null);
   for (const [t, x] of k) { const i = Math.round((t - t0) / H); if (i >= 0 && i < n && x && x[0] > 0) K[i] = x.slice(0, 5).map(P8); }
   for (const [t, r] of f) { const i = Math.round((t - t0) / H); if (i >= 0 && i < n && Number.isFinite(r)) Fz[i] = r; }
-  let a = 0; while (a < n && !K[a] && Fz[a] == null) a++; return { s, t0: t0 + a * H, k: K.slice(a), f: Fz.slice(a) }; }
+  let a = 0; while (a < n && !K[a] && Fz[a] == null) a++; return { s, t0: t0 + a * H, p: ini, k: K.slice(a), f: Fz.slice(a) }; }   /* #634 · p = desde cuándo se pidió (para saber si cubre una ventana más larga) */
 export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => sleep(ms), repo: () => process.env.GITHUB_REPOSITORY || "CarlosGomezS/Botrading" };
 export async function leeCache(log = () => {}) { try { const r = await deps.fetch(`https://raw.githubusercontent.com/${deps.repo()}/${CACHE_RAMA}/${CACHE_ARCH}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) });
     if (r.status === 404) return { v: 1, c: {} }; if (!r.ok) throw new Error("HTTP " + r.status); const { gunzipSync } = await import("node:zlib");
@@ -63,10 +69,13 @@ export const paginasFin = (desde, fin) => Math.max(40, Math.ceil((fin - desde) /
 export async function financiacion(c, desde, fin, f) { let t = desde; for (let g = 0, gMax = paginasFin(desde, fin); g < gMax && t < fin; g++) { const r = await post({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) f.set(Math.floor(+x.time / H) * H, +x.fundingRate); const last = +r[r.length - 1].time; if (last <= t) break; t = last + 1; await deps.espera(250); } }
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
-  const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : 540) * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
+  const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - diasLab() * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
   const U = []; let nuevas = 0, esperan = 0;
   for (const c of U0) {
-    const e = CA.c[c]; let k, f, s;
+    let e = CA.c[c]; let k, f, s;
+    // #634 · si la copia se pidió para una ventana más corta (p. ej. 540 días y ahora son 1.100), se baja entera otra vez (dentro del límite de nuevas
+    //   por ronda); mientras espera su turno se usa lo que hay (entra como cripto de historia corta si LAB_PARCIALES)
+    if (e && (e.p != null ? +e.p > ini + 48 * H : +e.t0 > ini + 48 * H) && (c === "BTC" || nuevas < (process.env.ESTUDIO === "1" ? Infinity : NUEVAS_MAX))) { e = null; }
     if (e) {   // ya en la caché: solo lo nuevo (y las últimas REFRESCO_H horas otra vez)
       ({ k, f } = desdeCache(e)); s = e.s; for (const t of [...k.keys()]) if (t < ini) k.delete(t); for (const t of [...f.keys()]) if (t < ini) f.delete(t);
       const ultK = k.size ? Math.max(...k.keys()) : ini, ultF = f.size ? Math.max(...f.keys()) : ini, dk = Math.max(ini, ultK - REFRESCO_H * H), df = Math.max(ini, ultF - REFRESCO_H * H);
@@ -90,11 +99,15 @@ export async function datos(log) {
   const T = []; for (let t = ini; t < fin; t += H) T.push(t);
   // v467 · BTC también pasa los controles: es la referencia de muchas señales, así que si NO tiene datos fiables se PARA el examen entero
   validaBTC(T, D);
-  for (const c of [...U]) if (D[c].k.size < T.length * 0.8) { U.splice(U.indexOf(c), 1); log(`  ${c}: sin historia suficiente, fuera`); }
+  const PARC = process.env.LAB_PARCIALES === "1", I0 = {};
+  for (const c of [...U]) { let s0 = 0; if (D[c].k.size < T.length * 0.8) { s0 = T.findIndex((t) => { const x = D[c].k.get(t); return x && x[0] > 0; });
+      if (!PARC || c === "BTC" || s0 < 0 || T.length - s0 < PARC_DIAS * 24 || D[c].k.size < (T.length - s0) * 0.95) { U.splice(U.indexOf(c), 1); log(`  ${c}: sin historia suficiente, fuera`); continue; } }
+    I0[c] = s0; }
+  { const np = Object.values(I0).filter((x) => x > 0).length; if (np) log(`  📜 ${np} criptos con historia más corta que la ventana: se examinan solo desde su principio`); }
   // v466 · 🕳️ HUECOS: dentro del periodo que se examina (desde la hora EVAL0) no puede faltar más de HUECO_MAX (24) h seguidas de velas ni de financiación,
   //   ni puede empezar sin financiación conocida. Si falta, la cripto queda FUERA (no se rellena con precios planos ni con financiación inventada).
-  for (const c of [...U]) { const q = huecos(T, D[c]); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
-  const out = {}; for (const c of U) { const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0; T.forEach((t, i) => { const x = D[c].k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; const f = D[c].f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; }); out[c] = { C, F, V, Hi, Lo, O }; }   // v467 · O = apertura REAL de cada vela   // v465 · huecos cortos (≤ 24 h): la última financiación conocida; nunca un dato del futuro
+  for (const c of [...U]) { const q = huecos(T, D[c], I0[c] || 0); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
+  const out = {}; for (const c of U) { const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0; T.forEach((t, i) => { const x = D[c].k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; const f = D[c].f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; }); out[c] = { C, F, V, Hi, Lo, O, ...(I0[c] > 0 ? { i0: I0[c] } : {}) }; }   // v467 · O = apertura REAL de cada vela   // v465 · huecos cortos (≤ 24 h): la última financiación conocida; nunca un dato del futuro
   return { T, M: out, U, cache: nueva, ...(elegibles != null ? { elegibles } : {}) };
 }
 
@@ -112,10 +125,11 @@ export const huecoMax = () => (process.env.ESTUDIO === "1" ? +process.env.ESTUDI
 export function validaBTC(T, D) { if (!D.BTC || D.BTC.k.size < T.length * 0.8) throw new Error("BTC no tiene historia suficiente: paro el examen");
   const q = huecos(T, D.BTC); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) throw new Error("BTC tiene huecos en los datos: paro el examen"); }
 // v466 · cuenta, dentro del periodo examinado, el mayor hueco seguido de velas y de financiación, y si la financiación empieza tarde
-export function huecos(T, d) { let hv = 0, hf = 0, mv = 0, mf = 0, vistoF = false, sinFund = false; for (let i = 0; i < T.length; i++) { const t = T[i], x = d.k.get(t), f = d.f.get(t);
+export function huecos(T, d, s0 = 0) { let hv = 0, hf = 0, mv = 0, mf = 0, vistoF = false, sinFund = false; const viejo = T.length - 540 * 24;   /* #634 · s0: principio de una cripto de historia corta; la parte vieja (> 540 días) admite huecos de hasta HUECO_VIEJO h */
+  for (let i = s0; i < T.length; i++) { const t = T[i], x = d.k.get(t), f = d.f.get(t);
     if (f != null && Number.isFinite(f)) { vistoF = true; hf = 0; } else hf++;
     if (x && x[0] > 0) hv = 0; else hv++;
-    if (i >= EVAL0) { if (!vistoF) sinFund = true; mv = Math.max(mv, hv); mf = Math.max(mf, hf); } }
+    if (i >= s0 + EVAL0) { if (!vistoF) sinFund = true; const k = i < viejo ? huecoMax() / Math.max(1, HUECO_VIEJO) : 1; mv = Math.max(mv, hv * k); mf = Math.max(mf, hf * k); } }
   return { velas: mv, fund: mf, sinFund }; }
 // v466 · 🧨 SALIDA POR STOP REALISTA: si la hora ya EMPIEZA pasada del stop (hueco), se sale al precio de apertura, no al del stop; y el deslizamiento
 //   es al menos un 0,3 % y crece con lo que la vela atraviesa el stop (una cuarta parte del recorrido). Nunca mejor que el stop ni peor que el extremo de la vela.

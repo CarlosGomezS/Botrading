@@ -10,4 +10,4 @@ jobs:
     steps:
       - run: |
           for u in "https://carlosgomezs.github.io/Botrading/" "https://carlosgomezs.github.io/Botrading/?v=$RANDOM" "https://carlosgomezs.github.io/Botrading-papa/"; do
-            echo "== $u"; curl -sS -D h.txt "$u" -o p.html; grep -iE "^(cache-control|age|last-modified|x-cache|x-served-by):" h.txt; grep -oE '«Brújula» #[0-9]+' p.html | head -1 || echo "sin número"; done
+            echo "== $u"; curl -sS -D h.txt "$u" -o p.html; grep -iE "^(cache-control|age|last-modified|x-cache|x-served-by):" h.txt; grep -oE '«[^»]+» #[0-9]+' p.html | head -1 || echo "sin número"; done

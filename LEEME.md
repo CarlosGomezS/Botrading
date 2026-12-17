@@ -1,6 +1,8 @@
 # CriptoBot en la nube (gratis, sin ordenador encendido)
 
-> **Estado actual: v2.0 «Brújula» (desde el 8/12/2026, compilación 559): laboratorio con consejo de IAs, chat «Enseña al laboratorio» con ranking de tus ideas, comprobación de claves. Mismas reglas de seguridad y de dinero real que «Ancla».**
+> **Estado actual: v3.0 «Tortuga» (desde el 17/12/2026, compilación 634): el dinero real de Hyperliquid sigue la tendencia lenta (medias 20/100 diarias, trailing de 3 ATR); laboratorio con 3 años de historia, cuarentena de 30 días y cartera ficticia de 1.000 € por método.**
+>
+> Antes: v2.0 «Brújula» (desde el 8/12/2026, compilación 559): laboratorio con consejo de IAs, chat «Enseña al laboratorio» con ranking de tus ideas, comprobación de claves. Mismas reglas de seguridad y de dinero real que «Ancla».**
 >
 > **Antes: v1.0 «Ancla» (compilación 481, 13/11/2026) — primera versión estable en producción. Es la v480 sin cambios de comportamiento; a partir de aquí, observar.** Lo de abajo es el historial de cambios; las reglas vigentes son estas.
 >

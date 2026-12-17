@@ -190,7 +190,7 @@ export async function lab(log = console.log) {
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
   const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
-    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260; i < n - 1; i++) { if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, n - 1) : i + g.h; ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
+    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, n - 1) : i + g.h; ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
     return ops; };
   // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí

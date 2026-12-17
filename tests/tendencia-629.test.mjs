@@ -16,10 +16,10 @@ test("ajustes: «motor» solo acepta podio o tendencia", () => {
 
 test("por defecto el motor es la tendencia: método fijo 20/100 · trailing 3, con las criptos del laboratorio", async () => {
   const W = mundo({ eq: 1000, neto: 1000, px: PX }); W.lab = { criptos: U }; conecta(W); HL.deps.fetch = W.fetch;
-  const M = await HL.metodoTendencia(); assert.equal(M.tend, true); assert.deepEqual(M.U, U); assert.equal(M.x.g.tr, 3); assert.equal(M.x.g.h, 0);
+  const M = await HL.metodoTendencia(); assert.equal(M.tend, true); assert.deepEqual(M.U, HL.TEND.U, "#634 · las criptos con las que se probó, fijas"); assert.equal(HL.TEND.U.length, 29); assert.ok(HL.TEND.U.includes("BTC")); assert.equal(M.x.g.tr, 3); assert.equal(M.x.g.h, 0);
   assert.match(M.x.n, /^Tendencia lenta \(medias diarias\) \{"f":20,"s":100\} · sin filtro · sale por trailing de 3 ATR/);
   const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /deps\.metodo \|\| \(CTL\.motor === "podio" \? metodo : metodoTendencia\)/);
-  W.lab = {}; await assert.rejects(() => HL.metodoTendencia(), "sin criptos no hay método (no abre)");
+  W.lab = {}; assert.deepEqual((await HL.metodoTendencia()).U, HL.TEND.U, "no depende del laboratorio");
 });
 
 test("tamaño (#630 · «todo el dinero»): 1/8 de lo que usa por posición, sin achicar por ATR", async () => {

@@ -27,18 +27,18 @@ test("R7 · un exento antiguo sigue exento", () => {
   const A = [ap("a"), ap("q411nb")]; A[1].cuar.exento = true; eligeProvisional(A, null, ["q411nb"]); assert.equal(A[1].cuar.exento, true);
 });
 
-test("#562 · el provisional PIERDE el permiso si suspende su cuarentena (21 días y operaciones mínimas) o llega a 42 días sin pasarla, y no lo recupera", async () => {
+test("#562 · el provisional PIERDE el permiso si suspende su cuarentena (30 días desde #632 y operaciones mínimas) o llega a 60 días sin pasarla, y no lo recupera", async () => {
   const { provFalla } = await import("../runner/caza-lab.mjs");
   const mk = (k, cuar) => ({ k, n: k, g: { a: 1 }, nota: 1, cuar });
-  // a: 25 días, 20 operaciones (mínimo 15) y no pasa → falla · b: en cuarentena normal
-  const A = [mk("a", { dias: 25, n: 20, min: 15, ok: false }), mk("b", { dias: 3, n: 2, min: 15, ok: false })], F = [];
+  // a: 32 días, 20 operaciones (mínimo 15) y no pasa → falla · b: en cuarentena normal
+  const A = [mk("a", { dias: 32, n: 20, min: 15, ok: false }), mk("b", { dias: 3, n: 2, min: 15, ok: false })], F = [];
   assert.equal(provFalla(A[0]), true); assert.equal(provFalla(A[1]), false);
   assert.equal(eligeProvisional(A, "a", [], F), "b", "deja el que suspendió y elige otro"); assert.deepEqual(F, ["a"]);
   assert.ok(!A[0].cuar.exento && !A[0].cuar.provisional); assert.equal(listaReal(A)[0].k, "b", "el bot real ya no lo sigue");
   // vuelve a «aprobar» días después: no recupera el permiso
   A[0].cuar = { dias: 1, n: 0, min: 15, ok: false }; assert.equal(eligeProvisional(A, "a", [], F), "b"); assert.ok(!A[0].cuar.exento);
-  // 42 días sin pasarla, aunque no llegue al mínimo de operaciones → falla
-  assert.equal(provFalla(mk("c", { dias: 43, n: 3, min: 30, ok: false })), true);
+  // 60 días sin pasarla, aunque no llegue al mínimo de operaciones → falla
+  assert.equal(provFalla(mk("c", { dias: 61, n: 3, min: 30, ok: false })), true);
   // si ninguno puede ser provisional, no hay provisional (el bot no opera con ellos)
   const B = [mk("x", { dias: 30, n: 40, min: 20, ok: false })]; assert.equal(eligeProvisional(B, "x", [], []), null); assert.equal(listaReal(B).length, 0);
   // el que pasa la cuarentena de verdad nunca «falla»

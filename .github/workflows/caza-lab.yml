@@ -31,6 +31,9 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           CAZA_N: "6000"
+          # #634 · 📜 3 años de historia y también criptos con historia más corta (≥ 240 días), examinadas desde su principio
+          LAB_DIAS: "1100"
+          LAB_PARCIALES: "1"
           DIARIO_LOG: /tmp/diario.jsonl
           NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
         run: timeout 4500 node --max-old-space-size=8000 runner/caza-lab.mjs
