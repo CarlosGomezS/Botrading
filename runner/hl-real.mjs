@@ -516,6 +516,16 @@ export const textoAparta = (x) => `🚫 Hyperliquid: aparto 30 días el método 
 // #643 · 🎓 el TAMAÑO con el que aprobó el súper-examen (100, 75 o 50 % de una posición normal; sale solo del entrenamiento y se guarda con el
 //   método): con «motor: podio» o «trailing» el dinero real usa ese mismo tamaño. Sin dato (métodos de antes), el de siempre (100 %).
 export const escReal = (x) => { const e = +((x && (x.esc ?? (x.ex && x.ex.esc))) || 1); return Number.isFinite(e) ? Math.min(1, Math.max(0.5, e)) : 1; };
+// #644 · 🐢 TRAILING COMO STOP REAL EN HYPERLIQUID: dónde debe estar el stop de una posición. Base = el de siempre (su método o el −25 %).
+//   Si sale por trailing: nivel = mejor precio desde la entrada ∓ tr × ATR (el ATR se fija al ENTRAR: un repunte del ATR nunca lo echa atrás).
+//   Solo se mueve A FAVOR y solo si mejora ≥ 1,5 % respecto al STOP ANTERIOR (sp, el que está puesto). Si el precio de ahora ya ha cruzado el nivel
+//   nuevo, no se pone un disparo imposible: se deja el anterior (el cierre a mercado lo hace el repaso de cierres de cada hora).
+export const TR_MEJORA = 0.015;
+export function stopObjetivo({ lado, ent, dist, tr = 0, atr = 0, ext = 0, px0 = 0, sp = 0, mid = 0 }) {
+  const base = ent * (lado > 0 ? 1 - dist : 1 + dist), cur = +sp > 0 && (lado > 0 ? sp > base : sp < base) ? +sp : base;
+  if (!(tr > 0 && atr > 0 && ext > 0)) return { want: cur, cur, nuevo: false, base };
+  const L = ext - lado * tr * atr * (+px0 > 0 ? +px0 : ent), mejor = lado > 0 ? L > cur * (1 + TR_MEJORA) : L < cur * (1 - TR_MEJORA), cruzado = +mid > 0 && (lado > 0 ? mid <= L : mid >= L);
+  return mejor && !cruzado ? { want: L, cur, nuevo: true, base } : { want: cur, cur, nuevo: false, base, cruzado: mejor && cruzado }; }
 export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 1, objATR: 0, k: "tendencia-20-100",
   U: ["BTC", "ETH", "HYPE", "SOL", "XRP", "NEAR", "LTC", "TRUMP", "DOGE", "STRK", "AAVE", "FARTCOIN", "WLD", "BNB", "TAO", "kPEPE", "ADA", "LINK", "INIT", "ALGO", "SUI", "ZRO", "UNI", "CFX", "CRV", "AVAX", "TRX", "ARB", "INJ"] };
 export async function metodoTendencia() {
@@ -1055,9 +1065,10 @@ async function ronda0() { PUESTOS.length = 0;
     //   (Solo la primera vez, si aún no había nada apuntado —estado de antes de la v476—, se dan por suyos los de sus posiciones, para no tocar los que ya había.)
     // v1.0 · H-002 · una orden que ha aparecido después de que el bot abriera solo es suya si es EXACTAMENTE lo que pone el bot: la que acaba de mandar en esta ronda,
     //   o (si la ronda anterior se cortó) la que su método pone a esa posición: lado contrario, toda la cantidad y precio del método. Un stop tuyo distinto no se toca nunca.
+    const wantDe = (p) => { const m = pm[p.coin] || {}, lado = +p.szi > 0 ? 1 : -1; return stopObjetivo({ lado, ent: +p.entryPx, dist: m.sl > 0 ? m.sl : STOP_EMERG, tr: +m.tr || 0, atr: +m.atr || 0, ext: +m.ext || 0, px0: +m.px0 || 0, sp: +m.sp || 0, mid: +mids[p.coin] || 0 }); };   /* #644 */
     const delBot = (o) => { if (!idx.has(o.coin)) return false; if (cuadraConPuesto(o, idx.get(o.coin).a)) return true; const p = ab.find((x) => x.coin === o.coin), m = pm[o.coin]; if (!p || !m) return false;
-      const lado = +p.szi > 0 ? 1 : -1, d = m.sl > 0 ? m.sl : STOP_EMERG, want = +p.entryPx * (lado > 0 ? 1 - d : 1 + d), tam = Math.abs(+p.szi);
-      return o.side === (lado > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - tam) <= tam * 0.001 && Math.abs(+o.triggerPx / want - 1) < 0.006; };
+      const lado = +p.szi > 0 ? 1 : -1, W = wantDe(p), tam = Math.abs(+p.szi);
+      return o.side === (lado > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - tam) <= tam * 0.001 && [W.want, W.cur, W.base].some((w) => Math.abs(+o.triggerPx / w - 1) < 0.006); };
     const sinApuntar = !(prev && Array.isArray(prev.misStops)), mios = new Set(sinApuntar ? [] : prev.misStops), gest = (c) => !!pm[c] && ab.some((p) => p.coin === c),
       ooIds = new Set(oo.map((o) => o.oid)), esMio = (o) => mios.has(o.oid) || (propias.has(o.coin) && !propias.get(o.coin).has(o.oid) && delBot(o)) || (sinApuntar && gest(o.coin) && delBot(o)) || (idx.has(o.coin) && cuadraConPuesto(o, idx.get(o.coin).a));   /* #597 · un stop que el bot acaba de poner ESTA ronda (p. ej. el que va junto a una recarga) es suyo */   /* #578 · auditoría (hallazgo 4): sin apuntes, solo es suyo lo que es EXACTAMENTE lo que pone el bot; lo demás no se toca nunca (mejor dos stops que cancelar uno tuyo) */
     // v478 · una apertura de ESTA hora cuya respuesta se perdió: la posición no estaba al empezar y coincide con una intención → es del bot (se gestiona ya)
@@ -1077,17 +1088,28 @@ async function ronda0() { PUESTOS.length = 0;
     for (const p of ab) { const I = idx.get(p.coin); if (!I) continue;
       if (porIdentificar.has(p.coin)) { log("Una posición sin poder identificar (historial no disponible): no la toco esta hora."); continue; }   // v479
       if (ajenasPos[p.coin]) { const hoyA = new Date().toISOString().slice(0, 10), sinS = !oo.some((o) => o.coin === p.coin && esStop(o)); if (sinS) { estado.ajSinStop = { ...(estado.ajSinStop || {}), [p.coin]: hoyA }; } if (sinS && !(prev && prev.ajSinStop && prev.ajSinStop[p.coin] === hoyA)) await aviso(`⚠️ Hyperliquid: la posición de ${p.coin} que no ha abierto el bot está SIN stop. No la toco: revísala en app.hyperliquid.xyz.`); continue; }   // v477 · no es del bot: no se toca
-      const lado = +p.szi > 0 ? 1 : -1, ent = +p.entryPx, dist = pm[p.coin] && pm[p.coin].sl > 0 ? pm[p.coin].sl : STOP_EMERG, want = ent * (lado > 0 ? 1 - dist : 1 + dist);
+      const lado = +p.szi > 0 ? 1 : -1, ent = +p.entryPx, dist = pm[p.coin] && pm[p.coin].sl > 0 ? pm[p.coin].sl : STOP_EMERG, W = wantDe(p), want = W.want, esTrP = !!(pm[p.coin] && pm[p.coin].tr > 0), midP = +mids[p.coin] || 0;   /* #644 */
+      if (W.cruzado) log("Trailing: el precio ya ha cruzado el nivel nuevo; no pongo un disparo imposible (se cierra a mercado en el repaso de cierres).");
       // v459 · el stop tiene que estar bien en TODO: precio, lado (vende si es largo, compra si es corto) y cantidad (cubre toda la posición)
       const sts = oo.filter((o) => o.coin === p.coin && esStop(o)), tam = Math.abs(+p.szi), ladoOk = (o) => (lado > 0 ? o.side === "A" : o.side === "B"), tamOk2 = (o) => { const z = +(o.sz ?? o.origSz), u = Math.pow(10, -(+I.szd || 0)); return z > 0 && Math.abs(z - tam) <= u / 2 + 1e-12; }   /* #588 · N-16 · igual a la posición, a la unidad mínima de esa cripto */   /* v1.0 · G9-1 · tampoco MAYOR que la posición (tras un cierre parcial, el stop se rehace del tamaño justo) */, soloCierra = (o) => o.reduceOnly === true;   // v466 · y tiene que ser «solo cerrar» (nunca puede abrir una posición al revés)   // v465 · sin lado o sin cantidad = NO verificado
       // v467 · se revisa la lista ENTERA de órdenes de esa cripto: se queda UN stop válido y todas las demás (malas o sobrantes) se cancelan y se comprueba.
       //   Válido = «Stop Market», «solo cerrar», lado y cantidad correctos y precio PROTECTOR: en el lado bueno de la entrada y donde dice su método
       //   (o, si la posición no tiene método conocido, a no más del −25 % de la entrada).
-      const tipoOk = (o) => o.isTrigger === true && o.orderType === "Stop Market", tp = +p.entryPx || 0, protege = (o) => { const x = +o.triggerPx; return x > 0 && tp > 0 && (lado > 0 ? x < tp && x >= tp * (1 - STOP_EMERG) * 0.999 : x > tp && x <= tp * (1 + STOP_EMERG) * 1.001); };
+      const tipoOk = (o) => o.isTrigger === true && o.orderType === "Stop Market", tp = +p.entryPx || 0, techo = esTrP && midP > 0 ? midP : tp, protege = (o) => { const x = +o.triggerPx; return x > 0 && tp > 0 && (lado > 0 ? x < techo && x >= tp * (1 - STOP_EMERG) * 0.999 : x > techo && x <= tp * (1 + STOP_EMERG) * 1.001); };   /* #644 · con trailing, el stop puede estar por encima de la entrada (asegura ganancia), nunca más allá del precio de ahora */
       const valido = (o) => tipoOk(o) && soloCierra(o) && ladoOk(o) && tamOk2(o) && protege(o) && (pm[p.coin] ? Math.abs(+o.triggerPx / want - 1) < 0.006 : true);
       const todas = oo.filter((o) => o.coin === p.coin && esStop(o) && esMio(o)), bueno = sts.find(valido);   // v468 · solo stops · v476 · y solo los del bot
-      if (bueno) { const sob = todas.filter((o) => o.oid !== bueno.oid).map((o) => ({ a: I.a, o: o.oid })); if (sob.length) { quitar.push(...sob); await exchange({ type: "cancel", cancels: sob }, PK).catch(() => {}); log(`Órdenes sobrantes o incorrectas canceladas en una posición: ${sob.length}.`); } continue; }
-      let okS = false; try { okS = await ponStop(I.a, lado, ent, Math.abs(+p.szi), I.szd, PK, dist); } catch (e) { okS = false; }
+      if (bueno) { if (esTrP) pm[p.coin].sp = +bueno.triggerPx; const sob = todas.filter((o) => o.oid !== bueno.oid).map((o) => ({ a: I.a, o: o.oid })); if (sob.length) { quitar.push(...sob); await exchange({ type: "cancel", cancels: sob }, PK).catch(() => {}); log(`Órdenes sobrantes o incorrectas canceladas en una posición: ${sob.length}.`); } continue; }
+      // #644 · 🐢 SUBIR EL TRAILING: primero se pone el stop NUEVO (solo cerrar, tamaño real de la posición) y, solo si Hyperliquid lo confirma, se cancelan los viejos
+      //   (y se comprueba abajo). Si no se puede poner, NO se cierra la posición: se queda el stop anterior, que sigue protegiendo, y se avisa una vez al día.
+      const anterior = W.nuevo && sts.some((o) => tipoOk(o) && soloCierra(o) && ladoOk(o) && tamOk2(o) && Math.abs(+o.triggerPx / W.cur - 1) < 0.006);
+      const distW = lado > 0 ? 1 - want / ent : want / ent - 1;
+      if (anterior) { let okT = false; try { okT = await ponStop(I.a, lado, ent, Math.abs(+p.szi), I.szd, PK, distW); } catch (e) { okT = false; }
+        if (okT) { pm[p.coin].sp = +ordenStop(I.a, lado, ent, Math.abs(+p.szi), I.szd, distW).t.trigger.triggerPx; if (todas.length) { const cs = todas.map((o) => ({ a: I.a, o: o.oid })); quitar.push(...cs); await exchange({ type: "cancel", cancels: cs }, PK).catch(() => {}); } log(`🐢 Trailing: stop subido en Hyperliquid (${lado > 0 ? "−" : "+"}${(Math.abs(midP / want - 1) * 100).toFixed(1).replace(".", ",")} % del precio de ahora).`); hechos.push(`🐢 ${p.coin}: stop real movido a su trailing`); }
+        else { const hoyT = new Date().toISOString().slice(0, 10); estado.trFallo = { ...(estado.trFallo || {}), [p.coin]: hoyT }; log("🐢 Trailing: no he podido subir el stop en Hyperliquid; se queda el anterior y lo reintento la hora siguiente.");
+          if (!(prev && prev.trFallo && prev.trFallo[p.coin] === hoyT)) await aviso(`⚠️ Hyperliquid: no he podido subir el stop de ${p.coin} a su trailing. Sigue protegida con el stop anterior; lo reintento cada hora (solo te aviso una vez al día).`); }
+        continue; }
+      let okS = false; try { okS = await ponStop(I.a, lado, ent, Math.abs(+p.szi), I.szd, PK, esTrP ? distW : dist); } catch (e) { okS = false; }   /* #644 · con trailing, el stop va a su nivel */
+      if (okS && esTrP) pm[p.coin].sp = +ordenStop(I.a, lado, ent, Math.abs(+p.szi), I.szd, distW).t.trigger.triggerPx;
       if (okS) { if (todas.length) { const cs = todas.map((o) => ({ a: I.a, o: o.oid })); quitar.push(...cs); await exchange({ type: "cancel", cancels: cs }, PK).catch(() => {}); } log(sts.length ? "Stop de una posición movido a lo que dice su método." : "Stop puesto en una posición que no lo tenía."); }
       else {   // v461 · sin stop, o con uno que el bot acaba de ver que está MAL, y sin poder poner el bueno: se cierra la posición y se comprueba
         // v462 · el cierre solo cuenta como hecho si una consulta que FUNCIONA demuestra que la posición ya no está; si la consulta falla, el estado es
