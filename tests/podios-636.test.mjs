@@ -27,6 +27,6 @@ test("#636 · laboratorio: cualquier familia puede llevar trailing, dos podios y
   assert.equal(LAB.esTr({ tr: 2 }), true); assert.equal(LAB.esTr({ h: 24 }), false);
   const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
   assert.match(s, /if \(rndL\(\) < 0\.3\) g\.tr = TRS\[/); assert.match(s, /else if \(g && TRS\.includes\(g\.tr\)\) \{ g\.h = 0; g\.sl = 0; \}/);
-  assert.match(s, /podioTr: podioDiverso\(mem\.aprobadas\.filter\(\(x\) => esTr\(x\.g\)\), 3\)/); assert.match(s, /sort\(\(a, b\) => Math\.round\(\(\(b\.is && \+b\.is\.ret\) \|\| 0\) \* 1000\)/);
+  assert.match(s, /podioTr: podioDiverso\(mem\.aprobadas\.filter\(\(x\) => esTr\(x\.g\)\), 3\)/); assert.match(s, /sort\(\(a, b\) => Math\.round\(\(\+b\.calmar \|\| 0\) \* 1000\)/);   /* #643 · ahora por Calmar (súper-examen) */
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(h, /🐢 Podio con trailing/); assert.match(h, /mb\("trailing","🐢 Podio trailing"/);
 });

@@ -463,9 +463,9 @@ export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.apro
   for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true) continue;
     if (Array.isArray(a.rs)) {   // v1.0 · #511 · 👥 equipo de inventos: se siguen todos sus miembros a la vez (cada uno con su fórmula, umbrales, duración y stop)
       if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue; const rs = a.rs.map(FX.valida), ths = a.ths.map(limpia); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
-      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => ({ h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th: ths[j] })), h: Math.min(...rs.map((r) => FX.HS[r.h])), sl: 0 }, cuar: a.cuar }); continue; }
+      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => ({ h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th: ths[j] })), h: Math.min(...rs.map((r) => FX.HS[r.h])), sl: 0 }, esc: a.ex && a.ex.esc, cuar: a.cuar }); continue; }
     const th = limpia(a.th); const r = FX.valida(a.r); if (!r || !th) continue;
-    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, cuar: a.cuar }); }
+    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, esc: a.ex && a.ex.esc, cuar: a.cuar }); }
   return out; }
 // v1.0 · #515 · 🎲 PODIO ÚNICO del modo especulativo: los «casi» del INVESTIGADOR compiten con los del laboratorio con las mismas cifras
 //   (solo los que también ganan en su examen oculto de 3 meses). Fórmula y umbrales validados igual que un aprobado.
@@ -513,6 +513,9 @@ export const textoAparta = (x) => `🚫 Hyperliquid: aparto 30 días el método 
 //   +281 % con costes ×2, pero caídas de hasta el 46 %: con el freno en −25 % o −35 % puede saltar y parar el bot).
 // #634 · las criptos de la tendencia quedan FIJAS: las mismas con las que se probó (lista del laboratorio del 16/12/2026). El laboratorio ahora
 //   examina más criptos (historia corta) y no debe cambiar a escondidas con qué opera el dinero real.
+// #643 · 🎓 el TAMAÑO con el que aprobó el súper-examen (100, 75 o 50 % de una posición normal; sale solo del entrenamiento y se guarda con el
+//   método): con «motor: podio» o «trailing» el dinero real usa ese mismo tamaño. Sin dato (métodos de antes), el de siempre (100 %).
+export const escReal = (x) => { const e = +((x && (x.esc ?? (x.ex && x.ex.esc))) || 1); return Number.isFinite(e) ? Math.min(1, Math.max(0.5, e)) : 1; };
 export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 1, objATR: 0, k: "tendencia-20-100",
   U: ["BTC", "ETH", "HYPE", "SOL", "XRP", "NEAR", "LTC", "TRUMP", "DOGE", "STRK", "AAVE", "FARTCOIN", "WLD", "BNB", "TAO", "kPEPE", "ADA", "LINK", "INIT", "ALGO", "SUI", "ZRO", "UNI", "CFX", "CRV", "AVAX", "TRX", "ARB", "INJ"] };
 export async function metodoTendencia() {
@@ -936,7 +939,7 @@ async function ronda0() { PUESTOS.length = 0;
         // #593 · 🚦 semáforo: con Bitcoin en «alcista fuerte», fuera las señales CORTAS (las largas sí pueden entrar)
         if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (!M0.tend && sinCortos(SV.sem)) { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 o 7 días: por prudencia no abro ${nC} cortos esta hora.` : SV.sem.r !== "alcista" && SV.sem.rebote ? `🚦⚡ Rebote: Bitcoin +${(SV.sem.c7 * 100).toFixed(1)} % en 7 días: no abro ${nC} cortos nuevos.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
         // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
-        const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(M0.tend ? TEND.plazas : CTL.plazas || 5, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : Math.min(uso / plazas, eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
+        const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(M0.tend ? TEND.plazas : CTL.plazas || 5, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : Math.min((uso / plazas) * escReal(M0.x), eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
         // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
         //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los

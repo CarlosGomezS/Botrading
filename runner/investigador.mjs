@@ -17,6 +17,7 @@ import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro } from "./examen-duro.mjs";   /* #643 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 // #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
@@ -242,37 +243,40 @@ export const INV_IS_T = 4, INV_OOS_T = 3, INV_DD = 0.3;   /* #619 · los mismos 
 const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });   /* igual que en caza-lab.mjs */
 export function examen(rx, ctx, R0, w, rnd) {
   const rs = Array.isArray(rx) ? rx : [rx], r = rs[0], { M, U, n } = ctx, { I0, CUT } = w, Vs = rs.map((x) => F.calcula(x.f, ctx)), V = Vs[0], o = opsDe(rs, Vs, ctx, I0, w.V0);
-  const cp = (a, b, cm = 1, ops = o) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm);
-  const is = cp(I0, CUT), oc = cp(CUT, n - 1), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L).ret > 0).length;
-  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4]]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, P).ret); }
+  // #643 · 🎓 antes del examen, SIN las criptos secretas (vis); el examen oculto: los 90 días de todas + las secretas. Tamaño (esc) del entrenamiento.
+  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => F.HS[x.h] || 0)) >= 48, D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: P, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
+  const cp = (a, b, cm = 1, ops = o) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm, { esc });
+  const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
+  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4]]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, P, 0, 1, { esc }).ret); }
   const pct = az.filter((x) => x < oc.ret).length / az.length;
   // vecinos: TODOS los miembros con el cuantil o la duración de al lado tienen que seguir ganando en el examen
   const vs = [(x) => (x.u !== undefined ? { ...x, u: x.u * 0.9 } : { ...x, q: x.q - 1 }), (x) => (x.u !== undefined ? { ...x, u: x.u * 1.1 } : { ...x, q: x.q + 1 }), (x) => ({ ...x, h: x.h - 1 }), (x) => ({ ...x, h: x.h + 1 })]
     .map((mod) => rs.map((x) => { const v = mod(x); return v.q >= 0 && v.q < F.QS.length && v.h >= 0 && v.h < F.HS.length ? F.valida(v) : null; })).filter((vv) => vv.every(Boolean))
-    .map((vv) => cartera(opsDe(vv, Vs, ctx, I0, w.V0).map((x) => x.slice()), M, CUT, n - 1, P).ret > 0);
-  const vecinos = vs.length ? vs.filter(Boolean).length / vs.length : 0;
+    .map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, P, 0, 1, { esc }).ret > 0, is: cartera(separa(ov).vis.map((x) => x.slice()), M, I0, CUT, P, 0, 2, { esc }).ret }; });
+  const vecinos = vs.length ? vs.filter((x) => x.ex).length / vs.length : 0, vecIs = vecinosDuro(vs.map((x) => x.is));   /* #643 · y ≥ 70 % ganan antes del examen con costes ×2 */
   // #619 · 🎓 el MISMO listón que el laboratorio clásico (auditoría externa, crítico 11): fiabilidad antes del examen t ≥ 4 y en el examen t ≥ 3,
   //   caída máxima antes del examen (hora a hora) menor del 30 %, y en el examen también tiene que ganar entrando UNA HORA TARDE con el doble de costes.
-  const ddIs = Math.max(Math.abs(+is.dd || 0), caidaHoraria(o.map((x) => x.slice()), M, I0, CUT, P, 0, 1)), tarde = cartera(retrasa(ev), M, CUT, n - 1, P, 0, 2);
-  const aprueba = is.ret > 0 && is.pf >= 1.2 && is.t >= INV_IS_T && oc.n >= 30 && oc.t >= INV_OOS_T && oc.ret > 0 && oc.pf >= 1 && c2.ret > 0 && pct >= 0.95 && vecinos >= 0.75 && tramos >= 3 && ddIs < INV_DD && tarde.ret > 0;
+  const ddIs = Math.max(Math.abs(+is.dd || 0), caidaHoraria(vis.map((x) => x.slice()), M, I0, CUT, P, 0, 1, esc)), tarde = cartera(retrasa(ev), M, CUT, n - 1, P, 0, 2, { esc });
+  const aprueba = is.ret > 0 && is.pf >= 1.2 && is.t >= LI.is && oc.n >= 30 && oc.t >= LI.oos && oc.ret > 0 && oc.pf >= 1 && c2.ret > 0 && pct >= 0.95 && vecinos >= 0.75 && vecIs && tramos >= 3 && ddIs < INV_DD && tarde.ret > 0 && D.ok && secretasOk(secz);
   // #610 · 🔎 POR QUÉ suspende (solo se apunta en el registro y en un contador; nunca se enseña a la IA). Las condiciones son exactamente las de «aprueba»
-  const fallos = [[!(is.ret > 0), "pierde antes del examen"], [!(is.pf >= 1.2), "antes del examen gana poco más de lo que pierde"], [!(is.t >= INV_IS_T), "antes del examen no es fiable"], [!(ddIs < INV_DD), "antes del examen llega a caer demasiado"], [!(tarde.ret > 0), "no aguanta entrar una hora tarde"], [!(tramos >= 3), "no gana en 3 de 4 trozos de la historia"],
-    [!(oc.n >= 30), "pocas operaciones en el examen"], [!(oc.ret > 0), "pierde en el examen"], [!(oc.pf >= 1), "en el examen pierde más de lo que gana"], [!(oc.t >= INV_OOS_T), "en el examen no es fiable"],
-    [!(c2.ret > 0), "no aguanta el doble de coste"], [!(pct >= 0.95), "no gana al azar"], [!(vecinos >= 0.75), "frágil: sus vecinos no ganan"]].filter((x) => x[0]).map((x) => x[1]);
+  const fallos = [[!(is.ret > 0), "pierde antes del examen"], [!(is.pf >= 1.2), "antes del examen gana poco más de lo que pierde"], [!(is.t >= LI.is), "antes del examen no es fiable"], [!(ddIs < INV_DD), "antes del examen llega a caer demasiado"], [!(tarde.ret > 0), "no aguanta entrar una hora tarde"], [!(tramos >= 3), "no gana en 3 de 4 trozos de la historia"],
+    [!(oc.n >= 30), "pocas operaciones en el examen"], [!(oc.ret > 0), "pierde en el examen"], [!(oc.pf >= 1), "en el examen pierde más de lo que gana"], [!(oc.t >= LI.oos), "en el examen no es fiable"],
+    [!(c2.ret > 0), "no aguanta el doble de coste"], [!(pct >= 0.95), "no gana al azar"], [!(vecinos >= 0.75), "frágil: sus vecinos no ganan"], [!(vecIs), "frágil: sus vecinos no ganan antes del examen con costes dobles"], [!(D.ok), "no pasa el súper-examen de antes del examen"], [!(secretasOk(secz)), "pierde en las criptos secretas"]].filter((x) => x[0]).map((x) => x[1]).concat(motivosDuro(D));
   const res = (z) => ({ ret: +(z.ret * 100).toFixed(1), pf: +(+z.pf).toFixed(2), n: z.n, od: +(+z.opsDia).toFixed(2), t: +(+z.t).toFixed(2) });
-  return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), dd: +(ddIs * 100).toFixed(1), tarde: +(tarde.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos, fallos };
+  return { aprueba, is: res(is), oc: res(oc), c2: +(c2.ret * 100).toFixed(1), dd: +(ddIs * 100).toFixed(1), tarde: +(tarde.ret * 100).toFixed(1), azar: Math.round(pct * 100), vecinos: Math.round(vecinos * 100), tramos, fallos, esc, duro: D, sec: secz, calmar: D.calmar };
 }
 
 export function umbralesDe(r, ctx, i0, i1) { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
 export const CUAR_DIAS = 30   /* #632 · 30 días (antes 21), lo pidió el usuario: más estricto */, CUAR_RITMO = 0.4, CUAR_PF = 1.1;   /* #568 · como el laboratorio (caza-lab.mjs) */
 export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [a.r]).map(F.valida), ths = a.ths || [a.th]; if (!rs.length || rs.some((x) => !x) || ths.length !== rs.length || ths.some((t) => !t)) return { ok: false, motivo: "receta no válida" };
-  const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CUAR_DIAS) return { ok: false, pendiente: true, dias: Math.floor(dias) };
+  const hMax = Math.max(...rs.map((r) => F.HS[r.h] || 0)), CQ = cuarDe(hMax >= 48), esc = a.ex && +a.ex.esc > 0 ? +a.ex.esc : 1;   /* #643 · 🧊 filtro 5: rápidos 30 días y ≥ 25 operaciones; lentos 60 y ≥ 12; con su tamaño */
+  const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CQ.dias) return { ok: false, pendiente: true, dias: Math.floor(dias), dmin: CQ.dias };
   const m = new Map(); rs.forEach((r, j) => { const V = F.calcula(r.f, ctx), th = U.map((c) => (Number.isFinite(ths[j][c]) ? ths[j][c] : NaN)); for (const o of F.operaciones(r, V, th, U, i0, n - 1)) { const k = o[0] + "|" + o[1]; if (!m.has(k)) m.set(k, o); } });
-  const z = cartera([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P);
+  const z = cartera([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P, 0, 1, { esc });
   // v2.0 · #568 · 3.ª auditoría, punto 10: la misma exigencia que la cuarentena del laboratorio (antes bastaban 5 operaciones y PF ≥ 1)
-  const hMax = Math.max(...rs.map((r) => F.HS[r.h] || 0)), min = Math.max(hMax >= 48 ? 15 : 20, Math.round(CUAR_RITMO * (+(a.tr && a.tr.od) || 0) * Math.max(CUAR_DIAS, dias))), ddMax = 0.2;   /* caída máxima en la cuarentena: 20 % */
-  const ddH = Math.max(Math.abs(+z.dd || 0), caidaHoraria([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P, 0, 1));   /* #619 · la caída hora a hora (antes solo al cerrar) */
-  return { ok: z.ret > 0 && z.pf >= CUAR_PF && z.n >= min && ddH <= ddMax, dias: Math.floor(dias), ret: +(z.ret * 100).toFixed(1), n: z.n, min, t: new Date().toISOString() }; }
+  const min = Math.max(CQ.n, hMax >= 48 ? 15 : 20, Math.round(CUAR_RITMO * (+(a.tr && a.tr.od) || 0) * Math.max(CUAR_DIAS, dias))), ddMax = 0.2;   /* caída máxima en la cuarentena: 20 % */
+  const ddH = Math.max(Math.abs(+z.dd || 0), caidaHoraria([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P, 0, 1, esc));   /* #619 · la caída hora a hora (antes solo al cerrar) */
+  return { ok: z.ret > 0 && z.pf >= CUAR_PF && z.n >= min && ddH <= ddMax, dias: Math.floor(dias), dmin: CQ.dias, ret: +(z.ret * 100).toFixed(1), n: z.n, min, t: new Date().toISOString() }; }
 // ---------- una ronda completa ----------
 // #597 · 💵 APRENDER DE TU DINERO REAL (con tu permiso): el investigador lee el estado CIFRADO del bot (con tu contraseña), y a la IA solo le pasa un
 //   RESUMEN de porcentajes y recuentos: ni criptos, ni importes, ni fechas. También mide tus costes reales (comisión + deslizamiento): si son mayores
@@ -408,11 +412,14 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
+  // #643 · 🎓 listón que sube con los intentos (todas las fórmulas probadas / todas las que han hecho el examen) y cupo de 3 por semana
+  w.lis = { is: liston(INV_IS_T, (+mem.probadas || 0) + probadas.size), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   const usadas = [];
   for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue;
-    const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue; usadas.push(S);
+    const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue;
+    if (!apGan.some((y) => y.k === it.k) && !cupo(mem, it.k, SEM)) { esperan++; continue; } usadas.push(S);   /* #643 · 🎟️ cupo (tus ideas del chat no esperan) */
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
     { const ag = apGan.find((y) => y.k === it.k); if (ag) { apExam(ag.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
     if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });
@@ -429,7 +436,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   //   Se eligen solo con entrenamiento + validación; luego, el mismo examen oculto completo.
   { const base = []; for (const it of val) { if (base.length >= 6) break; const S = new Set(it.ov || []); if (base.some((b) => { let c = 0; for (const x of S) if (b.S.has(x)) c++; return c > 0.5 * Math.min(S.size, b.S.size); })) continue; base.push({ it, S }); }
     const combos = []; for (let a = 0; a < base.length; a++) for (let b = a + 1; b < base.length; b++) { combos.push([a, b]); for (let c = b + 1; c < base.length; c++) { combos.push([a, b, c]); for (let d = c + 1; d < base.length; d++) combos.push([a, b, c, d]); } }
-    let ne = 0; for (const cb of combos.slice(0, 12)) { const its = cb.map((i) => base[i].it), k = "eq:" + its.map((x) => x.k).sort().join("+"); if (desc.has(k) || apr.has(k)) continue;
+    let ne = 0; for (const cb of combos.slice(0, 12)) { const its = cb.map((i) => base[i].it), k = "eq:" + its.map((x) => x.k).sort().join("+"); if (desc.has(k) || apr.has(k)) continue; if (!cupo(mem, k, SEM)) { esperan++; continue; }
       const ex = examen(its.map((x) => x.r), ctx, R, w, rnd); ne++; mem.examinadas = (mem.examinadas || 0) + 1; exams.push({ it: { k, r: its[0].r, eq: its }, ex });
       if (ex.aprueba) mem.aprobadas.unshift({ k, rs: its.map((x) => x.r), ths: its.map((x) => umbralesDe(x.r, ctx, I0, V0)), nom: `👥 Equipo de ${its.length}: ` + its.map((x) => F.describe(x.r)).join(" ‖ "), idea: its.map((x) => x.idea).filter(Boolean).join(" ‖ ") || null, origen: "equipo", desde: new Date().toISOString(), va: null, ex });
       else mem.descartes.unshift(k); }
@@ -485,6 +492,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   if (conNiveles) log(`📏 ${conNiveles} fórmulas descartadas sin probar por comparar niveles de precio (dólares o moneda frente a Bitcoin).`);   // #619
   mem.rondas++; mem.probadas += probadas.size; mem.t = new Date().toISOString();
   const nAp = exams.filter((x) => x.ex.aprueba).length;
+  log(`🎓 Súper-examen: ${esperan} esperan turno · cupo de la semana ${mem.cupo ? mem.cupo.ks.length : 0}/3 · listón t ${w.lis.is} antes / ${w.lis.oos} en el examen`);
   const txt = `Ronda ${mem.rondas}: inventé y probé ${probadas.size} fórmulas; ${pobl.length} ganaban en entrenamiento, ${val.length} siguieron ganando en validación y ${exams.length} pasaron al examen oculto (${nAp} aprobadas). La IA propuso ${semillas.length} hipótesis (${resIA.filter((x) => x.it && pasaNota(x.it.z)).length} ganaban en entrenamiento).`;
   mem.cuaderno.unshift({ t: mem.t, txt }); mem.cuaderno = mem.cuaderno.slice(0, 60);
   mem.ultima = { t: mem.t, probadas: probadas.size, buenas: pobl.length, validas: val.length, examenes: exams.map((x) => ({ nom: x.it.eq ? `👥 Equipo de ${x.it.eq.length}` : F.describe(x.it.r), aprueba: x.ex.aprueba })), ia: modelos, hipotesis: semillas.length, min: +((Date.now() - t0) / 60000).toFixed(1) };

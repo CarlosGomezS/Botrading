@@ -59,7 +59,7 @@ test("#520 · 🔄 el bot solo usa «casi» del laboratorio examinadas con datos
   const L = [c("Vieja", { v: 466 }), c("Caducada", { v: 466, tb: new Date(ahora - 4 * dia).toISOString() }), c("Fresca", { v: 466, tb: new Date(ahora - dia).toISOString() }), c("Invento", { inv: 1 })];
   assert.deepEqual(HL.eligeEspeculativos(L).map((x) => x.n.split(" ")[0]), ["Fresca", "Invento"]);
   const lab = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
-  assert.match(lab, /«Casi» reexaminadas con los datos de hoy/); assert.match(lab, /Object\.assign\(x, \{ g: g2, nota: r\.nota, is: .*a: r\.a, b: r\.b, t: r\.t, o: r\.o, tb: new Date\(\)\.toISOString\(\) \}\)/);
+  assert.match(lab, /«Casi» reexaminadas con los datos de hoy/); assert.match(lab, /Object\.assign\(x, \{ g: g2, nota: r\.nota, .*is: .*a: r\.a, b: r\.b, t: r\.t, o: r\.o, tb: new Date\(\)\.toISOString\(\) \}\)/);
 });
 
 test("#540 · cada posición guarda el NOMBRE del método que la abrió (la app lo enseña aunque el método salga luego del laboratorio)", async () => {

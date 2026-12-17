@@ -67,7 +67,7 @@ test("#563 · opción B: 10 operaciones que ganan o pierden JUNTAS el mismo día
 
 test("#563 · opción B: el vecino tiene que pasar lo mismo que el original (no basta con ganar algo)", () => {
   const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
-  assert.match(s, /const vecinoOk = \(r\) => !!\(r\.okA && r\.okB && r\.o\.ret > 0 && r\.o\.pf >= 1 && r\.c2\.ret > 0 && \(\+r\.o\.n \|\| 0\) >= OOS_N && \(\+r\.o\.t \|\| 0\) >= OOS_T\)/, "#568 · con t mínima");
+  assert.match(s, /const vecinoOk = \(r\) => !!\(r\.okA && r\.okB && r\.o\.ret > 0 && r\.o\.pf >= 1 && r\.c2\.ret > 0 && \(\+r\.o\.n \|\| 0\) >= OOS_N && \(\+r\.o\.t \|\| 0\) >= LIS\.oos\)/, "#568 · con t mínima");
   assert.match(s, /ok: vecinoOk\(r\), ret:/);
 });
 

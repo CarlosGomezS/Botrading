@@ -9,15 +9,18 @@ process.env.PHI = process.env.PHI || "0.2"; process.env.LAB_INICIAR = "1"; delet
 const RealDate = Date; let OFF = 0;
 class FDate extends RealDate { constructor(...a) { a.length ? super(...a) : super(RealDate.now() + OFF); } static now() { return RealDate.now() + OFF; } }
 globalThis.Date = FDate;
-const { mundo } = await import("./r6/hl-ventaja.mjs");
+// #643 · 🎓 con el súper-examen (tortura de entrar 1 hora tarde, sin las mejores criptos/operaciones, criptos secretas…) la ventaja de este
+//   control pasa a ser una TENDENCIA QUE DURA (regímenes de deriva de ~2 semanas, tests/r6/hl-mercados.mjs · «tendencia_regimenes»). La de antes
+//   (inercia de UNA hora, hl-ventaja.mjs) desaparece por construcción si se entra 1 hora tarde: es justo la fragilidad que el examen debe rechazar.
+const { mundo } = await import("./r6/hl-mercados.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
 
-test("R6-5 · CONTROL: con una ventaja REAL (tendencia hora a hora) el laboratorio SÍ aprueba", { timeout: 1800000 }, async () => {
+test("R6-5 · CONTROL: con una ventaja REAL (tendencia que dura) el laboratorio SÍ aprueba", { timeout: 1800000 }, async () => {
   // #628 · el azar de la búsqueda dependía de la HORA en que se pasaba la prueba (semilla = hora actual): unas horas aprobaba y otras no, con el
   //   mismo código (comprobado también con #627). Ahora es repetible: hasta 3 búsquedas con semillas fijas (1, 2 y 3), cada una en un mundo nuevo,
   //   y basta con que UNA apruebe (es el control de que el examen no es imposible; el de puro azar sigue exigiendo que no apruebe NINGUNA).
   let ap = []; for (const semB of [1, 2, 3]) { process.env.CAZA_SEMILLA = String(semB);
-  const W = mundo(+process.env.SEMILLA || 7); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
+  const W = mundo("tendencia_regimenes", (+process.env.SEMILLA || 1) + semB); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
   const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
   const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
   OFF = -22 * 864e5; let out; for (let k = 0; k < 3; k++) out = await ronda();

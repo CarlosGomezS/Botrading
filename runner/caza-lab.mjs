@@ -16,6 +16,7 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro } from "./examen-duro.mjs";   /* #643 · 🎓 súper-examen */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const RAMA = "caza-lab", ARCH = "caza-lab.json", PRUEBAS = +env("CAZA_N") || 1500;
@@ -62,7 +63,7 @@ export const familiaCasi = (x) => { const g = (x && x.g) || {}; return Array.isA
 export function variadas(L, max = 60, porFam = CASI_POR_FAMILIA) { const c = {}, out = []; for (const x of L) { if (out.length >= max) break; const f = familiaCasi(x); if ((c[f] = (c[f] || 0) + 1) > porFam) continue; out.push(x); } return out; }
 // #613 · 🔎 por qué no aprueba una «casi» (solo para el registro y la app; ninguna decisión lo usa)
 export const motivosNoAprueba = (r, vecOk = true) => [[!r.okA, "no gana con fuerza en toda la historia"], [!r.okB, "inestable o floja en los últimos 6 meses"], [!(r.o && r.o.ret > 0), "pierde en el examen oculto"],
-  [!(r.c2 && r.c2.ret > 0), "no aguanta el doble de coste"], [r.okS === false, "podría ser suerte"], [r.o && r.o.retTarde != null && !(r.o.retTarde > 0), "no aguanta entrar una hora tarde"], [!vecOk, "frágil: sus vecinos no ganan"]].filter((x) => x[0]).map((x) => x[1]);
+  [!(r.c2 && r.c2.ret > 0), "no aguanta el doble de coste"], [r.okS === false, "podría ser suerte"], [r.o && r.o.retTarde != null && !(r.o.retTarde > 0), "no aguanta entrar una hora tarde"], [!vecOk, "frágil: sus vecinos no ganan"], [!!r.sec && !secretasOk(r.sec), "pierde en las criptos secretas"]].filter((x) => x[0]).map((x) => x[1]).concat(motivosDuro(r.duro));   /* #643 */
 export const ideaDe = (x) => String((x && x.n) || "").split(" · ")[0].replace(/\s*\{[^}]*\}/g, "").replace(/\s+/g, " ").trim();
 export function podioDiverso(L, k = 3, maxIgual = 2) {
   const out = [], cuenta = {}, resto = (L || []).slice(), nota = (x) => (Number.isFinite(+x.nota) ? +x.nota : -9);
@@ -82,7 +83,7 @@ export const resumenIdeas = (L) => { const c = {}; for (const x of L || []) c[id
 // v2.0 · #562 · 🧊 CADUCIDAD DEL PROVISIONAL (auditoría externa, punto 3): antes un provisional seguía llevando dinero mientras siguiera aprobado,
 //   aunque suspendiera su propia cuarentena. Ahora PIERDE el permiso (y no lo recupera) si, con 21 días cumplidos y las operaciones mínimas,
 //   no pasa la cuarentena, o si llega a 42 días sin pasarla. Entonces se elige otro aprobado (o ninguno).
-export const provFalla = (x) => { const c = x && x.cuar; if (!c || c.ok === true) return false; const d = +c.dias || 0; return d >= 2 * CUAR_DIAS || (d >= CUAR_DIAS && (+c.n || 0) >= (+c.min || Infinity)); };
+export const provFalla = (x) => { const c = x && x.cuar; if (!c || c.ok === true) return false; const d = +c.dias || 0, D = +c.dmin || CUAR_DIAS; return d >= 2 * D || (d >= D && (+c.n || 0) >= (+c.min || Infinity)); };
 // v2.0 · #568 · 🪜 PROVISIONAL ESTABLE (3.ª auditoría, punto 11; decisión del usuario «haz todo»): un n.º 1 nuevo tiene que AGUANTAR ARRIBA 2 rondas seguidas
 //   antes de llevar el dinero; mientras, se sigue con el provisional anterior si sigue valiendo (o con ninguno). Así un adelantamiento de una sola ronda
 //   no mezcla métodos en la cartera. primeroAnt = el n.º 1 de la ronda anterior (undefined = sin esta regla); info.top = el n.º 1 de esta ronda.
@@ -116,17 +117,17 @@ export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Bool
 export const OOS_N = 30, OOS_T = 3, IS_T = 4;
 // v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
 export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
-export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
+export const significativo = (is, oos, L = { is: IS_T, oos: OOS_T }) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= L.oos && +is.t >= L.is);   /* #643 · L: el listón que sube con los intentos (examen-duro.mjs · liston) */
 export function minCuar(g, is, dias) { const base = g && (g.h >= 48 || g.tr > 0) ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
 export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) || 0)).toFixed(4); }
 // #633 · un «casi» que en su cartera ficticia ya lleva ≥ 10 operaciones y pierde, va al final de la lista (orden estable para el resto)
 // #636 · ¿sale por trailing? (un equipo, si alguno de sus miembros lo hace)
 export const esTr = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
 export const malP = (x) => (x && x.papel && x.papel.n >= 10 && x.papel.ret < 0 ? 1 : 0);
-export function cuarPasa(dias, z, min, ddMax) { return !!(z && dias >= CUAR_DIAS && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }
+export function cuarPasa(dias, z, min, ddMax, dMin = CUAR_DIAS) { return !!(z && dias >= dMin && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }
 // v478 · la caída de la cuarentena se mide también HORA A HORA (con lo abierto valorado a precio de cada hora), igual que en los exámenes:
 //   una operación que cae un 40 % y luego acaba ganando cuenta como caída del 40 %.
-export function cuarZ(ops, M, i0, n, sl, f = { cartera, caidaHoraria }) { if (!(i0 >= 0 && i0 < n - 1)) return { n: 0, ret: 0, pf: 0, dd: 0 }; const z = f.cartera(ops, M, i0, n - 1, 5, sl); let dh = 0; try { dh = f.caidaHoraria(ops, M, i0, n - 1, 5, sl) || 0; } catch (e) { dh = 1; } return { ...z, dd: Math.max(Math.abs(+z.dd || 0), Math.abs(+dh || 0)) }; }
+export function cuarZ(ops, M, i0, n, sl, f = { cartera, caidaHoraria }, esc = 1) { if (!(i0 >= 0 && i0 < n - 1)) return { n: 0, ret: 0, pf: 0, dd: 0 }; const z = f.cartera(ops, M, i0, n - 1, 5, sl, 1, { esc }); let dh = 0; try { dh = f.caidaHoraria(ops, M, i0, n - 1, 5, sl, 1, esc) || 0; } catch (e) { dh = 1; } return { ...z, dd: Math.max(Math.abs(+z.dd || 0), Math.abs(+dh || 0)) }; }
 // v1.0 · G5-1.4 · los tramos se sortean UNA VEZ POR SEMANA (semilla de la semana), no en cada ronda: antes, cada 3 h un sorteo nuevo podía echar
 //   por pura mala suerte a un método bueno en plena cuarentena de 21 días (168 sorteos). Así, como mucho 3 sorteos en la cuarentena.
 export const semanaDe = (t = Date.now()) => Math.floor(t / (7 * 864e5));
@@ -149,6 +150,9 @@ export async function lab(log = console.log) {
   //   y se mantiene mientras siga aprobado (no cambia cada 3 h por pequeñas diferencias de orden). Se elige más abajo (eligeProvisional).
   const provisionales = [];
   const mem = { probadas: M0.probadas || {}, pesos: M0.limpio466 ? M0.pesos || {} : {},   /* v466 · los pesos de familia se reinician una vez (venían de notas contaminadas) */ casi: (M0.casi || []).filter((x) => x && x.is && x.v >= 466),   /* v466 · se descartan las anteriores: su nota usaba tramos que tocaban los 90 días ocultos */   /* v465 · se descartan las «casi» antiguas (se eligieron viendo los 90 días ocultos) */ aprobadas: M0.aprobadas || [], rondas: (M0.rondas || 0) + 1, hist: M0.hist || [] };
+  // #643 · 🎓 listón que sube: antes del examen, con TODAS las combinaciones probadas; en el examen, con todos los métodos que lo han hecho (cupo)
+  mem.cupo = M0.cupo || null; mem.examinados = +M0.examinados || 0;
+  const LIS = { is: liston(IS_T, (+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1), oos: liston(OOS_T, mem.examinados + 1) };
   const ID = await ideas(M0.ideas); const recientes = ID.filter((x) => Date.now() - Date.parse(x.visto) < 30 * 864e5), menc = {}; for (const x of recientes) for (const f of x.fams) menc[f] = (menc[f] || 0) + 1;
   log(`🧠 Ronda ${mem.rondas} · memoria: ${Object.keys(mem.probadas).length} combinaciones ya probadas · ideas nuevas leídas: ${ID.length - (M0.ideas || []).length}`);
   const D = await datos((m) => { if (!/velas de 1 h/.test(m)) log(m); }), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
@@ -200,29 +204,36 @@ export async function lab(log = console.log) {
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí
   //   pueden llegar, pero tienen que pasar EXACTAMENTE el mismo examen que un método suelto (nada se rebaja).
   const opsEquipo = (g) => { const ops = []; for (const y of g.eq) for (const o of opsDe(y)) ops.push([o[0], o[1], o[2], o[3], y.sl || 0]); return ops.sort((p, q) => p[0] - q[0]); };
-  const evalua = (g) => { const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g);
+  // #643 · 🎓 SÚPER-EXAMEN (examen-duro.mjs): todo lo de antes del examen se mide SIN las criptos secretas (vis); el examen oculto son los 90 días
+  //   de todas + las criptos secretas en su historia. El tamaño (esc) sale del entrenamiento y se usa en todo lo demás.
+  const evalua = (g) => { const ops0 = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), { vis: ops, sec } = separa(ops0); let esc = 1;
     // v365 · 🎲 TRAMOS AL AZAR (distintos en cada ronda) + regla estricta «hasta hoy»: la historia completa hasta hoy, los últimos 6 meses
     //   y 16 tramos de 1 a 6 meses (la mitad acaban HOY). Aprueba si gana en la historia completa, en los últimos 6 meses y en ≥60 % de los tramos.
-    const a = cartera(ops, M, 260, n - 1, 5, g.sl), rec = cartera(ops, M, Math.max(260, n - 1 - 180 * 24), n - 1, 5, g.sl), r = { a, b: rec, t: null };
+    const r = { t: null }, cut = CORTE_OCULTO, ais0 = cartera(ops, M, 260, cut, 5, g.sl);
+    if (ais0.ret > 0 && ais0.opsDia >= minOpsB(g)) { r.duro = duro(ops, M, 260, cut, { sl: g.sl, lento: lento(g), f: { cartera, caidaHoraria } }); esc = r.duro.esc; r.esc = esc; }
+    const C = (o, i0, i1, cm = 1, det) => cartera(o, M, i0, i1, 5, g.sl, cm, { esc, detalle: !!det });
+    const a = C(ops, 260, n - 1), rec = C(ops, Math.max(260, n - 1 - 180 * 24), n - 1); r.a = a; r.b = rec;
     // v465 · 📉 a las que pueden aprobar, la caída se recalcula HORA A HORA (con lo abierto a precio de mercado): es la que cuenta para aprobar y para la nota
-    if (a.ret > 0 && a.opsDia >= minOpsB(g)) a.dd = Math.max(a.dd, caidaHoraria(ops, M, 260, n - 1, 5, g.sl));
+    if (a.ret > 0 && a.opsDia >= minOpsB(g)) a.dd = Math.max(a.dd, caidaHoraria(ops, M, 260, n - 1, 5, g.sl, 1, esc));
     // v453 · 🔒 FUERA DE MUESTRA: los últimos 90 días quedan «escondidos» para la búsqueda (la nota que guía qué probar y mutar sale solo de lo anterior)
     //   y sirven de examen final. 💸 COSTES DOBLES: además tiene que ganar pagando el doble de comisiones y deslizamiento.
-    const cut = CORTE_OCULTO, ais = cartera(ops, M, 260, cut, 5, g.sl), oos = cartera(ops, M, cut, n - 1, 5, g.sl), c2 = cartera(ops, M, 260, n - 1, 5, g.sl, 2);
-    if (ais.ret > 0 && ais.opsDia >= minOpsB(g)) ais.dd = Math.max(ais.dd, caidaHoraria(ops, M, 260, cut, 5, g.sl));   /* v1.0 · G6-I5 · decide con lo de ANTES del examen (antes miraba «a», que incluye los 90 días ocultos) */   // v475 · la caída de antes del examen, también hora a hora
+    const ais = C(ops, 260, cut), oos = C(ops0, cut, n - 1), c2 = C(ops, 260, n - 1, 2); r.isC2 = +(+C(ops, 260, cut, 2).ret).toFixed(4);
+    if (ais.ret > 0 && ais.opsDia >= minOpsB(g)) ais.dd = Math.max(ais.dd, caidaHoraria(ops, M, 260, cut, 5, g.sl, 1, esc));   /* v1.0 · G6-I5 · decide con lo de ANTES del examen (antes miraba «a», que incluye los 90 días ocultos) */   // v475 · la caída de antes del examen, también hora a hora
     r.is = ais; r.o = { ret: oos.ret, pf: oos.pf, n: oos.n, dd: oos.dd }; r.c2 = { ret: c2.ret, pf: c2.pf };
-    if (ais.ret > 0 && ais.opsDia >= minOpsB(g)) { const xs = []; for (const [i0, i1] of TRAMOS) { const z = cartera(ops, M, i0, i1, 5, g.sl); xs.push({ m: Math.pow(Math.max(0.01, 1 + z.ret), 720 / (i1 - i0)) - 1, dd: z.dd, ok: z.ret > 0 }); }
+    if (ais.ret > 0 && ais.opsDia >= minOpsB(g)) { const xs = []; for (const [i0, i1] of TRAMOS) { const z = C(ops, i0, i1); xs.push({ m: Math.pow(Math.max(0.01, 1 + z.ret), 720 / (i1 - i0)) - 1, dd: z.dd, ok: z.ret > 0 }); }
       const ms = xs.map((x) => x.m).sort((p, q) => p - q), dds = xs.map((x) => x.dd).sort((p, q) => q - p); r.t = { n: xs.length, g: xs.filter((x) => x.ok).length / xs.length, med: ms[Math.floor(ms.length / 2)], dd: dds[Math.floor(dds.length / 4)] }; }
     r.okA = a.opsDia >= minOps(g) && a.ret > 0 && a.pf >= 1.15 && a.dd < 0.3; r.okB = !!r.t && r.t.g >= 0.6 && rec.ret > 0 && rec.opsDia >= minOpsB(g);
     r.okC = oos.ret > 0 && oos.pf >= 1 && c2.ret > 0;   /* v453 · aprueba también fuera de muestra y con costes dobles */
     // v1.0 · R6-5 · 🎲 NO VALE GANAR POR SUERTE: con datos de puro azar el laboratorio aprobaba decenas de métodos (lentos, con 10-20 operaciones en el examen).
     //   Ahora además: en el examen oculto al menos OOS_N operaciones y un resultado que el azar casi nunca da (t ≥ OOS_T), y antes del examen
     //   un t ≥ IS_T (más alto, porque se prueban miles de combinaciones con esos datos y alguna sale bien por casualidad).
-    r.okS = significativo(ais, oos); r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
+    r.okS = significativo(ais, oos, LIS); r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
+    // #643 · 🎓 filtros 1-3 (entrenamiento) y las criptos secretas (parte del examen oculto)
+    { const zs = C(sec, 260, cut); r.sec = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) }; } r.okD = !!(r.duro && r.duro.ok) && secretasOk(r.sec); r.okC = r.okC && r.okD;
     // v2.0 · #573 · 2D · ⏱️ EJECUCIÓN ADVERSA: en el examen oculto también tiene que ganar entrando UNA HORA TARDE (la vela siguiente) y pagando el
     //   doble de comisiones y deslizamiento. Un método que solo gana si entra justo al cierre de la vela no sobrevive al mundo real.
-    if (r.okC) { const tarde = retrasa(ops), z = cartera(tarde, M, cut, n - 1, 5, g.sl, 2); r.o.retTarde = +(+z.ret).toFixed(4); r.okC = z.ret > 0; }
-    r.nota = ais.pf * (r.t ? 0.5 + r.t.g : 0.5) * (ais.opsDia >= minOps(g) ? 1 : 0.5); r.lento = lento(g); r.ops = ops; return r; };
+    if (r.okC) { const tarde = retrasa(ops0), z = C(tarde, cut, n - 1, 2); r.o.retTarde = +(+z.ret).toFixed(4); r.okC = z.ret > 0; }
+    r.nota = ais.pf * (r.t ? 0.5 + r.t.g : 0.5) * (ais.opsDia >= minOps(g) ? 1 : 0.5); r.lento = lento(g); r.ops = ops; r.ops0 = ops0; return r; };   /* #643 · ops: sin las secretas (antes del examen) · ops0: todas (cuarentena) */
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
   const vecinos = (g) => { if (Array.isArray(g.eq)) { const vs = g.eq.map(vecinos); return [0, 1].map((j) => equipo(vs.map((v, m) => v[j] || g.eq[m]))); }   /* v1.0 · #496 · 👥 todos los miembros con la duración vecina / con el stop vecino */
@@ -232,8 +243,8 @@ export async function lab(log = console.log) {
   const equipo = (eq) => ({ eq, h: Math.min(...eq.map((y) => y.h)), sl: 0 });
   // v2.0 · #563 · 🧭 el vecino tiene que pasar lo MISMO que el original (historia, tramos, 6 meses, costes dobles y 30 operaciones en el examen),
   //   salvo la prueba de la t (2.ª auditoría, punto 3). Antes le bastaba con ganar algo, aunque fuera con 3 operaciones y una caída enorme.
-  const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N && (+r.o.t || 0) >= OOS_T);   /* #568 · y una t mínima en el examen */
-  const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1) }; }); return { ok: res.some((x) => x.ok), res }; };
+  const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N && (+r.o.t || 0) >= LIS.oos);   /* #568 · y una t mínima en el examen */
+  const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, tr: v.tr, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1), isC2: r.isC2 }; }); return { ok: res.some((x) => x.ok) && vecinosDuro(res.map((x) => x.isC2)), res }; };   /* #643 · y ≥ 70 % de vecinos ganan antes del examen con costes ×2 */
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
@@ -254,13 +265,12 @@ export async function lab(log = console.log) {
       const cat = z.ret > 0 && z.pf >= 1.05 && z.opsDia >= minOpsB(g) ? (+z.tD || 0) < IS_T || (+z.n || 0) < 30 ? "ganador estadísticamente débil" : r.t && r.t.g < 0.6 ? "gana antes del examen pero inestable en el tiempo" : "ganador prometedor (pendiente de pruebas)"
         : bruto != null && bruto > 0 ? "falla por costes" : (+z.opsDia || 0) > 3 ? "falla por exceso de operaciones" : (+z.n || 0) < 10 ? "casi no opera" : "pierde antes del examen";
       FILAS.push({ k, origen, n: nombre(g).slice(0, 160), idea: ideaDe({ n: nombre(g) }).slice(0, 90), fam: S[g.a] && S[g.a].fam, h: g.h, sl: g.sl, f: g.f, ia: g.ia || undefined, is: { ret: +(+z.ret || 0).toFixed(4), pf: +(+z.pf || 0).toFixed(2), dd: +(+z.dd || 0).toFixed(4), opsDia: +(+z.opsDia || 0).toFixed(3), n: +z.n || 0, tD: +(+z.tD || 0).toFixed(2) }, ...(bruto != null ? { bruto: +bruto.toFixed(4) } : {}), tramos: r.t ? +r.t.g.toFixed(2) : null, cat }); };
-  const MOTIVOS = {};
+  const MOTIVOS = {}, LISTOS = [], listo = (r) => !!(r && r.duro && r.duro.ok && r.okB && r.is && r.is.ret > 0 && (+r.is.t || 0) >= LIS.is);   /* #643 · pasa TODO lo de antes del examen */
   for (const g of cand) { if (hechas >= 50 && Date.now() > LIMITE) break; hechas++; const r = evalua(g), k = hs(clave(g)), f = S[g.a].fam; marca(VB, k); try { filaDe(g, r, k, g.ia || g.iab ? "receta de IA" : "combinación"); } catch (e) {} mem.probadas[k] = +r.nota.toFixed(3); if (r.is && r.is.n >= 20) (famStat[f] = famStat[f] || []).push(r.nota);   /* v1.0 · G6-M5 · con menos de 20 operaciones la nota es suerte: no cambia los pesos de la familia */
     // v465 · 🔒 las «casi» (las madres de las mutaciones) se eligen SOLO con datos anteriores a los 90 días ocultos: así el examen final no se filtra a la búsqueda
-    if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { mem.casi.push({ v: 466, g, n: nombre(g), nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() })   /* v1.0 · #520 · tb = cuándo se examinó con datos frescos */   /* v1.0 · #513 · + el examen oculto de 90 días (la app lo enseña aparte de «últimos 6 meses») */; }
+    if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { mem.casi.push({ v: 466, g, n: nombre(g), nota: r.nota, esc: r.esc, duro: r.duro, calmar: r.duro ? r.duro.calmar : null, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() })   /* v1.0 · #520 · tb = cuándo se examinó con datos frescos */   /* v1.0 · #513 · + el examen oculto de 90 días (la app lo enseña aparte de «últimos 6 meses») */; }
     if (r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g)) { const vOk = !(r.okA && r.okB && r.okC) || vecinosOk(g).ok; for (const m of motivosNoAprueba(r, vOk)) MOTIVOS[m] = (MOTIVOS[m] || 0) + 1; }   /* #613 · 🔎 */
-    if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && !vecinosOk(g).ok) continue;   /* v458 · sin vecinos que ganen: no aprueba */   /* v458 · sin vecinos que ganen: se queda en «casi» */
-    if (r.okA && r.okB && r.okC) { nOk++; if (!mem.aprobadas.some((x) => x.k === k)) mem.aprobadas.push({ k, g, n: nombre(g), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, desde: new Date().toISOString() }); } }
+    if (listo(r) && !mem.aprobadas.some((x) => x.k === k)) LISTOS.push({ k, g, r }); }   /* #643 · 🎟️ solo los que pasan TODO lo de antes del examen; el examen, abajo y con cupo */
   { const top = Object.entries(MOTIVOS).sort((a, b) => b[1] - a[1]).slice(0, 5); if (top.length) log("🔎 Por qué no aprueban las «casi» de esta ronda: " + top.map(([k, v]) => `${k} (${v})`).join(" · ")); }   /* #613 */
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
@@ -274,7 +284,7 @@ export async function lab(log = console.log) {
       const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) { fuera++; continue; }
       let r; try { r = evalua(g2); } catch (e) { ok.push(x); continue; } re++;
       if (!(r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g2))) { fuera++; continue; }
-      Object.assign(x, { g: g2, nota: r.nota, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() }); ok.push(x); }
+      Object.assign(x, { g: g2, nota: r.nota, esc: r.esc, duro: r.duro, calmar: r.duro ? r.duro.calmar : null, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() }); ok.push(x); }
     mem.casi = ok.sort((a, b) => b.nota - a.nota); log(`🔄 «Casi» reexaminadas con los datos de hoy: ${re} · salen ${fuera} (ya no ganan antes del examen)`); }
   // v1.0 · #496 · 👥 EQUIPOS: se juntan las mejores «casi» de ideas DISTINTAS. Quién entra en cada equipo se decide SOLO con lo de antes de los
   //   90 días ocultos (calidadIS) → el examen oculto no guía la búsqueda. Luego cada equipo pasa el examen completo de siempre (+ vecinos).
@@ -282,14 +292,23 @@ export async function lab(log = console.log) {
     const eqs = equiposDe(pool, EQ_N), FIN = LIMITE + 8 * 60e3; let pe = 0, oe = 0, mejor = null;
     for (const eq of eqs) { if (Date.now() > FIN) break; const g = equipo(eq), k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); marca(VB, k); pe++; const r = evalua(g); mem.probadas[k] = +r.nota.toFixed(3);
       if (!mejor || (r.o.n || 0) > (mejor.o.n || 0)) mejor = r;
-      if (r.okA && r.okB && r.okC && !mem.aprobadas.some((x) => x.k === k) && vecinosOk(g).ok) { oe++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ns: g.eq.map(nombre), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, desde: new Date().toISOString() }); } }
-    if (pe) log(`👥 Equipos de métodos: ${pe} probados · ${oe} aprobados${mejor ? ` · el que más opera hizo ${mejor.o.n} operaciones en el examen oculto (t ${(+mejor.o.t || 0).toFixed(2)})` : ""}`); }
+      if (listo(r) && !mem.aprobadas.some((x) => x.k === k)) { oe++; LISTOS.push({ k, g, r }); } }
+    if (pe) log(`👥 Equipos de métodos: ${pe} probados · ${oe} listos para el examen${mejor ? ` · el que más opera hizo ${mejor.o.n} operaciones en el examen oculto (t ${(+mejor.o.t || 0).toFixed(2)})` : ""}`); }
+  // #643 · 🎟️ CUPO: de los que han pasado todo lo de antes del examen, solo los 3 mejores por Calmar de la SEMANA hacen el examen oculto
+  //   (cripto secretas + 90 días). El resto espera a la semana siguiente sin que nadie mire su examen. Así el examen no se «gasta» probando miles.
+  { const vis = new Set(); let entran = 0, esperan = 0; LISTOS.sort((p, q) => q.r.duro.calmar - p.r.duro.calmar || (p.k < q.k ? -1 : 1));
+    for (const { k, g, r } of LISTOS) { if (vis.has(k) || mem.aprobadas.some((x) => x.k === k)) continue; vis.add(k);
+      if (!cupo(mem, k, semanaDe())) { esperan++; MOTIVOS["espera su turno para el examen (3 por semana)"] = (MOTIVOS["espera su turno para el examen (3 por semana)"] || 0) + 1; continue; }
+      if (!(r.okA && r.okB && r.okC)) { for (const m of motivosNoAprueba(r)) MOTIVOS[m] = (MOTIVOS[m] || 0) + 1; continue; }
+      if (!vecinosOk(g).ok) { MOTIVOS["frágil: sus vecinos no ganan"] = (MOTIVOS["frágil: sus vecinos no ganan"] || 0) + 1; continue; }
+      entran++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ...(Array.isArray(g.eq) ? { ns: g.eq.map(nombre) } : {}), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, desde: new Date().toISOString() }); }
+    log(`🎓 Súper-examen: ${LISTOS.length} pasan todo lo de antes del examen · ${entran} aprueban el examen · ${esperan} esperan turno · cupo de la semana ${mem.cupo ? mem.cupo.ks.length : 0}/3 · listón t ${LIS.is} antes / ${LIS.oos} en el examen`); }
   // las aprobadas se vuelven a examinar cada ronda con los datos nuevos: si dejan de aprobar, salen del podio
-  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) return false; x.g = g2; if (Array.isArray(g2.eq)) { x.n = nombre(g2); x.ns = g2.eq.map(nombre); } const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n } });
-    try { const t0 = Date.parse(x.desde), i0 = T.findIndex((t) => t >= t0), dias = (Date.now() - t0) / 864e5, z = cuarZ(r.ops, M, i0, n, x.g.sl), min = minCuar(x.g, r.is, dias), ddMax = ddMaxCuar(r.is);
-      x.cuar = { dias: +dias.toFixed(1), n: z.n, ret: +(+z.ret || 0).toFixed(4), pf: +(+z.pf || 0).toFixed(2), dd: +(+z.dd || 0).toFixed(4), ddMax, min, exento: exentos.includes(x.k) || provisionales.includes(x.k) || undefined, provisional: provisionales.includes(x.k) || undefined, ok: cuarPasa(dias, z, min, ddMax) }; } catch (e) { x.cuar = { dias: 0, n: 0, ret: 0, min: 8, ok: false }; }
+  mem.aprobadas = mem.aprobadas.filter((x) => { const g2 = fixG(x.g); if (!g2 || !(Array.isArray(g2.eq) ? g2.eq.every((y) => S[y.a]) : S[g2.a])) return false; x.g = g2; if (Array.isArray(g2.eq)) { x.n = nombre(g2); x.ns = g2.eq.map(nombre); } const r = evalua(x.g); Object.assign(x, { a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, calmar: r.duro ? r.duro.calmar : null });
+    try { const t0 = Date.parse(x.desde), i0 = T.findIndex((t) => t >= t0), dias = (Date.now() - t0) / 864e5, z = cuarZ(r.ops0, M, i0, n, x.g.sl, undefined, r.esc || 1), CQ = cuarDe(lento(x.g)), min = Math.max(CQ.n, minCuar(x.g, r.is, dias)), ddMax = ddMaxCuar(r.is);   /* #643 · 🧊 filtro 5: según su ritmo */
+      x.cuar = { dias: +dias.toFixed(1), n: z.n, ret: +(+z.ret || 0).toFixed(4), pf: +(+z.pf || 0).toFixed(2), dd: +(+z.dd || 0).toFixed(4), ddMax, min, exento: exentos.includes(x.k) || provisionales.includes(x.k) || undefined, provisional: provisionales.includes(x.k) || undefined, dmin: CQ.dias, ok: cuarPasa(dias, z, min, ddMax, CQ.dias) }; } catch (e) { x.cuar = { dias: 0, n: 0, ret: 0, min: 8, ok: false }; }
     if (r.okA && r.okB && r.okC) { try { x.vec = vecinosOk(x.g); } catch (e) { x.vec = { ok: true, res: [] }; } if (!x.vec.ok) log(`  🧭 Sale del podio por la prueba de vecinos: ${x.n.slice(0, 80)}`); }
-    return r.okA && r.okB && r.okC && (!x.vec || x.vec.ok); }).sort((a, b) => Math.round(((b.is && +b.is.ret) || 0) * 1000) - Math.round(((a.is && +a.is.ret) || 0) * 1000) || Math.round(calidad(b) * 1000) - Math.round(calidad(a) * 1000));   /* #636 · el usuario: «el que más rentabilidad saque, sea cual sea su caída, el primero» (rentabilidad ANTES del examen oculto: el examen solo aprueba o suspende) */   /* v455 · ⚖️ por CALIDAD: ganancia al año − 0,8 × caída */   /* v365 · rentabilidad típica en los tramos → mejor en los últimos 6 meses → menos caída */
+    return r.okA && r.okB && r.okC && (!x.vec || x.vec.ok); }).sort((a, b) => Math.round((+b.calmar || 0) * 1000) - Math.round((+a.calmar || 0) * 1000) || Math.round(calidad(b) * 1000) - Math.round(calidad(a) * 1000));   /* #643 · 🎓 por CALMAR (rentabilidad al año ÷ peor caída, antes del examen y con su tamaño) */   /* #636 · el usuario: «el que más rentabilidad saque, sea cual sea su caída, el primero» (rentabilidad ANTES del examen oculto: el examen solo aprueba o suspende) */   /* v455 · ⚖️ por CALIDAD: ganancia al año − 0,8 × caída */   /* v365 · rentabilidad típica en los tramos → mejor en los últimos 6 meses → menos caída */
   for (const x of mem.aprobadas) x.nota = +calidad(x).toFixed(4);
   const provFallidos = Array.isArray(M0.provFallidos) ? M0.provFallidos.slice(-200) : [], antesF = provFallidos.length;
   const provInfo = {}, provisional = eligeProvisional(mem.aprobadas, M0.provisional, exentos, provFallidos, M0.primero == null ? null : M0.primero, provInfo);   // v1.0 · R7 · v2.0 #562 con caducidad
@@ -355,7 +374,7 @@ export async function lab(log = console.log) {
   //   lleva ≥ 10 operaciones y pierde en su cartera ficticia baja al final de la lista (y si se queda sin dinero, sale).
   { const P0 = M0.papel && typeof M0.papel === "object" ? M0.papel : {}, P = {}, ahora = new Date().toISOString(), papelDe = (x) => { const g = fixG(x.g); if (!g) return null;
       const t0 = (P0[x.k] && P0[x.k].t0) || ahora, i0 = T.findIndex((t) => t >= Date.parse(t0)), base = { t0, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] }; if (i0 < 0 || i0 >= n - 2) return base;
-      const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), z = cartera(ops, M, i0, n - 1, 5, g.sl, 1, { detalle: true }), serie = [1000]; let e = 1; for (const v of z.dias || []) { e *= 1 + v; serie.push(+(1000 * e).toFixed(2)); }
+      const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), z = cartera(ops, M, i0, n - 1, 5, g.sl, 1, { detalle: true, esc: +x.esc > 0 ? +x.esc : 1 }), serie = [1000];   /* #643 · con su tamaño */ let e = 1; for (const v of z.dias || []) { e *= 1 + v; serie.push(+(1000 * e).toFixed(2)); }
       const fin = 1000 * (1 + z.ret), k = serie[serie.length - 1] > 0 ? fin / serie[serie.length - 1] : 1; for (let q = 1; q < serie.length; q++) serie[q] = +(serie[q] * Math.pow(k, q / (serie.length - 1))).toFixed(2);   /* la gráfica acaba justo en lo que lleva */
       const tr = z.trades || []; return { t0, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((o) => o[3] > 0).length, per: tr.filter((o) => o[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; };
     for (const x of [...mem.aprobadas, ...mem.casi]) { let kk = null; try { kk = x && (x.k || (x.g ? hs(clave(x.g)) : null)); } catch (e) { kk = null; } if (!kk) continue; if (P[kk]) { x.papel = P[kk]; continue; } try { const p = papelDe({ ...x, k: kk }); if (p) { P[kk] = p; x.papel = p; } } catch (e) {   /* #637 · los «casi» no llevan «k»: se usa la clave de su receta */ log("💶 cartera ficticia: " + String(e.message).slice(0, 60)); } }
