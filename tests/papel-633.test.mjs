@@ -20,4 +20,5 @@ test("#633 · cartera ficticia de 1.000 €: empieza al entrar, solo opera despu
   assert.ok(siguen.some((k) => P[k].n > 0), "en 12 días alguno ha operado");
   const C = o2.casi, primerMal = C.findIndex((x) => LAB.malP(x)); if (primerMal >= 0) assert.ok(C.slice(primerMal).every((x) => LAB.malP(x)), "los que pierden en ficticio (≥ 10 op.) van al final");
   for (const x of [...o2.casi, ...o2.aprobadas]) if (x.papel) assert.ok(x.papel.eur > 0, "sin dinero, fuera de la lista");
+  assert.ok(o2.casi.length > 0 && o2.casi.every((x) => x.papel && x.papel.t0), "#637 · TODOS los candidatos llevan su cartera ficticia (aunque no tengan «k»)");
 });
