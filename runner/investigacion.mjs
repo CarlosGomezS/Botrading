@@ -44,7 +44,7 @@ export function bootstrapBloques(dias, { bloque = 7, B = 2000, seed = 1 } = {}) 
 // desplazamientos que ganan tanto o más que el real (cuanto más bajo, menos probable que sea suerte).
 export function azarEquivalente(ops, M, i0, i1, { plazas = 5, sl = 0, cm = 1, B = 200, seed = 1, sep = 24 * 7 } = {}) { const span = i1 - i0, L = (ops || []).filter((o) => o[0] >= i0 && o[0] < i1); if (span <= 2 * sep || L.length < 5) return null;
   const real = cartera(L.map((o) => [...o]), M, i0, i1, plazas, sl, cm).ret, r = azarFijo(seed), rs = [];
-  for (let b = 0; b < B; b++) { const s = sep + Math.floor(r() * (span - 2 * sep)), mv = L.map((o) => { const i = i0 + ((o[0] - i0 + s) % span); return [i, o[1], o[2], i + (o[3] - o[0]), ...(o.length > 4 ? [o[4]] : [])]; }).filter((o) => M[o[1]] && M[o[1]].C[o[0]] > 0);
+  for (let b = 0; b < B; b++) { const s = sep + Math.floor(r() * (span - 2 * sep)), mv = L.map((o) => { const i = i0 + ((o[0] - i0 + s) % span); return [i, o[1], o[2], i + (Math.min(o[3], i1 - 1) - o[0]), ...(o.length > 4 ? [o[4]] : [])]; })   /* #636 · la duración, recortada al final del tramo: una salida por trailing que llega después (p. ej. dentro del examen oculto) no debe influir */.filter((o) => M[o[1]] && M[o[1]].C[o[0]] > 0);
     rs.push(cartera(mv, M, i0, i1, plazas, sl, cm).ret); }
   return { real: +real.toFixed(4), B, mediaAzar: +media(rs).toFixed(4), p95Azar: +cuantil(rs, 0.95).toFixed(4), p: +((rs.filter((x) => x >= real).length + 1) / (B + 1)).toFixed(4) }; }
 

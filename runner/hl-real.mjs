@@ -198,7 +198,7 @@ async function datosVivos(U, vel = VELAS) {
 export const CTL0 = { estado: "on", uso: 100, plazas: 0, freno: 0.5, puesto: 1, esp: false, recarga: true };
 export function validaCtl(c, prev = CTL0) { const o = { ...CTL0, ...(prev || {}) }; c = c || {};
   if (["on", "pausa", "parado"].includes(c.estado)) o.estado = c.estado; if ([25, 50, 75, 100].includes(+c.uso)) o.uso = +c.uso;
-  if ([0, 1, 2, 3, 4, 5].includes(+c.plazas)) o.plazas = +c.plazas; if ([0.25, 0.35, 0.5].includes(+c.freno)) o.freno = +c.freno; if ([1, 2, 3].includes(+c.puesto)) o.puesto = +c.puesto; if (typeof c.esp === "boolean") o.esp = c.esp; o.esp = o.esp === true; if (["podio", "tendencia"].includes(c.motor)) o.motor = c.motor;   /* #629 · 🧭 motor */ if (typeof c.recarga === "boolean") o.recarga = c.recarga; o.recarga = o.recarga !== false;
+  if ([0, 1, 2, 3, 4, 5].includes(+c.plazas)) o.plazas = +c.plazas; if ([0.25, 0.35, 0.5].includes(+c.freno)) o.freno = +c.freno; if ([1, 2, 3].includes(+c.puesto)) o.puesto = +c.puesto; if (typeof c.esp === "boolean") o.esp = c.esp; o.esp = o.esp === true; if (["podio", "tendencia", "trailing"].includes(c.motor)) o.motor = c.motor;   /* #629 · 🧭 motor */ if (typeof c.recarga === "boolean") o.recarga = c.recarga; o.recarga = o.recarga !== false;
   /* v2.0 · #567 · 🔓 rearme del freno: una fecha (no futura); solo cuenta si es más nueva que la guardada */ if (typeof c.rearme === "string" && Date.parse(c.rearme) > 0 && Date.parse(c.rearme) <= Date.now() + 10 * 60e3 && !(Date.parse(o.rearme) >= Date.parse(c.rearme))) o.rearme = new Date(Date.parse(c.rearme)).toISOString();
   /* #621 · 🤝 «son del bot»: botón aparte para adoptar posiciones que el bot no reconoce (antes bastaba con tocar CUALQUIER ajuste, p. ej. Pausa) */ if (typeof c.adopta === "string" && Date.parse(c.adopta) > 0 && Date.parse(c.adopta) <= Date.now() + 10 * 60e3 && !(Date.parse(o.adopta) >= Date.parse(c.adopta))) o.adopta = new Date(Date.parse(c.adopta)).toISOString(); return o; }   /* v1.0 · 🎲 esp = modo especulativo */
 // v460 · 🔒 FALLA CERRADO: si no se pueden leer TUS ajustes, se devuelve ok:false (nunca los de fábrica). Quien llama decide: no abrir nada.
@@ -520,7 +520,10 @@ export async function metodoTendencia() {
   const S = senales({}), a = S.findIndex((x) => x.lenta && x.fam === "Tendencia lenta (medias diarias)" && x.p.f === TEND.f && x.p.s === TEND.s); if (a < 0) throw new Error("no encuentro la familia de tendencia");
   const g = { a, b: null, f: "sin filtro", h: 0, sl: 0, tr: TEND.tr }, n = `${S[a].fam} ${JSON.stringify(S[a].p)} · sin filtro · sale por trailing de ${TEND.tr} ATR o por giro · stop no`;
   return { x: { g, n, k: TEND.k }, xs: null, eq: null, IA: [], U, demostrada: false, autorizado: true, tend: true, alias: {} }; }
-async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null) {
+// #636 · dos podios: «podio» = clásico (cierra por reloj) y «trailing» = los que salen por trailing. El bot sigue SOLO al podio elegido en Ajustes.
+export const esTrM = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
+async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null, modo = "podio") {
+  const delModo = (x) => (modo === "trailing" ? esTrM(x && x.g) : !esTrM(x && x.g));
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v2.0 · #572 · 🎓 PRIMERO las estrategias con APROBACIÓN DEMOSTRADA por el examen nuevo (congeladas y examinadas una sola vez con datos
   //   posteriores: runner/examen.mjs), vigentes y con su sello intacto. Si no hay ninguna, el bot sigue al PODIO como antes (decisión del
@@ -534,15 +537,15 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   // #576 · una HIPÓTESIS formal aprobada (compra unas y vende otras a la vez) aún no la sabe ejecutar el bot: no se usa (y se avisa en el registro)
   { const h = APR.lista.filter((x) => x.g && x.g.hip); if (h.length) { log(`🎓 ${h.length} hipótesis formal(es) con aprobación demostrada: el bot todavía no sabe ejecutarlas; no se usan`); APR.lista = APR.lista.filter((x) => !(x.g && x.g.hip)); } }
   const fuera = (x) => !!(apart && apart.size && x && apart.has(String(x.k || "").split("#")[0])); let nFuera = 0; const sinApartados = (L0) => { const r = (L0 || []).filter((x) => !fuera(x)); nFuera += (L0 || []).length - r.length; return r; };   // #605 · 🚫 los apartados por ir mal en real
-  APR.lista = sinApartados(APR.lista);
+  APR.lista = sinApartados(APR.lista).filter(delModo);
   const demostrada = APR.lista.length > 0;
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
-  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal(L.aprobadas));
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal((L.aprobadas || []).filter(delModo)));   /* #636 · solo los de su podio */
   // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
-  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  let inv = [], invJ = null; if (!lista.length && modo !== "trailing") {   /* #636 · el podio con trailing no usa inventos ni «casi»: solo aprobados */ try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
-  let xs = !lista.length && !inv.length && esp ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
+  let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
@@ -776,7 +779,7 @@ async function ronda0() { PUESTOS.length = 0;
   // #605 · 🚫 retirada automática: se juzga con lo real de la ronda anterior; «Devolver» desde la app deja una marca hl-sigue-metodos
   let AP = { ap: (prev && prev.apartados) || {}, nuevos: [], vueltos: [] }; try { const hay = apartadosActivos(AP.ap).size > 0; const SG = hay ? await (deps.leeSigue || leeSigue)() : null; AP = apartaMetodos(AP.ap, prev && prev.realM, prev && prev.aprende, Date.now(), (SG && SG.metodos) || 0); } catch (e) {}
   if (AP.nuevos.length || AP.vueltos.length) log(`🚫 Retirada automática: ${AP.nuevos.length} apartado(s), ${AP.vueltos.length} vuelve(n).`);
-  const M0 = await (deps.metodo || (CTL.motor === "podio" ? metodo : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap)).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
+  const M0 = await (deps.metodo || (CTL.motor === "podio" || CTL.motor === "trailing" ? (...a) => metodo(...a.slice(0, 7), CTL.motor) : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap)).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
   // v456 · cada posición recuerda SU método (duración y stop): si el método cambia, las abiertas siguen con sus reglas. Las que no lo tienen
   //   apuntado (abiertas antes de esta versión) son del método en uso.
   const pm = (prev && prev.pm) || {}; for (const m of Object.values(pm)) if (m && m.k) m.k = kEstable(m.k);   /* #619 · 🏷️ */

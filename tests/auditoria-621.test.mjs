@@ -51,7 +51,7 @@ test("alto · tocar Pausa (o cualquier ajuste) ya NO adopta tus posiciones manua
 });
 
 test("alto · los métodos apartados se quitan ANTES de elegir los 3 del podio especulativo", () => {
-  assert.match(leer("runner/hl-real.mjs"), /eligeEspeculativos\(\[\.\.\.\(L\.casi \|\| \[\]\), \.\.\.cI\]\.filter\(\(y\) => \{ const f = fuera\(\{ k: y\.ik \|\| identEsp\(y\) \}\)/);
+  assert.match(leer("runner/hl-real.mjs"), /eligeEspeculativos\(\[\.\.\.\(L\.casi \|\| \[\]\), \.\.\.cI\]\.filter\(delModo\)\.filter\(\(y\) => \{ const f = fuera\(\{ k: y\.ik \|\| identEsp\(y\) \}\)/);
 });
 
 test("seguridad · «Copiar claves» y la hora de «Parar» solo con tu contraseña; la copia no borra marcas que importan; restaurar comprueba antes y no corta rondas de dinero real", async () => {
