@@ -57,8 +57,9 @@ export const neutral = (M, U, { cada = 24, fase = 0, ...o } = {}) => (Uq = U) =>
 // tipo "medias": larga si la media de F barras está por encima de la de S (corta si por debajo); sale con el cruce contrario o el trailing.
 // Plazas: 1/8 de la cuenta cada una, como mucho 8; si hay más señales que plazas, primero la ruptura más fuerte (en ATR).
 // «tam»: parte de la cuenta que se usa en total (1 = 100 %, 0,5 = la mitad); «objATR»: si > 0, cada plaza se encoge si la cripto mueve
-//   más que eso al día (peso × objATR / ATR%), nunca se agranda. «st» apunta cada operación (lado y por qué sale) para el informe.
-export const tendencia = (M, U, T, { X = 24, tipo = "donchian", N = 20, S = 10, F = 20, L = 100, k = 3, plazas = 8, tam = 1, objATR = 0 } = {}) => {
+//   más que eso al día (peso × objATR / ATR%), nunca se agranda. #642 · «minW»: si la plaza sale más pequeña que eso (parte de la cuenta), no se
+//   abre (como el mínimo de orden de Hyperliquid, 11 $: con ~665 $ son 0,0165; fijo, así que es prudente cuando la cuenta crece). «st» apunta cada operación (lado y por qué sale) para el informe.
+export const tendencia = (M, U, T, { X = 24, tipo = "donchian", N = 20, S = 10, F = 20, L = 100, k = 3, plazas = 8, tam = 1, objATR = 0, minW = 0 } = {}) => {
   const BB = Object.fromEntries(U.map((c) => [c, barras(M[c], T, X)])), idx = Object.fromEntries(U.map((c) => [c, new Map(BB[c].map((b, j) => [b.i, j]))]));
   return (Uq = U, st = {}) => { const pos = {}, antes = {}; let w = {}; st.ops = 0; st.largos = 0; st.cortos = 0; st.salen = { trailing: 0, trailingFueraDeCierre: 0, giro: 0 }; st.horas = 0;
     const sale = (c, por, i) => { st.salen[por]++; if (por === "trailing" && idx[c].get(i) == null) st.salen.trailingFueraDeCierre++; st.horas += i - pos[c].i0; delete pos[c]; };
@@ -75,7 +76,7 @@ export const tendencia = (M, U, T, { X = 24, tipo = "donchian", N = 20, S = 10, 
           const cruce = antes[c] !== undefined && antes[c] !== sl; antes[c] = sl;   // solo se entra en el CRUCE (tras un trailing no se vuelve a entrar hasta el siguiente)
           if (pos[c] && pos[c].lado !== sl) { sale(c, "giro", i); cambia = true; } if (!pos[c] && cruce) nuevas.push([c, sl, Math.abs(f / F / (s / L) - 1), b]); } }
       nuevas.sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1));
-      for (const [c, lado, , b] of nuevas) { if (Object.keys(pos).length >= plazas) break; pos[c] = { lado, ext: b.c, atr: b.atr, i0: i, w: (lado * tam * (objATR > 0 && b.atr > 0 ? Math.min(1, objATR / (b.atr / b.c)) : 1)) / plazas }; st.ops++; st[lado > 0 ? "largos" : "cortos"]++; cambia = true; }
+      for (const [c, lado, , b] of nuevas) { if (Object.keys(pos).length >= plazas) break; const w0 = (lado * tam * (objATR > 0 && b.atr > 0 ? Math.min(1, objATR / (b.atr / b.c)) : 1)) / plazas; if (minW > 0 && Math.abs(w0) < minW) { st.pequenas = (st.pequenas || 0) + 1; continue; } pos[c] = { lado, ext: b.c, atr: b.atr, i0: i, w: w0 }; st.ops++; st[lado > 0 ? "largos" : "cortos"]++; cambia = true; }
       if (!cambia) return null; const nw = {}; for (const [c, p] of Object.entries(pos)) nw[c] = p.w; w = nw; return nw; }; }; };
 // una cripto que sigue en la misma posición mantiene su importe (no se reajusta: así no se paga por mover lo que ya está)
 
@@ -99,7 +100,7 @@ export function informe(M, U, T, n, i0, VAR, cortes) {
     for (const cm of [1, 2]) { const s = simula(M, U, n, i0, n, hacer, { cm, ...o }), top = Object.entries(s.apor).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c), sq = simula(M, U, n, i0, n, hacer, { cm, ...o, quita: top });
       v["c" + cm] = { ret: r1(s.ret), anual: r1(ANUAL(s.ret, n - i0)), dd: r1(s.dd), costes: r1(s.cost), financiacion: r1(s.fund), rotacionDia: +(s.rot / ((n - i0) / 24)).toFixed(2),
         sinTop2: { quitadas: top, ret: r1(sq.ret), dd: r1(sq.dd) }, ganadoLargos: r1(s.lado.largos), ganadoCortos: r1(s.lado.cortos),
-        ...(s.st && s.st.ops != null ? { operaciones: s.st.ops, largos: s.st.largos, cortos: s.st.cortos, salen: s.st.salen, diasMedios: s.st.ops ? +(s.st.horas / Math.max(1, s.st.salen.trailing + s.st.salen.giro) / 24).toFixed(1) : null } : {}), tramos: cortes.map(([a, b]) => { const t = simula(M, U, n, a, b, hacer, { cm, ...o }); return { ret: r1(t.ret), dd: r1(t.dd) }; }) }; }
+        ...(s.st && s.st.ops != null ? { operaciones: s.st.ops, pequenasNoAbiertas: s.st.pequenas || 0, largos: s.st.largos, cortos: s.st.cortos, salen: s.st.salen, diasMedios: s.st.ops ? +(s.st.horas / Math.max(1, s.st.salen.trailing + s.st.salen.giro) / 24).toFixed(1) : null } : {}), tramos: cortes.map(([a, b]) => { const t = simula(M, U, n, a, b, hacer, { cm, ...o }); return { ret: r1(t.ret), dd: r1(t.dd) }; }) }; }
     out.push(v); }
   return out; }
 
@@ -142,22 +143,16 @@ async function main() { const t0 = Date.now();
   // #626 · 2.ª vuelta (16/12/2026): vecinos de lo que salió bien en la 1.ª, prueba de fase del neutral, tamaño prudente en las medias y
   //   Donchian lento. Las filas «(fijado antes)» de la 1.ª vuelta se repiten como referencia.
   const MA = { X: 24, tipo: "medias", F: 20, L: 100, k: 3 }, MT = { mantiene: true }, NX = { L: 30 * 24, cada: 72, N: 3 };
+  // #642 · 3.ª vuelta (17/12/2026): solo TAMAÑO de las medias 20/100 (el motor real). Con mínimo de orden (minW) como en Hyperliquid.
+  const MW = 11 / 665, MA2 = { ...MA, minW: MW };
   const VAR = [
-    ["REF · NEUTRAL 14 d · cada 24 h (fijado antes en la 1.ª)", NEU(N0)],
-    ["REF · TENDENCIA Donchian 20/10 diario (fijado antes en la 1.ª)", TEN(T0), MT],
-    ["MEDIAS 20/100 diario · trailing 3 ATR (lo que salió bien)", TEN(MA), MT],
-    ["  vecino · medias 10/50", TEN({ ...MA, F: 10, L: 50 }), MT], ["  vecino · medias 20/50", TEN({ ...MA, F: 20, L: 50 }), MT],
-    ["  vecino · medias 30/150", TEN({ ...MA, F: 30, L: 150 }), MT], ["  vecino · medias 50/200", TEN({ ...MA, F: 50, L: 200 }), MT],
-    ["  vecino · trailing 2 ATR", TEN({ ...MA, k: 2 }), MT], ["  vecino · trailing 4 ATR", TEN({ ...MA, k: 4 }), MT], ["  vecino · sin trailing (solo cruce)", TEN({ ...MA, k: 0 }), MT],
-    ["  vecino · velas 4 h, medias 120/600 (= 20/100 días)", TEN({ ...MA, X: 4, F: 120, L: 600 }), MT], ["  vecino · velas 4 h, medias 20/100", TEN({ ...MA, X: 4 }), MT],
-    ["  tamaño · 60 % de la cuenta", TEN({ ...MA, tam: 0.6 }), MT], ["  tamaño · 50 % de la cuenta", TEN({ ...MA, tam: 0.5 }), MT],
-    ["  tamaño · por ATR (objetivo 3 %/día)", TEN({ ...MA, objATR: 0.03 }), MT], ["  tamaño · 60 % y por ATR (3 %/día)", TEN({ ...MA, tam: 0.6, objATR: 0.03 }), MT],
-    ["DONCHIAN lento · 40/20 diario · trailing 3 ATR", TEN({ ...T0, N: 40, S: 20 }), MT], ["DONCHIAN lento · 60/30 diario · trailing 3 ATR", TEN({ ...T0, N: 60, S: 30 }), MT],
-    ["NEUTRAL 30 d · cada 72 h · fase día 0", NEU(NX)], ["  fase día 1", NEU({ ...NX, fase: 24 })], ["  fase día 2", NEU({ ...NX, fase: 48 })],
-    ["NEUTRAL 14 d · cada 72 h · fase día 0", NEU({ ...NX, L: 14 * 24 })], ["  fase día 1", NEU({ ...NX, L: 14 * 24, fase: 24 })], ["  fase día 2", NEU({ ...NX, L: 14 * 24, fase: 48 })],
-    ["  vecino · 30 d · cada 48 h", NEU({ ...NX, cada: 48 })], ["  vecino · 30 d · cada 96 h", NEU({ ...NX, cada: 96 })], ["  vecino · 30 d · cada 120 h", NEU({ ...NX, cada: 120 })],
-    ["  vecino · 21 d · cada 72 h", NEU({ ...NX, L: 21 * 24 })], ["  vecino · 21 d · cada 72 h · ATR inverso", NEU({ ...NX, L: 21 * 24, atr: true })], ["  vecino · 30 d · cada 72 h · ATR inverso", NEU({ ...NX, atr: true })],
-    ["JUNTAS · medias 20/100 + neutral 30 d/72 h (50/50)", juntas(TEN(MA), NEU(NX))],
+    ["MEDIAS 20/100 · peso igual 100 % (lo que lleva hoy el real)", TEN(MA2), MT],
+    ["  peso igual 75 %", TEN({ ...MA2, tam: 0.75 }), MT], ["  peso igual 55 %", TEN({ ...MA2, tam: 0.55 }), MT], ["  peso igual 50 %", TEN({ ...MA2, tam: 0.5 }), MT],
+    ["  ATR 3 %/día · 100 %", TEN({ ...MA2, objATR: 0.03 }), MT], ["  ATR 3 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.03 }), MT],
+    ["  ATR 3 %/día · 75 %", TEN({ ...MA2, tam: 0.75, objATR: 0.03 }), MT], ["  ATR 3 %/día · 60 %", TEN({ ...MA2, tam: 0.6, objATR: 0.03 }), MT],
+    ["  ATR 4 %/día · 100 %", TEN({ ...MA2, objATR: 0.04 }), MT], ["  ATR 4 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.04 }), MT],
+    ["  ATR 5 %/día · 100 %", TEN({ ...MA2, objATR: 0.05 }), MT], ["  ATR 5 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.05 }), MT],
+    ["  ATR 3 %/día · 100 % · SIN mínimo de orden (como la 2.ª vuelta)", TEN({ ...MA, objATR: 0.03 }), MT],
   ];
   const out = { t: new Date().toISOString(), dias: DIAS, criptos: U.length,
     auditoria: "Velas de OKX con hora de APERTURA: la barra diaria cierra con la vela de 23:00 UTC y la señal se toma con ese cierre; la posición empieza a contar desde ese precio (nunca antes). El trailing se mira CADA HORA con el cierre horario (ver salen.trailingFueraDeCierre). La salida por giro solo en el cierre de barra. Nunca por reloj.", nota: "sin apalancamiento · costes 0,19 % ida y vuelta (×1) y 0,38 % (×2) · financiación real de Hyperliquid hora a hora · caída máxima hora a hora",

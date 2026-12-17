@@ -65,3 +65,13 @@ test("caché: lo guardado se lee igual y solo dentro de la ventana", async () =>
   assert.deepEqual([...c.velas.A], [[H, [1.1, 1.2, 1]], [2 * H, [1.2, 1.3, 1.1]]]); assert.deepEqual([...c.fund.A], [[H, 0.0001], [2 * H, -0.0002]]); assert.equal(c.fdesde.A, H);
   assert.deepEqual(MO.cargaCache(f + ".no", 0).velas, {});
 });
+
+// #642 · mínimo de orden: una plaza que por ATR saldría más pequeña que «minW» no se abre (como Hyperliquid, que rechaza menos de ~11 $)
+test("tamaño por ATR con mínimo de orden: la cripto muy volátil se queda fuera, la tranquila entra", () => {
+  const sube = (i) => (i < 24 * 110 ? 100 - 0.0001 * i : 100 * Math.exp(0.001 * (i - 24 * 110)));
+  const MM = { A: serie(sube, 0.002), B: serie(sube, 0.2) }, o = { X: 24, tipo: "medias", F: 5, L: 20, k: 3, objATR: 0.03 };
+  const pesos = (op) => { const st = {}; let w = {}; const g = MO.tendencia(MM, ["A", "B"], T, op)(["A", "B"], st); for (let i = 0; i < n; i++) { const x = g(i); if (x) w = { ...w, ...x }; } return { w, st }; };
+  const sin = pesos(o), con = pesos({ ...o, minW: 0.02 });
+  assert.ok(Math.abs(sin.w.B || 0) > 0 && Math.abs(sin.w.B) < 0.02, "sin mínimo, B entra pero muy pequeña");
+  assert.ok(!con.w.B && con.w.A > 0, "con mínimo, B no entra y A sí"); assert.ok(con.st.pequenas >= 1);
+});
