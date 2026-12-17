@@ -119,6 +119,8 @@ export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0
 export const significativo = (is, oos) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= OOS_T && +is.t >= IS_T);
 export function minCuar(g, is, dias) { const base = g && (g.h >= 48 || g.tr > 0) ? 15 : 20,   /* v1.0 · R6-5 · antes 4 y 8: con tan pocas, 21 días de suerte bastaban */ od = is && Number.isFinite(+is.opsDia) ? +is.opsDia : 0; return Math.max(base, Math.round(CUAR_RITMO * od * Math.max(CUAR_DIAS, dias || 0))); }
 export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) || 0)).toFixed(4); }
+// #633 · un «casi» que en su cartera ficticia ya lleva ≥ 10 operaciones y pierde, va al final de la lista (orden estable para el resto)
+export const malP = (x) => (x && x.papel && x.papel.n >= 10 && x.papel.ret < 0 ? 1 : 0);
 export function cuarPasa(dias, z, min, ddMax) { return !!(z && dias >= CUAR_DIAS && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }
 // v478 · la caída de la cuarentena se mide también HORA A HORA (con lo abierto valorado a precio de cada hora), igual que en los exámenes:
 //   una operación que cae un 40 % y luego acaba ganando cuenta como caída del 40 %.
@@ -342,6 +344,19 @@ export async function lab(log = console.log) {
   for (const z of Object.values(iaRes)) delete z.aprobada;   // v467 · la IA NO sabe qué recetas aprobaron (el aprobado usa los 90 días ocultos)
   const iaN = cand.filter((g) => g.ia).length, iaCasi = mem.casi.filter((x) => x.g && x.g.ia).length, iaOk = mem.aprobadas.filter((x) => x.g && x.g.ia).length;
   if (IA.length) log(`🤖 IA: ${IA.length} recetas · ${iaN} combinaciones probadas en esta ronda · ${iaCasi} entre las «casi» · ${iaOk} aprobadas`);
+  // #633 · 💶 CARTERA FICTICIA DE 1.000 € POR MÉTODO (pedido del usuario, 17/12/2026: el dinero real sigue a la tendencia lenta, así que el
+  //   laboratorio aprende con dinero ficticio). Cada método del podio y de los «casi» empieza con 1.000 € el día que entra en la lista y, desde ahí,
+  //   opera SOLO con datos de después (precios reales de Hyperliquid, comisiones, deslizamiento y financiación, 5 plazas como siempre): nada visto
+  //   antes de entrar. Se guarda lo que lleva (€ y %), operaciones ganadoras y perdedoras y su gráfica diaria. Lo que aprende: un «casi» que ya
+  //   lleva ≥ 10 operaciones y pierde en su cartera ficticia baja al final de la lista (y si se queda sin dinero, sale).
+  { const P0 = M0.papel && typeof M0.papel === "object" ? M0.papel : {}, P = {}, ahora = new Date().toISOString(), papelDe = (x) => { const g = fixG(x.g); if (!g) return null;
+      const t0 = (P0[x.k] && P0[x.k].t0) || ahora, i0 = T.findIndex((t) => t >= Date.parse(t0)), base = { t0, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] }; if (i0 < 0 || i0 >= n - 2) return base;
+      const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), z = cartera(ops, M, i0, n - 1, 5, g.sl, 1, { detalle: true }), serie = [1000]; let e = 1; for (const v of z.dias || []) { e *= 1 + v; serie.push(+(1000 * e).toFixed(2)); }
+      const fin = 1000 * (1 + z.ret), k = serie[serie.length - 1] > 0 ? fin / serie[serie.length - 1] : 1; for (let q = 1; q < serie.length; q++) serie[q] = +(serie[q] * Math.pow(k, q / (serie.length - 1))).toFixed(2);   /* la gráfica acaba justo en lo que lleva */
+      const tr = z.trades || []; return { t0, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((o) => o[3] > 0).length, per: tr.filter((o) => o[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; };
+    for (const x of [...mem.aprobadas, ...mem.casi]) { if (!x || !x.k || P[x.k]) continue; try { const p = papelDe(x); if (p) { P[x.k] = p; x.papel = p; } } catch (e) { log("💶 cartera ficticia: " + String(e.message).slice(0, 60)); } }
+    mem.casi = mem.casi.filter((x) => !(x.papel && x.papel.eur <= 0)).sort((a, b) => (malP(a) - malP(b)) || 0);
+    mem.papel = P; const L = Object.values(P), act = L.filter((p) => p.n > 0); log(`💶 Carteras ficticias de 1.000 €: ${L.length} métodos · ${act.length} ya han operado · ${act.filter((p) => p.ret > 0).length} ganan`); }
   const out = { v: 1, limpio466: 1, motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas, 3), ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio

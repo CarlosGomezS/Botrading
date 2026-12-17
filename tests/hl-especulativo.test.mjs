@@ -50,7 +50,7 @@ test("#514 · si un casi usa una receta de IA que ya no existe, el bot elige el 
   const casi = [mk("A + x", 0.5, { a: 1, ia: "viejo" }), mk("B + y", 0.4, { a: 2 }), mk("C + z", 0.3, { a: 3, iab: "ia_ok" }), mk("D + w", 0.2, { a: 4 })];
   assert.deepEqual(eligeEspeculativos(casi, 3, iaUsable([{ id: "ia_ok" }])).map((x) => x.n[0]), ["B", "C", "D"]);
   assert.deepEqual(eligeEspeculativos(casi, 3).map((x) => x.n[0]), ["A", "B", "C"], "sin filtro, como antes");
-  const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /\.filter\(espOk\)\.filter\(iaOk\)/);
+  const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /pod=\[\];tipo="nada"/, "#632 · en la app el podio ya solo enseña aprobados (decisión del usuario): los «casi» no se eligen ahí");
 });
 
 test("#520 · 🔄 el bot solo usa «casi» del laboratorio examinadas con datos de los últimos 3 días (antes usaba la cifra del día en que se encontraron)", async () => {
@@ -78,5 +78,5 @@ test("#543 · podio que no salta: los que ya estaban siguen mientras valgan; uno
   assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.05), c("C", 0.29), c("E", 0.31)], 3, undefined, [id("A"), id("B"), id("C")])), ["A", "E", "C"], "B deja de valer: su hueco lo ocupa el mejor de los nuevos");
   assert.deepEqual(nom(HL.eligeEspeculativos([c("A", 0.32), c("B", 0.30), c("C", 0.29), c("E", 0.31)], 3)), ["A", "E", "B"], "sin historia: los que más ganan, como antes");
   const src = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /\(prev && prev\.espK\) \|\| \[\]/); assert.match(src, /espK: M0 && M0\.xs/);
-  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /eligeFijo\(\[\.\.\.casi,\.\.\.casiI\]\.filter\(espOk\)\.filter\(iaOk\)\.sort\(\(p,q\)=>conf\(q\)-conf\(p\)\),3,\(X\.R&&X\.R\.espK\)\|\|\[\]\)/);
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(H, /pod=\[\];tipo="nada"/);   /* #632 · el podio de la app solo con aprobados; el bot sigue eligiendo sus «casi» sin saltos (arriba) */
 });
