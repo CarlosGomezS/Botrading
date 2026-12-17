@@ -21,3 +21,9 @@ test("el botón lee TODO de Hyperliquid (historial completo) y mete el cuadre de
   assert.match(f, /hlTodo\(\{type:"userNonFundingLedgerUpdates",user:w\},500\),hlTodo\(\{type:"userFillsByTime",user:w,aggregateByTime:false\},2000\),hlTodo\(\{type:"userFunding",user:w\},500\)/);
   assert.match(f, /cuadre:z/); assert.match(f, /JSON\.stringify\(sinSecretos\(doc\),null,1\)\.replace\(\/0x\[0-9a-fA-F\]\{40\}/);
 });
+
+test("#640 · exportar TODO incluye laboratorio (podios, candidatos y carteras ficticias), investigador, examen nuevo, prueba de 3 años, diario y errores", async () => {
+  const { readFileSync } = await import("node:fs"); const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const k of ["laboratorio:sinPesado(X.lab)", "investigador:sinPesado(X.inv)", "aprobaciones_examen_nuevo:X.aprob", "prueba_3_anos_motores:mot", "errores_app:errs", "diario:(()=>{try{return lineasBot()"]) assert.ok(h.includes(k), k);
+  assert.match(h, /if\(!\/\^\(probadas\|vistas\)\$\/\.test\(k\)\)/, "lo único que no va: el millón de combinaciones ya probadas");
+});
