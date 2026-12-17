@@ -22,10 +22,10 @@ test("por defecto el motor es la tendencia: método fijo 20/100 · trailing 3, c
   W.lab = {}; await assert.rejects(() => HL.metodoTendencia(), "sin criptos no hay método (no abre)");
 });
 
-test("tamaño: 60 % / 8 por posición, más pequeño si la cripto mueve > 3 %/día", async () => {
+test("tamaño (#630 · «todo el dinero»): 1/8 de lo que usa por posición, sin achicar por ATR", async () => {
   const W = mundo({ eq: 1000, neto: 1000, px: PX, quiere: [{ c: "ETH", dir: 1, atr: 0.02 }, { c: "SOL", dir: 1, atr: 0.06 }] }); tend(W);
   await silencio(() => HL.ronda()); const A = aperturas(W), n = (c) => { const o = A.find((x) => x.c === c); return o ? o.sz * W.px[c] : 0; };
-  assert.ok(Math.abs(n("ETH") - 75 * 0.98) < 1.5, "ETH: 1000 × 60 % / 8 = 75 $ · " + n("ETH")); assert.ok(Math.abs(n("SOL") - 37.5 * 0.98) < 1.5, "SOL mueve 6 %/día: la mitad · " + n("SOL"));
+  assert.ok(Math.abs(n("ETH") - 125 * 0.98) < 2, "ETH: 1000 / 8 = 125 $ · " + n("ETH")); assert.ok(Math.abs(n("SOL") - 125 * 0.98) < 2, "SOL igual aunque mueva 6 %/día · " + n("SOL"));
 });
 
 test("sin semáforo ni tope de 3 cortos (como en la prueba de 3 años); sin ATR no abre", async () => {

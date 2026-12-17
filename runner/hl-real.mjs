@@ -509,7 +509,9 @@ export const textoAparta = (x) => `🚫 Hyperliquid: aparto 30 días el método 
 //   diarias, sale por trailing de 3 ATR (mirado cada hora) o por giro. Hasta 8 posiciones; cada una 60 % / 8 de lo que usa, más pequeña si la cripto
 //   mueve más de un 3 % al día (× 3 % / ATR). Como en la prueba, sin semáforo ni tope de 3 cortos (su protección es el trailing); el stop de
 //   emergencia, el freno y /parar siguen igual. Con «motor: podio» en Ajustes vuelve a seguir el podio como antes.
-export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 0.6, objATR: 0.03, k: "tendencia-20-100" };
+// #630 · el usuario (17/12/2026, 06:40): «métele todo el dinero» → cada posición 1/8 de lo que usa, sin achicar por ATR (en la prueba de 3 años:
+//   +281 % con costes ×2, pero caídas de hasta el 46 %: con el freno en −25 % o −35 % puede saltar y parar el bot).
+export const TEND = { f: 20, s: 100, tr: 3, plazas: 8, tam: 1, objATR: 0, k: "tendencia-20-100" };
 export async function metodoTendencia() {
   const r = await F(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status);
   const L = await r.json(), U = Array.isArray(L && L.criptos) ? L.criptos.filter((c) => typeof c === "string") : []; if (!U.length) throw new Error("sin criptos");
@@ -929,7 +931,7 @@ async function ronda0() { PUESTOS.length = 0;
         // #593 · 🚦 semáforo: con Bitcoin en «alcista fuerte», fuera las señales CORTAS (las largas sí pueden entrar)
         if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (!M0.tend && sinCortos(SV.sem)) { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 o 7 días: por prudencia no abro ${nC} cortos esta hora.` : SV.sem.r !== "alcista" && SV.sem.rebote ? `🚦⚡ Rebote: Bitcoin +${(SV.sem.c7 * 100).toFixed(1)} % en 7 días: no abro ${nC} cortos nuevos.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
         // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
-        const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(M0.tend ? TEND.plazas : CTL.plazas || 5, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * Math.min(1, TEND.objATR / (+q.atr || Infinity)), eq) : Math.min(uso / plazas, eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
+        const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(M0.tend ? TEND.plazas : CTL.plazas || 5, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : Math.min(uso / plazas, eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
         // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
         //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los
