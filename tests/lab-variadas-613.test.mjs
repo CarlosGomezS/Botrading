@@ -9,7 +9,7 @@ test("variadas: como mucho 3 de cada familia (misma señal que confirma + mismo 
   const x = (a, b, f, i) => ({ i, g: { a, b, f } }), lista = [x(1, 9, "f", 0), x(2, 9, "f", 1), x(3, 9, "f", 2), x(4, 9, "f", 3), x(5, 8, "f", 4), x(6, 9, "otro", 5), x(7, undefined, "f", 6)];
   assert.deepEqual(L.variadas(lista, 60).map((y) => y.i), [0, 1, 2, 4, 5, 6], "la 4.ª de la familia b9|f se queda fuera");
   assert.deepEqual(L.variadas(lista, 2).map((y) => y.i), [0, 1]);
-  assert.match(src, /mem\.casi = variadas\(mem\.casi\.sort\(\(a, b\) => b\.nota - a\.nota\)/, "el orden sigue siendo la nota de ANTES del examen");
+  assert.match(src, /const U0 = mem\.casi\.sort\(\(a, b\) => notaCasi\(b\) - notaCasi\(a\)\)/, "el orden sigue siendo la nota de ANTES del examen (#646 · sin media nota a los lentos)"); assert.match(src, /mem\.casi = \[\.\.\.variadas\(/);
 });
 
 test("motivos: cada condición de aprobar tiene su motivo; el contador solo se registra (no decide nada)", () => {

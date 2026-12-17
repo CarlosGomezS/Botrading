@@ -59,6 +59,10 @@ async function ideas(prev) {
 //   y la app solo podía enseñar una. Ahora, como mucho CASI_POR_FAMILIA de cada familia (señal que confirma —o la principal si no hay— + filtro).
 //   Es solo la forma de la fórmula: no mira ningún resultado (ni de antes ni del examen); el orden sigue siendo la nota de antes del examen.
 export const CASI_POR_FAMILIA = 3;
+// #646 · 🐢 la lista de candidatos («casi») tiene 30 puestos para los que cierran por reloj y 30 para los de trailing (pedido del usuario, 17/12/2026).
+//   Para ORDENAR la lista, un método lento ya no lleva la media nota por operar poco (solo cambia el orden de la lista; el examen es el mismo).
+export const CASI_CLASICO = 30, CASI_TR = 30;
+export const notaCasi = (x) => { const g = (x && x.g) || {}, lentoG = (y) => y && (+y.h >= 48 || +y.tr > 0), len = Array.isArray(g.eq) ? g.eq.every(lentoG) : lentoG(g), od = +(x && x.is && x.is.opsDia) || 0; return (+(x && x.nota) || 0) * (len && od < 0.25 ? 2 : 1); };
 export const familiaCasi = (x) => { const g = (x && x.g) || {}; return Array.isArray(g.eq) ? "eq:" + g.eq.map((y) => (y && (y.b ?? y.a)) + "|" + (y && y.f || "")).sort().join("+") : (g.b != null ? "b" + g.b : "a" + g.a) + "|" + (g.f || ""); };
 export function variadas(L, max = 60, porFam = CASI_POR_FAMILIA) { const c = {}, out = []; for (const x of L) { if (out.length >= max) break; const f = familiaCasi(x); if ((c[f] = (c[f] || 0) + 1) > porFam) continue; out.push(x); } return out; }
 // #613 · 🔎 por qué no aprueba una «casi» (solo para el registro y la app; ninguna decisión lo usa)
@@ -274,7 +278,8 @@ export async function lab(log = console.log) {
   { const top = Object.entries(MOTIVOS).sort((a, b) => b[1] - a[1]).slice(0, 5); if (top.length) log("🔎 Por qué no aprueban las «casi» de esta ronda: " + top.map(([k, v]) => `${k} (${v})`).join(" · ")); }   /* #613 */
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
-  mem.casi = variadas(mem.casi.sort((a, b) => b.nota - a.nota).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i), 60);   /* #613 · 🌈 */
+  { const U0 = mem.casi.sort((a, b) => notaCasi(b) - notaCasi(a)).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i);   /* #613 · 🌈 */
+    mem.casi = [...variadas(U0.filter((x) => !esTr(x.g)), CASI_CLASICO), ...variadas(U0.filter((x) => esTr(x.g)), CASI_TR)].sort((a, b) => notaCasi(b) - notaCasi(a)); }   /* #646 · 30 clásicos + 30 con trailing (pedido del usuario) */
   // v1.0 · #520 · 🔄 las «casi» se REEXAMINAN cada ronda con los datos de hoy. Antes guardaban para siempre la cifra del día en que se encontraron
   //   (p. ej. un método enseñaba +27 % en 6 meses cuando con los datos de hoy perdía un 24 %) y el bot elegía su modo especulativo con esas cifras viejas.
   //   Siguen en la lista solo si siguen ganando ANTES del examen oculto (lo mismo que para entrar); sus cifras de 6 meses y del examen se ponen al día.
@@ -285,7 +290,7 @@ export async function lab(log = console.log) {
       let r; try { r = evalua(g2); } catch (e) { ok.push(x); continue; } re++;
       if (!(r.is.ret > 0 && r.is.pf >= 1.05 && r.is.opsDia >= minOpsB(g2))) { fuera++; continue; }
       Object.assign(x, { g: g2, nota: r.nota, esc: r.esc, duro: r.duro, calmar: r.duro ? r.duro.calmar : null, is: { ret: r.is.ret, pf: r.is.pf, opsDia: r.is.opsDia, dd: r.is.dd }, a: r.a, b: r.b, t: r.t, o: r.o, tb: new Date().toISOString() }); ok.push(x); }
-    mem.casi = ok.sort((a, b) => b.nota - a.nota); log(`🔄 «Casi» reexaminadas con los datos de hoy: ${re} · salen ${fuera} (ya no ganan antes del examen)`); }
+    mem.casi = ok.sort((a, b) => notaCasi(b) - notaCasi(a)); log(`🔄 «Casi» reexaminadas con los datos de hoy: ${re} · salen ${fuera} (ya no ganan antes del examen)`); }
   // v1.0 · #496 · 👥 EQUIPOS: se juntan las mejores «casi» de ideas DISTINTAS. Quién entra en cada equipo se decide SOLO con lo de antes de los
   //   90 días ocultos (calidadIS) → el examen oculto no guía la búsqueda. Luego cada equipo pasa el examen completo de siempre (+ vecinos).
   { const pool = [], ideasV = new Set(); for (const x of mem.casi.slice().sort((p, q) => calidad(q) - calidad(p))) { const g = fixG(x.g); if (!g || !S[g.a] || Array.isArray(g.eq)) continue; const id = ideaDe(x); if (ideasV.has(id)) continue; ideasV.add(id); pool.push(g); if (pool.length >= 14) break; }
