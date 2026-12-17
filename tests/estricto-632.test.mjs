@@ -6,5 +6,5 @@ import { readFileSync } from "node:fs";
 test("#632 · cuarentena de 30 días y podio solo con aprobados", async () => {
   assert.equal((await import("../runner/caza-lab.mjs")).CUAR_DIAS, 30); assert.equal((await import("../runner/investigador.mjs")).CUAR_DIAS, 30);
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(h, /if\(apr\.length\)\{pod=apr\.slice\(0,3\);tipo="apr"\}else\{pod=\[\];tipo="nada"\}/); assert.doesNotMatch(h, /21 días/);
+  assert.match(h, /if\(aprC\.length\)\{pod=aprC\.slice\(0,3\);tipo="apr"\}else\{pod=\[\];tipo="nada"\}/); assert.doesNotMatch(h, /21 días/);
 });

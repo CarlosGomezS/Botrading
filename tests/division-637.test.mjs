@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 test("#637 · podios separados, tortuga, ficticio en todos, chat e informes", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), inv = readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8");
-  for (const t of ["🏆 Podio clásico", "🧠 Podio del investigador", "🐢 Podio con trailing", "🏆 Clásico · puestos 4.º a 6.º", "Candidatos (aún no aprobados)"]) assert.ok(h.includes(t), t);
+  for (const t of ["🏆 Podio clásico", "🐢 Podio con trailing", "🏆 Puestos 4.º a 6.º", "Candidatos (aún no aprobados)"]) assert.ok(h.includes(t), t); assert.ok(!h.includes("🧠 Podio del investigador"), "#638 · dos podios: el investigador va en el clásico"); assert.match(h, /const aprC=\[\.\.\.apr,\.\.\.\(\(X\.inv&&X\.inv\.aprobadas\)\|\|\[\]\)/);
   assert.match(h, /aprT\.slice\(3,6\)\.forEach/); assert.match(h, /\(esTr\(x\)\?"🐢 ":""\)\+esc\(nomM\(x\.n\)\)/); assert.match(h, /sig=\[\.\.\.casi,\.\.\.casiI\]/);
   assert.match(h, /papel:c\.papel\}\)\)/, "los inventos pasan su cartera ficticia a la app");
   assert.match(h, /TRAILING: no es un método sino una forma de SALIR/); assert.match(h, /🧭 Tu dinero sigue: /);
