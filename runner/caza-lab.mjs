@@ -101,7 +101,7 @@ export function calidadIS(x, corte) { const z = x && x.is; if (!z || !Number.isF
 //   · operar a un ritmo parecido al suyo: al menos el 40 % de las operaciones que haría a su ritmo histórico (mínimo 8, o 4 si es de los lentos)
 //   · ganar más de lo que pierde: factor de beneficio ≥ 1,1
 //   · no caer más que en su peor caída histórica (con un suelo del 10 %)
-export const CUAR_DIAS = 21, CUAR_RITMO = 0.4, CUAR_PF = 1.1;
+export const CUAR_DIAS = 30   /* #632 · 30 días (antes 21), lo pidió el usuario: más estricto */, CUAR_RITMO = 0.4, CUAR_PF = 1.1;
 // v1.0 · R6-5 · umbrales contra el azar (comprobados con datos de puro azar: no aprueba nada)
 // v1.0 · #496 · 👥 equipos a probar (sin mirar el examen oculto): los mejores 2, 3… 6 seguidos y combinaciones fijas de la lista (sin azar: misma lista → mismos equipos)
 export const EQ_N = 40;

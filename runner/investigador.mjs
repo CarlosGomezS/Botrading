@@ -264,7 +264,7 @@ export function examen(rx, ctx, R0, w, rnd) {
 }
 
 export function umbralesDe(r, ctx, i0, i1) { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
-export const CUAR_DIAS = 21, CUAR_RITMO = 0.4, CUAR_PF = 1.1;   /* #568 · como el laboratorio (caza-lab.mjs) */
+export const CUAR_DIAS = 30   /* #632 · 30 días (antes 21), lo pidió el usuario: más estricto */, CUAR_RITMO = 0.4, CUAR_PF = 1.1;   /* #568 · como el laboratorio (caza-lab.mjs) */
 export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [a.r]).map(F.valida), ths = a.ths || [a.th]; if (!rs.length || rs.some((x) => !x) || ths.length !== rs.length || ths.some((t) => !t)) return { ok: false, motivo: "receta no válida" };
   const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CUAR_DIAS) return { ok: false, pendiente: true, dias: Math.floor(dias) };
   const m = new Map(); rs.forEach((r, j) => { const V = F.calcula(r.f, ctx), th = U.map((c) => (Number.isFinite(ths[j][c]) ? ths[j][c] : NaN)); for (const o of F.operaciones(r, V, th, U, i0, n - 1)) { const k = o[0] + "|" + o[1]; if (!m.has(k)) m.set(k, o); } });
