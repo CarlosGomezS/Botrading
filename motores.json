@@ -1,0 +1,1378 @@
+{
+ "t": "2026-12-18T15:54:57.726Z",
+ "dias": 1160,
+ "criptos": 33,
+ "auditoria": "Velas de OKX con hora de APERTURA: la barra diaria cierra con la vela de 23:00 UTC y la señal se toma con ese cierre; la posición empieza a contar desde ese precio (nunca antes). El trailing se mira CADA HORA con el cierre horario (ver salen.trailingFueraDeCierre). La salida por giro solo en el cierre de barra. Nunca por reloj.",
+ "nota": "sin apalancamiento · costes 0,19 % ida y vuelta (×1) y 0,38 % (×2) · financiación real de Hyperliquid hora a hora · caída máxima hora a hora",
+ "financiacionCobertura": {
+  "BTC": 100,
+  "ETH": 100,
+  "HYPE": 100,
+  "SOL": 100,
+  "ZEC": 100,
+  "XRP": 100,
+  "ENA": 100,
+  "WLD": 100,
+  "NEAR": 99,
+  "PUMP": 100,
+  "LIT": 100,
+  "DOGE": 100,
+  "MON": 100,
+  "INIT": 100,
+  "TAO": 100,
+  "kPEPE": 100,
+  "TRUMP": 100,
+  "AAVE": 100,
+  "ADA": 99,
+  "LTC": 100,
+  "EIGEN": 100,
+  "UNI": 100,
+  "FARTCOIN": 100,
+  "ZRO": 100,
+  "LINK": 100,
+  "AVAX": 100,
+  "SUI": 100,
+  "BNB": 100,
+  "WLFI": 100,
+  "XPL": 100,
+  "ALGO": 64,
+  "SKY": 99,
+  "ONDO": 100
+ },
+ "sinFinanciacion": [
+  "ALGO (64 %)"
+ ],
+ "tramos": [
+  {
+   "desde": "2023-12-15",
+   "hasta": "2024-06-14",
+   "btc": 59.9
+  },
+  {
+   "desde": "2024-06-14",
+   "hasta": "2024-12-13",
+   "btc": 52.2
+  },
+  {
+   "desde": "2024-12-13",
+   "hasta": "2025-06-13",
+   "btc": 5.1
+  },
+  {
+   "desde": "2025-06-13",
+   "hasta": "2025-12-12",
+   "btc": -12.3
+  },
+  {
+   "desde": "2025-12-12",
+   "hasta": "2026-06-12",
+   "btc": -28.8
+  },
+  {
+   "desde": "2026-06-12",
+   "hasta": "2026-12-11",
+   "btc": -28.1
+  },
+  {
+   "desde": "2024-01-01",
+   "hasta": "2024-12-31",
+   "btc": 120.3
+  },
+  {
+   "desde": "2025-01-01",
+   "hasta": "2025-12-31",
+   "btc": -7.2
+  },
+  {
+   "desde": "2026-01-01",
+   "hasta": "2026-12-18",
+   "btc": -49
+  }
+ ],
+ "btcTodo": 6.8,
+ "variantes": [
+  {
+   "nom": "REFERENCIA · motor real: medias 20/100 + trailing 3 ATR (8 plazas)",
+   "c1": {
+    "ret": 372.1,
+    "anual": 67.4,
+    "dd": 43.3,
+    "costes": 10.2,
+    "financiacion": -31.7,
+    "rotacionDia": 0.1,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "DOGE"
+     ],
+     "ret": 193.4,
+     "dd": 44.2
+    },
+    "ganadoLargos": 212.2,
+    "ganadoCortos": 201.8,
+    "operaciones": 212,
+    "pequenasNoAbiertas": 0,
+    "largos": 104,
+    "cortos": 108,
+    "salen": {
+     "trailing": 183,
+     "trailingFueraDeCierre": 176,
+     "giro": 21
+    },
+    "diasMedios": 23.2,
+    "tramos": [
+     {
+      "ret": 8.7,
+      "dd": 29.9
+     },
+     {
+      "ret": 104.1,
+      "dd": 26.5
+     },
+     {
+      "ret": 60.3,
+      "dd": 26.7
+     },
+     {
+      "ret": -20,
+      "dd": 37.5
+     },
+     {
+      "ret": 5,
+      "dd": 14.2
+     },
+     {
+      "ret": 73.5,
+      "dd": 19.9
+     },
+     {
+      "ret": 80.1,
+      "dd": 39.3
+     },
+     {
+      "ret": 38.9,
+      "dd": 43.3
+     },
+     {
+      "ret": 91.8,
+      "dd": 19.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 349.5,
+    "anual": 64.7,
+    "dd": 44,
+    "costes": 19.9,
+    "financiacion": -31,
+    "rotacionDia": 0.1,
+    "sinTop2": {
+     "quitadas": [
+      "ADA",
+      "DOGE"
+     ],
+     "ret": 179.5,
+     "dd": 44.8
+    },
+    "ganadoLargos": 206.5,
+    "ganadoCortos": 193.9,
+    "operaciones": 212,
+    "pequenasNoAbiertas": 0,
+    "largos": 104,
+    "cortos": 108,
+    "salen": {
+     "trailing": 183,
+     "trailingFueraDeCierre": 176,
+     "giro": 21
+    },
+    "diasMedios": 23.2,
+    "tramos": [
+     {
+      "ret": 7.9,
+      "dd": 30.3
+     },
+     {
+      "ret": 102.5,
+      "dd": 26.5
+     },
+     {
+      "ret": 59.5,
+      "dd": 26.8
+     },
+     {
+      "ret": -20.9,
+      "dd": 38.1
+     },
+     {
+      "ret": 4.2,
+      "dd": 14.2
+     },
+     {
+      "ret": 72.1,
+      "dd": 20.1
+     },
+     {
+      "ret": 77.1,
+      "dd": 39.9
+     },
+     {
+      "ret": 36.8,
+      "dd": 44
+     },
+     {
+      "ret": 88.6,
+      "dd": 20.1
+     }
+    ]
+   }
+  },
+  {
+   "nom": "REFERENCIA · tener solo Bitcoin todo el tiempo",
+   "c1": {
+    "ret": -71.3,
+    "anual": -33.9,
+    "dd": 91.3,
+    "costes": 0.1,
+    "financiacion": -78,
+    "rotacionDia": 0,
+    "sinTop2": {
+     "quitadas": [
+      "BTC"
+     ],
+     "ret": 0,
+     "dd": 0
+    },
+    "ganadoLargos": 6.8,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": 36.6,
+      "dd": 28.4
+     },
+     {
+      "ret": 41.8,
+      "dd": 29.4
+     },
+     {
+      "ret": -0.7,
+      "dd": 33.9
+     },
+     {
+      "ret": -18.3,
+      "dd": 37.5
+     },
+     {
+      "ret": -30.5,
+      "dd": 40.1
+     },
+     {
+      "ret": -32.7,
+      "dd": 55
+     },
+     {
+      "ret": 81.3,
+      "dd": 42.2
+     },
+     {
+      "ret": -19.2,
+      "dd": 39
+     },
+     {
+      "ret": -53.7,
+      "dd": 61.6
+     }
+    ]
+   },
+   "c2": {
+    "ret": -71.4,
+    "anual": -34,
+    "dd": 91.3,
+    "costes": 0.2,
+    "financiacion": -78,
+    "rotacionDia": 0,
+    "sinTop2": {
+     "quitadas": [
+      "BTC"
+     ],
+     "ret": 0,
+     "dd": 0
+    },
+    "ganadoLargos": 6.8,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": 36.5,
+      "dd": 28.4
+     },
+     {
+      "ret": 41.7,
+      "dd": 29.4
+     },
+     {
+      "ret": -0.8,
+      "dd": 33.9
+     },
+     {
+      "ret": -18.4,
+      "dd": 37.5
+     },
+     {
+      "ret": -30.6,
+      "dd": 40.2
+     },
+     {
+      "ret": -32.8,
+      "dd": 55.1
+     },
+     {
+      "ret": 81.2,
+      "dd": 42.3
+     },
+     {
+      "ret": -19.3,
+      "dd": 39
+     },
+     {
+      "ret": -53.8,
+      "dd": 61.6
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · las 5 que más subieron en 30 d · solo largos si BTC sube",
+   "c1": {
+    "ret": -5,
+    "anual": -1.7,
+    "dd": 67.2,
+    "costes": 4.8,
+    "financiacion": -43.1,
+    "rotacionDia": 0.05,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "HYPE"
+     ],
+     "ret": -17.6,
+     "dd": 71.6
+    },
+    "ganadoLargos": 42.9,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -12.5,
+      "dd": 47.6
+     },
+     {
+      "ret": 49.9,
+      "dd": 42.2
+     },
+     {
+      "ret": -9.8,
+      "dd": 42.8
+     },
+     {
+      "ret": -38.7,
+      "dd": 53.8
+     },
+     {
+      "ret": -20.8,
+      "dd": 33.1
+     },
+     {
+      "ret": 68.3,
+      "dd": 28.7
+     },
+     {
+      "ret": 33.8,
+      "dd": 61.7
+     },
+     {
+      "ret": -47.5,
+      "dd": 49.9
+     },
+     {
+      "ret": 40.8,
+      "dd": 28.5
+     }
+    ]
+   },
+   "c2": {
+    "ret": -10,
+    "anual": -3.4,
+    "dd": 68.5,
+    "costes": 9.3,
+    "financiacion": -42.4,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "HYPE"
+     ],
+     "ret": -21.9,
+     "dd": 72.6
+    },
+    "ganadoLargos": 41.8,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -13.5,
+      "dd": 47.7
+     },
+     {
+      "ret": 48.4,
+      "dd": 42.3
+     },
+     {
+      "ret": -10.4,
+      "dd": 42.9
+     },
+     {
+      "ret": -39.3,
+      "dd": 54
+     },
+     {
+      "ret": -21.5,
+      "dd": 33.4
+     },
+     {
+      "ret": 67.3,
+      "dd": 28.8
+     },
+     {
+      "ret": 30.9,
+      "dd": 62
+     },
+     {
+      "ret": -48.3,
+      "dd": 50.5
+     },
+     {
+      "ret": 38.9,
+      "dd": 28.7
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 30 d · las 5 que más subieron en 30 d · solo largos si BTC sube",
+   "c1": {
+    "ret": -70.1,
+    "anual": -33.1,
+    "dd": 83,
+    "costes": 1.6,
+    "financiacion": -25.2,
+    "rotacionDia": 0.01,
+    "sinTop2": {
+     "quitadas": [
+      "SOL",
+      "HYPE"
+     ],
+     "ret": -74.1,
+     "dd": 85.2
+    },
+    "ganadoLargos": -43.4,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -41.1,
+      "dd": 58
+     },
+     {
+      "ret": 37.1,
+      "dd": 36.4
+     },
+     {
+      "ret": -11.4,
+      "dd": 35.8
+     },
+     {
+      "ret": -17.6,
+      "dd": 42.6
+     },
+     {
+      "ret": -55.9,
+      "dd": 62.2
+     },
+     {
+      "ret": 48.8,
+      "dd": 43.7
+     },
+     {
+      "ret": -28,
+      "dd": 65.6
+     },
+     {
+      "ret": 4.4,
+      "dd": 33.2
+     },
+     {
+      "ret": 88.4,
+      "dd": 27.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": -71,
+    "anual": -33.7,
+    "dd": 83.4,
+    "costes": 3.1,
+    "financiacion": -25,
+    "rotacionDia": 0.01,
+    "sinTop2": {
+     "quitadas": [
+      "SOL",
+      "HYPE"
+     ],
+     "ret": -74.8,
+     "dd": 85.6
+    },
+    "ganadoLargos": -42.9,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -41.6,
+      "dd": 58.3
+     },
+     {
+      "ret": 36.3,
+      "dd": 36.6
+     },
+     {
+      "ret": -12,
+      "dd": 35.8
+     },
+     {
+      "ret": -18.2,
+      "dd": 42.7
+     },
+     {
+      "ret": -56.2,
+      "dd": 62.4
+     },
+     {
+      "ret": 48.1,
+      "dd": 43.9
+     },
+     {
+      "ret": -29.1,
+      "dd": 65.9
+     },
+     {
+      "ret": 3.6,
+      "dd": 33.3
+     },
+     {
+      "ret": 87.3,
+      "dd": 27.6
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · las 3 que más subieron en 30 d · solo largos si BTC sube",
+   "c1": {
+    "ret": 7.1,
+    "anual": 2.3,
+    "dd": 68.5,
+    "costes": 4.2,
+    "financiacion": -34.4,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "INIT"
+     ],
+     "ret": -45.6,
+     "dd": 76.7
+    },
+    "ganadoLargos": 45.7,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -26.1,
+      "dd": 43.7
+     },
+     {
+      "ret": 34.6,
+      "dd": 46.4
+     },
+     {
+      "ret": -5.2,
+      "dd": 45
+     },
+     {
+      "ret": -37.7,
+      "dd": 57.6
+     },
+     {
+      "ret": -17.4,
+      "dd": 34.7
+     },
+     {
+      "ret": 124.5,
+      "dd": 25.9
+     },
+     {
+      "ret": 167.1,
+      "dd": 59.4
+     },
+     {
+      "ret": -27.6,
+      "dd": 42.7
+     },
+     {
+      "ret": 24.5,
+      "dd": 32
+     }
+    ]
+   },
+   "c2": {
+    "ret": 1.2,
+    "anual": 0.4,
+    "dd": 68.8,
+    "costes": 8.2,
+    "financiacion": -33.8,
+    "rotacionDia": 0.04,
+    "sinTop2": {
+     "quitadas": [
+      "DOGE",
+      "INIT"
+     ],
+     "ret": -48.6,
+     "dd": 77.6
+    },
+    "ganadoLargos": 43.2,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -27.2,
+      "dd": 43.9
+     },
+     {
+      "ret": 33.1,
+      "dd": 46.9
+     },
+     {
+      "ret": -5.9,
+      "dd": 45.2
+     },
+     {
+      "ret": -38.3,
+      "dd": 57.8
+     },
+     {
+      "ret": -18.1,
+      "dd": 34.9
+     },
+     {
+      "ret": 123.1,
+      "dd": 26.1
+     },
+     {
+      "ret": 160.6,
+      "dd": 59.8
+     },
+     {
+      "ret": -28.8,
+      "dd": 42.9
+     },
+     {
+      "ret": 22.7,
+      "dd": 32.2
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · las 5 que más subieron en 14 d · solo largos si BTC sube",
+   "c1": {
+    "ret": 95.8,
+    "anual": 25,
+    "dd": 71.8,
+    "costes": 10.6,
+    "financiacion": -78.8,
+    "rotacionDia": 0.1,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "XRP"
+     ],
+     "ret": 72.4,
+     "dd": 69.2
+    },
+    "ganadoLargos": 185.1,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": 66.6,
+      "dd": 50.1
+     },
+     {
+      "ret": 90,
+      "dd": 43.4
+     },
+     {
+      "ret": -34,
+      "dd": 53.7
+     },
+     {
+      "ret": -35,
+      "dd": 45.2
+     },
+     {
+      "ret": -14.1,
+      "dd": 35.7
+     },
+     {
+      "ret": 72.6,
+      "dd": 22.2
+     },
+     {
+      "ret": 38.6,
+      "dd": 66.4
+     },
+     {
+      "ret": -31.1,
+      "dd": 48.1
+     },
+     {
+      "ret": 32.2,
+      "dd": 34.1
+     }
+    ]
+   },
+   "c2": {
+    "ret": 83.4,
+    "anual": 22.3,
+    "dd": 72.6,
+    "costes": 20.5,
+    "financiacion": -77.3,
+    "rotacionDia": 0.1,
+    "sinTop2": {
+     "quitadas": [
+      "kPEPE",
+      "XRP"
+     ],
+     "ret": 61.9,
+     "dd": 70
+    },
+    "ganadoLargos": 181.2,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": 64.3,
+      "dd": 50.4
+     },
+     {
+      "ret": 88.1,
+      "dd": 43.5
+     },
+     {
+      "ret": -34.6,
+      "dd": 53.8
+     },
+     {
+      "ret": -35.8,
+      "dd": 45.6
+     },
+     {
+      "ret": -14.8,
+      "dd": 36
+     },
+     {
+      "ret": 71.1,
+      "dd": 22.4
+     },
+     {
+      "ret": 34.7,
+      "dd": 66.7
+     },
+     {
+      "ret": -32.3,
+      "dd": 48.3
+     },
+     {
+      "ret": 30,
+      "dd": 34.2
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 30 d · las 5 que más subieron en 60 d · solo largos si BTC sube",
+   "c1": {
+    "ret": -46.7,
+    "anual": -18.9,
+    "dd": 76.5,
+    "costes": 1.8,
+    "financiacion": -34,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "BNB",
+      "HYPE"
+     ],
+     "ret": -69.1,
+     "dd": 83.3
+    },
+    "ganadoLargos": -10.9,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -28.7,
+      "dd": 61.3
+     },
+     {
+      "ret": 49.4,
+      "dd": 35.8
+     },
+     {
+      "ret": -15.2,
+      "dd": 30.9
+     },
+     {
+      "ret": -20,
+      "dd": 39
+     },
+     {
+      "ret": -48.4,
+      "dd": 57.6
+     },
+     {
+      "ret": 83.6,
+      "dd": 36.4
+     },
+     {
+      "ret": -16.2,
+      "dd": 58.5
+     },
+     {
+      "ret": -0.9,
+      "dd": 33.8
+     },
+     {
+      "ret": 114.5,
+      "dd": 29.2
+     }
+    ]
+   },
+   "c2": {
+    "ret": -48.1,
+    "anual": -19.6,
+    "dd": 77,
+    "costes": 3.6,
+    "financiacion": -33.8,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "BNB",
+      "HYPE"
+     ],
+     "ret": -69.9,
+     "dd": 83.6
+    },
+    "ganadoLargos": -10.7,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -29.2,
+      "dd": 61.4
+     },
+     {
+      "ret": 48.7,
+      "dd": 36
+     },
+     {
+      "ret": -15.6,
+      "dd": 30.9
+     },
+     {
+      "ret": -20.5,
+      "dd": 39.2
+     },
+     {
+      "ret": -48.6,
+      "dd": 57.7
+     },
+     {
+      "ret": 83,
+      "dd": 36.5
+     },
+     {
+      "ret": -17.1,
+      "dd": 58.8
+     },
+     {
+      "ret": -1.6,
+      "dd": 33.8
+     },
+     {
+      "ret": 113.5,
+      "dd": 29.2
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · 5 mejores en largo si BTC sube, 5 peores en corto si baja",
+   "c1": {
+    "ret": -13.3,
+    "anual": -4.6,
+    "dd": 81.8,
+    "costes": 6.1,
+    "financiacion": -31.4,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "ZEC",
+      "ENA"
+     ],
+     "ret": -16.4,
+     "dd": 81.8
+    },
+    "ganadoLargos": 28.9,
+    "ganadoCortos": -4.6,
+    "tramos": [
+     {
+      "ret": -27.5,
+      "dd": 54.4
+     },
+     {
+      "ret": -8.4,
+      "dd": 66.7
+     },
+     {
+      "ret": 18.2,
+      "dd": 48.6
+     },
+     {
+      "ret": -26,
+      "dd": 62
+     },
+     {
+      "ret": -30.5,
+      "dd": 52.7
+     },
+     {
+      "ret": 122.6,
+      "dd": 28.7
+     },
+     {
+      "ret": -3.1,
+      "dd": 72
+     },
+     {
+      "ret": -49.4,
+      "dd": 73
+     },
+     {
+      "ret": 150.8,
+      "dd": 33.8
+     }
+    ]
+   },
+   "c2": {
+    "ret": -21.7,
+    "anual": -7.8,
+    "dd": 82.3,
+    "costes": 11.6,
+    "financiacion": -30.7,
+    "rotacionDia": 0.06,
+    "sinTop2": {
+     "quitadas": [
+      "ZEC",
+      "ENA"
+     ],
+     "ret": -24.5,
+     "dd": 82.3
+    },
+    "ganadoLargos": 27.1,
+    "ganadoCortos": -6.5,
+    "tramos": [
+     {
+      "ret": -28.7,
+      "dd": 54.6
+     },
+     {
+      "ret": -10.1,
+      "dd": 67.3
+     },
+     {
+      "ret": 16.4,
+      "dd": 49.1
+     },
+     {
+      "ret": -27.2,
+      "dd": 62.4
+     },
+     {
+      "ret": -31.9,
+      "dd": 53.4
+     },
+     {
+      "ret": 119.7,
+      "dd": 28.8
+     },
+     {
+      "ret": -6.4,
+      "dd": 72.7
+     },
+     {
+      "ret": -51,
+      "dd": 73.8
+     },
+     {
+      "ret": 143.2,
+      "dd": 34.3
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 30 d · 5 mejores en largo si BTC sube, 5 peores en corto si baja",
+   "c1": {
+    "ret": -89.3,
+    "anual": -52.4,
+    "dd": 95.2,
+    "costes": 2.1,
+    "financiacion": -15,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "SOL",
+      "BTC"
+     ],
+     "ret": -87.4,
+     "dd": 94.3
+    },
+    "ganadoLargos": -33.2,
+    "ganadoCortos": -39,
+    "tramos": [
+     {
+      "ret": -61.6,
+      "dd": 74.2
+     },
+     {
+      "ret": 17.1,
+      "dd": 50
+     },
+     {
+      "ret": -47.5,
+      "dd": 68
+     },
+     {
+      "ret": 11.1,
+      "dd": 54.5
+     },
+     {
+      "ret": -71.5,
+      "dd": 76.1
+     },
+     {
+      "ret": 137.9,
+      "dd": 43.7
+     },
+     {
+      "ret": -100,
+      "dd": 100.3
+     },
+     {
+      "ret": 86.9,
+      "dd": 48.6
+     },
+     {
+      "ret": 144.1,
+      "dd": 41.4
+     }
+    ]
+   },
+   "c2": {
+    "ret": -90.1,
+    "anual": -53.5,
+    "dd": 95.5,
+    "costes": 4.1,
+    "financiacion": -14.8,
+    "rotacionDia": 0.02,
+    "sinTop2": {
+     "quitadas": [
+      "SOL",
+      "BTC"
+     ],
+     "ret": -88.3,
+     "dd": 94.7
+    },
+    "ganadoLargos": -32.7,
+    "ganadoCortos": -38.4,
+    "tramos": [
+     {
+      "ret": -62.2,
+      "dd": 74.6
+     },
+     {
+      "ret": 15.7,
+      "dd": 50.3
+     },
+     {
+      "ret": -48.2,
+      "dd": 68.1
+     },
+     {
+      "ret": 10.1,
+      "dd": 54.7
+     },
+     {
+      "ret": -71.9,
+      "dd": 76.4
+     },
+     {
+      "ret": 135.9,
+      "dd": 43.9
+     },
+     {
+      "ret": -100,
+      "dd": 100.5
+     },
+     {
+      "ret": 83.7,
+      "dd": 48.9
+     },
+     {
+      "ret": 139.9,
+      "dd": 41.5
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · 5 mejores en largo y 5 peores en corto SIEMPRE (neutral)",
+   "c1": {
+    "ret": 134.4,
+    "anual": 32.7,
+    "dd": 26.2,
+    "costes": 9.7,
+    "financiacion": -15.6,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "ENA"
+     ],
+     "ret": 124.1,
+     "dd": 26.4
+    },
+    "ganadoLargos": 68.7,
+    "ganadoCortos": 90.9,
+    "tramos": [
+     {
+      "ret": -1.2,
+      "dd": 22.4
+     },
+     {
+      "ret": 47.4,
+      "dd": 19.6
+     },
+     {
+      "ret": 16.3,
+      "dd": 17.3
+     },
+     {
+      "ret": 8,
+      "dd": 14.6
+     },
+     {
+      "ret": -11.3,
+      "dd": 26.2
+     },
+     {
+      "ret": 38.2,
+      "dd": 16.3
+     },
+     {
+      "ret": 1.2,
+      "dd": 35.8
+     },
+     {
+      "ret": -3.3,
+      "dd": 20
+     },
+     {
+      "ret": 49.5,
+      "dd": 15.9
+     }
+    ]
+   },
+   "c2": {
+    "ret": 119.4,
+    "anual": 29.8,
+    "dd": 27.2,
+    "costes": 18.7,
+    "financiacion": -15.4,
+    "rotacionDia": 0.09,
+    "sinTop2": {
+     "quitadas": [
+      "FARTCOIN",
+      "ENA"
+     ],
+     "ret": 109.8,
+     "dd": 27
+    },
+    "ganadoLargos": 67.1,
+    "ganadoCortos": 86.4,
+    "tramos": [
+     {
+      "ret": -2.2,
+      "dd": 22.6
+     },
+     {
+      "ret": 45.9,
+      "dd": 19.7
+     },
+     {
+      "ret": 15.3,
+      "dd": 17.5
+     },
+     {
+      "ret": 6.7,
+      "dd": 14.8
+     },
+     {
+      "ret": -12.4,
+      "dd": 26.9
+     },
+     {
+      "ret": 36.8,
+      "dd": 16.6
+     },
+     {
+      "ret": -1.2,
+      "dd": 36
+     },
+     {
+      "ret": -5.5,
+      "dd": 20.4
+     },
+     {
+      "ret": 46,
+      "dd": 16
+     }
+    ]
+   }
+  },
+  {
+   "nom": "Rotación 14 d · las 5 que más subieron en 30 d · SIN filtro de BTC",
+   "c1": {
+    "ret": -2.1,
+    "anual": -0.7,
+    "dd": 80.9,
+    "costes": 7.7,
+    "financiacion": -53.9,
+    "rotacionDia": 0.07,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "HYPE"
+     ],
+     "ret": -25.6,
+     "dd": 82.5
+    },
+    "ganadoLargos": 59.5,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -3.3,
+      "dd": 47.6
+     },
+     {
+      "ret": 125.9,
+      "dd": 42.2
+     },
+     {
+      "ret": -15.5,
+      "dd": 54.3
+     },
+     {
+      "ret": -41.4,
+      "dd": 61.9
+     },
+     {
+      "ret": -43.2,
+      "dd": 52.2
+     },
+     {
+      "ret": 37.5,
+      "dd": 38.9
+     },
+     {
+      "ret": 77,
+      "dd": 58.8
+     },
+     {
+      "ret": -68.6,
+      "dd": 72.7
+     },
+     {
+      "ret": 7.1,
+      "dd": 39.7
+     }
+    ]
+   },
+   "c2": {
+    "ret": -8.5,
+    "anual": -2.9,
+    "dd": 81.2,
+    "costes": 14.9,
+    "financiacion": -53.2,
+    "rotacionDia": 0.07,
+    "sinTop2": {
+     "quitadas": [
+      "XRP",
+      "HYPE"
+     ],
+     "ret": -30.3,
+     "dd": 83.1
+    },
+    "ganadoLargos": 59.6,
+    "ganadoCortos": 0,
+    "tramos": [
+     {
+      "ret": -4.4,
+      "dd": 47.8
+     },
+     {
+      "ret": 123.7,
+      "dd": 42.4
+     },
+     {
+      "ret": -16.3,
+      "dd": 54.5
+     },
+     {
+      "ret": -42.2,
+      "dd": 62.1
+     },
+     {
+      "ret": -43.9,
+      "dd": 52.8
+     },
+     {
+      "ret": 36.2,
+      "dd": 39.1
+     },
+     {
+      "ret": 73.2,
+      "dd": 59.2
+     },
+     {
+      "ret": -69.5,
+      "dd": 73
+     },
+     {
+      "ret": 4.9,
+      "dd": 40.3
+     }
+    ]
+   }
+  }
+ ]
+}
