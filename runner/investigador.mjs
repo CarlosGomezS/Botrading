@@ -413,7 +413,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // #643 · 🎓 listón que sube con los intentos (todas las fórmulas probadas / todas las que han hecho el examen) y cupo de 3 por semana
-  w.lis = { is: liston(INV_IS_T, (+mem.probadas || 0) + probadas.size), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
+  w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length)),   /* #647 · intentos efectivos: cada fórmula una vez, no cada duración × stop */ oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   const usadas = [];

@@ -20,6 +20,8 @@ import { consultaIA, jsonSuelto, redactaPublico } from "./investigador.mjs";
 import * as MEM from "./memoria-chat.mjs";
 import { privatiza, desprivatiza, PRIV_APORTES } from "./privado-pub.mjs";   /* #596 · el texto libre, cifrado en la rama pública */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
+// #647 · para no guardar dos veces la misma lección (antes comparaba el texto sin limpiar con el ya limpio y se colaban repetidas)
+export const normSaber = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^segun el material:?/, "").replace(/[^a-z0-9]/g, "").slice(0, 80);
 export const RAMA = "aportes", HILO = "aportes.json", LAB = "aportes-lab.json", TROZO_MAX = 60000, TROZOS_MAX = 40, URLS_MAX = 5;
 const log = (...a) => console.log("📥", ...a);
 const FETCH0 = (...a) => globalThis.fetch(...a);
@@ -326,7 +328,7 @@ const leeJ = (f) => { try { return existsSync(f) ? JSON.parse(readFileSync(f, "u
 export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "object" ? lab : { v: 1, ideas: [], saber: [] }; L.ideas = Array.isArray(L.ideas) ? L.ideas : []; L.saber = Array.isArray(L.saber) ? L.saber : [];
   const t = new Date().toISOString();
   if (res && !res.error) { for (const x of res.ideas || []) if (!(x.mem && (x.mem.accion === "no_repetir" || x.mem.accion === "ya_en_curso")) && !L.ideas.some((y) => (x.k && y.k === x.k) || (y.id === id && y.titulo === x.titulo))) L.ideas.unshift({ id, t, titulo: redactaPublico(x.titulo), idea: redactaPublico(x.idea), r: x.r || null, k: x.k || null, valido: !!res.valido });   /* #562 · copia pública sin datos sensibles */
-    if (res.valido) for (const s of res.aprendido || []) if (!L.saber.some((y) => y.txt.slice(0, 60) === s.slice(0, 60))) L.saber.unshift({ id, t, txt: redactaPublico(s) }); }
+    if (res.valido) for (const s of res.aprendido || []) { const tx = redactaPublico(s); if (!L.saber.some((y) => normSaber(y.txt) === normSaber(tx))) L.saber.unshift({ id, t, txt: tx }); } }   /* #647 · sin repetidos aunque cambie una tilde o un espacio */
   L.ideas = L.ideas.slice(0, 200); L.saber = L.saber.slice(0, 300); L.t = t; L.n = (L.n || 0) + 1; return L; }
 
 // v1.0 · #539 · 🔁 REINTENTOS: si ninguna IA contesta, el mensaje (cifrado) se guarda en «reintentos/» y el reloj vuelve a lanzar este programa

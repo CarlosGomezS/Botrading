@@ -62,6 +62,7 @@ export const CASI_POR_FAMILIA = 3;
 // #646 · 🐢 la lista de candidatos («casi») tiene 30 puestos para los que cierran por reloj y 30 para los de trailing (pedido del usuario, 17/12/2026).
 //   Para ORDENAR la lista, un método lento ya no lleva la media nota por operar poco (solo cambia el orden de la lista; el examen es el mismo).
 export const CASI_CLASICO = 30, CASI_TR = 30;
+export const SALIDAS_POR_SENAL = 50;   /* #647 · 10 duraciones × 5 stops por cada señal de entrada (ver SAL y STP) */
 export const notaCasi = (x) => { const g = (x && x.g) || {}, lentoG = (y) => y && (+y.h >= 48 || +y.tr > 0), len = Array.isArray(g.eq) ? g.eq.every(lentoG) : lentoG(g), od = +(x && x.is && x.is.opsDia) || 0; return (+(x && x.nota) || 0) * (len && od < 0.25 ? 2 : 1); };
 export const familiaCasi = (x) => { const g = (x && x.g) || {}; return Array.isArray(g.eq) ? "eq:" + g.eq.map((y) => (y && (y.b ?? y.a)) + "|" + (y && y.f || "")).sort().join("+") : (g.b != null ? "b" + g.b : "a" + g.a) + "|" + (g.f || ""); };
 export function variadas(L, max = 60, porFam = CASI_POR_FAMILIA) { const c = {}, out = []; for (const x of L) { if (out.length >= max) break; const f = familiaCasi(x); if ((c[f] = (c[f] || 0) + 1) > porFam) continue; out.push(x); } return out; }
@@ -156,7 +157,9 @@ export async function lab(log = console.log) {
   const mem = { probadas: M0.probadas || {}, pesos: M0.limpio466 ? M0.pesos || {} : {},   /* v466 · los pesos de familia se reinician una vez (venían de notas contaminadas) */ casi: (M0.casi || []).filter((x) => x && x.is && x.v >= 466),   /* v466 · se descartan las anteriores: su nota usaba tramos que tocaban los 90 días ocultos */   /* v465 · se descartan las «casi» antiguas (se eligieron viendo los 90 días ocultos) */ aprobadas: M0.aprobadas || [], rondas: (M0.rondas || 0) + 1, hist: M0.hist || [] };
   // #643 · 🎓 listón que sube: antes del examen, con TODAS las combinaciones probadas; en el examen, con todos los métodos que lo han hecho (cupo)
   mem.cupo = M0.cupo || null; mem.examinados = +M0.examinados || 0;
-  const LIS = { is: liston(IS_T, (+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1), oos: liston(OOS_T, mem.examinados + 1) };
+  //   #647 · intentos EFECTIVOS: las 50 salidas posibles de una misma señal (10 duraciones × 5 stops) no son 50 pruebas independientes, son casi la
+  //   misma apuesta; se cuenta cada señal una vez (total ÷ 50). Con 1,4 millones el listón queda en ≈ 4,5 (antes 5,3; nunca por debajo de 4).
+  const LIS = { is: liston(IS_T, ((+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1) / SALIDAS_POR_SENAL), oos: liston(OOS_T, mem.examinados + 1) };
   const ID = await ideas(M0.ideas); const recientes = ID.filter((x) => Date.now() - Date.parse(x.visto) < 30 * 864e5), menc = {}; for (const x of recientes) for (const f of x.fams) menc[f] = (menc[f] || 0) + 1;
   log(`🧠 Ronda ${mem.rondas} · memoria: ${Object.keys(mem.probadas).length} combinaciones ya probadas · ideas nuevas leídas: ${ID.length - (M0.ideas || []).length}`);
   const D = await datos((m) => { if (!/velas de 1 h/.test(m)) log(m); }), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
