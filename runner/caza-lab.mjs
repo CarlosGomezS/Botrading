@@ -172,6 +172,7 @@ export async function lab(log = console.log) {
   const CORTE_OCULTO = Math.max(300, n - 1 - 90 * 24);
   const TRAMOS = tramosAlAzar(CORTE_OCULTO, +env("CAZA_SEMILLA") ? azarFijo(+env("CAZA_SEMILLA") * 7919 + 1) : undefined);   /* v2.0 · #563 · con CAZA_SEMILLA también los tramos son fijos (antes seguían la semana) */   // v1.0 · G5-1.4 · los de esta SEMANA (antes, nuevos en cada ronda)
   const X = { btcUp: null, up: {}, vol: {}, volMed: {} }; { const { ema, atr, medianaMovil } = await import("./caza-hl2.mjs"); const e = ema(M.BTC.C, 200); X.btcUp = Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); for (const c of U) { const e2 = ema(M[c].C, 100); X.up[c] = Uint8Array.from(M[c].C, (x, i) => (x > e2[i] ? 1 : 0)); X.vol[c] = atr(M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]);   /* v1.0 · G5-1.5 · causal, igual que en el real */ } }
+  { const { ema } = await import("./caza-hl2.mjs"), e100 = ema(M.BTC.C, 2400); X.btcUp100 = Uint8Array.from(M.BTC.C, (c, k) => (c > e100[k] ? 1 : 0)); }   /* #650 · filtro «a favor de BTC (media de 100 días)» */
   const S = senales(D);
   // v366 · 🤖 recetas del ayudante IA (Gemini): se añaden como señales extra; tienen que aprobar el mismo examen que todas
   let IA = [], iaLeida = false; try { const RX = await import("./ia-receta.mjs"); const j = await (await fetch(`https://raw.githubusercontent.com/${REPO}/ia-lab/ia-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) })).json(); const FNk = Object.keys(FILTROS);
