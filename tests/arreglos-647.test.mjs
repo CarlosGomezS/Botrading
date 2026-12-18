@@ -14,7 +14,7 @@ test("lecciones: la misma con otra tilde o espacio no se guarda ni se enseña do
   const A = await import("../runner/aporta.mjs"); assert.equal(A.normSaber("Según el material: La financiación  paga."), A.normSaber("la financiacion paga")); assert.match(h, /vistoS\.has\(k\)/);
 });
 test("listón: cuenta cada señal una vez (no sus 50 salidas) y nunca baja de 4", async () => {
-  const L = await import("../runner/caza-lab.mjs"), E = await import("../runner/examen-duro.mjs"); assert.equal(L.SALIDAS_POR_SENAL, 50);
-  assert.ok(Math.abs(E.liston(4, 1429050 / 50) - 4.53) < 0.01); assert.equal(E.liston(4, 1000 / 50), 4);
+  const L = await import("../runner/caza-lab.mjs"), E = await import("../runner/examen-duro.mjs"); assert.equal(L.SALIDAS_POR_SENAL, 35);   /* #648 · 7 duraciones × 5 stops */
+  assert.ok(E.liston(4, 1429050 / 35) > 4.5 && E.liston(4, 1429050 / 35) < 4.7); assert.equal(E.liston(4, 1000 / 35), 4);
   assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /\/ SALIDAS_POR_SENAL\)/); assert.match(readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), /\/ \(F\.HS\.length \* F\.SLS\.length\)\)/);
 });

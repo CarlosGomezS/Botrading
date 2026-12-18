@@ -62,7 +62,11 @@ export const CASI_POR_FAMILIA = 3;
 // #646 · 🐢 la lista de candidatos («casi») tiene 30 puestos para los que cierran por reloj y 30 para los de trailing (pedido del usuario, 17/12/2026).
 //   Para ORDENAR la lista, un método lento ya no lleva la media nota por operar poco (solo cambia el orden de la lista; el examen es el mismo).
 export const CASI_CLASICO = 30, CASI_TR = 30;
-export const SALIDAS_POR_SENAL = 50;   /* #647 · 10 duraciones × 5 stops por cada señal de entrada (ver SAL y STP) */
+// #648 · ⏳ OPERACIONES LARGAS (pedido del usuario, 18/12/2026: «ya no busco movimientos rápidos… como mucho que duren 1 mes»): los métodos nuevos
+//   duran de 1 día a 30 días (2 semanas = 336 h, 1 mes = 720 h); los de trailing, como mucho 30 días. Los de antes (de 1 a 16 h) se siguen
+//   examinando igual, pero ya no se inventan nuevos así.
+export const SAL_LAB = [24, 48, 72, 120, 168, 336, 720], MAX_DUR = 720;
+export const SALIDAS_POR_SENAL = 35;   /* #647 · #648 · 7 duraciones × 5 stops por cada señal de entrada (ver SAL y STP) */
 export const notaCasi = (x) => { const g = (x && x.g) || {}, lentoG = (y) => y && (+y.h >= 48 || +y.tr > 0), len = Array.isArray(g.eq) ? g.eq.every(lentoG) : lentoG(g), od = +(x && x.is && x.is.opsDia) || 0; return (+(x && x.nota) || 0) * (len && od < 0.25 ? 2 : 1); };
 export const familiaCasi = (x) => { const g = (x && x.g) || {}; return Array.isArray(g.eq) ? "eq:" + g.eq.map((y) => (y && (y.b ?? y.a)) + "|" + (y && y.f || "")).sort().join("+") : (g.b != null ? "b" + g.b : "a" + g.a) + "|" + (g.f || ""); };
 export function variadas(L, max = 60, porFam = CASI_POR_FAMILIA) { const c = {}, out = []; for (const x of L) { if (out.length >= max) break; const f = familiaCasi(x); if ((c[f] = (c[f] || 0) + 1) > porFam) continue; out.push(x); } return out; }
@@ -185,9 +189,9 @@ export async function lab(log = console.log) {
   const peso = (f) => Math.min(PESO_MAX, Math.max(0.2, (mem.pesos[f] || 1)));   // v459 · solo cuenta lo que funciona con NUESTROS datos (lo publicado en internet ya no sube el peso; las IAs sí lo leen para proponer recetas)
   const elige = () => { const tot = FAM.reduce((a, f) => a + peso(f), 0); let r = rndL() * tot; for (const f of FAM) { r -= peso(f); if (r <= 0) return f; } return FAM[0]; };
   const idxDe = (f) => { const js = S.map((s, j) => (s.fam === f ? j : -1)).filter((j) => j >= 0); return js[Math.floor(rndL() * js.length)]; };
-  const FN = Object.keys(FILTROS), SAL = [1, 2, 4, 8, 16, 24, 48, 72, 120, 168], STP = [0, 0.02, 0.03, 0.05, 0.08];
+  const FN = Object.keys(FILTROS), SAL = SAL_LAB, STP = [0, 0.02, 0.03, 0.05, 0.08];
   // v455 · 🐢 MÉTODOS LENTOS: si cada operación dura 2 días o más, basta con ~2 operaciones por semana (el resto del examen es el mismo, igual de exigente)
-  const lento1 = (g) => g.h >= 48 || g.tr > 0, lento = (g) => (Array.isArray(g.eq) ? g.eq.every(lento1) : lento1(g)), minOps = (g) => (lento(g) ? 0.25 : 4), minOpsB = (g) => (lento(g) ? 0.15 : 3);
+  const lento1 = (g) => g.h >= 48 || g.tr > 0, lento = (g) => (Array.isArray(g.eq) ? g.eq.every(lento1) : lento1(g)), muyLento = (g) => (Array.isArray(g.eq) ? g.eq.every((y) => y.h >= 336) : g.h >= 336), minOps = (g) => (muyLento(g) ? 0.1 : lento(g) ? 0.25 : 4), minOpsB = (g) => (muyLento(g) ? 0.06 : lento(g) ? 0.15 : 3);   /* #648 · las de 2 semanas o 1 mes operan menos por fuerza (5 plazas ÷ 30 días ≈ 0,17 al día) */
   const nuevo = () => { const g = { a: idxDe(elige()), b: rndL() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(rndL() * FN.length)], h: SAL[Math.floor(rndL() * SAL.length)], sl: STP[Math.floor(rndL() * STP.length)] };
     if (rndL() < 0.3) g.tr = TRS[Math.floor(rndL() * TRS.length)];   /* #636 · 🐢 un 30 % de los nuevos prueban la salida por TRAILING (2/3/4 ATR) o giro en vez del reloj, sea cual sea su familia */
     return g; };
@@ -205,7 +209,7 @@ export async function lab(log = console.log) {
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
   const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
-    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, n - 1) : i + g.h; ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
+    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)) : i + g.h;   /* #648 · el trailing, como mucho 30 días */ ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
     return ops; };
   // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí
@@ -234,7 +238,13 @@ export async function lab(log = console.log) {
     // v1.0 · R6-5 · 🎲 NO VALE GANAR POR SUERTE: con datos de puro azar el laboratorio aprobaba decenas de métodos (lentos, con 10-20 operaciones en el examen).
     //   Ahora además: en el examen oculto al menos OOS_N operaciones y un resultado que el azar casi nunca da (t ≥ OOS_T), y antes del examen
     //   un t ≥ IS_T (más alto, porque se prueban miles de combinaciones con esos datos y alguna sale bien por casualidad).
-    r.okS = significativo(ais, oos, LIS); r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
+    // #648 · ⏳ un método de 2 semanas o 1 mes (o con trailing) da pocas operaciones en 90 días con 5 plazas (≤ 15 con 30 días): nunca llegaría
+    //   a 30. Para ELLOS, la prueba contra la suerte del examen junta sus dos partes ocultas: los 90 días de todas las criptos + las criptos
+    //   secretas en toda su historia (ninguna se ha visto antes). El listón (30 operaciones, t ≥ 3) es el mismo; ganar en los 90 días, también.
+    let oosS = oos; if (muyLento(g) || esTr(g)) { const rs = [...(C(ops0, cut, n - 1, 1, true).trades || []), ...(C(sec, 260, cut, 1, true).trades || [])].map((t) => +t[3]).filter(Number.isFinite), k = rs.length, m = k ? rs.reduce((a, b) => a + b, 0) / k : 0, sd = k > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1)) : 0;
+      oosS = { n: k, t: sd > 0 ? +((m / sd) * Math.sqrt(k)).toFixed(3) : 0 }; r.oJunto = oosS; }
+    r.okS = significativo(ais, oosS, LIS); r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
+    if (r.oJunto) { r.o.n = r.oJunto.n; r.o.t = r.oJunto.t; r.o.junto = true; }   /* #648 · lo que se enseña y usan los vecinos: el examen junto */
     // #643 · 🎓 filtros 1-3 (entrenamiento) y las criptos secretas (parte del examen oculto)
     { const zs = C(sec, 260, cut); r.sec = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) }; } r.okD = !!(r.duro && r.duro.ok) && secretasOk(r.sec); r.okC = r.okC && r.okD;
     // v2.0 · #573 · 2D · ⏱️ EJECUCIÓN ADVERSA: en el examen oculto también tiene que ganar entrando UNA HORA TARDE (la vela siguiente) y pagando el
