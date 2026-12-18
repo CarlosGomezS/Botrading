@@ -82,7 +82,7 @@ export const tendencia = (M, U, T, { X = 24, tipo = "donchian", N = 20, S = 10, 
 //   han subido en los últimos L días y se queda las K mejores (largo) hasta la siguiente revisión; con «cortos», además las K peores en corto.
 //   «btc»: solo largos si Bitcoin está por encima de su media de 50 días (si no, en corto con «cortos» o fuera). Sin mirar el futuro: usa el cierre
 //   de ese mismo día y la operación empieza esa hora.
-export const rotacion = (M, U, T, { R = 14, L = 30, K = 5, cortos = false, btc = true, tam = 1 } = {}) => (Uq = U, st = {}) => { let dia = -1, ult = -1e9; st.ops = 0;
+export const rotacion = (M, U, T, { R = 14, L = 30, K = 5, cortos = false, btc = true, tam = 1 } = {}) => (Uq = U, st = {}) => { let dia = -1, ult = -1e9; st.ops = 0; st.rotacion = true;
   return (i) => { if ((Math.round(T[i] / H) + 1) % 24 !== 0) return null; dia++; if (dia - ult < R) return null; ult = dia;
     const ret = (c) => { const d = M[c], a = d.C[i - L * 24], b = d.C[i]; return a > 0 && b > 0 ? b / a - 1 : null; }, B = M.BTC; let up = true;
     if (btc && B) { let sm = 0, n = 0; for (let z = 0; z < 50; z++) { const v = B.C[i - z * 24]; if (v > 0) { sm += v; n++; } } up = n > 40 ? B.C[i] > sm / n : true; }
@@ -111,7 +111,7 @@ export function informe(M, U, T, n, i0, VAR, cortes) {
     for (const cm of [1, 2]) { const s = simula(M, U, n, i0, n, hacer, { cm, ...o }), top = Object.entries(s.apor).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c), sq = simula(M, U, n, i0, n, hacer, { cm, ...o, quita: top });
       v["c" + cm] = { ret: r1(s.ret), anual: r1(ANUAL(s.ret, n - i0)), dd: r1(s.dd), costes: r1(s.cost), financiacion: r1(s.fund), rotacionDia: +(s.rot / ((n - i0) / 24)).toFixed(2),
         sinTop2: { quitadas: top, ret: r1(sq.ret), dd: r1(sq.dd) }, ganadoLargos: r1(s.lado.largos), ganadoCortos: r1(s.lado.cortos),
-        ...(s.st && s.st.ops != null ? { operaciones: s.st.ops, pequenasNoAbiertas: s.st.pequenas || 0, largos: s.st.largos, cortos: s.st.cortos, salen: s.st.salen, diasMedios: s.st.ops ? +(s.st.horas / Math.max(1, s.st.salen.trailing + s.st.salen.giro) / 24).toFixed(1) : null } : {}), tramos: cortes.map(([a, b]) => { const t = simula(M, U, n, a, b, hacer, { cm, ...o }); return { ret: r1(t.ret), dd: r1(t.dd) }; }) }; }
+        ...(s.st && s.st.ops != null && s.st.salen ? { operaciones: s.st.ops, pequenasNoAbiertas: s.st.pequenas || 0, largos: s.st.largos, cortos: s.st.cortos, salen: s.st.salen, diasMedios: s.st.ops ? +(s.st.horas / Math.max(1, s.st.salen.trailing + s.st.salen.giro) / 24).toFixed(1) : null } : {}), tramos: cortes.map(([a, b]) => { const t = simula(M, U, n, a, b, hacer, { cm, ...o }); return { ret: r1(t.ret), dd: r1(t.dd) }; }) }; }
     out.push(v); }
   return out; }
 
