@@ -75,3 +75,13 @@ test("tamaño por ATR con mínimo de orden: la cripto muy volátil se queda fuer
   assert.ok(Math.abs(sin.w.B || 0) > 0 && Math.abs(sin.w.B) < 0.02, "sin mínimo, B entra pero muy pequeña");
   assert.ok(!con.w.B && con.w.A > 0, "con mínimo, B no entra y A sí"); assert.ok(con.st.pequenas >= 1);
 });
+
+// #649 · rotación de 2 semanas a 1 mes: compra las que más han subido, revisa cada R días y no mira el futuro
+test("rotación: se queda con las que más suben, cada R días al cierre", () => {
+  const n2 = 24 * 200, T2 = Array.from({ length: n2 }, (_, i) => Date.UTC(2025, 0, 1) + i * 3600e3), s2 = (f) => ({ C: Float64Array.from({ length: n2 }, (_, i) => f(i)), F: new Float64Array(n2) });
+  const M2 = { BTC: s2((i) => 100 * (1 + i / n2)), A: s2((i) => 100 * Math.exp(0.0004 * i)), B: s2(() => 100), C: s2((i) => 100 * Math.exp(-0.0003 * i)) };
+  const st = {}, g = MO.rotacion(M2, ["BTC", "A", "B", "C"], T2, { R: 14, L: 30, K: 1 })(["BTC", "A", "B", "C"], st); let veces = 0, ult = null;
+  for (let i = 0; i < n2; i++) { const w = g(i); if (w) { veces++; ult = w; } }
+  assert.ok(veces >= 14 && veces <= 15, "una revisión cada 14 días (200 días): " + veces); assert.deepEqual(Object.keys(ult), ["A"]); assert.equal(ult.A, 1);
+  const r = MO.simula(M2, ["BTC", "A", "B", "C"], n2, 31 * 24, n2, MO.rotacion(M2, ["BTC", "A", "B", "C"], T2, { R: 14, L: 30, K: 1 }), { mantiene: true }); assert.ok(r.ret > 0.5);
+});

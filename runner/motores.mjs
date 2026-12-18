@@ -78,6 +78,17 @@ export const tendencia = (M, U, T, { X = 24, tipo = "donchian", N = 20, S = 10, 
       nuevas.sort((a, b) => b[2] - a[2] || (a[0] < b[0] ? -1 : 1));
       for (const [c, lado, , b] of nuevas) { if (Object.keys(pos).length >= plazas) break; const w0 = (lado * tam * (objATR > 0 && b.atr > 0 ? Math.min(1, objATR / (b.atr / b.c)) : 1)) / plazas; if (minW > 0 && Math.abs(w0) < minW) { st.pequenas = (st.pequenas || 0) + 1; continue; } pos[c] = { lado, ext: b.c, atr: b.atr, i0: i, w: w0 }; st.ops++; st[lado > 0 ? "largos" : "cortos"]++; cambia = true; }
       if (!cambia) return null; const nw = {}; for (const [c, p] of Object.entries(pos)) nw[c] = p.w; w = nw; return nw; }; }; };
+// #649 · 🔁 ROTACIÓN (operaciones de 2 semanas a 1 mes, pedido del usuario): cada R días, al cierre del día, ordena las criptos por lo que
+//   han subido en los últimos L días y se queda las K mejores (largo) hasta la siguiente revisión; con «cortos», además las K peores en corto.
+//   «btc»: solo largos si Bitcoin está por encima de su media de 50 días (si no, en corto con «cortos» o fuera). Sin mirar el futuro: usa el cierre
+//   de ese mismo día y la operación empieza esa hora.
+export const rotacion = (M, U, T, { R = 14, L = 30, K = 5, cortos = false, btc = true, tam = 1 } = {}) => (Uq = U, st = {}) => { let dia = -1, ult = -1e9; st.ops = 0;
+  return (i) => { if ((Math.round(T[i] / H) + 1) % 24 !== 0) return null; dia++; if (dia - ult < R) return null; ult = dia;
+    const ret = (c) => { const d = M[c], a = d.C[i - L * 24], b = d.C[i]; return a > 0 && b > 0 ? b / a - 1 : null; }, B = M.BTC; let up = true;
+    if (btc && B) { let sm = 0, n = 0; for (let z = 0; z < 50; z++) { const v = B.C[i - z * 24]; if (v > 0) { sm += v; n++; } } up = n > 40 ? B.C[i] > sm / n : true; }
+    const R2 = Uq.map((c) => [c, ret(c)]).filter((x) => x[1] != null).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)), w = {};
+    const L1 = up ? R2.slice(0, K).filter((x) => x[1] > 0) : [], C1 = cortos && (!btc || !up) ? R2.slice(-K).filter((x) => x[1] < 0) : [], nn = (cortos && !btc ? 2 : 1) * K;
+    for (const [c] of L1) w[c] = tam / nn; for (const [c] of C1) w[c] = -tam / nn; st.ops += L1.length + C1.length; return w; }; };
 // una cripto que sigue en la misma posición mantiene su importe (no se reajusta: así no se paga por mover lo que ya está)
 
 // ---------- simulación hora a hora con importes ----------
@@ -145,14 +156,21 @@ async function main() { const t0 = Date.now();
   const MA = { X: 24, tipo: "medias", F: 20, L: 100, k: 3 }, MT = { mantiene: true }, NX = { L: 30 * 24, cada: 72, N: 3 };
   // #642 · 3.ª vuelta (17/12/2026): solo TAMAÑO de las medias 20/100 (el motor real). Con mínimo de orden (minW) como en Hyperliquid.
   const MW = 11 / 665, MA2 = { ...MA, minW: MW };
+  // #649 · 4.ª vuelta (18/12/2026): métodos LARGOS (cada posición de 2 semanas a 1 mes) con las criptos de Hyperliquid. Referencias: el motor real
+  //   (medias 20/100 + trailing) y tener solo Bitcoin.
+  const RO = (o) => rotacion(M, U, T, o), SOLO_BTC = () => () => { let ya = false; return () => (ya ? null : ((ya = true), { BTC: 1 })); };
   const VAR = [
-    ["MEDIAS 20/100 · peso igual 100 % (lo que lleva hoy el real)", TEN(MA2), MT],
-    ["  peso igual 75 %", TEN({ ...MA2, tam: 0.75 }), MT], ["  peso igual 55 %", TEN({ ...MA2, tam: 0.55 }), MT], ["  peso igual 50 %", TEN({ ...MA2, tam: 0.5 }), MT],
-    ["  ATR 3 %/día · 100 %", TEN({ ...MA2, objATR: 0.03 }), MT], ["  ATR 3 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.03 }), MT],
-    ["  ATR 3 %/día · 75 %", TEN({ ...MA2, tam: 0.75, objATR: 0.03 }), MT], ["  ATR 3 %/día · 60 %", TEN({ ...MA2, tam: 0.6, objATR: 0.03 }), MT],
-    ["  ATR 4 %/día · 100 %", TEN({ ...MA2, objATR: 0.04 }), MT], ["  ATR 4 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.04 }), MT],
-    ["  ATR 5 %/día · 100 %", TEN({ ...MA2, objATR: 0.05 }), MT], ["  ATR 5 %/día · 80 %", TEN({ ...MA2, tam: 0.8, objATR: 0.05 }), MT],
-    ["  ATR 3 %/día · 100 % · SIN mínimo de orden (como la 2.ª vuelta)", TEN({ ...MA, objATR: 0.03 }), MT],
+    ["REFERENCIA · motor real: medias 20/100 + trailing 3 ATR (8 plazas)", TEN({ ...MA, minW: 11 / 665 }), MT],
+    ["REFERENCIA · tener solo Bitcoin todo el tiempo", SOLO_BTC(), MT],
+    ["Rotación 14 d · las 5 que más subieron en 30 d · solo largos si BTC sube", RO({ R: 14, L: 30, K: 5 }), MT],
+    ["Rotación 30 d · las 5 que más subieron en 30 d · solo largos si BTC sube", RO({ R: 30, L: 30, K: 5 }), MT],
+    ["Rotación 14 d · las 3 que más subieron en 30 d · solo largos si BTC sube", RO({ R: 14, L: 30, K: 3 }), MT],
+    ["Rotación 14 d · las 5 que más subieron en 14 d · solo largos si BTC sube", RO({ R: 14, L: 14, K: 5 }), MT],
+    ["Rotación 30 d · las 5 que más subieron en 60 d · solo largos si BTC sube", RO({ R: 30, L: 60, K: 5 }), MT],
+    ["Rotación 14 d · 5 mejores en largo si BTC sube, 5 peores en corto si baja", RO({ R: 14, L: 30, K: 5, cortos: true }), MT],
+    ["Rotación 30 d · 5 mejores en largo si BTC sube, 5 peores en corto si baja", RO({ R: 30, L: 30, K: 5, cortos: true }), MT],
+    ["Rotación 14 d · 5 mejores en largo y 5 peores en corto SIEMPRE (neutral)", RO({ R: 14, L: 30, K: 5, cortos: true, btc: false }), MT],
+    ["Rotación 14 d · las 5 que más subieron en 30 d · SIN filtro de BTC", RO({ R: 14, L: 30, K: 5, btc: false }), MT],
   ];
   const out = { t: new Date().toISOString(), dias: DIAS, criptos: U.length,
     auditoria: "Velas de OKX con hora de APERTURA: la barra diaria cierra con la vela de 23:00 UTC y la señal se toma con ese cierre; la posición empieza a contar desde ese precio (nunca antes). El trailing se mira CADA HORA con el cierre horario (ver salen.trailingFueraDeCierre). La salida por giro solo en el cierre de barra. Nunca por reloj.", nota: "sin apalancamiento · costes 0,19 % ida y vuelta (×1) y 0,38 % (×2) · financiación real de Hyperliquid hora a hora · caída máxima hora a hora",
