@@ -325,7 +325,7 @@ export function opsReales(fills, abiertas = null) { const by = {}, out = [];   /
   for (const [c, fs] of Object.entries(by)) { let cur = null; for (const f of fs) { const st = +f.startPosition || 0, sz = (+f.sz || 0) * (f.side === "B" ? 1 : -1), aft = st + sz, tol = Math.max(1e-9, Math.abs(sz) * 1e-6);
       const vuelta = Math.abs(st) > tol && Math.abs(aft) > tol && Math.sign(st) !== Math.sign(aft);   // #588 · N-05 · un fill que da la VUELTA (de largo a corto o al revés)
       if (vuelta) { const fr = Math.min(1, Math.abs(st) / Math.abs(sz)), fee = +f.fee || 0;   // se parte: la parte que cierra termina la operación vieja; el resto abre otra
-        if (cur) { cur.pnl += +f.closedPnl || 0; cur.fee += fee * fr; cur.t1 = +f.time; cur.neto = cur.pnl - cur.fee; out.push(cur); }
+        if (cur) { cur.pnl += +f.closedPnl || 0; cur.fee += fee * fr; cur.vs += Math.abs(st) * (+f.px || 0); cur.qs += Math.abs(st); cur.t1 = +f.time; cur.neto = cur.pnl - cur.fee; out.push(cur); }
         cur = { c, t0: +f.time, lado: aft > 0 ? 1 : -1, pnl: 0, fee: fee * (1 - fr), v: Math.abs(aft) * (+f.px || 0), q: Math.abs(aft), vs: 0, qs: 0 }; continue; }
       if (!cur && Math.abs(st) <= tol) cur = { c, t0: +f.time, lado: sz > 0 ? 1 : -1, pnl: 0, fee: 0, v: 0, q: 0, vs: 0, qs: 0 }; if (!cur) continue; cur.pnl += +f.closedPnl || 0; cur.fee += +f.fee || 0; if (Math.sign(sz) === cur.lado) { cur.v += Math.abs(sz) * (+f.px || 0); cur.q += Math.abs(sz); } else { cur.vs += Math.abs(sz) * (+f.px || 0); cur.qs += Math.abs(sz); }   /* #596 · + precios medios de entrada y de salida */
       if (Math.abs(aft) <= tol) { cur.t1 = +f.time; cur.neto = cur.pnl - cur.fee; out.push(cur); cur = null; } }
@@ -709,10 +709,16 @@ export function semaforo(D) { const X = D && D.M && D.M.BTC, B = X && X.C, R = X
 // #625 · 🚦 si no hay serie de Bitcoin (no está en la lista del método, no se ha podido bajar o está incompleta), el semáforo NO se apaga:
 //   queda «sin datos» y esa hora no se abren ni recargan cortos (antes quedaba vacío y los cortos entraban sin semáforo).
 export const semaforoSeguro = (D) => semaforo(D) || { c30: null, r: "sindatos" };
+export function velasNecesarias(M0) {
+  const xs = M0 && M0.xs && M0.xs.length ? M0.xs : M0 && M0.x ? [M0.x] : [], S0 = senales({});
+  const esDiaria = (i) => i != null && S0[i] && (S0[i].lenta || S0[i].diaria);
+  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || g.f === "a favor de BTC (media de 100 días)" || esDiaria(g.a) || esDiaria(g.b)); });
+  return largo ? VELAS_LARGO : VELAS;
+}
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
-  const largo = (M0.xs && M0.xs.length ? M0.xs : [M0.x]).some((x) => x && x.g && x.g.tr > 0), vel = largo ? VELAS_LARGO : VELAS;   /* #627 · las lentas necesitan ~110 días */
+  const vel = velasNecesarias(M0);   /* #627/#650 · las lentas, familias diarias y filtro BTC 100 días necesitan ~110 días */
   if (M0.xs && M0.xs.length) { const D = await datosVivos(M0.U.filter((c) => idx.has(c)), vel), quiere = [], vistos = new Set(), giros = []; let err = null, ok = 0;
     const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; giros.push(...(r.giros || [])); if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k, n: x.n }); } }
     return ok ? { quiere, stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
@@ -823,7 +829,7 @@ async function ronda0() { PUESTOS.length = 0;
     if (!(Math.abs(suma - tam) <= tam * 0.001 + 1e-9) || (i.sz > 0 && !(tam <= i.sz * 1.001 + 1e-9))) return null;
     return Math.min(...fx.map((z) => +z.time)); };
   const ajenasPrev = (prev && prev.ajenasPos) || {}, ajenasPos = {}, propias = new Map();   // propias: cripto → stops que ya había antes de que el bot la abriera
-  const adopta = (c, i, t0) => { const nA = String((i && (i.n || (i.g && i.g.n))) || (M0 && M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140); pm[c] = { h: (i && i.g && i.g.h) || h, sl: i && i.g ? i.g.sl || 0 : M0 && M0.x && M0.x.g ? M0.x.g.sl || 0 : 0, k: (i && i.g && i.g.k) || (M0 && M0.x ? M0.x.k : null), ...(t0 ? { t0 } : {}), ...(nA ? { n: nA } : {}), ...(i && i.g && i.g.tr > 0 && i.atr > 0 ? { tr: i.g.tr, atr: i.atr, lado: i.dir } : {}) };   /* #627 · 🐢 las lentas, con su trailing */   /* #580 · + el nombre (la app ya no dice «método que ya no está en el laboratorio») */ propias.set(c, new Set((i && i.antes) || [])); };
+  const adopta = (c, i, t0, px = 0) => { const nA = String((i && (i.n || (i.g && i.g.n))) || (M0 && M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140); pm[c] = { h: (i && i.g && i.g.h) || h, sl: i && i.g ? i.g.sl || 0 : M0 && M0.x && M0.x.g ? M0.x.g.sl || 0 : 0, k: (i && i.g && i.g.k) || (M0 && M0.x ? M0.x.k : null), ...(t0 ? { t0 } : {}), ...(nA ? { n: nA } : {}), ...(i && i.g && i.g.tr > 0 && i.atr > 0 ? { tr: i.g.tr, atr: i.atr, lado: i.dir, ...(px > 0 ? { ext: px, px0: px } : {}), ...(i.g.maxH > 0 ? { maxH: i.g.maxH } : {}) } : {}) };   /* #627 · 🐢 las lentas, con su trailing */   /* #580 · + el nombre (la app ya no dice «método que ya no está en el laboratorio») */ propias.set(c, new Set((i && i.antes) || [])); };
   // v480 · H17: si hay una apertura SIN ACLARAR en esa cripto y dirección y el historial todavía NO muestra ninguna apertura desde entonces (puede ir con retraso),
   //   la posición no se da por ajena: queda «por identificar» (no se toca), se conserva la intención y se sigue sin abrir nada. Solo es ajena si el historial
   //   SÍ muestra cómo se abrió y no cuadra con la orden del bot.
@@ -832,8 +838,8 @@ async function ronda0() { PUESTOS.length = 0;
   const porIdentificar = new Set();   // v479 · sin historial de ejecuciones no se puede demostrar de quién es: no se toca, no se adopta y no se da por ajena
   if (!recon) for (const p of pos) if (!pm[p.coin] && estadoOk) {
     const i = fillsOk ? intPrev.find((x) => prueba(x, p, fills) != null) : null, t = i ? prueba(i, p, fills) : null, desde = ajenasPrev[p.coin] || (prev && prev.porIdent && prev.porIdent[p.coin]) || new Date().toISOString();
-    if (i) { adopta(p.coin, i, t); log("Posición abierta por el bot en una ronda anterior sin confirmar: se recupera y se gestiona."); }
-    else if (reArmA(desde) && M0 && M0.x && M0.x.g) adopta(p.coin, null, null);   /* #571 · sin método aprobado no se adopta (se quedaría con reglas inventadas: 16 h y sin stop propio); sigue sin tocarse */
+    if (i) { adopta(p.coin, i, t, +p.entryPx || 0); log("Posición abierta por el bot en una ronda anterior sin confirmar: se recupera y se gestiona."); }
+    else if (reArmA(desde) && M0 && M0.x && M0.x.g) adopta(p.coin, null, null, +p.entryPx || 0);   /* #571 · sin método aprobado no se adopta (se quedaría con reglas inventadas: 16 h y sin stop propio); sigue sin tocarse */
     else if (!fillsOk && !ajenasPrev[p.coin]) porIdentificar.add(p.coin);
     else if (!ajenasPrev[p.coin] && sinAperturaVisible(p, intPrev, fills)) porIdentificar.add(p.coin);   // v480 · H17: el historial aún no la muestra
     else ajenasPos[p.coin] = desde; }
@@ -906,13 +912,14 @@ async function ronda0() { PUESTOS.length = 0;
   for (const p of pos) { const c = p.coin, t0 = (pm[c] && pm[c].t0) || (fillsOk ? abierta(c) : null), edad = t0 ? Date.now() - t0 : null, I = idx.get(c); if (!I) continue;
     if (!todo && (edad == null || !estadoOk || !pm[c])) { if (edad == null) log("No sé desde cuándo está abierta una posición: no la cierro por tiempo esta hora (sigue con su stop)."); continue; }   // v465 · sin dato fiable, no se cierra por tiempo
     // #627 · 🐢 LENTAS: no cierran por reloj. Cada hora se mira el TRAILING: el mejor precio desde la entrada ∓ tr × ATR diario (fijado al entrar)
-    //   × precio de entrada; si el precio de ahora lo cruza, se cierra. (El stop de emergencia de Hyperliquid sigue puesto igual que siempre.)
-    let porTr = false; if (pm[c] && pm[c].tr > 0 && pm[c].atr > 0 && !todo) { const z = pm[c], mid = +mids[c], l0 = +p.szi > 0 ? 1 : -1, p0 = +z.px0 || +p.entryPx; if (!(mid > 0) || !(p0 > 0)) continue;
-      z.ext = l0 > 0 ? Math.max(+z.ext || p0, mid) : Math.min(+z.ext || p0, mid); const nivel = z.ext - l0 * z.tr * z.atr * p0; if (l0 > 0 ? mid >= nivel : mid <= nivel) continue; porTr = true; }
+    //   × precio de entrada; si el precio de ahora lo cruza, se cierra. (#648: las del podio trailing del laboratorio llevan tope maxH = 720 h = 30 días.)
+    let porTr = false, porMax = false; if (pm[c] && pm[c].tr > 0 && pm[c].atr > 0 && !todo) { const z = pm[c], mid = +mids[c], l0 = +p.szi > 0 ? 1 : -1, p0 = +z.px0 || +p.entryPx;
+      if (+z.maxH > 0 && edad >= +z.maxH * H - 10 * 60e3) porMax = true;
+      else { if (!(mid > 0) || !(p0 > 0)) continue; z.ext = l0 > 0 ? Math.max(+z.ext || p0, mid) : Math.min(+z.ext || p0, mid); const nivel = z.ext - l0 * z.tr * z.atr * p0; if (l0 > 0 ? mid >= nivel : mid <= nivel) continue; porTr = true; } }
     else { const hP = (pm[c] && pm[c].h) || h; if (!todo && edad < hP * H - 10 * 60e3) continue; }
     const lado = +p.szi > 0;
     const r = await cierraUna(p, I, mids, PK);
-    if (r.ok) { delete pm[c];   /* v1.0 · G-4.1 · si se reabre esta hora, empieza de cero (no hereda la hora de apertura vieja) */ const pnl = (+p.unrealizedPnl || 0); hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${lado ? "largo" : "corto"} en ${c}${porTr ? " (saltó su trailing)" : ""}${edad != null ? ` tras ${Math.round(edad / H)} h` : ""} · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c, x: "cierra", lado: lado ? 1 : -1, pnl }); }
+    if (r.ok) { delete pm[c];   /* v1.0 · G-4.1 · si se reabre esta hora, empieza de cero (no hereda la hora de apertura vieja) */ const pnl = (+p.unrealizedPnl || 0); hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${lado ? "largo" : "corto"} en ${c}${porTr ? " (saltó su trailing)" : porMax ? " (límite de 30 días)" : ""}${edad != null ? ` tras ${Math.round(edad / H)} h` : ""} · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c, x: "cierra", lado: lado ? 1 : -1, pnl }); }
     else hechos.push(`⚠️ No he podido cerrar ${c}: ${r.err}`); }
   let quedan = 0;
   if (todo) { for (let v = 0; v < 3; v++) { let ab = []; try { const s2 = await info({ type: "clearinghouseState", user: yo }); ab = posDe(s2).map((x) => x.position).filter((p) => +p.szi !== 0); } catch (e) { ab = null; }
@@ -936,17 +943,26 @@ async function ronda0() { PUESTOS.length = 0;
   const spotDudoso = spotSinPx > 0.05 * Math.max(1, eq + spotUsdc); if (CTL.estado === "on" && spotDudoso) log("Hay criptos en Spot sin precio actual (más del 5 % de la cuenta): esta hora no abro nada.");   /* #567 */
   if (CTL.estado === "on" && M0 && M0.sinAprobacion) { log(`🔒 ${M0.sinAprobacion}: esta hora no abro nada nuevo (lo abierto sigue con su stop y su tiempo).`); estado.aprobErr = 1; if (!(prev && prev.aprobErr)) await aviso("⚠️ Hyperliquid: no he podido leer bien las aprobaciones del examen nuevo. Mientras no las lea, no abro operaciones nuevas; lo abierto sigue con su stop y su cierre por tiempo."); }
   if (CTL.estado === "on" && !agenteOk) log("🔑 No he podido confirmar que la clave del bot está autorizada: esta hora no abro nada nuevo.");
-  if (CTL.estado === "on" && agenteOk && lc.ok && ledOk && !netoMal && estadoOk && !recon && FM.ok && fillsOk && !sinCandado && !bloqueoInt && !frenoSlip && !spotDudoso && M0 && (M0.autorizado === true || M0.demostrada === true) && M0.x && M0.x.g) {
+  const cierraGiros = async (giros) => {
+    for (const gz of giros || []) { const p = pos.find((x) => x.coin === gz.c), m = pm[gz.c]; if (!p || !m || !(m.tr > 0) || (m.k && gz.k && m.k !== gz.k) || Math.sign(+p.szi) !== -gz.dir || estado.ops.some((o) => o.c === gz.c && o.x === "cierra")) continue;
+      const I = idx.get(gz.c); if (!I) continue; const r = await cierraUna(p, I, mids, PK), l0 = +p.szi > 0;
+      if (r.ok) { delete pm[gz.c]; const pnl = +p.unrealizedPnl || 0; hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${l0 ? "largo" : "corto"} en ${gz.c} (su tendencia ha girado) · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c: gz.c, x: "cierra", lado: l0 ? 1 : -1, pnl }); }
+      else hechos.push(`⚠️ No he podido cerrar ${gz.c} por el giro de su tendencia: ${r.err}`); }
+  };
+  const puedeAbrir = CTL.estado === "on" && agenteOk && lc.ok && ledOk && !netoMal && estadoOk && !recon && FM.ok && fillsOk && !sinCandado && !bloqueoInt && !frenoSlip && !spotDudoso && M0 && (M0.autorizado === true || M0.demostrada === true) && M0.x && M0.x.g;
+  const hayTrAbierta = pos.some((p) => pm[p.coin] && pm[p.coin].tr > 0 && !estado.ops.some((o) => o.c === p.coin && o.x === "cierra"));
+  if (!puedeAbrir && hayTrAbierta && estadoOk && !recon && M0 && (M0.autorizado === true || M0.demostrada === true) && M0.x && M0.x.g && (esTrM(M0.x.g) || (M0.xs && M0.xs.some((y) => y && esTrM(y.g))))) {
+    const SVg = await (deps.senales || senalesVivas)(M0, idx).catch(() => null);
+    if (SVg && !SVg.err) await cierraGiros(SVg.giros);
+  }
+  if (puedeAbrir) {
     const g = M0.x.g, SV = await (deps.senales || senalesVivas)(M0, idx);
     if (SV.err) { log(SV.err); if (SV.avisar) await aviso(SV.avisar); }
     else { const quiere = SV.quiere;
         // v1.0 · G6-I4 · justo antes de abrir se vuelven a leer tus ajustes: si acabas de pulsar «Parar» (o pausar) durante esta ronda, no abre nada
         { const c2 = await leeCtl().catch(() => null); if (c2 && c2.ok && c2.ctl && c2.ctl.estado && c2.ctl.estado !== "on" && quiere.length) { log("Acabas de cambiar Hyperliquid a «" + c2.ctl.estado + "»: esta ronda no abre nada."); quiere.splice(0); } }
         // #627 · 🐢 GIRO: una posición «lenta» del bot cuya señal da ahora la CONTRARIA se cierra (como en el laboratorio); su hueco queda libre esta hora.
-        for (const gz of SV.giros || []) { const p = pos.find((x) => x.coin === gz.c), m = pm[gz.c]; if (!p || !m || !(m.tr > 0) || (m.k && gz.k && m.k !== gz.k) || Math.sign(+p.szi) !== -gz.dir || estado.ops.some((o) => o.c === gz.c && o.x === "cierra")) continue;
-          const I = idx.get(gz.c); if (!I) continue; const r = await cierraUna(p, I, mids, PK), l0 = +p.szi > 0;
-          if (r.ok) { delete pm[gz.c]; const pnl = +p.unrealizedPnl || 0; hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${l0 ? "largo" : "corto"} en ${gz.c} (su tendencia ha girado) · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c: gz.c, x: "cierra", lado: l0 ? 1 : -1, pnl }); }
-          else hechos.push(`⚠️ No he podido cerrar ${gz.c} por el giro de su tendencia: ${r.err}`); }
+        await cierraGiros(SV.giros);
         // #593 · 🚦 semáforo: con Bitcoin en «alcista fuerte», fuera las señales CORTAS (las largas sí pueden entrar)
         if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (!M0.tend && sinCortos(SV.sem)) { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 o 7 días: por prudencia no abro ${nC} cortos esta hora.` : SV.sem.r !== "alcista" && SV.sem.rebote ? `🚦⚡ Rebote: Bitcoin +${(SV.sem.c7 * 100).toFixed(1)} % en 7 días: no abro ${nC} cortos nuevos.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
         // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
@@ -979,7 +995,7 @@ async function ronda0() { PUESTOS.length = 0;
             const ep = exposicionPendiente(oo, mids); pendExpo = ep.v; if (!ep.ok) { antes = null; log("Hay una orden pendiente que no sé valorar: esta hora no abro nada."); } } catch (e) { antes = null; }
           if (!antes) { log("No he podido leer las órdenes abiertas antes de abrir: esta hora no abro nada."); quiere.length = 0; }
           else { const tI = Date.now(); for (const q of quiere.filter((q) => !pos.some((p) => p.coin === q.c) || estado.ops.some((o) => o.c === q.c && o.x === "cierra")).slice(0, Math.max(0, libres) + 3)) {   /* v1.0 · R6-6 · se filtra ANTES de cortar: antes, las señales de criptos ya abiertas ocupaban el corte y una nueva se mandaba sin intención apuntada */   /* v1.0 · G-4.1 · también la que se cerró esta hora y se reabre */ const I = idx.get(q.c), mid = +mids[q.c], szE = I && mid > 0 ? tamOk(tamQ(q) / mid, I.szd) : 0;   /* v479 · el tamaño que mandará (misma cuenta que al abrir) */
-            const gq = q.g || g; estado.intentos.push({ c: q.c, dir: q.dir, t: tI, cl: nuevoCl(), sz: szE || undefined, g: { h: gq.h, sl: gq.sl || 0, k: q.k || M0.x.k, ...(gq.tr > 0 ? { tr: gq.tr } : {}) }, ...(q.atr > 0 ? { atr: q.atr } : {}), antes: antes.filter((o) => o.c === q.c).map((o) => o.oid) }); } } }
+            const gq = q.g || g; estado.intentos.push({ c: q.c, dir: q.dir, t: tI, cl: nuevoCl(), sz: szE || undefined, g: { h: gq.h, sl: gq.sl || 0, k: q.k || M0.x.k, ...(gq.tr > 0 ? { tr: gq.tr, ...(!M0.tend ? { maxH: 720 } : {}) } : {}) }, ...(q.atr > 0 ? { atr: q.atr } : {}), antes: antes.filter((o) => o.c === q.c).map((o) => o.oid) }); } } }
         if (quiere.length && libres > 0 && !(await guarda({ ...estado, preApertura: 1 }))) { log("No he podido guardar el estado antes de abrir: esta hora no abro nada."); await aviso("⚠️ Hyperliquid: no he podido guardar el estado antes de abrir operaciones; esta hora no abro nada."); quiere.length = 0; }
         const enviadas = new Set(), marcaDudosa = (c) => { for (const i of estado.intentos) if (i.c === c && i.t >= ahoraR) i.dudosa = 1; }; let usadas = 0; for (const q of quiere) { if (usadas >= libres) break; if (pos.some((p) => p.coin === q.c) && !estado.ops.some((o) => o.c === q.c && o.x === "cierra")) continue;
           if (Date.now() - T_PROCESO > (deps.limiteAbrir ?? LIMITE_ABRIR_MS)) { log("⏱️ La ronda va tarde: no abro más esta hora (que GitHub no la corte justo después de abrir y antes del stop)."); break; }   /* #578 · auditoría (hallazgo 5) */
@@ -1001,7 +1017,7 @@ async function ronda0() { PUESTOS.length = 0;
           const iq = estado.intentos.find((i) => i.c === q.c && i.t >= ahoraR);   /* #599 · el número propio, ya guardado */
           enviadas.add(q.c); const r = await mandar(orden(I.a, q.dir > 0, precioOk(mid * (q.dir > 0 ? 1 + SLIP_ABRE : 1 - SLIP_ABRE), I.szd), sz, false, iq && iq.cl), PK, hijo);
           if (!r.ok && r.tpslMal) { estado.sinTpsl = new Date().toISOString(); log("Hyperliquid no acepta la entrada con su stop junta: vuelvo al sistema de siempre (stop aparte)."); }
-          if (r.ok) { pm[q.c] = { h: g.h, sl: g.sl || 0, k: kq, lado: q.dir, t0: Date.now(), sz: +r.sz || undefined, ...(g.tr > 0 ? { tr: g.tr, atr: q.atr, ext: r.px, px0: r.px } : {}), n: String(q.n || (M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140) || undefined };   /* v1.0 · #540 · + el NOMBRE del método (la app lo enseña aunque luego el método salga del laboratorio) */ propias.set(q.c, new Set((antes || []).filter((o) => o.c === q.c).map((o) => o.oid))); estado.intentos = estado.intentos.filter((i) => i.c !== q.c); anotaSlip("abre", q.dir > 0, mid, r.px); if (q.px0 > 0) anotaSlip("señal", q.dir > 0, q.px0, r.px); }   // v477 · ⏱️ y cuánto se ha movido el precio desde el cierre de la vela de la señal (el laboratorio entra a ese precio)
+          if (r.ok) { pm[q.c] = { h: g.h, sl: g.sl || 0, k: kq, lado: q.dir, t0: Date.now(), sz: +r.sz || undefined, ...(g.tr > 0 ? { tr: g.tr, atr: q.atr, ext: r.px, px0: r.px, ...(!M0.tend ? { maxH: 720 } : {}) } : {}), n: String(q.n || (M0.x && M0.x.n) || "").split(" · ")[0].slice(0, 140) || undefined };   /* v1.0 · #540 · + el NOMBRE del método (la app lo enseña aunque luego el método salga del laboratorio) */ propias.set(q.c, new Set((antes || []).filter((o) => o.c === q.c).map((o) => o.oid))); estado.intentos = estado.intentos.filter((i) => i.c !== q.c); anotaSlip("abre", q.dir > 0, mid, r.px); if (q.px0 > 0) anotaSlip("señal", q.dir > 0, q.px0, r.px); }   // v477 · ⏱️ y cuánto se ha movido el precio desde el cierre de la vela de la señal (el laboratorio entra a ese precio)
           // v459 · 🛡️ una posición NUNCA se queda sin su stop: si no se puede poner, se reintenta al momento y, si vuelve a fallar, se cierra ya
           if (r.ok) { const dS = dS0; let okS = false;
             if (hijo && r.hijoOk) { PUESTOS.push({ a: I.a, side: hijo.b ? "B" : "A", sz: +hijo.s, trig: +hijo.t.trigger.triggerPx }); if (+r.sz > 0 && +r.sz !== +hijo.s) PUESTOS.push({ a: I.a, side: hijo.b ? "B" : "A", sz: +r.sz, trig: +hijo.t.trigger.triggerPx });   /* #621 · si se llenó solo una parte, su stop puede ser de ese tamaño */ try { okS = await stopYaPuesto(yo, q.c, q.dir, r.sz, +hijo.t.trigger.triggerPx); } catch (e) { okS = false; } }   /* apuntado como DEL BOT aunque no cuadre (llenado parcial): la revisión lo deja en uno del tamaño justo */   /* como ponStop: queda apuntado como stop DEL BOT */   // #596 · el stop conjunto vale si se VE con el tamaño llenado
@@ -1053,7 +1069,7 @@ async function ronda0() { PUESTOS.length = 0;
       }
   }
   // v441 · 🛡️ revisión de stops: cada posición abierta debe tener su stop de emergencia; las órdenes que ya no tengan posición se cancelan
-  try { const stx = await info({ type: "clearinghouseState", user: yo }), ab = posDe(stx).map((x) => x.position).filter((p) => +p.szi !== 0), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo }));
+  try { const stx = await info({ type: "clearinghouseState", user: yo }), ab = posDe(stx).map((x) => x.position).filter((p) => +p.szi !== 0), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo })), midsS = await info({ type: "allMids" }).catch(() => mids);
     // v468 · el bot SOLO toca órdenes de tipo stop (las suyas son siempre «Stop Market»; las de abrir y cerrar son IOC y nunca quedan en el libro).
     //   Una orden límite tuya (o una toma de beneficios) no se cancela nunca: solo se avisa si está en una cripto que el bot gestiona.
     // v469 · solo los tipos de stop CONOCIDOS («Stop Market» y «Stop Limit»). Una orden condicional de tipo desconocido no se cancela nunca: se avisa.
@@ -1066,7 +1082,7 @@ async function ronda0() { PUESTOS.length = 0;
     //   (Solo la primera vez, si aún no había nada apuntado —estado de antes de la v476—, se dan por suyos los de sus posiciones, para no tocar los que ya había.)
     // v1.0 · H-002 · una orden que ha aparecido después de que el bot abriera solo es suya si es EXACTAMENTE lo que pone el bot: la que acaba de mandar en esta ronda,
     //   o (si la ronda anterior se cortó) la que su método pone a esa posición: lado contrario, toda la cantidad y precio del método. Un stop tuyo distinto no se toca nunca.
-    const wantDe = (p) => { const m = pm[p.coin] || {}, lado = +p.szi > 0 ? 1 : -1; return stopObjetivo({ lado, ent: +p.entryPx, dist: m.sl > 0 ? m.sl : STOP_EMERG, tr: +m.tr || 0, atr: +m.atr || 0, ext: +m.ext || 0, px0: +m.px0 || 0, sp: +m.sp || 0, mid: +mids[p.coin] || 0 }); };   /* #644 */
+    const wantDe = (p) => { const m = pm[p.coin] || {}, lado = +p.szi > 0 ? 1 : -1; return stopObjetivo({ lado, ent: +p.entryPx, dist: m.sl > 0 ? m.sl : STOP_EMERG, tr: +m.tr || 0, atr: +m.atr || 0, ext: +m.ext || 0, px0: +m.px0 || 0, sp: +m.sp || 0, mid: +(midsS && midsS[p.coin]) || +mids[p.coin] || 0 }); };   /* #644 */
     const delBot = (o) => { if (!idx.has(o.coin)) return false; if (cuadraConPuesto(o, idx.get(o.coin).a)) return true; const p = ab.find((x) => x.coin === o.coin), m = pm[o.coin]; if (!p || !m) return false;
       const lado = +p.szi > 0 ? 1 : -1, W = wantDe(p), tam = Math.abs(+p.szi);
       return o.side === (lado > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - tam) <= tam * 0.001 && [W.want, W.cur, W.base].some((w) => Math.abs(+o.triggerPx / w - 1) < 0.006); };
@@ -1078,7 +1094,7 @@ async function ronda0() { PUESTOS.length = 0;
     let f3 = null; const nuevasR = ab.filter((p) => !pm[p.coin] && !ajenasPos[p.coin] && !porIdentificar.has(p.coin) && (!pos.some((x) => x.coin === p.coin) || estado.ops.some((o) => o.c === p.coin && o.x === "cierra")));   // v1.0 · G2-5 · también la que se cerró y se reabrió esta hora
     if (nuevasR.length) { try { f3 = (await info({ type: "userFills", user: yo })) || []; } catch (e) { f3 = null; } }
     for (const p of nuevasR) { const i = f3 ? estado.intentos.find((x) => prueba(x, p, f3) != null) : null, tF = i ? prueba(i, p, f3) : null;
-      if (i && tF) { adopta(p.coin, i, tF); estado.intentos = estado.intentos.filter((x) => x !== i); hechos.push(`🔎 ${p.coin}: la apertura no confirmó, pero el historial demuestra que se hizo; la gestiona el bot (stop y cierre por tiempo).`); }
+      if (i && tF) { adopta(p.coin, i, tF, +p.entryPx || 0); estado.intentos = estado.intentos.filter((x) => x !== i); hechos.push(`🔎 ${p.coin}: la apertura no confirmó, pero el historial demuestra que se hizo; la gestiona el bot (stop y cierre por tiempo).`); }
       else if (!f3 || sinAperturaVisible(p, estado.intentos, f3)) porIdentificar.add(p.coin);   /* v480 · H17: sin historial, o aún sin la apertura: no se decide */
       else { ajenasPos[p.coin] = new Date().toISOString(); estado.ajenasPos = ajenasPos; await aviso(`ℹ️ Hyperliquid: ha aparecido una posición en ${p.coin} que no puedo demostrar que haya abierto el bot. No la toco: ni stop ni cierre por tiempo. Si es del bot, pulsa «🤝 Son del bot» en los ajustes de Hyperliquid de la app.`); } }
     const ajenos = oo.filter((o) => esStop(o) && !esMio(o)); estado.ajenos = ajenos.length || undefined;
@@ -1089,14 +1105,14 @@ async function ronda0() { PUESTOS.length = 0;
     for (const p of ab) { const I = idx.get(p.coin); if (!I) continue;
       if (porIdentificar.has(p.coin)) { log("Una posición sin poder identificar (historial no disponible): no la toco esta hora."); continue; }   // v479
       if (ajenasPos[p.coin]) { const hoyA = new Date().toISOString().slice(0, 10), sinS = !oo.some((o) => o.coin === p.coin && esStop(o)); if (sinS) { estado.ajSinStop = { ...(estado.ajSinStop || {}), [p.coin]: hoyA }; } if (sinS && !(prev && prev.ajSinStop && prev.ajSinStop[p.coin] === hoyA)) await aviso(`⚠️ Hyperliquid: la posición de ${p.coin} que no ha abierto el bot está SIN stop. No la toco: revísala en app.hyperliquid.xyz.`); continue; }   // v477 · no es del bot: no se toca
-      const lado = +p.szi > 0 ? 1 : -1, ent = +p.entryPx, dist = pm[p.coin] && pm[p.coin].sl > 0 ? pm[p.coin].sl : STOP_EMERG, W = wantDe(p), want = W.want, esTrP = !!(pm[p.coin] && pm[p.coin].tr > 0), midP = +mids[p.coin] || 0;   /* #644 */
+      const lado = +p.szi > 0 ? 1 : -1, ent = +p.entryPx, dist = pm[p.coin] && pm[p.coin].sl > 0 ? pm[p.coin].sl : STOP_EMERG, W = wantDe(p), want = W.want, esTrP = !!(pm[p.coin] && pm[p.coin].tr > 0), midP = +(midsS && midsS[p.coin]) || +mids[p.coin] || 0;   /* #644 */
       if (W.cruzado) log("Trailing: el precio ya ha cruzado el nivel nuevo; no pongo un disparo imposible (se cierra a mercado en el repaso de cierres).");
       // v459 · el stop tiene que estar bien en TODO: precio, lado (vende si es largo, compra si es corto) y cantidad (cubre toda la posición)
       const sts = oo.filter((o) => o.coin === p.coin && esStop(o)), tam = Math.abs(+p.szi), ladoOk = (o) => (lado > 0 ? o.side === "A" : o.side === "B"), tamOk2 = (o) => { const z = +(o.sz ?? o.origSz), u = Math.pow(10, -(+I.szd || 0)); return z > 0 && Math.abs(z - tam) <= u / 2 + 1e-12; }   /* #588 · N-16 · igual a la posición, a la unidad mínima de esa cripto */   /* v1.0 · G9-1 · tampoco MAYOR que la posición (tras un cierre parcial, el stop se rehace del tamaño justo) */, soloCierra = (o) => o.reduceOnly === true;   // v466 · y tiene que ser «solo cerrar» (nunca puede abrir una posición al revés)   // v465 · sin lado o sin cantidad = NO verificado
       // v467 · se revisa la lista ENTERA de órdenes de esa cripto: se queda UN stop válido y todas las demás (malas o sobrantes) se cancelan y se comprueba.
       //   Válido = «Stop Market», «solo cerrar», lado y cantidad correctos y precio PROTECTOR: en el lado bueno de la entrada y donde dice su método
       //   (o, si la posición no tiene método conocido, a no más del −25 % de la entrada).
-      const tipoOk = (o) => o.isTrigger === true && o.orderType === "Stop Market", tp = +p.entryPx || 0, techo = esTrP && midP > 0 ? midP : tp, protege = (o) => { const x = +o.triggerPx; return x > 0 && tp > 0 && (lado > 0 ? x < techo && x >= tp * (1 - STOP_EMERG) * 0.999 : x > techo && x <= tp * (1 + STOP_EMERG) * 1.001); };   /* #644 · con trailing, el stop puede estar por encima de la entrada (asegura ganancia), nunca más allá del precio de ahora */
+      const tipoOk = (o) => o.isTrigger === true && o.orderType === "Stop Market", tp = +p.entryPx || 0, techo = esTrP && midP > 0 ? midP * (lado > 0 ? 1.003 : 0.997) : tp, protege = (o) => { const x = +o.triggerPx; return x > 0 && tp > 0 && (lado > 0 ? x < techo && x >= tp * (1 - STOP_EMERG) * 0.999 : x > techo && x <= tp * (1 + STOP_EMERG) * 1.001); };   /* #644 · con trailing, el stop puede estar por encima de la entrada (asegura ganancia), nunca más allá del precio de ahora (0,3 % de margen mid/mark) */
       const valido = (o) => tipoOk(o) && soloCierra(o) && ladoOk(o) && tamOk2(o) && protege(o) && (pm[p.coin] ? Math.abs(+o.triggerPx / want - 1) < 0.006 : true);
       const todas = oo.filter((o) => o.coin === p.coin && esStop(o) && esMio(o)), bueno = sts.find(valido);   // v468 · solo stops · v476 · y solo los del bot
       if (bueno) { if (esTrP) pm[p.coin].sp = +bueno.triggerPx; const sob = todas.filter((o) => o.oid !== bueno.oid).map((o) => ({ a: I.a, o: o.oid })); if (sob.length) { quitar.push(...sob); await exchange({ type: "cancel", cancels: sob }, PK).catch(() => {}); log(`Órdenes sobrantes o incorrectas canceladas en una posición: ${sob.length}.`); } continue; }
@@ -1209,7 +1225,8 @@ export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env(
       // #589 · H-04 · solo cuenta como quitado lo que YA NO está en la lista de Hyperliquid (antes se contaba sin mirar la respuesta)
       const oo2 = ordDe(await info({ type: "frontendOpenOrders", user: yo })), vivos = new Set(oo2.map((o) => o.oid)); cancel = cs.filter((c) => !vivos.has(c.o)).length; noQuit = cs.length - cancel;
       // #589 · H-02 · y se vuelve a mirar: si en esas criptos hay una posición SIN stop, se le pone el de emergencia en el acto
-      for (const p of await abiertas()) { const lado = +p.szi > 0 ? 1 : -1, I = idx.get(p.coin); if (!I || oo2.some((o) => vivos.has(o.oid) && o.coin === p.coin && stopCubre(o, p, I))) continue;
+      const midsC = await info({ type: "allMids" }).catch(() => ({}));
+      for (const p of await abiertas()) { const lado = +p.szi > 0 ? 1 : -1, I = idx.get(p.coin); if (!I || oo2.some((o) => vivos.has(o.oid) && o.coin === p.coin && stopCubre(o, p, I, +(midsC && midsC[p.coin]) || 0))) continue;
         let okS = false; try { okS = await ponStop(I.a, lado, +p.entryPx, Math.abs(+p.szi), I.szd, PK, STOP_EMERG); } catch (e) { okS = false; } if (okS) repuestos++;   // #590 · H-04 · solo cuenta si Hyperliquid lo confirma
         if (!okS) await aviso(`🚨 Hyperliquid: hay una posición en ${p.coin} SIN stop y no he podido ponérselo. Revísala ya en app.hyperliquid.xyz.`); } } } catch (e) { log("Cierre manual: no he podido comprobar los stops (" + String(e.message).slice(0, 60) + ")."); }
   // #590 · H-03/H-04 · lectura FINAL antes de decir «cerrado»: si algo de lo pedido vuelve a estar abierto (p. ej. una ronda lo abrió en ese instante),
@@ -1224,11 +1241,13 @@ export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env(
   if (quedan !== 0) process.exitCode = 1; return { cerradas: quedan < 0 ? null : quiso.length - quedan, quedan, noEstaba: noEstaba.length, cancel, noQuit, repuestos };   /* #587 · M-07: sin comprobar, no se cuenta como cerrada */
   } finally { if (mx.ok) await sueltaCerrojo(); } }
 // #590 · H-04 · un stop que de verdad CUBRE la posición: Stop Market, solo cerrar, lado, tamaño completo (a la unidad de la cripto) y precio protector
-export const stopCubre = (o, p, I) => !!(o && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.pow(10, -(+(I && I.szd) || 0)) / 2 + 1e-12 && stopProtege(o, p));
-// #589 · M-02 · el precio de disparo PROTEGE: positivo, del lado bueno de la entrada y no más lejos que el de emergencia (−25 %)
-export const stopProtege = (o, p) => { const x = +o.triggerPx, tp = +p.entryPx || 0, lado = +p.szi > 0 ? 1 : -1; return x > 0 && tp > 0 && (lado > 0 ? x < tp && x >= tp * (1 - STOP_EMERG) * 0.999 : x > tp && x <= tp * (1 + STOP_EMERG) * 1.001); };
-export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase(); const st = await info({ type: "clearinghouseState", user: yo }), ab = posDe(st).map((x) => x.position).filter((p) => +p.szi !== 0), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo }));
-  const stopBueno = (p) => (o) => o.coin === p.coin && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.abs(+p.szi) * 0.001 + 1e-12 && stopProtege(o, p);   // #588 · N-13 · misma vara que la ronda (#589 · M-02: también el precio)
+export const stopCubre = (o, p, I, mid = 0) => !!(o && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.pow(10, -(+(I && I.szd) || 0)) / 2 + 1e-12 && stopProtege(o, p, mid));
+// #589 · M-02 · el precio de disparo PROTEGE: positivo, del lado bueno de la entrada (o del precio actual si un trailing ya protege ganancias) y no más lejos que el de emergencia (−25 %)
+export const stopProtege = (o, p, mid = 0) => { const x = +o.triggerPx, tp = +p.entryPx || 0, lado = +p.szi > 0 ? 1 : -1;
+  const techo = +mid > 0 ? (lado > 0 ? Math.max(tp, +mid) : Math.min(tp, +mid)) : tp;
+  return x > 0 && tp > 0 && (lado > 0 ? x < techo && x >= tp * (1 - STOP_EMERG) * 0.999 : x > techo && x <= tp * (1 + STOP_EMERG) * 1.001); };
+export async function revisaStops() { const yo = env("HL_WALLET").toLowerCase(); const st = await info({ type: "clearinghouseState", user: yo }), ab = posDe(st).map((x) => x.position).filter((p) => +p.szi !== 0), oo = ordDe(await info({ type: "frontendOpenOrders", user: yo })), mids = await info({ type: "allMids" }).catch(() => ({}));
+  const stopBueno = (p) => (o) => o.coin === p.coin && o.isTrigger === true && o.orderType === "Stop Market" && o.reduceOnly === true && o.side === (+p.szi > 0 ? "A" : "B") && Math.abs(+(o.sz ?? o.origSz) - Math.abs(+p.szi)) <= Math.abs(+p.szi) * 0.001 + 1e-12 && stopProtege(o, p, +(mids && mids[p.coin]) || 0);   // #588 · N-13 · misma vara que la ronda (#589 · M-02: también el precio)
   const con = ab.filter((p) => oo.some(stopBueno(p))).length; log(`Revisión: ${ab.length} posiciones abiertas · ${con} con stop · ${oo.length} órdenes en total`);
   const trig = oo.filter((o) => o.isTrigger || /stop/i.test(o.orderType || "")); log(`Stops «solo cerrar» (reduceOnly): ${trig.filter((o) => o.reduceOnly === true).length} de ${trig.length} · campo presente en ${trig.filter((o) => "reduceOnly" in o).length} · tipo «Stop Market»: ${trig.filter((o) => o.isTrigger === true && o.orderType === "Stop Market").length}`);   // v466-v467
   // v458 · a qué distancia está cada stop (solo porcentajes, sin criptos ni importes)

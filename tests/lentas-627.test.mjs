@@ -14,8 +14,8 @@ const serie = (f) => { const C = new Float64Array(n), Hi = new Float64Array(n), 
 const forma = (i) => (i < 24 * 110 ? 100 * Math.exp(-0.0002 * i) * (1 + 0.02 * Math.sin(i / 50)) : 100 * Math.exp(-0.0002 * 24 * 110) * Math.exp(0.0015 * (i - 24 * 110)));
 
 test("laboratorio: las familias lentas van al FINAL (no mueven los índices de las demás) y señalan solo al cierre del día", () => {
-  const S = C2.senales({}), L = S.map((x, j) => (x.lenta ? j : -1)).filter((j) => j >= 0);
-  assert.equal(L.length, 6); assert.deepEqual(L, [S.length - 6, S.length - 5, S.length - 4, S.length - 3, S.length - 2, S.length - 1]);
+  const S = C2.senales({}), L = S.map((x, j) => (x.lenta ? j : -1)).filter((j) => j >= 0), D0 = S.findIndex((x) => x.diaria);
+  assert.ok(L.length >= 6 && D0 > 0); assert.ok(L.every((j) => j >= D0), "las lentas van tras las horarias (no mueven índices)");
   const d = serie(forma); for (const j of L) { const o = S[j].fn(d, T); for (let i = 0; i < n; i++) if (o[i]) assert.ok(C2.finDia(T, i), "solo a las 23 h UTC (cierre del día)"); }
   const med = S.find((x) => x.lenta && x.p.f === 20 && x.p.s === 50).fn(d, T); assert.ok([...med].some((x) => x === 1), "el giro al alza da un cruce");
 });

@@ -72,12 +72,12 @@ const igual = (A, B) => uTxt(A.u) === uTxt(B.u) && !!A.log === !!B.log, adim = (
 function uni(x) {
   if (typeof x === "number") return { u: {}, k: true }; if (!Array.isArray(x)) return null; const [op, a, b] = x;
   if (op === "s") return a in UNI ? { u: uDe(UNI[a]) } : null;
-  if (OP1W.includes(op)) { const A = uni(a); if (A == null) return null; return op === "cambio" || op === "z" ? { u: {} } : { u: { ...A.u }, log: A.log }; }
+  if (OP1W.includes(op)) { const A = uni(a); if (A == null) return null; if (A.log && op === "suma") return null; return op === "cambio" || op === "z" || (A.log && op === "desv") ? { u: {} } : { u: { ...A.u }, log: A.log }; }
   if (op === "rango" || op === "signo") return uni(a) == null ? null : { u: {} };
-  if (op === "abs" || op === "neg") return uni(a);
+  if (op === "abs" || op === "neg") { const A = uni(a); return A == null || A.log ? null : A; }
   if (op === "log") { const A = uni(a); return A == null || A.log ? null : adim(A) ? { u: {} } : { u: { ...A.u }, log: true }; }
   const A = uni(a), B = uni(b); if (A == null || B == null) return null;
-  if (op === "+" || op === "-") { if (igual(A, B)) return op === "-" && A.log ? { u: {} } : { ...A, k: A.k && B.k }; return adim(A) && adim(B) ? { u: {} } : null; }
+  if (op === "+" || op === "-") { if (igual(A, B)) { if (A.log) return op === "-" ? { u: {} } : null; return { ...A, k: A.k && B.k }; } return adim(A) && adim(B) ? { u: {} } : null; }
   if (op === "*") return comb(A, B, 1);
   if (op === "/") return comb(A, B, -1);
   if (op === "mayor" || op === "menor") return igual(A, B) || (adim(A) && adim(B)) ? { u: {} } : null;

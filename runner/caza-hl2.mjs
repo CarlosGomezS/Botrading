@@ -50,9 +50,9 @@ export function senales(D) {
   // #627 · 🐢 TENDENCIA LENTA EN VELAS DIARIAS (pedido del usuario tras la prueba de 3 años «motores»). Señal solo al CIERRE del día (vela de las
   //   23 h UTC ya cerrada). Estas familias llevan «lenta»: sus operaciones no cierran por reloj sino por TRAILING de k × ATR diario (mirado cada
   //   hora) o por GIRO (la señal contraria). Van al final para no mover los índices de las anteriores.
-  for (const [f, s2] of [[10, 50], [20, 50], [20, 100]]) S.push({ fam: "Tendencia lenta (medias diarias)", p: { f, s: s2 }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), a = smaD(Dd.c, f), b = smaD(Dd.c, s2);
+  for (const [f, s2] of [[10, 50], [20, 50], [20, 100]]) S.push({ fam: "Tendencia lenta (medias diarias)", p: { f, s: s2 }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), a = smaD(Dd.c, f), b = smaD(Dd.c, s2);
     for (let k = s2; k < Dd.c.length; k++) { const up = a[k] > b[k], up0 = a[k - 1] > b[k - 1]; if (!Number.isFinite(b[k - 1])) continue; if (up && !up0) o[Dd.i[k]] = 1; else if (!up && up0) o[Dd.i[k]] = -1; } return o; } });
-  for (const N of [20, 40, 55]) S.push({ fam: "Donchian lento (diario)", p: { N }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const N of [20, 40, 55]) S.push({ fam: "Donchian lento (diario)", p: { N }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let k = N; k < Dd.c.length; k++) { let hi = -1e18, lo = 1e18; for (let z = k - N; z < k; z++) { if (Dd.h[z] > hi) hi = Dd.h[z]; if (Dd.l[z] < lo) lo = Dd.l[z]; } if (Dd.c[k] > hi) o[Dd.i[k]] = 1; else if (Dd.c[k] < lo) o[Dd.i[k]] = -1; } return o; } });
   // #650 · 📚 FAMILIAS DE OPERACIONES LARGAS (de 1 día a 1 mes; propuesta externa revisada, 18/12/2026). Todas en velas DIARIAS: la señal solo sale
   //   al cierre del día (vela de las 23 h UTC) y usa días ya cerrados; la financiación, la de las 72 h ANTERIORES. Van al final (no mueven índices).
@@ -61,29 +61,30 @@ export function senales(D) {
   const finD = (d, i, h = 72) => { let f = 0, n = 0; for (let k = Math.max(0, i - h + 1); k <= i; k++) if (d.F && Number.isFinite(d.F[k])) { f += d.F[k]; n++; } return n ? f / n : 0; };
   const rsiD = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const x = C[i] - C[i - 1], up = Math.max(0, x), dn = Math.max(0, -x);
     if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } if (i >= n) o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };
-  for (const [n, k] of [[10, 3], [14, 4]]) S.push({ fam: "Supertrend lento (diario)", p: { n, k }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), L = Dd.c.length; let up = NaN, dn = NaN, dir = 0;
+  const addD = (fam, p, fn) => S.push({ fam, p, diaria: true, fn });
+  for (const [n, k] of [[10, 3], [14, 4]]) S.push({ fam: "Supertrend lento (diario)", p: { n, k }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), L = Dd.c.length; let up = NaN, dn = NaN, dir = 0;
     for (let j = n; j < L; j++) { let a = 0; for (let z = j - n + 1; z <= j; z++) a += Math.max(Dd.h[z] - Dd.l[z], Math.abs(Dd.h[z] - Dd.c[z - 1]), Math.abs(Dd.l[z] - Dd.c[z - 1])); a /= n; const m = (Dd.h[j] + Dd.l[j]) / 2, u = m + k * a, b = m - k * a;
       up = Number.isFinite(up) && Dd.c[j - 1] <= up ? Math.min(u, up) : u; dn = Number.isFinite(dn) && Dd.c[j - 1] >= dn ? Math.max(b, dn) : b; const d0 = dir; if (Dd.c[j] > up) dir = 1; else if (Dd.c[j] < dn) dir = -1; if (dir && dir !== d0 && d0) o[Dd.i[j]] = dir; } return o; } });
-  for (const L of [14, 30]) S.push({ fam: "Momento de serie temporal (diario)", p: { L }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const L of [14, 30]) S.push({ fam: "Momento de serie temporal (diario)", p: { L }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = L + 1; j < Dd.c.length; j++) { let s2 = 0; for (let z = j - L + 1; z <= j; z++) { const r = Math.log(Dd.c[z] / Dd.c[z - 1]); s2 += r * r; } const v = Math.sqrt(s2), r = Math.log(Dd.c[j] / Dd.c[j - L]); if (r > v) o[Dd.i[j]] = 1; else if (r < -v) o[Dd.i[j]] = -1; } return o; } });
-  S.push({ fam: "Ruptura del rango semanal", p: { N: 7 }, lenta: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  S.push({ fam: "Ruptura del rango semanal", p: { N: 7 }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = 7; j < Dd.c.length; j++) { let hi = -1e18, lo = 1e18; for (let z = j - 7; z < j; z++) { if (Dd.h[z] > hi) hi = Dd.h[z]; if (Dd.l[z] < lo) lo = Dd.l[z]; } if (Dd.c[j] > hi) o[Dd.i[j]] = 1; else if (Dd.c[j] < lo) o[Dd.i[j]] = -1; } return o; } });
   // a favor de la tendencia grande, compra un pánico corto (estilo Connors) y al revés
-  for (const [n, lo] of [[2, 10], [3, 15]]) add("RSI corto a favor de tendencia (diario)", { n, lo }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), m = smaD(Dd.c, 100), r = rsiD(Dd.c, n);
+  for (const [n, lo] of [[2, 10], [3, 15]]) addD("RSI corto a favor de tendencia (diario)", { n, lo }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), m = smaD(Dd.c, 100), r = rsiD(Dd.c, n);
     for (let j = 100; j < Dd.c.length; j++) { if (!Number.isFinite(m[j])) continue; if (Dd.c[j] > m[j] && r[j] < lo) o[Dd.i[j]] = 1; else if (Dd.c[j] < m[j] && r[j] > 100 - lo) o[Dd.i[j]] = -1; } return o; });
-  for (const [n, z] of [[20, 2.5], [30, 2.5]]) add("Sobreextensión diaria (z)", { n, z }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), m = smaD(Dd.c, n);
+  for (const [n, z] of [[20, 2.5], [30, 2.5]]) addD("Sobreextensión diaria (z)", { n, z }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), m = smaD(Dd.c, n);
     for (let j = n; j < Dd.c.length; j++) { let s2 = 0; for (let k = j - n + 1; k <= j; k++) s2 += (Dd.c[k] - m[j]) ** 2; const sd2 = Math.sqrt(s2 / n); if (!(sd2 > 0)) continue; const q = (Dd.c[j] - m[j]) / sd2; if (q > z) o[Dd.i[j]] = -1; else if (q < -z) o[Dd.i[j]] = 1; } return o; });
-  for (const [sube, dd] of [[0.4, 5], [0.6, 7]]) add("Pinchazo parabólico, corto", { sube, d: dd }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const [sube, dd] of [[0.4, 5], [0.6, 7]]) addD("Pinchazo parabólico, corto", { sube, d: dd }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = dd + 1; j < Dd.c.length; j++) if (Dd.c[j - 1] / Dd.c[j - 1 - dd] - 1 > sube && Dd.c[j] < Dd.c[j - 1]) o[Dd.i[j]] = -1; return o; });
   // financiación (lo propio de los perpetuos): contra la euforia/pánico cuando el precio gira, cortos atrapados en una ruptura, tendencia cobrando
-  for (const t of [0.00003, 0.00006]) add("Financiación extrema 72 h, contra (diario)", { t }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const t of [0.00003, 0.00006]) addD("Financiación extrema 72 h, contra (diario)", { t }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = 1; j < Dd.c.length; j++) { const f = finD(d, Dd.i[j]); if (f > t && Dd.c[j] < Dd.c[j - 1]) o[Dd.i[j]] = -1; else if (f < -t && Dd.c[j] > Dd.c[j - 1]) o[Dd.i[j]] = 1; } return o; });
-  for (const N of [14, 20]) add("Ruptura con financiación en contra (cortos atrapados)", { N }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const N of [14, 20]) addD("Ruptura con financiación en contra (cortos atrapados)", { N }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = N; j < Dd.c.length; j++) { let hi = -1e18, lo = 1e18; for (let z = j - N; z < j; z++) { if (Dd.h[z] > hi) hi = Dd.h[z]; if (Dd.l[z] < lo) lo = Dd.l[z]; } const f = finD(d, Dd.i[j]); if (Dd.c[j] > hi && f < 0) o[Dd.i[j]] = 1; else if (Dd.c[j] < lo && f > 0) o[Dd.i[j]] = -1; } return o; });
-  for (const L of [14, 30]) add("Tendencia cobrando financiación (carry)", { L }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
+  for (const L of [14, 30]) addD("Tendencia cobrando financiación (carry)", { L }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T);
     for (let j = L; j < Dd.c.length; j++) { const r = Dd.c[j] / Dd.c[j - L] - 1, f = finD(d, Dd.i[j]); if (r > 0 && f < 0) o[Dd.i[j]] = 1; else if (r < 0 && f > 0) o[Dd.i[j]] = -1; } return o; });
   // contra Bitcoin: la cripto se ha quedado muy atrás (o muy por delante) de BTC respecto a su media de n días → vuelve hacia ella
-  for (const [n, z] of [[20, 2], [30, 2.5]]) add("Ratio contra BTC estirado (diario)", { n, z }, (d, T, B) => { const o = new Int8Array(d.C.length); if (!B || d === B) return o; const Dd = diarias(d, T), Db = diarias(B, T), mb = new Map(Db.i.map((x, k) => [x, Db.c[k]])), R = Dd.i.map((x, k) => (mb.get(x) > 0 ? Dd.c[k] / mb.get(x) : NaN));
+  for (const [n, z] of [[20, 2], [30, 2.5]]) addD("Ratio contra BTC estirado (diario)", { n, z }, (d, T, B) => { const o = new Int8Array(d.C.length); if (!B || d === B) return o; const Dd = diarias(d, T), Db = diarias(B, T), mb = new Map(Db.i.map((x, k) => [x, Db.c[k]])), R = Dd.i.map((x, k) => (mb.get(x) > 0 ? Dd.c[k] / mb.get(x) : NaN));
     for (let j = n; j < R.length; j++) { let s1 = 0, s2 = 0, c = 0; for (let k = j - n + 1; k <= j; k++) if (Number.isFinite(R[k])) { s1 += R[k]; s2 += R[k] * R[k]; c++; } if (c < n * 0.8 || !Number.isFinite(R[j])) continue; const m = s1 / c, v = Math.sqrt(Math.max(0, s2 / c - m * m)); if (!(v > 0)) continue; const q = (R[j] - m) / v; if (q < -z) o[Dd.i[j]] = 1; else if (q > z) o[Dd.i[j]] = -1; } return o; });
   return S;
 }
@@ -105,7 +106,7 @@ export const TRS = [2, 3, 4];
 export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d, T, i0), p0 = d.C[i0]; if (!(atr0 > 0) || !(p0 > 0)) return Math.min(fin, i0 + 168);
   const dist = k * atr0 * p0; let ext = p0; for (let j = i0 + 1; j <= fin; j++) { const px = d.C[j]; if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px);
     if (dir > 0 ? px < ext - dist : px > ext + dist) return j; if (sig && sig[j] === -dir) return j; } return fin; }
-export const FILTROS = { "sin filtro": () => true, "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === X.btcUp[i], "a favor de la propia cripto (media 100 h)": (dir, i, X, c) => (dir > 0) === X.up[c][i], "solo con poca volatilidad": (dir, i, X, c) => X.vol[c][i] <= medEn(X.volMed[c], i), "solo con mucha volatilidad": (dir, i, X, c) => X.vol[c][i] > medEn(X.volMed[c], i) , "a favor de BTC (media de 100 días)": (dir, i, X) => !X.btcUp100 || (dir > 0) === !!X.btcUp100[i] };
+export const FILTROS = { "sin filtro": () => true, "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === !!X.btcUp[i], "a favor de la propia cripto (media 100 h)": (dir, i, X, c) => (dir > 0) === !!X.up[c][i], "solo con poca volatilidad": (dir, i, X, c) => X.vol[c][i] <= medEn(X.volMed[c], i), "solo con mucha volatilidad": (dir, i, X, c) => X.vol[c][i] > medEn(X.volMed[c], i) , "a favor de BTC (media de 100 días)": (dir, i, X) => !X.btcUp100 || (dir > 0) === !!X.btcUp100[i] };
 // v1.0 · G5-1.5 · la volatilidad «normal» de cada momento = mediana de las 1.200 horas ANTERIORES (se recalcula cada 24 h). La misma cuenta en el
 //   laboratorio y en el real (antes: el laboratorio usaba casi un año, futuro incluido para las horas tempranas, y el real 50 días).
 export const VOL_VENT = 1200;

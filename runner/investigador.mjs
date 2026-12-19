@@ -520,5 +520,5 @@ async function guarda(mem) {
   throw new Error("No he podido guardar la memoria del investigador");
 }
 if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
-  if (nuevasAprobadas.length) { try { const { tg } = await import("./avisos.mjs"); await tg(`🧠 El investigador ha inventado un método que APRUEBA el examen:\n${nuevasAprobadas.map((x) => "• " + (x.eq ? `👥 equipo de ${x.eq.length} inventos` : F.describe(x.r))).join("\n")}\nPasa 21 días en pruebas antes de poder usarse.`); } catch (e) {} } })
+  if (nuevasAprobadas.length) { try { const { tg } = await import("./avisos.mjs"); await tg(`🧠 El investigador ha inventado un método que APRUEBA el examen:\n${nuevasAprobadas.map((x) => "• " + (x.eq ? `👥 equipo de ${x.eq.length} inventos` : F.describe(x.r))).join("\n")}\nPasa su cuarentena en pruebas (30 días; 60 si es lento) antes de poder usarse.`); } catch (e) {} } })
   .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });
