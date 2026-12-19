@@ -774,6 +774,19 @@ async function guarda(mem) {
   for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); log("🧠 Memoria del investigador guardada."); return; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
   throw new Error("No he podido guardar la memoria del investigador");
 }
+// #654 · 🔔 texto de aviso por Telegram cuando un invento del investigador entra al podio (clásico o trailing)
+export function textoAvisoPodioInv(nuevasAprobadas) {
+  if (!Array.isArray(nuevasAprobadas) || !nuevasAprobadas.length) return null;
+  const esTr = (x) => !!(x && ((x.r && +x.r.tr > 0) || (Array.isArray(x.eq) && x.eq.some((y) => y && y.r && +y.r.tr > 0))));
+  const esLento = (x) => esTr(x) || !!(x && x.r && ((x.r.rot && +x.r.rot.cada >= 48) || (F.HS[x.r.h] || 0) >= 48));
+  const lineas = nuevasAprobadas.map((x) => {
+    const podio = esTr(x) ? "🐢 Podio trailing" : "🏆 Podio clásico";
+    const nom = x.eq ? `👥 equipo de ${x.eq.length} inventos` : F.describe(x.r);
+    const dmin = esLento(x) ? 60 : 30;
+    return `• [${podio}] ${nom} (🧊 cuarentena: ${dmin} días)`;
+  });
+  return `🧠 El investigador ha metido un método NUEVO en el podio:\n${lineas.join("\n")}\nEmpieza su cuarentena en pruebas (30 días rápidos · 60 lentos/trailing) y necesita t ≥ 3 para pasar a dinero real.`;
+}
 if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
-  if (nuevasAprobadas.length) { try { const { tg } = await import("./avisos.mjs"); await tg(`🧠 El investigador ha inventado un método que APRUEBA el examen:\n${nuevasAprobadas.map((x) => "• " + (x.eq ? `👥 equipo de ${x.eq.length} inventos` : F.describe(x.r))).join("\n")}\nPasa su cuarentena en pruebas (30 días; 60 si es lento) antes de poder usarse.`); } catch (e) {} } })
+  const msg = textoAvisoPodioInv(nuevasAprobadas); if (msg) { try { const { tg } = await import("./avisos.mjs"); await tg(msg); } catch (e) {} } })
   .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });

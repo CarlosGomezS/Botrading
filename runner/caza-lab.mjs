@@ -135,6 +135,22 @@ export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) ||
 // #633 · un «casi» que en su cartera ficticia ya lleva ≥ 10 operaciones y pierde, va al final de la lista (orden estable para el resto)
 // #636 · ¿sale por trailing? (un equipo, si alguno de sus miembros lo hace)
 export const esTr = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
+// #654 · 🔔 texto de aviso por Telegram cuando un método NUEVO entra en el podio clásico o en el podio de trailing
+export function avisoEntradaPodio(M0, out) {
+  const num = (v, d = 1) => (Number.isFinite(+v) ? (+v).toFixed(d).replace(".", ",") : "?");
+  const bloques = [];
+  for (const [campo, tit] of [["podio", "🏆 Podio clásico (laboratorio)"], ["podioTr", "🐢 Podio trailing (laboratorio)"]]) {
+    const ant = new Set(((M0 && M0[campo]) || []).map((x) => x && x.k).filter(Boolean));
+    const nuevos = ((out && out[campo]) || []).map((x, i) => ({ x, i })).filter(({ x }) => x && x.k && !ant.has(x.k));
+    for (const { x, i } of nuevos) {
+      const b = x.b || {}, dmin = (x.cuar && +x.cuar.dmin) || (esTr(x.g) ? 60 : 30), dias = x.cuar && Number.isFinite(+x.cuar.dias) ? Math.floor(+x.cuar.dias) : 0;
+      const cuarTxt = x.cuar && x.cuar.ok ? "✅ Cuarentena superada" : `🧊 Cuarentena: día ${dias} de ${dmin}`;
+      bloques.push(`${tit}: nuevo método en el puesto ${i + 1}.º\n${x.n}\nÚltimos 6 meses: ${num(b.ret * 100)} % · ${num(b.opsDia)} op/día · caída máx. ${num(Math.abs(+b.dd || 0) * 100)} % · ${cuarTxt}`);
+    }
+  }
+  if (!bloques.length) return null;
+  return bloques.join("\n\n") + "\n\nEmpieza en cuarentena con dinero ficticio (30 días rápidos · 60 lentos/trailing). Solo podrá pasar a dinero real si supera su cuarentena y cumple los criterios de producción (t ≥ 3).";
+}
 export const malP = (x) => (x && x.papel && x.papel.n >= 10 && x.papel.ret < 0 ? 1 : 0);
 export function cuarPasa(dias, z, min, ddMax, dMin = CUAR_DIAS) { return !!(z && dias >= dMin && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }
 // v478 · la caída de la cuarentena se mide también HORA A HORA (con lo abierto valorado a precio de cada hora), igual que en los exámenes:
@@ -407,11 +423,11 @@ export async function lab(log = console.log) {
     mem.papelT0 = podaT0(T0hist, ahoraMs, 500);
     mem.papel = P; const L = Object.values(P), act = L.filter((p) => p.n > 0); log(`💶 Carteras ficticias de 1.000 €: ${L.length} métodos · ${act.length} ya han operado · ${act.filter((p) => p.ret > 0).length} ganan`); }
   const out = { v: 1, limpio466: 1, motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
-  log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
-  // v364 · 🔔 Telegram solo cuando un método ENTRA en el podio
-  try { const ant = new Set((M0.podio || []).map((x) => x.k)), nuevos = out.podio.map((x, i) => ({ x, i })).filter(({ x }) => !ant.has(x.k));
-    if (nuevos.length) { const AV = await import("./avisos.mjs"); await AV.tg(nuevos.map(({ x, i }) => `🏆 Laboratorio de cripto (muchas operaciones): nuevo método en el podio, puesto ${i + 1}.º\n${x.n}\nEn los últimos 6 meses: ${(x.b.ret * 100).toFixed(1).replace(".", ",")} % · ${x.b.opsDia.toFixed(1).replace(".", ",")} operaciones al día · caída máxima ${(x.b.dd * 100).toFixed(1).replace(".", ",")} %`).join("\n\n") + "\n\nSi es el n.º 1 y ninguno ha pasado todavía la cuarentena, el bot opera con él (provisional), salvo que alguna estrategia tenga aprobación demostrada por el examen nuevo (esas van primero)."); } } catch (e) { log("aviso del podio no enviado"); }
+  log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio clásico ${out.podio.length} · en el podio trailing ${out.podioTr.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
+  // v364/#654 · 🔔 Telegram cuando un método nuevo ENTRA en cualquiera de los dos podios (clásico o trailing)
+  try { const msgPodio = avisoEntradaPodio(M0, out); if (msgPodio) { const AV = await import("./avisos.mjs"); await AV.tg(msgPodio); } } catch (e) { log("aviso del podio no enviado"); }
   out.podio.forEach((x, i) => log(`  🏆 ${i + 1}.º ${x.cuar ? (x.cuar.provisional ? "[provisional: en uso hasta que otro pase la cuarentena] " : x.cuar.exento ? "[en uso, exento] " : x.cuar.ok ? "[listo para real] " : `[cuarentena día ${Math.floor(x.cuar.dias)} de ${+x.cuar.dmin || CUAR_DIAS}, ${x.cuar.n} op.] `) : ""}${x.n} · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % (${x.b.opsDia.toFixed(1)} op/día, caída ${(x.b.dd * 100).toFixed(1)} %) · en el podio desde ${x.desde}`));
+  out.podioTr.forEach((x, i) => log(`  🐢 ${i + 1}.º ${x.cuar ? (x.cuar.ok ? "[listo para real] " : `[cuarentena día ${Math.floor(x.cuar.dias)} de ${+x.cuar.dmin || 60}, ${x.cuar.n} op.] `) : ""}${x.n} · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % (${x.b.opsDia.toFixed(1)} op/día, caída ${(x.b.dd * 100).toFixed(1)} %) · en el podio trailing desde ${x.desde}`));
   mem.casi.slice(0, 3).forEach((x) => log(`  🟡 casi: ${x.n} · historia completa ${(x.a.ret * 100).toFixed(1)} % · últimos 6 meses ${(x.b.ret * 100).toFixed(1)} % · gana en ${x.t ? Math.round(x.t.g * 100) : "?"} % de los tramos`));
   out.analisis = ANALISIS; out.informe = INFORME;   /* #570 · fase 1 (informativo) */
   Object.defineProperty(out, "__registro", { value: { t: new Date().toISOString(), id: String(mem.rondas), origen: "laboratorio", versiones: versiones({ procedimiento: QN.VERSION_PROC, datos: huellaDatos({ T, M, U }), umbrales: { OOS_N, OOS_T, IS_T, CUAR_DIAS, CUAR_PF }, semilla: +env("CAZA_SEMILLA") || Math.floor(RONDA0 / 36e5), corte: new Date(T[CORTE_OCULTO]).toISOString() }), filas: FILAS, analisis: ANALISIS, informe: INFORME }, enumerable: false });
