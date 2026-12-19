@@ -27,6 +27,6 @@ test("🚦 con Bitcoin en alcista fuerte el bot NO abre cortos (los largos sí) 
 
 test("📈 el investigador busca también LARGOS: la mitad de la evolución parte de los mejores largos y la IA propone al menos 4", async () => {
   const INV = await import("../runner/investigador.mjs"); assert.equal(INV.MITAD_LARGOS, 0.5);
-  const s = leer("runner/investigador.mjs"); assert.match(s, /if \(r\.dir > 0 && z && Number\.isFinite\(\+z\.t\)\) \{ largos\.push\(it\)/); assert.match(s, /deL = largos\.length > 0 && rnd\(\) < MITAD_LARGOS/);
-  assert.match(INV.promptIA(INV.nuevaMemoria(), [], "x"), /AL MENOS 4 LARGAS/);
+  const s = leer("runner/investigador.mjs"); assert.match(s, /if \(\(?r\.dir > 0(?:\s*\|\|\s*\(r\.rot && r\.rot\.modo !== "corto"\))?\)? && z && Number\.isFinite\(\+z\.t\)\) \{ largos\.push\(it\)/); assert.match(s, /deL = (?:\!deNicho && )?largos\.length > 0 && rnd\(\) < MITAD_LARGOS/);
+  assert.match(INV.promptIA(INV.nuevaMemoria(), [], "x"), /al menos [45] LARGAS/i);
 });

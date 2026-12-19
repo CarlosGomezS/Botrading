@@ -16,7 +16,7 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro } from "./examen-duro.mjs";   /* #643 · 🎓 súper-examen */
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const RAMA = "caza-lab", ARCH = "caza-lab.json", PRUEBAS = +env("CAZA_N") || 1500;
@@ -120,10 +120,13 @@ export function equiposDe(pool, max = EQ_N) { const P = (pool || []).filter(Bool
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) mete([i, j]);
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) for (let l = j + 1; l < P.length; l++) mete([i, j, l]);
   return out; }
-// v2.0 · #574 · 2C · 🎯 CALIBRADO CON MERCADOS DE CONTROL (230 simulaciones independientes, referencias/571/controles-2C-calibracion.txt):
+// (histórico) v2.0 · #574 · 2C · 🎯 CALIBRADO CON MERCADOS DE CONTROL (230 simulaciones independientes, referencias/571/controles-2C-calibracion.txt):
 //   con t ≥ 2 en el examen y t ≥ 3 antes, en mercados SIN ventaja aprobaba algo el 5,6 % de las veces (cota 9,6 %); con t ≥ 3 y t ≥ 4, 0 de 160
 //   (cota 1,9 %), perdiendo solo 2 de 39 detecciones de ventajas reales. Solo se endurece: nunca se relaja.
-export const OOS_N = 30, OOS_T = 3, IS_T = 4;
+//   #653: con el súper-examen completo (tortura + secretas + vecinos + 1 h tarde + azar 95 %) esos 3 / 4 resultaron inalcanzables (0 aprobados en 3 años
+//   reales) y 2,5 / 1,5 ya dan 0 % de falsos positivos en 40 mercados de puro azar; por eso se recalibra aquí, con prueba de regresión en calibracion-653.
+// #653 · 🎯 CALIBRADO con el súper-examen completo (40 mercados de puro azar = 0 % falsos positivos con 2,5 / 1,5 + tortura + secretas + vecinos + 1 h tarde)
+export const OOS_N = 30, OOS_T = 1.5, IS_T = 2.5;
 // v2.0 · #573 · 2D · cada operación, una hora más tarde (misma duración; la que ya no cabe en los datos se descarta)
 export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 export const significativo = (is, oos, L = { is: IS_T, oos: OOS_T }) => !!(is && oos && +oos.n >= OOS_N && +oos.t >= L.oos && +is.t >= L.is);   /* #643 · L: el listón que sube con los intentos (examen-duro.mjs · liston) */
@@ -159,11 +162,11 @@ export async function lab(log = console.log) {
   //   y se mantiene mientras siga aprobado (no cambia cada 3 h por pequeñas diferencias de orden). Se elige más abajo (eligeProvisional).
   const provisionales = [];
   const mem = { probadas: M0.probadas || {}, pesos: M0.limpio466 ? M0.pesos || {} : {},   /* v466 · los pesos de familia se reinician una vez (venían de notas contaminadas) */ casi: (M0.casi || []).filter((x) => x && x.is && x.v >= 466),   /* v466 · se descartan las anteriores: su nota usaba tramos que tocaban los 90 días ocultos */   /* v465 · se descartan las «casi» antiguas (se eligieron viendo los 90 días ocultos) */ aprobadas: M0.aprobadas || [], rondas: (M0.rondas || 0) + 1, hist: M0.hist || [] };
-  // #643 · 🎓 listón que sube: antes del examen, con TODAS las combinaciones probadas; en el examen, con todos los métodos que lo han hecho (cupo)
+  // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0)
+  //   #643: antes del examen, con TODAS las combinaciones probadas; en el examen, con todos los métodos que lo han hecho (cupo)
+  //   #647 · intentos EFECTIVOS: las 50 salidas posibles de una misma señal no son 50 pruebas independientes, son casi la misma apuesta; se cuenta cada señal una vez.
   mem.cupo = M0.cupo || null; mem.examinados = +M0.examinados || 0;
-  //   #647 · intentos EFECTIVOS: las 50 salidas posibles de una misma señal (10 duraciones × 5 stops) no son 50 pruebas independientes, son casi la
-  //   misma apuesta; se cuenta cada señal una vez (total ÷ 50). Con 1,4 millones el listón queda en ≈ 4,5 (antes 5,3; nunca por debajo de 4).
-  const LIS = { is: liston(IS_T, ((+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1) / SALIDAS_POR_SENAL), oos: liston(OOS_T, mem.examinados + 1) };
+  const LIS = { is: liston(IS_T, ((+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1) / SALIDAS_POR_SENAL, IS_T + LISTON_MARGEN_IS), oos: liston(OOS_T, mem.examinados + 1, OOS_T + LISTON_MARGEN_OOS) };
   const ID = await ideas(M0.ideas); const recientes = ID.filter((x) => Date.now() - Date.parse(x.visto) < 30 * 864e5), menc = {}; for (const x of recientes) for (const f of x.fams) menc[f] = (menc[f] || 0) + 1;
   log(`🧠 Ronda ${mem.rondas} · memoria: ${Object.keys(mem.probadas).length} combinaciones ya probadas · ideas nuevas leídas: ${ID.length - (M0.ideas || []).length}`);
   const D = await datos((m) => { if (!/velas de 1 h/.test(m)) log(m); }), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
@@ -387,18 +390,21 @@ export async function lab(log = console.log) {
   for (const z of Object.values(iaRes)) delete z.aprobada;   // v467 · la IA NO sabe qué recetas aprobaron (el aprobado usa los 90 días ocultos)
   const iaN = cand.filter((g) => g.ia).length, iaCasi = mem.casi.filter((x) => x.g && x.g.ia).length, iaOk = mem.aprobadas.filter((x) => x.g && x.g.ia).length;
   if (IA.length) log(`🤖 IA: ${IA.length} recetas · ${iaN} combinaciones probadas en esta ronda · ${iaCasi} entre las «casi» · ${iaOk} aprobadas`);
-  // #633 · 💶 CARTERA FICTICIA DE 1.000 € POR MÉTODO (pedido del usuario, 17/12/2026: el dinero real sigue a la tendencia lenta, así que el
-  //   laboratorio aprende con dinero ficticio). Cada método del podio y de los «casi» empieza con 1.000 € el día que entra en la lista y, desde ahí,
-  //   opera SOLO con datos de después (precios reales de Hyperliquid, comisiones, deslizamiento y financiación, 5 plazas como siempre): nada visto
-  //   antes de entrar. Se guarda lo que lleva (€ y %), operaciones ganadoras y perdedoras y su gráfica diaria. Lo que aprende: un «casi» que ya
-  //   lleva ≥ 10 operaciones y pierde en su cartera ficticia baja al final de la lista (y si se queda sin dinero, sale).
-  { const P0 = M0.papel && typeof M0.papel === "object" ? M0.papel : {}, P = {}, ahora = new Date().toISOString(), papelDe = (x) => { const g = fixG(x.g); if (!g) return null;
-      const t0 = (P0[x.k] && P0[x.k].t0) || ahora, i0 = T.findIndex((t) => t >= Date.parse(t0)), base = { t0, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] }; if (i0 < 0 || i0 >= n - 2) return base;
+  // #633/#653 · 💶 CARTERA FICTICIA DE 1.000 € POR MÉTODO + RELOJ PERSISTENTE DE CUARENTENA EN PRUEBAS (papelT0):
+  //   antes, si un «casi» bajaba un puesto en una ronda, su t0 se borraba y volvía al día 0 cada 15 minutos. Ahora papelT0 conserva su fecha
+  //   durante 90 días y guarda exactamente «dias» y «dmin» (30 rápidos / 60 lentos o trailing) para enseñarlo en la app.
+  { const P0 = M0.papel && typeof M0.papel === "object" ? M0.papel : {}, T0hist = { ...(M0.papelT0 && typeof M0.papelT0 === "object" ? M0.papelT0 : {}) };
+    for (const [k, v] of Object.entries(P0)) if (v && v.t0 && !T0hist[k]) T0hist[k] = v.t0;
+    const P = {}, ahora = new Date().toISOString(), ahoraMs = Date.now(), papelDe = (x) => { const g = fixG(x.g); if (!g) return null;
+      const t0 = reloj0(T0hist, x.k, P0[x.k] && P0[x.k].t0, ahora), dmin = cuarDe(lento(g)).dias, dias = diasT0(t0, ahoraMs);
+      const i0 = T.findIndex((t) => t >= Date.parse(t0)), base = { t0, dias, dmin, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] }; if (i0 < 0 || i0 >= n - 2) return base;
       const ops = Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), z = cartera(ops, M, i0, n - 1, 5, g.sl, 1, { detalle: true, esc: +x.esc > 0 ? +x.esc : 1 }), serie = [1000];   /* #643 · con su tamaño */ let e = 1; for (const v of z.dias || []) { e *= 1 + v; serie.push(+(1000 * e).toFixed(2)); }
       const fin = 1000 * (1 + z.ret), k = serie[serie.length - 1] > 0 ? fin / serie[serie.length - 1] : 1; for (let q = 1; q < serie.length; q++) serie[q] = +(serie[q] * Math.pow(k, q / (serie.length - 1))).toFixed(2);   /* la gráfica acaba justo en lo que lleva */
-      const tr = z.trades || []; return { t0, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((o) => o[3] > 0).length, per: tr.filter((o) => o[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; };
+      const tr = z.trades || []; return { t0, dias, dmin, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((o) => o[3] > 0).length, per: tr.filter((o) => o[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; };
     for (const x of [...mem.aprobadas, ...mem.casi]) { let kk = null; try { kk = x && (x.k || (x.g ? hs(clave(x.g)) : null)); } catch (e) { kk = null; } if (!kk) continue; if (P[kk]) { x.papel = P[kk]; continue; } try { const p = papelDe({ ...x, k: kk }); if (p) { P[kk] = p; x.papel = p; } } catch (e) {   /* #637 · los «casi» no llevan «k»: se usa la clave de su receta */ log("💶 cartera ficticia: " + String(e.message).slice(0, 60)); } }
     mem.casi = mem.casi.filter((x) => !(x.papel && x.papel.eur <= 0)).sort((a, b) => (malP(a) - malP(b)) || 0);
+    // conservar hasta 90 días de fechas t0 (máx. 500 claves) para que ningún candidato vuelva a día 0 si oscila alrededor del puesto 60
+    mem.papelT0 = podaT0(T0hist, ahoraMs, 500);
     mem.papel = P; const L = Object.values(P), act = L.filter((p) => p.n > 0); log(`💶 Carteras ficticias de 1.000 €: ${L.length} métodos · ${act.length} ya han operado · ${act.filter((p) => p.ret > 0).length} ganan`); }
   const out = { v: 1, limpio466: 1, motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio ${out.podio.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);

@@ -10,13 +10,18 @@
 //   Filtro 5 · cuarentena según su ritmo: rápidos 30 días y ≥ 25 operaciones; lentos o con trailing 60 días y ≥ 12.
 export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.1, CONC_MAX = 0.35, VEC_MIN = 0.7, CUPO_SEMANA = 3;
 export const CUAR_RAPIDO = { dias: 30, n: 25 }, CUAR_LENTO = { dias: 60, n: 12 };
+export const LISTON_MARGEN_IS = 0.7, LISTON_MARGEN_OOS = 0.5;
+// #653 · reloj de cuarentena PERSISTENTE: la fecha de entrada (t0) de un candidato se guarda aparte (papelT0) y no se borra aunque salga de la lista de 60 y vuelva a entrar
+export const reloj0 = (hist, k, previo, ahoraISO) => { const t0 = hist[k] || previo || ahoraISO; hist[k] = t0; return t0; };
+export const diasT0 = (t0, ahoraMs) => Math.max(0, Math.floor((ahoraMs - Date.parse(t0)) / 864e5));
+export const podaT0 = (hist, ahoraMs, max = 500, dias = 90) => Object.fromEntries(Object.entries(hist).filter(([, t]) => Date.parse(t) >= ahoraMs - dias * 864e5).sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, max));
 const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 // cripto secreta: fija para siempre (sale de su nombre, no de la fecha), así ninguna ronda la ve nunca antes del examen
 export const secreta = (c) => c !== "BTC" && c !== "ETH" && fnv("cripto-secreta|" + String(c)) % 4 === 0;
 export const separa = (ops) => { const vis = [], sec = []; for (const o of ops) (secreta(o[1]) ? sec : vis).push(o); return { vis, sec }; };
 export const tramos3 = (i0, i1) => { const L = Math.floor((i1 - i0) / 3); return [[i0, i0 + L], [i0 + L, i0 + 2 * L], [i0 + 2 * L, i1]]; };
-// listón: con N intentos, el mejor de N al azar suele llegar a una t de √(2·ln N); nunca por debajo del listón de siempre
-export const liston = (base, N) => +Math.max(base, Math.sqrt(2 * Math.log(Math.max(1, +N || 1)))).toFixed(3);
+// #653 · listón: sube con los intentos √(2·ln N) (nunca por debajo de base), con tope por defecto coherente (OOS < 2 → +0,5 = 2,0 · IS ≥ 2 → +0,7 = 3,2)
+export const liston = (base, N, tope = base + (base < 2 ? LISTON_MARGEN_OOS : LISTON_MARGEN_IS)) => +Math.min(tope, Math.max(base, Math.sqrt(2 * Math.log(Math.max(1, +N || 1))))).toFixed(3);
 export const calmar = (ret, dd, dias) => { const an = Math.pow(Math.max(0.0001, 1 + (+ret || 0)), 365 / Math.max(30, +dias || 30)) - 1; return +(an / Math.max(0.05, Math.abs(+dd || 0))).toFixed(4); };
 const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 // tamaño: el mayor de 100/75/50 % con el que la caída hora a hora del entrenamiento no pasa del 30 % (null = ni con la mitad)
@@ -30,7 +35,8 @@ export function duro(ops, M, i0, cut, { plazas = 5, sl = 0, lento = false, f }) 
   const porC = {}; for (const t of tr) porC[t[1]] = (porC[t[1]] || 0) + t[3];
   const top2 = Object.entries(porC).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c);
   const kOps = lento ? 2 : Math.max(1, Math.ceil(tr.length * 0.05)), mejores = new Set(tr.slice().sort((a, b) => b[3] - a[3]).slice(0, kOps).map((t) => t[0] + "|" + t[1]));
-  const pos = tr.reduce((a, t) => a + t[3], 0), conc = pos > 0 ? Math.max(0, ...tr.map((t) => t[3])) / pos : 1;
+  // #653 · concentración medida sobre el beneficio BRUTO positivo (antes dividía por la suma neta ganancias−pérdidas y mataba tendencias válidas)
+  const pos = tr.reduce((a, t) => a + (t[3] > 0 ? t[3] : 0), 0), conc = pos > 0 ? Math.max(0, ...tr.map((t) => t[3])) / pos : 1;
   const t2 = { base: +(+base.ret).toFixed(4), tarde: +(+C(retrasa(ops, 1), i0, cut, 2, esc).ret).toFixed(4), sinCriptos: +(+C(ops.filter((o) => !top2.includes(o[1])), i0, cut, 2, esc).ret).toFixed(4),
     sinMejores: +(+C(ops.filter((o) => !mejores.has(o[0] + "|" + o[1])), i0, cut, 2, esc).ret).toFixed(4), quitadas: kOps, conc: +conc.toFixed(3) };
   const ok2 = t2.base > 0 && t2.tarde > 0 && t2.sinCriptos > 0 && t2.sinMejores > 0 && (!lento || conc <= CONC_MAX);

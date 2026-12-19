@@ -33,7 +33,7 @@ test("a los 30 días (o al devolverlo) vuelve, y desde entonces solo cuentan sus
 });
 
 test("metodo(): salta el apartado y usa el siguiente aprobado del podio; si no queda ninguno, no abre", async () => {
-  const ap = (k) => ({ k, n: "Aprobado " + k, g: { h: 72, sl: 0 }, cuar: { ok: true } }), L = { aprobadas: [ap("m1"), ap("m2")], criptos: ["BTC"] };
+  const ap = (k) => ({ k, n: "Aprobado " + k, g: { h: 72, sl: 0 }, cuar: { ok: true }, o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } }), L = { aprobadas: [ap("m1"), ap("m2")], criptos: ["BTC"] };
   const f0 = HL.deps.fetch; HL.deps.fetch = async (u) => { const j = (o, s = 200) => ({ ok: s === 200, status: s, json: async () => o }); u = String(u);
     if (u.includes("/aprobaciones/")) return j({}, 404); if (u.includes("/caza-lab/")) return j(L); return j({}, 404); };
   try { assert.equal((await silencio(() => HL.metodoParaPruebas(1, false, [], null, null, null, new Set()))).x.k, "m1");

@@ -15,7 +15,7 @@ import { createHmac } from "node:crypto";
 import { senales, FILTROS, ema, atr, medianaMovil, atrDiario } from "./caza-hl2.mjs";
 import { pesoDe, desdeCache, aCache, cacheValida } from "./caza-hl.mjs";
 import * as FX from "./formula.mjs";
-import { validaAprobaciones, PROTOCOLO as PROTOCOLO_EXAMEN } from "./examen.mjs";   /* #571 · 2A · decisión 1A */
+import { validaAprobaciones, CRITERIOS as CRITERIOS_EXAMEN, PROTOCOLO as PROTOCOLO_EXAMEN } from "./examen.mjs";   /* #571 · 2A · decisión 1A · #653 */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const INFO = "https://api.hyperliquid.xyz/info", EXCH = "https://api.hyperliquid.xyz/exchange", H = 3600e3, VELAS = 1200, VELAS_LARGO = 2640, MIN_ORDEN = 11, SLIP = 0.02, SLIP_ABRE = 0.005;   // v459 · al ABRIR solo se acepta un 0,5 % peor que el precio (si se ha disparado, no entra); al CERRAR, 2 % para asegurar el cierre
 const RAMA = "hl-real", ARCH = "hl-real.json";
@@ -267,6 +267,23 @@ export function exposicionPendiente(oo, mids = {}) { let v = 0, ok = Array.isArr
     if (!(Number.isFinite(x) && px > 0)) { ok = false; continue; } v += x; }
   return { v, ok }; }
 export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? aprobadas : [], R = A.filter(cuarentenaOk); return R.length ? R : A.filter((z) => z && z.cuar && typeof z.cuar === "object" && z.cuar.provisional === true && z.cuar.exento === true).slice(0, 1); }
+// #653 · puerta de producción: ningún candidato alternativo de caza-lab.json o investigador.json puede operar dinero real
+//   sin cumplir directamente CRITERIOS de examen.mjs (t ≥ 3, n ≥ 30, pf ≥ 1, ret > 0, caída < 30 %, costes dobles > 0),
+//   aunque aprobaciones.json esté vacío y aunque el laboratorio o el investigador usen umbrales distintos.
+export function cumpleProduccion(x, C = CRITERIOS_EXAMEN) {
+  if (!x || typeof x !== "object") return false;
+  const o = x.o && typeof x.o === "object" ? x.o : x.ex && x.ex.oc && typeof x.ex.oc === "object" ? x.ex.oc : null;
+  if (!o) return false;
+  const n = +o.n, t = +o.t, pf = +o.pf, ret = +o.ret;
+  const dd = Math.abs(+(o.dd ?? (x.is && x.is.dd) ?? (x.ex && x.ex.is && x.ex.is.dd) ?? NaN));
+  const c2 = +(x.c2 && x.c2.ret != null ? x.c2.ret : x.ex && x.ex.c2 && x.ex.c2.ret != null ? x.ex.c2.ret : o.c2ret ?? NaN);
+  return Number.isFinite(n) && n >= C.n
+    && Number.isFinite(t) && t >= C.t
+    && Number.isFinite(pf) && pf >= C.pf
+    && Number.isFinite(ret) && ret > 0
+    && Number.isFinite(dd) && dd < C.ddMax
+    && Number.isFinite(c2) && c2 > 0;
+}
 // v1.0 · 🎲 MODO ESPECULATIVO (26/11/2026, pedido expresamente por el usuario: «todo SUPER agresivo»): mientras NINGÚN método haya pasado la
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.
@@ -466,9 +483,9 @@ export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.apro
     if (Array.isArray(a.rs)) {   // v1.0 · #511 · 👥 equipo de inventos: se siguen todos sus miembros a la vez (cada uno con su fórmula, umbrales, duración y stop)
       if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue;
       const rs = a.rs.map(FX.valida), ths = a.ths.map((t, idx) => (rs[idx] && rs[idx].rot ? {} : limpia(t))); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
-      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => gInv(r, ths[j])), h: Math.min(...rs.map((r) => (r.tr > 0 ? 0 : r.rot ? r.rot.cada : FX.HS[r.h]))), sl: 0 }, esc: a.ex && a.ex.esc, cuar: a.cuar }); continue; }
+      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => gInv(r, ths[j])), h: Math.min(...rs.map((r) => (r.tr > 0 ? 0 : r.rot ? r.rot.cada : FX.HS[r.h]))), sl: 0 }, esc: a.ex && a.ex.esc, cuar: a.cuar, o: a.o || (a.ex && a.ex.oc), ex: a.ex, c2: a.c2 || (a.ex && a.ex.c2), is: a.is || (a.ex && a.ex.is) }); continue; }
     const r = FX.valida(a.r), th = r && r.rot ? {} : limpia(a.th); if (!r || !th) continue;
-    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: gInv(r, th), esc: a.ex && a.ex.esc, cuar: a.cuar }); }
+    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: gInv(r, th), esc: a.ex && a.ex.esc, cuar: a.cuar, o: a.o || (a.ex && a.ex.oc), ex: a.ex, c2: a.c2 || (a.ex && a.ex.c2), is: a.is || (a.ex && a.ex.is) }); }
   return out; }
 // v1.0 · #515 · 🎲 PODIO ÚNICO del modo especulativo: los «casi» del INVESTIGADOR compiten con los del laboratorio con las mismas cifras
 //   (solo los que también ganan en su examen oculto de 3 meses). Fórmula y umbrales validados igual que un aprobado.
@@ -564,10 +581,10 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   const fuera = (x) => !!(apart && apart.size && x && apart.has(String(x.k || "").split("#")[0])); let nFuera = 0; const sinApartados = (L0) => { const r = (L0 || []).filter((x) => !fuera(x)); nFuera += (L0 || []).length - r.length; return r; };   // #605 · 🚫 los apartados por ir mal en real
   APR.lista = sinApartados(APR.lista).filter(delModo);
   const demostrada = APR.lista.length > 0;
-  // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
-  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal((L.aprobadas || []).filter(delModo)));   /* #636 · solo los de su podio */
-  // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena (clásico o trailing según modo)
-  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)).filter(delModo); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  // v456/#653 · 🧊 solo métodos que han pasado la CUARENTENA y cumplen CRITERIOS de producción (t ≥ 3, n ≥ 30, pf ≥ 1, ret > 0, caída < 30 %, costes ×2 > 0)
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal((L.aprobadas || []).filter(delModo)).filter((z) => cumpleProduccion(z)));   /* #636/#653 · solo los de su podio que cumplen producción */
+  // v1.0 · #505/#653 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado, pasado su cuarentena Y cumpla CRITERIOS de producción (t ≥ 3)
+  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ).filter((z) => cumpleProduccion(z))).filter(delModo); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
   let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;

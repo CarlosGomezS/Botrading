@@ -13,8 +13,9 @@ test("gráfica de la cartera ficticia: tamaño fijo, solo si ha operado y escala
 test("lecciones: la misma con otra tilde o espacio no se guarda ni se enseña dos veces", async () => {
   const A = await import("../runner/aporta.mjs"); assert.equal(A.normSaber("Según el material: La financiación  paga."), A.normSaber("la financiacion paga")); assert.match(h, /vistoS\.has\(k\)/);
 });
-test("listón: cuenta cada señal una vez (no sus 50 salidas) y nunca baja de 4", async () => {
+test("listón: cuenta cada señal una vez (no sus 50 salidas) nunca baja de 4 y está acotado (#653)", async () => {
   const L = await import("../runner/caza-lab.mjs"), E = await import("../runner/examen-duro.mjs"); assert.equal(L.SALIDAS_POR_SENAL, 35);   /* #648 · 7 duraciones × 5 stops */
-  assert.ok(E.liston(4, 1429050 / 35) > 4.5 && E.liston(4, 1429050 / 35) < 4.7); assert.equal(E.liston(4, 1000 / 35), 4);
-  assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /\/ SALIDAS_POR_SENAL\)/); assert.match(readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), /\/ \(F\.HS\.length \* F\.SLS\.length\)\)/);
+  assert.ok(E.liston(4, 1429050 / 35) > 4.5 && E.liston(4, 1429050 / 35) < 4.7); assert.equal(E.liston(4, 1e12), 4.7);   /* #653 · tope base+0,7 */
+  assert.equal(E.liston(4, 1000 / 35), 4);
+  assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /\/ SALIDAS_POR_SENAL[,)]/); assert.match(readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), /\/ \(F\.HS\.length \* F\.SLS\.length\)[,)]/);
 });

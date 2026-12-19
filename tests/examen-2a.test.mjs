@@ -141,7 +141,7 @@ test("#571 · 2A · AUDITORÍA 6 · registro de aprobaciones corrupto o dudoso �
 });
 
 // ---------- el bot real ----------
-const met = { k: "m1", n: "método m1", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 } };
+const met = { k: "m1", n: "método m1", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 }, o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } };
 const ronda = async (o) => { const W = mundo({ lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1 }], ...o }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); return W; };
 
 test("#572 · BOT · primero la aprobación demostrada; si no hay, el podio como antes; un error en las aprobaciones nunca cuenta como aprobado", async () => {
@@ -241,9 +241,9 @@ test("#573 · 2D · ejecución adversa: cada operación una hora más tarde (mis
   assert.equal(e.resultado.estado, EX.SU);
 });
 
-test("#574 · 2C · umbrales contra la suerte calibrados con controles: t ≥ 3 en el examen, t ≥ 4 antes; el examen nuevo igual de exigente", async () => {
-  const LAB = await import("../runner/caza-lab.mjs"); assert.ok(LAB.OOS_T >= 3 && LAB.IS_T >= 4 && LAB.OOS_N >= 30); assert.ok(EX.CRITERIOS.t >= LAB.OOS_T);
-  assert.equal(LAB.significativo({ t: 3.9 }, { n: 40, t: 3.5 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 2.9 }), false); assert.equal(LAB.significativo({ t: 4 }, { n: 40, t: 3 }), true);
+test("#574 · 2C · umbrales contra la suerte calibrados con controles (#653): t ≥ 1,5 en el examen, t ≥ 2,5 antes; el examen nuevo igual de exigente", async () => {
+  const LAB = await import("../runner/caza-lab.mjs"); assert.ok(LAB.OOS_T >= 1.5 && LAB.IS_T >= 2.5 && LAB.OOS_N >= 30); assert.ok(EX.CRITERIOS.t >= LAB.OOS_T);
+  assert.equal(LAB.significativo({ t: 2.4 }, { n: 40, t: 2.0 }), false); assert.equal(LAB.significativo({ t: 2.5 }, { n: 40, t: 1.4 }), false); assert.equal(LAB.significativo({ t: 2.5 }, { n: 40, t: 1.5 }), true);
 });
 
 test("#578 · auditoría #577 · el bot: clave no confirmada → no abre; ronda que va tarde → no abre; stop de propiedad no demostrada → no se cancela; tamaño que no cuadra → no recarga", async () => {

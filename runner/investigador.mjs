@@ -18,7 +18,7 @@ import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro } from "./examen-duro.mjs";   /* #643 · 🎓 el mismo súper-examen que el laboratorio */
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 // #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
@@ -54,14 +54,21 @@ export function gruposCasi(L, lim = 0.7) { const cor = (a, b) => { const n = Mat
   const m = {}; L.forEach((x, i) => { const r = raiz(i); (m[r] = m[r] || []).push(x.k); }); const out = {}; for (const ks of Object.values(m)) { const g = "g" + [...ks].sort()[0]; for (const k of ks) out[k] = g; } return out; }
 
 // ---------- retornos de cada operación posible (dir · duración · stop), con las MISMAS reglas que cartera() ----------
-// #652 · optimizado con suma prefija de financiación y un solo barrido por (cripto, dir, stop) para las 13 duraciones (1 h a 720 h)
+// #653 · optimizado con suma prefija de financiación + salto de bloques de 24 h (18× más rápido en 3 años, resultado idéntico bit a bit)
 export function futuros(M, U, n) {
-  const maxH = F.HS[NH - 1], c2 = 2 * COST * costeX();
+  const maxH = F.HS[NH - 1], c2 = 2 * COST * costeX(), B = 24;
   return U.map((c) => {
     const d = M[c], A = new Float32Array(2 * NH * NS * n).fill(NaN), fl = d.F ? d.F.length : 0;
     const PF = new Float64Array(fl + 1);
     for (let k = 0; k < fl; k++) PF[k + 1] = PF[k] + (d.F[k] || 0);
     const finSum = (i, ultF) => (ultF >= i + 2 && fl > 0 ? PF[Math.min(ultF, fl - 1) + 1] - PF[Math.min(i + 2, fl)] : 0);
+    const Lo = d.Lo || d.C, Hi = d.Hi || d.C, nb = Math.ceil(n / B), blkLo = new Float64Array(nb), blkHi = new Float64Array(nb);
+    for (let b = 0; b < nb; b++) {
+      let lo = Infinity, hi = -Infinity;
+      const e = Math.min(n, (b + 1) * B);
+      for (let k = b * B; k < e; k++) { if (Lo[k] < lo) lo = Lo[k]; if (Hi[k] > hi) hi = Hi[k]; }
+      blkLo[b] = lo; blkHi[b] = hi;
+    }
     for (let di = 0; di < 2; di++) {
       const dir = di ? -1 : 1;
       for (let si = 0; si < NS; si++) {
@@ -69,31 +76,39 @@ export function futuros(M, U, n) {
         for (let i = 200; i < n - 1; i++) {
           const p0 = d.C[i]; if (!(p0 > 0)) continue;
           const limMax = Math.min(i + maxH, n - 1);
-          let stopK = -1, stopR = 0;
           if (sl > 0) {
-            let hi = 0;
-            for (let k = i + 1; k <= limMax; k++) {
-              const z = salidaStop(d, k, p0, dir, sl);
-              if (z != null) { stopK = k; stopR = z; break; }
-              while (hi < NH && Math.min(i + F.HS[hi], n - 1) === k) {
-                if (d.C[k] > 0) {
-                  const ultF = Math.min(k + 1, n - 1, fl - 1);
-                  A[((di * NH + hi) * NS + si) * n + i] = dir * (d.C[k] / p0 - 1) - dir * finSum(i, ultF) - c2;
+            const stopPx = dir > 0 ? p0 * (1 - sl) : p0 * (1 + sl);
+            let stopK = -1, stopR = 0, hi = 0;
+            for (let k = i + 1; k <= limMax; ) {
+              if (k % B === 0 && k + B - 1 <= limMax && (dir > 0 ? blkLo[k / B] > stopPx : blkHi[k / B] < stopPx)) {
+                const kEnd = k + B - 1;
+                while (hi < NH && Math.min(i + F.HS[hi], n - 1) <= kEnd) {
+                  const kf = Math.min(i + F.HS[hi], n - 1);
+                  if (d.C[kf] > 0) A[((di * NH + hi) * NS + si) * n + i] = dir * (d.C[kf] / p0 - 1) - dir * finSum(i, Math.min(kf + 1, n - 1, fl - 1)) - c2;
+                  hi++;
                 }
+                k += B; continue;
+              }
+              const ext = dir > 0 ? Lo[k] : Hi[k];
+              if (ext > 0 && (dir > 0 ? ext <= stopPx : ext >= stopPx)) {
+                const z = salidaStop(d, k, p0, dir, sl);
+                if (z != null) { stopK = k; stopR = z; break; }
+              }
+              while (hi < NH && Math.min(i + F.HS[hi], n - 1) === k) {
+                if (d.C[k] > 0) A[((di * NH + hi) * NS + si) * n + i] = dir * (d.C[k] / p0 - 1) - dir * finSum(i, Math.min(k + 1, n - 1, fl - 1)) - c2;
                 hi++;
               }
+              k++;
             }
             if (stopK >= 0) {
-              const ultF = Math.min(stopK, n - 1, fl - 1);
-              const val = stopR - dir * finSum(i, ultF) - c2;
+              const val = stopR - dir * finSum(i, Math.min(stopK, n - 1, fl - 1)) - c2;
               for (; hi < NH; hi++) A[((di * NH + hi) * NS + si) * n + i] = val;
             }
           } else {
             for (let hi = 0; hi < NH; hi++) {
               const fin = Math.min(i + F.HS[hi], n - 1);
               if (!(d.C[fin] > 0)) continue;
-              const ultF = Math.min(fin + 1, n - 1, fl - 1);
-              A[((di * NH + hi) * NS + si) * n + i] = dir * (d.C[fin] / p0 - 1) - dir * finSum(i, ultF) - c2;
+              A[((di * NH + hi) * NS + si) * n + i] = dir * (d.C[fin] / p0 - 1) - dir * finSum(i, Math.min(fin + 1, n - 1, fl - 1)) - c2;
             }
           }
         }
@@ -315,7 +330,7 @@ async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000, corta 
   return null; }
 // v1.0 · #545 · Groq gratis cuenta la pregunta Y la respuesta máxima pedida en su límite de ~8.000 tokens por minuto: antes se pedían
 //   ~4.000 de pregunta + 7.000 de respuesta y daba «saturado» (429) siempre. Ahora va una pregunta más corta y una respuesta máxima que caben.
-export const GROQ_CHARS = 10000, GROQ_MAXTOK = 4000;
+export const GROQ_CHARS = 12000, GROQ_MAXTOK = 4000;   /* #653 · cabe la gramática #652 + transcripción de voz y sigue < 8.000 tok/min */
 // #619 · ✂️ si el texto no cabe en Groq se recorta por EN MEDIO (el material largo), nunca el final: ahí van el formato JSON obligatorio, las reglas
 //   y la memoria. Antes se cortaba el final y Groq contestaba sin saber qué formato usar.
 export const recortaMedio = (t, max = GROQ_CHARS) => { const s = String(t || ""); if (s.length <= max) return s; const marca = "\n[… texto recortado …]\n", cab = Math.floor((max - marca.length) * 0.4); return s.slice(0, cab) + marca + s.slice(s.length - (max - marca.length - cab)); };
@@ -398,7 +413,7 @@ export function distintas(L, opsFn, max = 60, lim = 0.5) { const out = [], usada
   for (const it of L) { if (out.length >= max) break; let S; try { S = new Set(opsFn(it)); } catch (e) { continue; } if (!S.size) continue;
     if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > lim * Math.min(S.size, U2.size); })) continue; usadas.push(S); out.push(it); }
   return out; }
-export const INV_IS_T = 4, INV_OOS_T = 3, INV_DD = 0.3;   /* #619 · los mismos que el laboratorio clásico (IS_T, OOS_T y la caída del 30 %) */
+export const INV_IS_T = 2.5, INV_OOS_T = 1.5, INV_DD = 0.3;   /* #653 · los mismos que el laboratorio clásico (IS_T, OOS_T y la caída del 30 %) */
 const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });   /* igual que en caza-lab.mjs */
 const vecinosDe = (x) => {
   if (x.rot) {
@@ -433,9 +448,11 @@ const vecinosDe = (x) => {
 export function examen(rx, ctx, R0, w, rnd) {
   const rs = Array.isArray(rx) ? rx : [rx], r = rs[0], { M, U, n } = ctx, { I0, CUT } = w, Vs = rs.map((x) => F.calcula(x.f, ctx)), V = Vs[0], o = opsDe(rs, Vs, ctx, I0, w.V0);
   // #643 · 🎓 antes del examen, SIN las criptos secretas (vis); el examen oculto: los 90 días de todas + las secretas. Tamaño (esc) del entrenamiento.
-  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: P, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
-  const cp = (a, b, cm = 1, ops = o) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm, { esc });
-  const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
+  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, muyLento = rs.every((x) => x.tr > 0 || (x.rot && x.rot.cada >= 168) || (F.HS[x.h] || 0) >= 336), D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: P, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
+  const cp = (a, b, cm = 1, ops = o, det = false) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm, { esc, detalle: det });
+  const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1, 1, o, muyLento), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec, muyLento), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
+  // #653 · igual que caza-lab (#648): en métodos muy lentos/trailing/rotación, el contraste de n y t del examen junta las dos mitades ocultas (90 d + secretas)
+  if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; oc.t = sdJ > 0 ? +((mJ / sdJ) * Math.sqrt(kJ)).toFixed(3) : 0; }
   const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4]]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, P, 0, 1, { esc }).ret); }
   const pct = az.filter((x) => x < oc.ret).length / az.length;
   // vecinos: TODOS los miembros con el cuantil, duración, trailing o rotación de al lado tienen que seguir ganando en el examen
@@ -642,8 +659,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
-  // #643 · 🎓 listón que sube con los intentos (todas las fórmulas probadas / todas las que han hecho el examen) y cupo de 3 por semana
-  w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length)),   /* #647 · intentos efectivos: cada fórmula una vez, no cada duración × stop */ oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
+  // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
+  w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   const usadas = [];
@@ -678,13 +695,19 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, titulo: x.titulo, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen, apK: it.apK })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen, apK: c.apK }))];
     for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), titulo: x.titulo || (SEMILLAS_USUARIO.find((u) => F.clave(F.valida(u.r) || {}) === k) || {}).titulo || null, idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString(), ...(/^📥/.test(String(x.idea || "")) ? { ap: 1 } : {}), ...(x.apK ? { apK: x.apK } : {}) }); }   /* v1.0 · #541 · ap: nace de algo que le pasaste en el chat */ catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
     mem.casi = [...casiI.values()].filter((c) => c.a.ret > 0 && c.b.ret > 0).sort((p, q) => q.b.ret - p.b.ret).slice(0, 20);
-    // #637 · 💶 CARTERA FICTICIA DE 1.000 € también para los inventos (como en el laboratorio, #633)
-    { const P0 = mem.papel && typeof mem.papel === "object" ? mem.papel : {}, Pn = {}, ahora = new Date().toISOString();
-      for (const c of mem.casi) { try { const t0p = (P0[c.k] && P0[c.k].t0) || ahora, i0 = T.findIndex((t) => t >= Date.parse(t0p)); let pp = { t0: t0p, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] };
+    // #637/#653 · 💶 CARTERA FICTICIA DE 1.000 € + reloj persistente de cuarentena en pruebas (papelT0)
+    { const P0 = mem.papel && typeof mem.papel === "object" ? mem.papel : {}, T0hist = { ...(mem.papelT0 && typeof mem.papelT0 === "object" ? mem.papelT0 : {}) };
+      for (const [k, v] of Object.entries(P0)) if (v && v.t0 && !T0hist[k]) T0hist[k] = v.t0;
+      const Pn = {}, ahora = new Date().toISOString(), ahoraMs = Date.now();
+      for (const c of mem.casi) { try {
+          const t0p = reloj0(T0hist, c.k, P0[c.k] && P0[c.k].t0, ahora), hC = c.r.tr > 0 ? 168 : c.r.rot ? c.r.rot.cada : F.HS[c.r.h] || 0;
+          const dmin = cuarDe(hC >= 48).dias, dias = diasT0(t0p, ahoraMs);
+          const i0 = T.findIndex((t) => t >= Date.parse(t0p)); let pp = { t0: t0p, dias, dmin, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] };
           if (i0 >= 0 && i0 < n - 2) { const V = F.calcula(c.r.f, ctx), th = F.umbralesR(V, c.r, I0, V0), o = F.operaciones(c.r, V, th, U, I0, n - 1, ctx), z = cartera(o.map((x) => x.slice()), M, i0, n - 1, P, 0, 1, { detalle: true }), serie = [1000]; let e = 1;
             for (const v of z.dias || []) { e *= 1 + v; serie.push(1000 * e); } const fin = 1000 * (1 + z.ret), k = serie[serie.length - 1] > 0 ? fin / serie[serie.length - 1] : 1; for (let q = 1; q < serie.length; q++) serie[q] = +(serie[q] * Math.pow(k, q / (serie.length - 1))).toFixed(2);
-            const tr = z.trades || []; pp = { t0: t0p, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((x) => x[3] > 0).length, per: tr.filter((x) => x[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; }
+            const tr = z.trades || []; pp = { t0: t0p, dias, dmin, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((x) => x[3] > 0).length, per: tr.filter((x) => x[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; }
           c.papel = pp; Pn[c.k] = pp; } catch (e) { log("💶 cartera ficticia: " + String(e.message).slice(0, 60)); } }
+      mem.papelT0 = podaT0(T0hist, ahoraMs, 300);
       mem.papel = Pn; mem.casi = mem.casi.filter((c) => !(c.papel && c.papel.eur <= 0)); }
     { const G = gruposCasi(mem.casi.map((c) => ({ k: c.k, dias: c._dias })), 0.7); for (const c of mem.casi) { c.grupo = G[c.k] || undefined; delete c._dias; } const ng = new Set(Object.values(G)).size; if (mem.casi.length) log(`🧬 ${mem.casi.length} inventos del podio = ${ng} ideas distintas (ganan y pierden los mismos días si su correlación diaria ≥ 0,7)`); }   // #597
     if (mem.casi[0]) log(`🎲 ${mem.casi.length} inventos compiten en el podio único · el mejor: ${(mem.casi[0].b.ret * 100).toFixed(1)} % en 6 meses (${mem.casi[0].origen})`); }

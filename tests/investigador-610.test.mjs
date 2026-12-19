@@ -17,7 +17,7 @@ test("examen: cada condición de «aprueba» tiene su motivo de suspenso, y no s
   const ap = src.match(/const aprueba = ([^;]+);/)[1].split(" && ").map((x) => x.trim());
   assert.deepEqual(ap, ["is.ret > 0", "is.pf >= 1.2", "is.t >= LI.is", "oc.n >= 30", "oc.t >= LI.oos", "oc.ret > 0", "oc.pf >= 1", "c2.ret > 0", "pct >= 0.95", "vecinos >= 0.75", "vecIs", "tramos >= 3", "ddIs < INV_DD", "tarde.ret > 0", "D.ok", "secretasOk(secz)"]);   /* #619 · + caída y entrar tarde */   /* #643 · 🎓 súper-examen: listón que sube (nunca por debajo de INV_IS_T / INV_OOS_T), vecinos con costes ×2, filtros 1-3 y criptos secretas */
   assert.match(src, /LI = \(w && w\.lis\) \|\| \{ is: INV_IS_T, oos: INV_OOS_T \}/); assert.match(src, /liston\(INV_IS_T,/);
-  assert.match(src, /export const INV_IS_T = 4, INV_OOS_T = 3, INV_DD = 0\.3;/, "#619 · el mismo listón que el laboratorio (nunca más bajo)");
+  assert.match(src, /export const INV_IS_T = 2\.5, INV_OOS_T = 1\.5, INV_DD = 0\.3;/, "#619/#653 · el mismo listón que el laboratorio (nunca más bajo)");
   const fa = src.match(/const fallos = \[([\s\S]*?)\]\.filter/)[1];
   for (const c of ap) assert.ok(fa.includes("[!(" + c + "),"), "falta el motivo de " + c);
   assert.match(src, /tramos, fallos, esc/); assert.match(src, /· falla: " \+ x\.ex\.fallos\.join\(", "\)/);

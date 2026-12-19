@@ -7,7 +7,8 @@ process.env.GITHUB_TOKEN = "tok-de-prueba"; process.env.GITHUB_REPOSITORY = "pru
 process.env.REAL_VIEW_PASS = "clave-de-prueba"; process.env.HL_AGENT_KEY = "1".repeat(64); process.env.HL_WALLET = "0x" + "b".repeat(40);
 const { HL, mundo, conecta, silencio } = await import("./hl-mundo.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
-const A = { k: "clasico", n: "clásico", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 }, cuar: { ok: true } }, B = { k: "trail", n: "con trailing", g: { a: 0, b: null, f: "sin filtro", h: 0, sl: 0, tr: 3 }, cuar: { ok: true } };
+const PROD = { o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } };
+const A = { k: "clasico", n: "clásico", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 }, cuar: { ok: true }, ...PROD }, B = { k: "trail", n: "con trailing", g: { a: 0, b: null, f: "sin filtro", h: 0, sl: 0, tr: 3 }, cuar: { ok: true }, ...PROD };
 const elige = async (motor) => { const W = mundo({ lab: { aprobadas: [B, A], criptos: ["BTC", "ETH"] }, quiere: [] }); W.ctl.motor = motor; conecta(W); HL.deps.metodo = null; let k = "ninguno"; const S0 = HL.deps.senales;
   HL.deps.senales = async (M0) => ((k = M0 && M0.x ? M0.x.k : "ninguno"), { quiere: [] }); try { await silencio(() => HL.ronda()); } finally { HL.deps.senales = S0; } return k; };
 

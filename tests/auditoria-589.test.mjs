@@ -95,7 +95,7 @@ test("M-02 · la revisión de stops también mira el PRECIO de disparo", () => {
   const p = { szi: "0.1", entryPx: "100" }, q = { szi: "-0.1", entryPx: "100" };
   assert.equal(HL.stopProtege({ triggerPx: "92" }, p), true); assert.equal(HL.stopProtege({ triggerPx: "0" }, p), false); assert.equal(HL.stopProtege({ triggerPx: "105" }, p), false);
   assert.equal(HL.stopProtege({ triggerPx: "60" }, p), false); assert.equal(HL.stopProtege({ triggerPx: "108" }, q), true); assert.equal(HL.stopProtege({ triggerPx: "95" }, q), false);
-  assert.match(leer("runner/hl-real.mjs"), /&& stopProtege\(o, p\);/);
+  assert.match(leer("runner/hl-real.mjs"), /&& stopProtege\(o, p, /);
 });
 
 test("M-03 · sin «tid», dos fills distintos de la misma transacción no se juntan", async () => {
