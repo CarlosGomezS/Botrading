@@ -458,28 +458,40 @@ export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) re
   if (!x.g.eq.length || ns.length !== x.g.eq.length || x.g.eq.some((g) => !g || typeof g !== "object" || Array.isArray(g.eq))) return false;   // mal formado: no se opera
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
 // v1.0 · #505 · inventos del investigador listos para dinero real: aprobados, cuarentena superada (cuar.ok === true), receta válida y umbrales numéricos
+// #652 · también soporta inventos con TRAILING (r.tr > 0) y ROTACIÓN transversal (r.rot, sin umbrales por cripto)
+const gInv = (r, th) => (r.tr > 0 ? { h: 0, sl: 0, tr: r.tr, inv: r, th } : r.rot ? { h: r.rot.cada, sl: FX.SLS[r.s], rot: r.rot, inv: r, th: {} } : { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th });
 export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.aprobadas : [], out = [];
   const limpia = (t) => { const th = {}; if (!t || typeof t !== "object") return null; for (const [c, v] of Object.entries(t)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; return Object.keys(th).length ? th : null; };
   for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true) continue;
     if (Array.isArray(a.rs)) {   // v1.0 · #511 · 👥 equipo de inventos: se siguen todos sus miembros a la vez (cada uno con su fórmula, umbrales, duración y stop)
-      if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue; const rs = a.rs.map(FX.valida), ths = a.ths.map(limpia); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
-      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => ({ h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th: ths[j] })), h: Math.min(...rs.map((r) => FX.HS[r.h])), sl: 0 }, esc: a.ex && a.ex.esc, cuar: a.cuar }); continue; }
-    const th = limpia(a.th); const r = FX.valida(a.r); if (!r || !th) continue;
-    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, esc: a.ex && a.ex.esc, cuar: a.cuar }); }
+      if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue;
+      const rs = a.rs.map(FX.valida), ths = a.ths.map((t, idx) => (rs[idx] && rs[idx].rot ? {} : limpia(t))); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
+      out.push({ k: "inv:" + String(a.k), n: "🧠 👥 Equipo de " + rs.length, ns: rs.map((r) => "🧠 " + FX.describe(r)), g: { eq: rs.map((r, j) => gInv(r, ths[j])), h: Math.min(...rs.map((r) => (r.tr > 0 ? 0 : r.rot ? r.rot.cada : FX.HS[r.h]))), sl: 0 }, esc: a.ex && a.ex.esc, cuar: a.cuar }); continue; }
+    const r = FX.valida(a.r), th = r && r.rot ? {} : limpia(a.th); if (!r || !th) continue;
+    out.push({ k: "inv:" + String(a.k), n: "🧠 " + FX.describe(r), g: gInv(r, th), esc: a.ex && a.ex.esc, cuar: a.cuar }); }
   return out; }
 // v1.0 · #515 · 🎲 PODIO ÚNICO del modo especulativo: los «casi» del INVESTIGADOR compiten con los del laboratorio con las mismas cifras
 //   (solo los que también ganan en su examen oculto de 3 meses). Fórmula y umbrales validados igual que un aprobado.
 export function casiInv(j) { const A = j && Array.isArray(j.casi) ? j.casi : [], out = [];
-  for (const c of A) { if (!c || !c.a || !c.b || !c.o || !(+c.o.ret > 0)) continue; const r = FX.valida(c.r); if (!r || !c.th || typeof c.th !== "object") continue;
-    const th = {}; for (const [k, v] of Object.entries(c.th)) if (Number.isFinite(v)) th[k] = v; if (!Object.keys(th).length) continue;
-    out.push({ ik: "inv:" + c.k, n: (c.ap || /^📥/.test(String(c.idea || "")) ? "📥 " : "") + "🧠 " + FX.describe(r), g: { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th }, a: c.a, b: c.b, o: c.o, is: c.is, inv: 1, ...(c.rg ? { rg: c.rg } : {}), ...(c.grupo ? { grupo: c.grupo } : {}), ...(c.sin5 != null ? { sin5: c.sin5 } : {}) }); }   /* #597 · por mercado, grupo de parecido y sin el 5 % mejor */
+  for (const c of A) { if (!c || !c.a || !c.b || !c.o || !(+c.o.ret > 0)) continue; const r = FX.valida(c.r); if (!r) continue;
+    const th = {}; if (!r.rot) { if (!c.th || typeof c.th !== "object") continue; for (const [k, v] of Object.entries(c.th)) if (Number.isFinite(v)) th[k] = v; if (!Object.keys(th).length) continue; }
+    out.push({ ik: "inv:" + c.k, n: (c.ap || /^📥/.test(String(c.idea || "")) ? "📥 " : "") + "🧠 " + FX.describe(r), g: gInv(r, th), a: c.a, b: c.b, o: c.o, is: c.is, inv: 1, ...(c.rg ? { rg: c.rg } : {}), ...(c.grupo ? { grupo: c.grupo } : {}), ...(c.sin5 != null ? { sin5: c.sin5 } : {}) }); }   /* #597 · por mercado, grupo de parecido y sin el 5 % mejor */
   return out; }
 // señales EN VIVO de un invento del investigador (la misma fórmula y los mismos umbrales con los que aprobó)
 export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
-  const ctx = { U: D.U, M: D.M, n: D.T.length, T: D.T }; let V; try { V = FX.calcula(r.f, ctx); } catch (e) { return { err: "No puedo calcular la fórmula del investigador; no abro nada." }; }
+  const ctx = { U: D.U, M: D.M, n: D.T.length, T: D.T, ...(D.macro ? { macro: D.macro } : {}) }; let V; try { V = FX.calcula(r.f, ctx); } catch (e) { return { err: "No puedo calcular la fórmula del investigador; no abro nada." }; }
   const i = ctx.n - 1, quiere = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
-  D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0 }); } });
+  if (r.rot) {
+    D.U.forEach((c, u) => { if (D.M[c].ultima && Number.isFinite(V[u][i])) st.n++; });
+    if (!FX.esRebalanceo(r, D.T, i)) return { quiere, st };
+    for (const p of FX.eligeRotacion(r, V, D.U, i, (c) => !!D.M[c].ultima)) {
+      st.a.push((p.dir > 0 ? "▲" : "▼") + p.c);
+      quiere.push({ c: p.c, dir: p.dir, px0: +D.M[p.c].C[i] || 0 });
+    }
+    return { quiere, st };
+  }
+  D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0, ...(r.tr > 0 ? { atr: atrDiario(D.M[c], D.T, i) } : {}) }); } });
   return { quiere, st }; }
 // #605 · 🚫 RETIRADA AUTOMÁTICA (lo pidió el usuario: «tiene que aprender de todo», 15/12/2026). Lo real decide también QUÉ método se usa:
 //   un método con al menos 30 operaciones reales en 5 días distintos que PIERDE de forma clara (media neta negativa y t ≤ −1) se aparta 30 días.
@@ -554,8 +566,8 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   const demostrada = APR.lista.length > 0;
   // v456 · 🧊 solo métodos que han pasado la CUARENTENA de 21 días en ficticio (o el que ya estaba en uso, exento); en el orden del podio
   const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal((L.aprobadas || []).filter(delModo)));   /* #636 · solo los de su podio */
-  // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena de 21 días
-  let inv = [], invJ = null; if (!lista.length && modo !== "trailing") {   /* #636 · el podio con trailing no usa inventos ni «casi»: solo aprobados */ try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
+  // v1.0 · #505 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado Y pasado su cuarentena (clásico o trailing según modo)
+  let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ)).filter(delModo); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
   let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
@@ -712,17 +724,24 @@ export const semaforoSeguro = (D) => semaforo(D) || { c30: null, r: "sindatos" }
 export function velasNecesarias(M0) {
   const xs = M0 && M0.xs && M0.xs.length ? M0.xs : M0 && M0.x ? [M0.x] : [], S0 = senales({});
   const esDiaria = (i) => i != null && S0[i] && (S0[i].lenta || S0[i].diaria);
-  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || g.f === "a favor de BTC (media de 100 días)" || esDiaria(g.a) || esDiaria(g.b)); });
+  const invLargo = (g) => !!(g && g.inv && (g.inv.tr > 0 || (g.inv.rot && g.inv.rot.cada >= 168) || (FX.HS[g.inv.h] || 0) >= 168 || FX.ventMax(g.inv.f) >= 336));
+  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || g.f === "a favor de BTC (media de 100 días)" || esDiaria(g.a) || esDiaria(g.b) || invLargo(g)); });
   return largo ? VELAS_LARGO : VELAS;
+}
+async function cargaMacroSiHaceFalta(M0, D) {
+  const xs = M0 && M0.xs && M0.xs.length ? M0.xs : M0 && M0.x ? [M0.x] : [];
+  if (!xs.some((x) => x && x.g && x.g.inv && JSON.stringify(x.g.inv.f).includes('"fng"'))) return;
+  try { const { leeFearGreed } = await import("./investigador.mjs"); const fng = await leeFearGreed(F); if (fng) D.macro = { fng }; } catch (e) {}
 }
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
-  const vel = velasNecesarias(M0);   /* #627/#650 · las lentas, familias diarias y filtro BTC 100 días necesitan ~110 días */
+  const vel = velasNecesarias(M0);   /* #627/#650/#652 · las lentas, familias diarias, filtro BTC 100 d e inventos largos necesitan ~110 días */
   if (M0.xs && M0.xs.length) { const D = await datosVivos(M0.U.filter((c) => idx.has(c)), vel), quiere = [], vistos = new Set(), giros = []; let err = null, ok = 0;
+    await cargaMacroSiHaceFalta(M0, D);
     const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; giros.push(...(r.giros || [])); if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k, n: x.n }); } }
     return ok ? { quiere, stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
-  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel), r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, sem: semaforoSeguro(D1) } : r1; }
+  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, sem: semaforoSeguro(D1) } : r1; }
 async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return senalesInv(M0, D);
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
   const S0 = senales(D), A = pieza(S0, M0.IA, M0.x.RX, g.a, g.ia), B = g.b != null ? pieza(S0, M0.IA, M0.x.RX, g.b, g.iab) : null, nomEsperado = `${A && A.nom}${B ? " + confirma " + B.nom : ""}`;
