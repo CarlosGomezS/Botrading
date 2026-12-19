@@ -37,6 +37,10 @@ test("#655 · pantalla de entrada (#gate) tiene botón «Entrar con huella», PI
   assert.match(html, /id="aj-bio-b"/);
   assert.match(html, /id="aj-pin-b"/);
   assert.match(html, /id="aj-olv-b"/);
+  assert.match(html, /id="hx-bio-b"/);
+  assert.match(html, /id="hx-pin1"/);
+  assert.match(html, /id="hx-pin-save"/);
+  assert.match(html, /id="hx-lock-b"/);
 });
 
 test("#655 · criptografía del PIN rápido (PBKDF2-SHA256 200k + AES-GCM): abre con PIN bueno y rechaza malo", async () => {
