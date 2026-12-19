@@ -164,10 +164,11 @@ test("#653 · persistencia de cuarentena (papelT0, dias, dmin) en laboratorio, i
   // Se llama en podio clásico, filas 4-6, podio trailing y candidatos no aprobados
   const cuarCalls = (html.match(/cuarPill\(x\)/g) || []).length;
   assert.ok(cuarCalls >= 4, `esperaba cuarPill(x) en ≥ 4 vistas (podio clásico, filas, trailing y candidatos), hay ${cuarCalls}`);
-  // Versión actualizada a #653 en los 3 sitios
-  assert.match(html, /VB="653"/);
-  assert.match(html, /<small>#653<\/small>/);
-  assert.match(html, /«Tortuga» #653/);
+  // Versión >= #653 consistente en los 3 sitios
+  const vb = +((html.match(/VB="(\d+)"/) || [])[1] || 0);
+  assert.ok(vb >= 653, `VB=${vb} debe ser >= 653`);
+  assert.ok(html.includes(`<small>#${vb}</small>`));
+  assert.ok(html.includes(`«Tortuga» #${vb}`));
 });
 
 test("#653 · control nulo Monte Carlo: 0 falsos positivos en mercados de paseo aleatorio con los umbrales calibrados (2,5 / 1,5)", () => {
