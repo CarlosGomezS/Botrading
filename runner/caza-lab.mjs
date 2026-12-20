@@ -8,7 +8,7 @@
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
 import { datos, cartera, caidaHoraria, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
-import { senales, FILTROS, salidaTr, TRS } from "./caza-hl2.mjs";
+import { senales, FILTROS, salidaTr, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -20,7 +20,7 @@ import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, mo
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const RAMA = "caza-lab", ARCH = "caza-lab.json", PRUEBAS = +env("CAZA_N") || 1500;
-const CLAVES = { "RSI rebote": /mean.?revers|reversal|oversold|overbought|\bRSI\b/i, "Bollinger rebote": /mean.?revers|bollinger|reversal/i, "Bollinger ruptura": /breakout|bollinger|squeeze/i, "Donchian ruptura": /breakout|trend.?follow|donchian|turtle/i, "Cruce de medias": /moving.?average|trend.?follow|crossover/i, MACD: /\bMACD\b|trend.?follow|momentum/i, "VWAP rebote": /\bVWAP\b|intraday|execution/i, "Ruptura de volatilidad": /volatility|breakout|range/i, "Volatilidad, contra": /volatility|reversal/i, "Pico de volumen": /volume|order.?flow|liquidity/i, "Pico de volumen, contra": /volume|liquidity|reversal/i, "Sesión (hora UTC), a favor": /intraday|time.?of.?day|seasonal|overnight|session/i, "Sesión (hora UTC), contra": /intraday|time.?of.?day|seasonal|overnight|reversal/i, Supertrend: /trend.?follow|momentum|ATR/i, "Arbitraje contra BTC": /pairs|stat.*arb|cointegrat|relative.?value|cross.?section/i, "Financiación extrema, contra": /funding|carry|basis|perpetual|futures/i };
+const CLAVES = { "RSI rebote": /mean.?revers|reversal|oversold|overbought|\bRSI\b/i, "Bollinger rebote": /mean.?revers|bollinger|reversal/i, "Bollinger ruptura": /breakout|bollinger|squeeze/i, "Donchian ruptura": /breakout|trend.?follow|donchian|turtle/i, "Cruce de medias": /moving.?average|trend.?follow|crossover/i, MACD: /\bMACD\b|trend.?follow|momentum/i, "VWAP rebote": /\bVWAP\b|intraday|execution/i, "Ruptura de volatilidad": /volatility|breakout|range/i, "Volatilidad, contra": /volatility|reversal/i, "Pico de volumen": /volume|order.?flow|liquidity/i, "Pico de volumen, contra": /volume|liquidity|reversal/i, "Sesión (hora UTC), a favor": /intraday|time.?of.?day|seasonal|overnight|session/i, "Sesión (hora UTC), contra": /intraday|time.?of.?day|seasonal|overnight|reversal/i, Supertrend: /trend.?follow|momentum|ATR/i, "Arbitraje contra BTC": /pairs|stat.*arb|cointegrat|relative.?value|cross.?section/i, "Financiación extrema, contra": /funding|carry|basis|perpetual|futures/i, "TSMOM multi-plazo + Donchian (diario)": /tsmom|time.?series.?momentum|trend.?follow|donchian/i, "Short Carry Hyperliquid (asimétrico)": /funding|carry|perpetual|short/i, "Funding negativo en caída (flujo HL)": /funding|hyperliquid|carry|short/i, "AdaptiveTrend H6 (MOM normalizado)": /adaptivetrend|trend.?follow|trailing|ATR|momentum/i, "Agotamiento de short-squeeze (corto bajista)": /squeeze|liquidation|capitulation|bear/i };
 const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
 const hs = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 // v465 · 🧠 MEMORIA PERMANENTE de lo ya probado: un mapa de bits de 2^24 posiciones (2 MB) en su propio archivo; nunca se olvida nada.
@@ -191,8 +191,7 @@ export async function lab(log = console.log) {
   log(`🌐 Criptos de Hyperliquid examinadas: ${U.length}`);
   const CORTE_OCULTO = Math.max(300, n - 1 - 90 * 24);
   const TRAMOS = tramosAlAzar(CORTE_OCULTO, +env("CAZA_SEMILLA") ? azarFijo(+env("CAZA_SEMILLA") * 7919 + 1) : undefined);   /* v2.0 · #563 · con CAZA_SEMILLA también los tramos son fijos (antes seguían la semana) */   // v1.0 · G5-1.4 · los de esta SEMANA (antes, nuevos en cada ronda)
-  const X = { btcUp: null, up: {}, vol: {}, volMed: {} }; { const { ema, atr, medianaMovil } = await import("./caza-hl2.mjs"); const e = ema(M.BTC.C, 200); X.btcUp = Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); for (const c of U) { const e2 = ema(M[c].C, 100); X.up[c] = Uint8Array.from(M[c].C, (x, i) => (x > e2[i] ? 1 : 0)); X.vol[c] = atr(M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]);   /* v1.0 · G5-1.5 · causal, igual que en el real */ } }
-  { const { ema } = await import("./caza-hl2.mjs"), e100 = ema(M.BTC.C, 2400); X.btcUp100 = Uint8Array.from(M.BTC.C, (c, k) => (c > e100[k] ? 1 : 0)); } { const { amplitud } = await import("./caza-hl2.mjs"); X.amp = amplitud(M, T, U); }   /* #670 · filtro de amplitud del mercado */   /* #650 · filtro «a favor de BTC (media de 100 días)» */
+  const X = contextoFiltros(M, U, T);   /* #670/#671 · mismo contexto causal que hl-real.mjs (BTC 200h/100d, volatilidad, amplitud 20d y dispersión p80) */
   const S = senales(D);
   // v366 · 🤖 recetas del ayudante IA (Gemini): se añaden como señales extra; tienen que aprobar el mismo examen que todas
   let IA = [], iaLeida = false; try { const RX = await import("./ia-receta.mjs"); const j = await (await fetch(`https://raw.githubusercontent.com/${REPO}/ia-lab/ia-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) })).json(); const FNk = Object.keys(FILTROS);
@@ -294,8 +293,16 @@ export async function lab(log = console.log) {
   //   esperar a que el azar la elija. Solo cambia el ORDEN de la búsqueda: pasan exactamente el mismo examen; las ya examinadas no se repiten.
   const SEM = new Set(); for (let j = 0; j < S.length; j++) if (S[j].lenta) for (const tr of TRS) { const g = { a: j, b: null, f: "sin filtro", h: 0, sl: 0, tr }, k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); SEM.add(g); }
   if (SEM.size) log(`🐢 ${SEM.size} semillas de tendencia lenta se examinan primero en esta ronda`);
-  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS + SEM.size; z++) { const b0 = mem.casi.length && rndL() < 0.3 ? mem.casi[Math.floor(rndL() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? (Array.isArray(base.eq) ? sinEco(nuevo()) : rndL() < 0.25 ? cruza(base) : muta(base)) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
-  cand.sort((x, y) => (SEM.has(y) ? 1 : 0) - (SEM.has(x) ? 1 : 0) || x.a - y.a); const famStat = {};   /* #628 · las semillas, primero (el tiempo de la ronda no las deja fuera) */ let nOk = 0, hechas = 0;
+  const SEM2 = new Set();
+  for (let j = 0; j < S.length; j++) if (S[j].v658 && !S[j].lenta) {
+    const vars = S[j].h6
+      ? TRS.flatMap((tr) => [{ a: j, b: null, f: "sin filtro", h: 0, sl: 0, tr }, { a: j, b: null, f: "a favor de BTC (media de 100 días)", h: 0, sl: 0, tr }])
+      : [72, 168].map((h) => ({ a: j, b: null, f: "sin filtro", h, sl: 0.08 }));
+    for (const g of vars) { const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); SEM2.add(g); }
+  }
+  for (let z = 0; z < PRUEBAS * 20 && cand.length < PRUEBAS + SEM.size + SEM2.size; z++) { const b0 = mem.casi.length && rndL() < 0.3 ? mem.casi[Math.floor(rndL() * mem.casi.length)].g : null, base = fixG(b0); const g = marcaIA(base && S[base.a] ? (Array.isArray(base.eq) ? sinEco(nuevo()) : rndL() < 0.25 ? cruza(base) : muta(base)) : sinEco(nuevo())); if (g.a == null || !S[g.a]) continue; const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); }
+  const prioSem = (x) => (SEM.has(x) ? 2 : SEM2.has(x) ? 1 : 0);
+  cand.sort((x, y) => prioSem(y) - prioSem(x) || x.a - y.a); const famStat = {};   /* #628/#658 · semillas lentas primero, luego H6/bajistas */ let nOk = 0, hechas = 0;
   // v1.0 · ⏱️ PRESUPUESTO DE TIEMPO: con ~100 criptos cada combinación cuesta más; se examinan las que quepan hasta el límite y el resto
   //   no se da por vista (se probará en otra ronda). Así la ronda nunca se corta a medias (GitHub la mataría sin guardar nada).
   // v2.0 · #570 · 🗃️ FASE 1: una fila por experimento para el registro (solo datos de ANTES del examen; no cambia ninguna decisión)

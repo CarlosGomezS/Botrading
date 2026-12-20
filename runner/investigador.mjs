@@ -28,8 +28,22 @@ const log = (...a) => console.log(...a);
 // v1.0 · #515 · ideas que el USUARIO pidió poner a competir (07/12/2026). Se examinan en CADA ronda como cualquier invento y entran al podio
 //   único solo si sus cifras lo merecen; si empeoran, bajan solas. Hallada en el estudio de 07/12: corto tras un tirón del Bitcoin.
 const ES_HORA = (a, b) => ["y", ["mayor", ["s", "hora"], a - 0.5], ["menor", ["s", "hora"], b + 0.5]];
-export const SEMILLAS_USUARIO = [{ titulo: "Corto tras tirón del Bitcoin", idea: "Corto tras un tirón del Bitcoin: si BTC sube con fuerza en 1 h y en 24 h y la cripto cierra la hora en máximos (de 4 a 7 h UTC), se pone corto 3 días: esos tirones en horas tranquilas suelen deshacerse.",
-  r: { f: ["y", ["y", ["mayor", ["cambio", ["s", "btc"], 1], 0.0025], ["mayor", ["cambio", ["s", "btc"], 24], 0.0079]], ["y", ["mayor", ["/", ["-", ["s", "cierre"], ["s", "minimo"]], ["-", ["s", "maximo"], ["s", "minimo"]]], 0.896], ES_HORA(4, 7)]], lado: 1, q: 0, dir: -1, h: 8, s: 0, u: 0.5 } }];
+export const SEMILLAS_USUARIO = [
+  { titulo: "Corto tras tirón del Bitcoin", idea: "Corto tras un tirón del Bitcoin: si BTC sube con fuerza en 1 h y en 24 h y la cripto cierra la hora en máximos (de 4 a 7 h UTC), se pone corto 3 días: esos tirones en horas tranquilas suelen deshacerse.",
+    r: { f: ["y", ["y", ["mayor", ["cambio", ["s", "btc"], 1], 0.0025], ["mayor", ["cambio", ["s", "btc"], 24], 0.0079]], ["y", ["mayor", ["/", ["-", ["s", "cierre"], ["s", "minimo"]], ["-", ["s", "maximo"], ["s", "minimo"]]], 0.896], ES_HORA(4, 7)]], lado: 1, q: 0, dir: -1, h: 8, s: 0, u: 0.5 } },
+  { titulo: "AdaptiveTrend bajista vol-normalizado (trailing 2,5 ATR)", idea: "Corto con tendencia normalizada por volatilidad (1 semana) solo cuando BTC está bajo su EMA 100 d; sale por trailing 2,5 ATR con stop inicial del 8 %.",
+    r: { f: ["si", ["menor", ["/", ["s", "btc"], ["ema", ["s", "btc"], 2400]], 1], ["/", ["cambio", ["s", "cierre"], 168], ["+", ["desv", ["s", "rent"], 168], 0.002]]], lado: 0, q: 2, dir: -1, h: 0, s: 4, tr: 2.5 } },
+  { titulo: "TSMOM multi-plazo bajista por amplitud (trailing 3 ATR)", idea: "Suma de Sharpe móvil 14 d + 30 d en cortos cuando la amplitud de mercado baja del 40 %; sale por trailing 3 ATR o giro con stop inicial del 8 %.",
+    r: { f: ["si", ["menor", ["s", "amplitud"], 0.4], ["+", ["sharpe", ["s", "rent"], 336], ["sharpe", ["s", "rent"], 720]]], lado: 0, q: 2, dir: -1, h: 0, s: 4, tr: 3, giro: 1 } },
+  { titulo: "Carry asimétrico Hyperliquid (short funding alto en bajista)", idea: "Cobra financiación positiva en las 3 criptos con mayor funding EMA 7 d bajo su media de 60 d, con buffer +2 para aguantar costes ×2 y evitando comprar funding negativo cayendo.",
+    r: { f: ["si", ["menor", ["/", ["s", "cierre"], ["ema", ["s", "cierre"], 1440]], 1], ["ema", ["s", "financiacion"], 168]], lado: 1, q: 0, dir: -1, h: 0, s: 4, rot: { cada: 72, k: 3, modo: "corto", buf: 2 } } },
+  { titulo: "Skewness / Lotería dólar-neutral (buffer +2)", idea: "Largo en las 3 criptos de menor asimetría (60 d) y corto en las 3 más «lotería» (mayor asimetría), peso inverso a ATR y buffer +2 semanal.",
+    r: { f: ["asimetria", ["s", "rent"], 1440], lado: 0, q: 0, dir: 1, h: 0, s: 4, rot: { cada: 168, k: 3, modo: "neutral", buf: 2, vol: 1 } } },
+  { titulo: "Spread Altcoins débiles vs BTC largo (filtro dispersión)", idea: "Corto en las 3 altcoins más débiles contra BTC normalizadas por ATR, cubierto dólar-neutral con BTC largo cuando la dispersión no está en su cola p80.",
+    r: { f: ["si", ["menor", ["percentil", ["s", "dispersion"], 720], 0.8], ["/", ["-", ["cambio", ["s", "cierre"], 336], ["cambio", ["s", "btc"], 336]], ["+", ["s", "atr"], 0.005]]], lado: 0, q: 0, dir: -1, h: 0, s: 4, rot: { cada: 168, k: 3, modo: "vs_btc", buf: 2, vol: 1 } } },
+  { titulo: "Agotamiento de short-squeeze en bajista (72 h)", idea: "Vende picos intravela violentos (máximo/cierre anterior > 2 ATR) con volumen (> 2,5×) y rechazo de mecha superior (< 0,45) bajo la EMA 100 d; cierre a 72 h con stop del 4 %.",
+    r: { f: ["y", ["y", ["menor", ["/", ["s", "cierre"], ["ema", ["s", "cierre"], 2400]], 1], ["mayor", ["-", ["/", ["s", "maximo"], ["retraso", ["s", "cierre"], 1]], 1], ["*", ["s", "atr"], 2]]], ["y", ["mayor", ["/", ["s", "volumen"], ["media", ["s", "volumen"], 48]], 2.5], ["menor", ["s", "mecha"], 0.45]]], lado: 1, q: 0, dir: -1, h: 8, s: 3, u: 0.5 } },
+];
 const NH = F.HS.length, NS = F.SLS.length;
 
 // ---------- memoria (si no se puede leer, PARA: nunca empieza de cero sin querer; un 404 = primera vez) ----------
@@ -171,8 +185,9 @@ export function notaInteligente(r, V, th, ctx, R, i0, i1) {
   }
   const ops = F.operaciones(r, V, th, U, i0, i1, ctx);
   if (!ops.length) return { n: 0, ret: 0, ret2: 0, t: 0, od: 0, sen: 0, ter: -1, est: 99, top2: 1 };
-  const c1 = cartera(ops.map((x) => x.slice()), M, i0, i1, P, 0, 1, { detalle: true });
-  const c2 = cartera(ops.map((x) => x.slice()), M, i0, i1, P, 0, 2);
+  const pl = F.plazasDe(r);
+  const c1 = cartera(ops.map((x) => x.slice()), M, i0, i1, pl, 0, 1, { detalle: true });
+  const c2 = cartera(ops.map((x) => x.slice()), M, i0, i1, pl, 0, 2);
   const L3 = (i1 - i0) / 3, S3 = [0, 0, 0], ter = [0, 0, 0], cu = {};
   for (const o of ops) S3[Math.min(2, Math.floor((o[0] - i0) / L3))]++;
   for (const tr of c1.trades || []) {
@@ -373,19 +388,20 @@ export const entrenoParaIA = (L) => (Array.isArray(L) ? L : []).filter((x) => x 
 export function promptIA(mem, fuentes, mercadoTxt, vuelta = null, sinWeb = false, radioTxt = "") {
   const top = entrenoParaIA(mem.entreno);
   const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: soloEntreno(h.res), diagnostico: h.dg }));
-  return `Investigas estrategias autónomas para futuros perpetuos de Hyperliquid (velas de 1 hora). Una cartera de 5 operaciones a la vez; costes reales 0,19 % por operación (ida y vuelta) más financiación.
-Tu trabajo: inventar hipótesis NUEVAS y originales desde cero (sin depender de familias predefinidas) que sobrevivan con datos futuros y costes dobles. Piensa como un trader cuantitativo profesional: liquidez y flujos de perpetuos, carry/financiación, squeezes, amplitud y dispersión del mercado, rotaciones ETH/BTC y altcoins, compresión/expansión de volatilidad, regímenes de mercado, horarios…
+  return `Investigas estrategias autónomas para futuros perpetuos de Hyperliquid (velas de 1 hora). Cartera de 5 plazas (rotación neutral o vs_btc escala a 2·k); costes reales 0,19 % por operación (ida y vuelta) más financiación.
+Tu trabajo: inventar hipótesis NUEVAS y originales desde cero (sin depender de familias predefinidas) que sobrevivan con datos futuros y costes dobles. Piensa como un trader cuantitativo profesional: liquidez y flujos de perpetuos, carry/financiación asimétrico en Hyperliquid, squeezes, amplitud y dispersión del mercado, rotaciones altcoins vs BTC, momentum normalizado por volatilidad (sharpe), asimetría de retornos, compresión/expansión de volatilidad, regímenes bajistas y laterales…
 GRAMÁTICA de fórmulas (JSON):
   · ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} ("atr"=volatilidad 24h, "mecha"=posición cierre en vela [0..1], "vol_usd"=volumen en $, "mercado"=media 1h del mercado, "amplitud"=fracción de criptos sobre EMA100, "dispersion"=desviación entre criptos, "eth_btc"=fuerza relativa ETH vs BTC 24h, "fin_mercado"=financiación media, "fng"=Fear & Greed macro si hay datos, "oi"=interés abierto si hay datos)
-  · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} ("percentil"=percentil rodante [0..1], "corr_btc"=correlación rodante con BTC) y VENTANA en ${JSON.stringify(F.VENT)} (horas, hasta 100 días = 2400 h)
+  · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} ("percentil"=percentil rodante [0..1], "corr_btc"=correlación rodante con BTC, "asimetria"=skewness rodante, "sharpe"=media/desv*sqrt(w)) y VENTANA en ${JSON.stringify(F.VENT)} (horas, hasta 100 días = 2400 h)
   · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango"=posición entre criptos 0..1, "z_mercado"=z-score transversal entre criptos)
   · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} ("mayor"/"menor" dan 1 o 0, "y" da 1 si ambos >0, "si" devuelve b si a>0 y si no vacía la señal — ideal como filtro de régimen) · números. Máximo ${F.MAX_NODOS} piezas.
 3 TIPOS DE RECETA QUE PUEDES INVENTAR:
   1) CLÁSICA (reloj rápido o swing): {"f": fórmula, "lado": 1 o 0, "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 o -1, "h": índice en ${JSON.stringify(F.HS)} (horas), "s": índice de stop ${JSON.stringify(F.SLS)}}
-  2) 🐢 TRAILING POR ATR DIARIO (sin reloj, deja correr tendencias): {"f": fórmula, "lado": 1 o 0, "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 o -1, "tr": 2, 3 o 4}
-  3) 🔁 ROTACIÓN TRANSVERSAL DE CARTERA (compra top-K y/o vende bottom-K según tu fórmula cada N horas): {"f": fórmula, "lado": 1 (mayores primero) o 0 (menores primero), "s": índice de stop, "rot": {"cada": 24|72|168|336|720, "k": 2|3|5, "modo": "largo"|"corto"|"neutral"}}
+  2) 🐢 TRAILING POR ATR DIARIO (sin reloj, deja correr tendencias): {"f": fórmula, "lado": 1 o 0, "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 o -1, "tr": 2, 2.5, 3 o 4, "s": stop inicial opcional 0..4, "giro": 1 opcional para cerrar si la fórmula gira}
+  3) 🔁 ROTACIÓN TRANSVERSAL DE CARTERA (compra top-K y/o vende bottom-K cada N horas): {"f": fórmula, "lado": 1 (mayores primero) o 0 (menores primero), "s": índice de stop, "rot": {"cada": 24|72|168|336|720, "k": 2|3|5, "modo": "largo"|"corto"|"neutral"|"vs_btc", "buf": 0|1|2 opcional (histéresis para bajar comisiones), "vol": 1 opcional (peso 1/ATR)}}
+  Nota cuantitativa para mercado bajista/lateral: "vs_btc" vende corto K altcoins y compra BTC con peso K (neutral en dólares); en bajista usa puertas de régimen como ["menor",["s","amplitud"],0.35], ["menor",["/",["s","btc"],["ema",["s","btc"],2400]],1] o ["menor",["percentil",["s","dispersion"],720],0.8].
 Ejemplo con régimen y trailing: {"f":["si",["mayor",["s","amplitud"],0.55],["z_mercado",["cambio",["s","cierre"],168]]],"lado":1,"q":6,"dir":1,"tr":3}
-REGLA OBLIGATORIA (se descarta sin probar lo que no la cumpla): la fórmula final tiene que ser un número SIN UNIDADES. Valen: cambio, z, percentil, corr_btc, rango, z_mercado, financiacion, atr, mecha, mercado, amplitud, dispersion, eth_btc, fin_mercado, fng, hora, rent, y cocientes de la MISMA magnitud (precio/EMA, vol_usd/media). NO valen: el precio, volumen, vol_usd, oi o Bitcoin «a pelo», ni sumar magnitudes distintas.
+REGLA OBLIGATORIA (se descarta sin probar lo que no la cumpla): la fórmula final tiene que ser un número SIN UNIDADES. Valen: cambio, z, percentil, corr_btc, asimetria, sharpe, rango, z_mercado, financiacion, atr, mecha, mercado, amplitud, dispersion, eth_btc, fin_mercado, fng, hora, rent, y cocientes de la MISMA magnitud (precio/EMA, vol_usd/media). NO valen: el precio, volumen, vol_usd, oi o Bitcoin «a pelo», ni sumar magnitudes distintas.
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}${radioTxt ? `\nRADIOGRAFÍA CUANTITATIVA (solo entrenamiento): ${radioTxt}` : ""}
 TUS MEJORES FÓRMULAS HASTA AHORA (solo ENTRENAMIENTO; el resto es secreto y no lo verás): ${JSON.stringify(top)}
 LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (solo referencia de entrenamiento; INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
@@ -398,7 +414,7 @@ TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}${vuelta ? `
 ⚡ RESULTADOS DE TU PRIMERA TANDA DE HOY (recién probadas; «pulida» = la mejor variante que encontró el motor alrededor de tu idea): ${JSON.stringify(vuelta)}
 Ahora: corrige lo que falló (usa los diagnósticos), mejora lo que funcionó y prueba alguna idea nueva.` : ""}
 ${sinWeb ? "NO LEES INTERNET: aprendes SOLO de los datos de Hyperliquid (precios, volumen, financiación, interés abierto, estructura transversal) y de lo que te pasa el usuario." : `LO QUE HAS LEÍDO (estudios y blogs recientes): ${JSON.stringify(fuentes.slice(0, 10).map((x) => ({ t: x.titulo, r: (x.resumen || "").slice(0, 220) })))}`}
-Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (10 hipótesis distintas: al menos 5 LARGAS o neutrales, incluyendo al menos 3 de TRAILING con "tr" y al menos 2 de ROTACIÓN con "rot", más rápidas/swing), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas, modos (rápido, trailing, rotación) y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
+Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (10 hipótesis distintas: al menos 5 LARGAS o neutrales, incluyendo al menos 3 de TRAILING con "tr" y al menos 2 de ROTACIÓN con "rot" —prueba "neutral" y "vs_btc" con "buf" y "vol"—, más rápidas/swing y al menos 2 pensadas para mercado bajista/lateral), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas, modos (rápido, trailing, rotación) y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
 }
 
 // ---------- examen final (solo para las 5 mejores de validación de cada ronda; una vez por fórmula) ----------
@@ -420,12 +436,12 @@ const vecinosDe = (x) => {
     const ic = F.ROTS.indexOf(x.rot.cada), ik = F.ROT_KS.indexOf(x.rot.k), out = [];
     if (ic > 0) out.push({ ...x, rot: { ...x.rot, cada: F.ROTS[ic - 1] } });
     if (ic < F.ROTS.length - 1) out.push({ ...x, rot: { ...x.rot, cada: F.ROTS[ic + 1] } });
-    if (x.rot.modo !== "neutral") {
-      if (ik > 0) out.push({ ...x, rot: { ...x.rot, k: F.ROT_KS[ik - 1] } });
-      if (ik < F.ROT_KS.length - 1) out.push({ ...x, rot: { ...x.rot, k: F.ROT_KS[ik + 1] } });
-    } else {
-      if (x.s > 0) out.push({ ...x, s: x.s - 1 });
-      if (x.s < F.SLS.length - 1) out.push({ ...x, s: x.s + 1 });
+    if (ik > 0) out.push({ ...x, rot: { ...x.rot, k: F.ROT_KS[ik - 1] } });
+    if (ik < F.ROT_KS.length - 1) out.push({ ...x, rot: { ...x.rot, k: F.ROT_KS[ik + 1] } });
+    if (x.rot.buf > 0) {
+      const ib = F.ROT_BUFS.indexOf(x.rot.buf);
+      if (ib > 0) out.push({ ...x, rot: { ...x.rot, buf: F.ROT_BUFS[ib - 1] } });
+      if (ib < F.ROT_BUFS.length - 1) out.push({ ...x, rot: { ...x.rot, buf: F.ROT_BUFS[ib + 1] } });
     }
     return out.map(F.valida).filter(Boolean);
   }
@@ -447,21 +463,22 @@ const vecinosDe = (x) => {
 };
 export function examen(rx, ctx, R0, w, rnd) {
   const rs = Array.isArray(rx) ? rx : [rx], r = rs[0], { M, U, n } = ctx, { I0, CUT } = w, Vs = rs.map((x) => F.calcula(x.f, ctx)), V = Vs[0], o = opsDe(rs, Vs, ctx, I0, w.V0);
-  // #643 · 🎓 antes del examen, SIN las criptos secretas (vis); el examen oculto: los 90 días de todas + las secretas. Tamaño (esc) del entrenamiento.
-  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, muyLento = rs.every((x) => x.tr > 0 || (x.rot && x.rot.cada >= 168) || (F.HS[x.h] || 0) >= 336), D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: P, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
-  const cp = (a, b, cm = 1, ops = o, det = false) => cartera(ops.map((x) => x.slice()), M, a, b, P, 0, cm, { esc, detalle: det });
+  // #643/#658 · 🎓 antes del examen, SIN las criptos secretas (vis); el examen oculto: los 90 días de todas + las secretas. Tamaño (esc) del entrenamiento y plazas según receta.
+  const pl = Math.max(P, ...rs.map(F.plazasDe));
+  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, muyLento = rs.every((x) => x.tr > 0 || (x.rot && x.rot.cada >= 168) || (F.HS[x.h] || 0) >= 336), D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: pl, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
+  const cp = (a, b, cm = 1, ops = o, det = false) => cartera(ops.map((x) => x.slice()), M, a, b, pl, 0, cm, { esc, detalle: det });
   const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1, 1, o, muyLento), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec, muyLento), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
   // #653 · igual que caza-lab (#648): en métodos muy lentos/trailing/rotación, el contraste de n y t del examen junta las dos mitades ocultas (90 d + secretas)
   if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; oc.t = sdJ > 0 ? +((mJ / sdJ) * Math.sqrt(kJ)).toFixed(3) : 0; }
-  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4]]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, P, 0, 1, { esc }).ret); }
+  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4], ...(x.length > 5 ? [x[5]] : [])]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, pl, 0, 1, { esc }).ret); }
   const pct = az.filter((x) => x < oc.ret).length / az.length;
   // vecinos: TODOS los miembros con el cuantil, duración, trailing o rotación de al lado tienen que seguir ganando en el examen
   const vList = rs.length === 1 ? vecinosDe(rs[0]).map((v) => [v]) : [0, 1, 2, 3].map((k) => rs.map((x) => vecinosDe(x)[k] || null)).filter((vv) => vv.every(Boolean));
-  const vs = vList.map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, P, 0, 1, { esc }).ret > 0, is: cartera(separa(ov).vis.map((x) => x.slice()), M, I0, CUT, P, 0, 2, { esc }).ret }; });
+  const vs = vList.map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0), plV = Math.max(P, ...vv.map(F.plazasDe)); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, plV, 0, 1, { esc }).ret > 0, is: cartera(separa(ov).vis.map((x) => x.slice()), M, I0, CUT, plV, 0, 2, { esc }).ret }; });
   const vecinos = vs.length ? vs.filter((x) => x.ex).length / vs.length : 0, vecIs = vecinosDuro(vs.map((x) => x.is));   /* #643 · y ≥ 70 % ganan antes del examen con costes ×2 */
   // #619 · 🎓 el MISMO listón que el laboratorio clásico (auditoría externa, crítico 11): fiabilidad antes del examen t ≥ 4 y en el examen t ≥ 3,
   //   caída máxima antes del examen (hora a hora) menor del 30 %, y en el examen también tiene que ganar entrando UNA HORA TARDE con el doble de costes.
-  const ddIs = Math.max(Math.abs(+is.dd || 0), caidaHoraria(vis.map((x) => x.slice()), M, I0, CUT, P, 0, 1, esc)), tarde = cartera(retrasa(ev), M, CUT, n - 1, P, 0, 2, { esc });
+  const ddIs = Math.max(Math.abs(+is.dd || 0), caidaHoraria(vis.map((x) => x.slice()), M, I0, CUT, pl, 0, 1, esc)), tarde = cartera(retrasa(ev), M, CUT, n - 1, pl, 0, 2, { esc });
   const aprueba = is.ret > 0 && is.pf >= 1.2 && is.t >= LI.is && oc.n >= 30 && oc.t >= LI.oos && oc.ret > 0 && oc.pf >= 1 && c2.ret > 0 && pct >= 0.95 && vecinos >= 0.75 && vecIs && tramos >= 3 && ddIs < INV_DD && tarde.ret > 0 && D.ok && secretasOk(secz);
   // #610 · 🔎 POR QUÉ suspende (solo se apunta en el registro y en un contador; nunca se enseña a la IA). Las condiciones son exactamente las de «aprueba»
   const fallos = [[!(is.ret > 0), "pierde antes del examen"], [!(is.pf >= 1.2), "antes del examen gana poco más de lo que pierde"], [!(is.t >= LI.is), "antes del examen no es fiable"], [!(ddIs < INV_DD), "antes del examen llega a caer demasiado"], [!(tarde.ret > 0), "no aguanta entrar una hora tarde"], [!(tramos >= 3), "no gana en 3 de 4 trozos de la historia"],
@@ -472,16 +489,18 @@ export function examen(rx, ctx, R0, w, rnd) {
 }
 
 export function umbralesDe(r, ctx, i0, i1) { if (r.rot) return {}; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, i0, i1), o = {}; ctx.U.forEach((c, u) => { if (th[u] === th[u]) o[c] = +th[u].toPrecision(8); }); return o; }
-const gDe = (r) => (r.tr > 0 ? { h: 0, sl: 0, tr: r.tr } : r.rot ? { h: r.rot.cada, sl: F.SLS[r.s], rot: r.rot } : { h: F.HS[r.h], sl: F.SLS[r.s] });
+const gDe = (r) => (r.tr > 0 ? { h: 0, sl: F.SLS[r.s] || 0, tr: r.tr, ...(r.giro ? { giro: 1 } : {}) } : r.rot ? { h: r.rot.cada, sl: F.SLS[r.s], rot: r.rot } : { h: F.HS[r.h], sl: F.SLS[r.s] });
 export const CUAR_DIAS = 30   /* #632 · 30 días (antes 21), lo pidió el usuario: más estricto */, CUAR_RITMO = 0.4, CUAR_PF = 1.1;   /* #568 · como el laboratorio (caza-lab.mjs) */
 export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [a.r]).map(F.valida), ths = a.ths || [a.th]; if (!rs.length || rs.some((x) => !x) || ths.length !== rs.length || rs.some((r, j) => !r.rot && !ths[j])) return { ok: false, motivo: "receta no válida" };
+  const pl = Math.max(P, ...rs.map(F.plazasDe));
   const hMax = Math.max(...rs.map((r) => (r.tr > 0 ? 168 : r.rot ? r.rot.cada : F.HS[r.h] || 0))), CQ = cuarDe(hMax >= 48), esc = a.ex && +a.ex.esc > 0 ? +a.ex.esc : 1;   /* #643 · 🧊 filtro 5: rápidos 30 días y ≥ 25 operaciones; lentos/trailing 60 y ≥ 12; con su tamaño */
   const d0 = Date.parse(a.desde), i0 = T.findIndex((t) => t >= d0), dias = i0 < 0 ? 0 : (n - 1 - i0) / 24; if (i0 < 0 || dias < CQ.dias) return { ok: false, pendiente: true, dias: Math.floor(dias), dmin: CQ.dias };
   const m = new Map(); rs.forEach((r, j) => { const V = F.calcula(r.f, ctx), tj = ths[j] || {}, th = r.rot ? U.map(() => 0) : U.map((c) => (Number.isFinite(tj[c]) ? tj[c] : NaN)); for (const o of F.operaciones(r, V, th, U, i0, n - 1, ctx)) { const k = o[0] + "|" + o[1]; if (!m.has(k)) m.set(k, o); } });
-  const z = cartera([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P, 0, 1, { esc });
+  const opsC = [...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1]));
+  const z = cartera(opsC.map((x) => x.slice()), M, i0, n - 1, pl, 0, 1, { esc });
   // v2.0 · #568 · 3.ª auditoría, punto 10: la misma exigencia que la cuarentena del laboratorio (antes bastaban 5 operaciones y PF ≥ 1)
   const min = Math.max(CQ.n, hMax >= 48 ? 15 : 20, Math.round(CUAR_RITMO * (+(a.tr && a.tr.od) || 0) * Math.max(CUAR_DIAS, dias))), ddMax = 0.2;   /* caída máxima en la cuarentena: 20 % */
-  const ddH = Math.max(Math.abs(+z.dd || 0), caidaHoraria([...m.values()].sort((p, q) => p[0] - q[0] || U.indexOf(p[1]) - U.indexOf(q[1])), M, i0, n - 1, P, 0, 1, esc));   /* #619 · la caída hora a hora (antes solo al cerrar) */
+  const ddH = Math.max(Math.abs(+z.dd || 0), caidaHoraria(opsC.map((x) => x.slice()), M, i0, n - 1, pl, 0, 1, esc));   /* #619 · la caída hora a hora (antes solo al cerrar) */
   return { ok: z.ret > 0 && z.pf >= CUAR_PF && z.n >= min && ddH <= ddMax, dias: Math.floor(dias), dmin: CQ.dias, ret: +(z.ret * 100).toFixed(1), n: z.n, min, t: new Date().toISOString() }; }
 // ---------- una ronda completa ----------
 // #597 · 💵 APRENDER DE TU DINERO REAL (con tu permiso): el investigador lee el estado CIFRADO del bot (con tu contraseña), y a la IA solo le pasa un
@@ -539,7 +558,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const Pgen = { ...Pz, _conFng: !!fng, _conOi: conOi, _bloques: Array.isArray(mem.bloques) ? mem.bloques : [] };
   const largos = [];   // #593 · 📈 cantera de métodos LARGOS: la mitad de la evolución parte de aquí (el listón para aprobar es el mismo)
   const nichos = new Map();   // #652 · 🧬 MAP-Elites por (carril: rapido|largo|trailing|rotacion × dir: L|S|N)
-  const nichoDe = (r) => `${F.carrilDe(r)}:${r.rot ? (r.rot.modo === "neutral" ? "N" : r.rot.modo === "corto" ? "S" : "L") : r.dir > 0 ? "L" : "S"}`;
+  const nichoDe = (r) => `${F.carrilDe(r)}:${r.rot ? (r.rot.modo === "neutral" ? "N" : r.rot.modo === "vs_btc" ? "B" : r.rot.modo === "corto" ? "S" : "L") : r.dir > 0 ? "L" : "S"}`;
   let conNiveles = 0;   // #619 · 📏
   const evalua = (r, origen, idea) => { const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
     if (!F.sinNiveles(r.f)) { conNiveles++; return null; }   /* #619 · 📏 las fórmulas que comparan NIVELES de precio (dólares, moneda frente a Bitcoin) ya no se prueban */
@@ -628,7 +647,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const fin = t0 + minutos * 60e3; let gen = 0;
   while (Date.now() < fin) {
     const t = rnd(), nKeys = [...nichos.keys()];
-    const deNicho = nKeys.length > 0 && rnd() < 0.5;
+    const deNicho = nKeys.length > 0 && rnd() < 0.65;
     const deL = !deNicho && largos.length > 0 && rnd() < MITAD_LARGOS;
     const L = deNicho ? nichos.get(nKeys[Math.floor(rnd() * nKeys.length)]) : deL ? largos : pobl;
     const pa = () => L[Math.floor(Math.pow(rnd(), 2) * Math.min(L.length, 120))];
@@ -656,7 +675,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const aValidar = distintas(pobl, (it) => { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0); return (it.r.tr || it.r.rot ? F.operaciones(it.r, V, th, U, I0, V0, ctx) : F.operaciones(it.r, V, th, U, I0, V0)).map((x) => x[0] + "|" + x[1]); }, 60);   /* #610 · 🌈 */
   for (const it of poolVal) { if (aValidar.length >= 75) break; if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it); }
   log(`🌈 A validación: ${aValidar.length} ideas distintas (de ${pobl.length} que ganaban en entrenamiento · ${nichos.size} nichos activos)`); for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
-  for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), va = cartera(o.map((x) => x.slice()), M, V0, CUT, P);
+  for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), pl = F.plazasDe(it.r), va = cartera(o.map((x) => x.slice()), M, V0, CUT, pl);
     it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
@@ -689,8 +708,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   mem.descartes = mem.descartes.slice(0, 5000);
   // 🎲 v1.0 · #515 · CASI DEL INVESTIGADOR para el PODIO ÚNICO del modo especulativo: las mismas cifras que las «casi» del laboratorio
   { const casiI = new Map(), z = (q) => ({ ret: +q.ret, pf: +q.pf, n: q.n, dd: +q.dd, opsDia: +q.opsDia });
-    const metricas = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, I0, n - 1, ctx), cp = (a, b) => cartera(o.map((x) => x.slice()), M, a, b, P);
-      const D0 = cartera(o.map((x) => x.slice()), M, I0, n - 1, P, 0, 1, { detalle: true }), ex = extrasCasi(D0.trades || [], M.BTC && M.BTC.C);   // #597 · por mercado y sin el 5 % mejor
+    const metricas = (r) => { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, I0, n - 1, ctx), pl = F.plazasDe(r), cp = (a, b) => cartera(o.map((x) => x.slice()), M, a, b, pl);
+      const D0 = cartera(o.map((x) => x.slice()), M, I0, n - 1, pl, 0, 1, { detalle: true }), ex = extrasCasi(D0.trades || [], M.BTC && M.BTC.C);   // #597 · por mercado y sin el 5 % mejor
       return { a: z(cp(I0, n - 1)), b: z(cp(Math.max(I0, n - 1 - 180 * 24), n - 1)), o: z(cp(CUT, n - 1)), is: z(cp(I0, CUT)), th: umbralesDe(r, ctx, I0, V0), g: gDe(r), ...ex, _dias: D0.dias ? Array.from(D0.dias) : null }; };
     const fuente = [...SEMILLAS_USUARIO.map((x) => ({ r: F.valida(x.r), idea: x.idea, titulo: x.titulo, origen: "usuario" })), ...val.slice(0, 15).map((it) => ({ r: it.r, idea: it.idea, origen: it.origen, apK: it.apK })), ...(mem.casi || []).map((c) => ({ r: F.valida(c.r), idea: c.idea, origen: c.origen, apK: c.apK }))];
     for (const x of fuente) { if (!x.r) continue; const k = F.clave(x.r); if (casiI.has(k)) continue; try { casiI.set(k, { k, r: x.r, nom: F.describe(x.r), titulo: x.titulo || (SEMILLAS_USUARIO.find((u) => F.clave(F.valida(u.r) || {}) === k) || {}).titulo || null, idea: x.idea || null, origen: x.origen, ...metricas(x.r), t: new Date().toISOString(), ...(/^📥/.test(String(x.idea || "")) ? { ap: 1 } : {}), ...(x.apK ? { apK: x.apK } : {}) }); }   /* v1.0 · #541 · ap: nace de algo que le pasaste en el chat */ catch (e) { log("casi: " + String(e.message).slice(0, 60)); } }
@@ -703,7 +722,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
           const t0p = reloj0(T0hist, c.k, P0[c.k] && P0[c.k].t0, ahora), hC = c.r.tr > 0 ? 168 : c.r.rot ? c.r.rot.cada : F.HS[c.r.h] || 0;
           const dmin = cuarDe(hC >= 48).dias, dias = diasT0(t0p, ahoraMs);
           const i0 = T.findIndex((t) => t >= Date.parse(t0p)); let pp = { t0: t0p, dias, dmin, eur: 1000, ret: 0, n: 0, gan: 0, per: 0, dd: 0, serie: [1000] };
-          if (i0 >= 0 && i0 < n - 2) { const V = F.calcula(c.r.f, ctx), th = F.umbralesR(V, c.r, I0, V0), o = F.operaciones(c.r, V, th, U, I0, n - 1, ctx), z = cartera(o.map((x) => x.slice()), M, i0, n - 1, P, 0, 1, { detalle: true }), serie = [1000]; let e = 1;
+          if (i0 >= 0 && i0 < n - 2) { const V = F.calcula(c.r.f, ctx), th = F.umbralesR(V, c.r, I0, V0), o = F.operaciones(c.r, V, th, U, I0, n - 1, ctx), z = cartera(o.map((x) => x.slice()), M, i0, n - 1, F.plazasDe(c.r), 0, 1, { detalle: true }), serie = [1000]; let e = 1;
             for (const v of z.dias || []) { e *= 1 + v; serie.push(1000 * e); } const fin = 1000 * (1 + z.ret), k = serie[serie.length - 1] > 0 ? fin / serie[serie.length - 1] : 1; for (let q = 1; q < serie.length; q++) serie[q] = +(serie[q] * Math.pow(k, q / (serie.length - 1))).toFixed(2);
             const tr = z.trades || []; pp = { t0: t0p, dias, dmin, eur: +fin.toFixed(2), ret: +(+z.ret).toFixed(4), n: z.n, gan: tr.filter((x) => x[3] > 0).length, per: tr.filter((x) => x[3] <= 0).length, dd: +(+z.dd || 0).toFixed(4), serie: serie.slice(-120) }; }
           c.papel = pp; Pn[c.k] = pp; } catch (e) { log("💶 cartera ficticia: " + String(e.message).slice(0, 60)); } }

@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
-import { senales, FILTROS, ema, atr, medianaMovil, atrDiario } from "./caza-hl2.mjs";
+import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros } from "./caza-hl2.mjs";
 import { pesoDe, desdeCache, aCache, cacheValida } from "./caza-hl.mjs";
 import * as FX from "./formula.mjs";
 import { validaAprobaciones, CRITERIOS as CRITERIOS_EXAMEN, PROTOCOLO as PROTOCOLO_EXAMEN } from "./examen.mjs";   /* #571 · 2A · decisión 1A · #653 */
@@ -476,7 +476,7 @@ export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) re
   return x.g.eq.map((g, j) => ({ g, n: String(ns[j]), k: String(x.k) + "#" + j, eqDe: x.n, cuar: x.cuar })); }
 // v1.0 · #505 · inventos del investigador listos para dinero real: aprobados, cuarentena superada (cuar.ok === true), receta válida y umbrales numéricos
 // #652 · también soporta inventos con TRAILING (r.tr > 0) y ROTACIÓN transversal (r.rot, sin umbrales por cripto)
-const gInv = (r, th) => (r.tr > 0 ? { h: 0, sl: 0, tr: r.tr, inv: r, th } : r.rot ? { h: r.rot.cada, sl: FX.SLS[r.s], rot: r.rot, inv: r, th: {} } : { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th });
+const gInv = (r, th) => (r.tr > 0 ? { h: 0, sl: FX.SLS[r.s] || 0, tr: r.tr, ...(r.giro ? { giro: 1 } : {}), inv: r, th } : r.rot ? { h: r.rot.cada, sl: FX.SLS[r.s], rot: r.rot, inv: r, th: {} } : { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th });
 export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.aprobadas : [], out = [];
   const limpia = (t) => { const th = {}; if (!t || typeof t !== "object") return null; for (const [c, v] of Object.entries(t)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; return Object.keys(th).length ? th : null; };
   for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true) continue;
@@ -498,18 +498,20 @@ export function casiInv(j) { const A = j && Array.isArray(j.casi) ? j.casi : [],
 export function senalesInv(M0, D) { const g = M0.x.g, r = g.inv;
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
   const ctx = { U: D.U, M: D.M, n: D.T.length, T: D.T, ...(D.macro ? { macro: D.macro } : {}) }; let V; try { V = FX.calcula(r.f, ctx); } catch (e) { return { err: "No puedo calcular la fórmula del investigador; no abro nada." }; }
-  const i = ctx.n - 1, quiere = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
+  const i = ctx.n - 1, quiere = [], giros = [], st = { idea: "🧠 " + FX.texto(r.f).slice(0, 80), conf: null, filtro: null, n: 0, a: [], sinB: [], sinF: [] };
   if (r.rot) {
     D.U.forEach((c, u) => { if (D.M[c].ultima && Number.isFinite(V[u][i])) st.n++; });
-    if (!FX.esRebalanceo(r, D.T, i)) return { quiere, st };
-    for (const p of FX.eligeRotacion(r, V, D.U, i, (c) => !!D.M[c].ultima)) {
+    if (!FX.esRebalanceo(r, D.T, i)) return { quiere, st, giros };
+    for (const p of FX.eligeRotacion(r, V, D.U, i, (c) => !!D.M[c].ultima, ctx)) {
       st.a.push((p.dir > 0 ? "▲" : "▼") + p.c);
-      quiere.push({ c: p.c, dir: p.dir, px0: +D.M[p.c].C[i] || 0 });
+      quiere.push({ c: p.c, dir: p.dir, px0: +D.M[p.c].C[i] || 0, ...(p.peso != null ? { peso: p.peso } : {}) });
     }
-    return { quiere, st };
+    return { quiere, st, giros };
   }
-  D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x === x && (r.lado ? x >= t : x <= t)) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0, ...(r.tr > 0 ? { atr: atrDiario(D.M[c], D.T, i) } : {}) }); } });
-  return { quiere, st }; }
+  D.U.forEach((c, u) => { if (!D.M[c].ultima) return; const t = g.th[c]; if (!Number.isFinite(t)) return; st.n++; const x = V[u][i]; if (x !== x) return;
+    if (r.tr > 0 && r.giro) { const tOp = FX.umbralGiro(r, t); if (Number.isFinite(tOp) && (r.lado ? x <= tOp : x >= tOp)) giros.push({ c, dir: -r.dir, k: M0.x.k }); }
+    if (r.lado ? x >= t : x <= t) { st.a.push((r.dir > 0 ? "▲" : "▼") + c); quiere.push({ c, dir: r.dir, px0: +D.M[c].C[i] || 0, ...(r.tr > 0 ? { atr: atrDiario(D.M[c], D.T, i) } : {}) }); } });
+  return { quiere, st, giros }; }
 // #605 · 🚫 RETIRADA AUTOMÁTICA (lo pidió el usuario: «tiene que aprender de todo», 15/12/2026). Lo real decide también QUÉ método se usa:
 //   un método con al menos 30 operaciones reales en 5 días distintos que PIERDE de forma clara (media neta negativa y t ≤ −1) se aparta 30 días.
 //   El bot pasa al siguiente aprobado del podio; si no hay, espera sin abrir. Nunca cierra nada por esto (lo abierto sigue con sus salidas).
@@ -740,9 +742,10 @@ export function semaforo(D) { const X = D && D.M && D.M.BTC, B = X && X.C, R = X
 export const semaforoSeguro = (D) => semaforo(D) || { c30: null, r: "sindatos" };
 export function velasNecesarias(M0) {
   const xs = M0 && M0.xs && M0.xs.length ? M0.xs : M0 && M0.x ? [M0.x] : [], S0 = senales({});
-  const esDiaria = (i) => i != null && S0[i] && (S0[i].lenta || S0[i].diaria);
+  const esLarga = (i) => i != null && S0[i] && (S0[i].lenta || S0[i].diaria || S0[i].h6 || S0[i].v658);
+  const filtroLargo = (f) => f === "a favor de BTC (media de 100 días)" || f === "solo cortos en mercado bajista (BTC < 100 d)" || f === "sin dispersión extrema (p80)";
   const invLargo = (g) => !!(g && g.inv && (g.inv.tr > 0 || (g.inv.rot && g.inv.rot.cada >= 168) || (FX.HS[g.inv.h] || 0) >= 168 || FX.ventMax(g.inv.f) >= 336));
-  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || g.f === "a favor de BTC (media de 100 días)" || esDiaria(g.a) || esDiaria(g.b) || invLargo(g)); });
+  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || filtroLargo(g.f) || esLarga(g.a) || esLarga(g.b) || invLargo(g)); });
   return largo ? VELAS_LARGO : VELAS;
 }
 async function cargaMacroSiHaceFalta(M0, D) {
@@ -763,8 +766,7 @@ async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return sena
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
   const S0 = senales(D), A = pieza(S0, M0.IA, M0.x.RX, g.a, g.ia), B = g.b != null ? pieza(S0, M0.IA, M0.x.RX, g.b, g.iab) : null, nomEsperado = `${A && A.nom}${B ? " + confirma " + B.nom : ""}`;
   if (!A || (g.b != null && !B) || !String(M0.x.n).startsWith(nomEsperado)) return { err: "El método del podio no coincide con las señales de este programa; no abro nada (aviso enviado).", avisar: "⚠️ Hyperliquid: no reconozco el método n.º 1 del podio; esta hora no abro nada." };
-  const n = D.T.length, i = n - 1, X = { btcUp: null, up: {}, vol: {}, volMed: {} }; { const e = ema(D.M.BTC.C, 200); X.btcUp = Uint8Array.from(D.M.BTC.C, (c, k) => (c > e[k] ? 1 : 0)); for (const c of D.U) { const e2 = ema(D.M[c].C, 100); X.up[c] = Uint8Array.from(D.M[c].C, (x, k) => (x > e2[k] ? 1 : 0)); X.vol[c] = atr(D.M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]);   /* v1.0 · G5-1.5 · la misma cuenta que el laboratorio */ } }
-  { const e100 = ema(D.M.BTC.C, 2400); X.btcUp100 = Uint8Array.from(D.M.BTC.C, (c, k) => (c > e100[k] ? 1 : 0)); } { const { amplitud } = await import("./caza-hl2.mjs"); X.amp = amplitud(D.M, D.T, D.U); }   /* #670 · el mismo filtro de amplitud que en el laboratorio */   /* #650 · filtro «a favor de BTC (media de 100 días)» */
+  const n = D.T.length, i = n - 1, X = contextoFiltros(D.M, D.U, D.T);   /* #670/#671 · mismo contexto causal que el laboratorio (BTC 200h/100d, volatilidad, amplitud 20d y dispersión p80) */
   const filtro = FILTROS[g.f] || FILTROS["sin filtro"], quiere = [];
   // v1.0 · #493 · 🔎 para «Qué hace» (diario cifrado): cuántas monedas mira, cuáles cumplen la idea principal y dónde se quedan (confirmación o filtro)
   const st = { idea: A.nom, conf: B ? B.nom : null, filtro: g.f && g.f !== "sin filtro" ? g.f : null, n: 0, a: [], sinB: [], sinF: [] }, giros = [];   /* #627 · 🐢 giros: la señal contraria cierra una lenta abierta */
@@ -1001,8 +1003,8 @@ async function ronda0() { PUESTOS.length = 0;
         await cierraGiros(SV.giros);
         // #593 · 🚦 semáforo: con Bitcoin en «alcista fuerte», fuera las señales CORTAS (las largas sí pueden entrar)
         if (SV.sem) { estado.semaforo = { ...SV.sem, t: new Date().toISOString() }; if (!M0.tend && sinCortos(SV.sem)) { const nC = quiere.filter((q) => q.dir < 0).length; if (nC) { for (let z = quiere.length - 1; z >= 0; z--) if (quiere[z].dir < 0) quiere.splice(z, 1); log(SV.sem.r === "sindatos" ? `🚦 Semáforo sin datos fiables de Bitcoin de hace 30 o 7 días: por prudencia no abro ${nC} cortos esta hora.` : SV.sem.r !== "alcista" && SV.sem.rebote ? `🚦⚡ Rebote: Bitcoin +${(SV.sem.c7 * 100).toFixed(1)} % en 7 días: no abro ${nC} cortos nuevos.` : `🚦 Semáforo: Bitcoin ${(SV.sem.c30 * 100).toFixed(1)} % en 30 días (alcista fuerte): no abro ${nC} cortos nuevos.`); } } }
-        // plazas: como en el laboratorio, hasta 5 a partes iguales; con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
-        const uso = eq * CTL.uso / 100, plazas = Math.max(0, Math.min(M0.tend ? TEND.plazas : CTL.plazas || 5, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : Math.min((uso / plazas) * escReal(M0.x), eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
+        // plazas: como en el laboratorio, hasta 5 a partes iguales (o 2·k en rotación neutral/vs_btc); con poco saldo, menos plazas (cada orden necesita ≥ 11 $). Sin apalancamiento.
+        const uso = eq * CTL.uso / 100, plazasObj = M0.tend ? TEND.plazas : (g && g.inv && g.inv.rot ? Math.max(CTL.plazas || 5, FX.plazasDe(g.inv)) : CTL.plazas || 5), plazas = Math.max(0, Math.min(plazasObj, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : +q.peso > 0 ? Math.min((uso / plazas) * +q.peso * escReal(M0.x), eq) : Math.min((uso / plazas) * escReal(M0.x), eq)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
         // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
         //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los

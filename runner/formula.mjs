@@ -7,23 +7,31 @@
 // Las fórmulas son DATOS (JSON), nunca código: aquí solo se validan (lista blanca, tamaño máximo, análisis dimensional) y se calculan.
 // Todo mira SOLO al pasado (estrictamente causal, sin mirar el futuro).
 // ============================================================================================
-import { salidaTr, atrDiario, TRS, finDia } from "./caza-hl2.mjs";
+import { salidaTr, atrDiario, finDia } from "./caza-hl2.mjs";
+import { salidaStop, stopReal } from "./caza-hl.mjs";
 
 export const SERIES = [
   "cierre", "apertura", "maximo", "minimo", "volumen", "financiacion", "btc", "hora", "rent",
   "atr", "mecha", "vol_usd", "mercado", "amplitud", "dispersion", "eth_btc", "fin_mercado", "fng", "oi",
 ];
 export const VENT = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 168, 336, 720, 1440, 2400];
-export const OP1W = ["media", "desv", "max", "min", "retraso", "cambio", "z", "ema", "suma", "percentil", "corr_btc"];
+export const OP1W = ["media", "desv", "max", "min", "retraso", "cambio", "z", "ema", "suma", "percentil", "corr_btc", "asimetria", "sharpe"];
 export const OP1 = ["abs", "neg", "log", "signo", "rango", "z_mercado"];
 export const OP2 = ["+", "-", "*", "/", "mayor", "menor", "y", "si"];
 export const HS = [1, 2, 4, 6, 8, 12, 24, 48, 72, 120, 168, 336, 720];
 export const SLS = [0, 0.01, 0.02, 0.04, 0.08];
 export const QS = [0.02, 0.05, 0.1, 0.2, 0.8, 0.9, 0.95, 0.98];
-export { TRS };
-export const ROTS = [24, 72, 168, 336, 720], ROT_KS = [2, 3, 5], ROT_MODOS = ["largo", "corto", "neutral"];
+export const TRS = [2, 2.5, 3, 4];
+export const ROTS = [24, 72, 168, 336, 720], ROT_KS = [2, 3, 5], ROT_MODOS = ["largo", "corto", "neutral", "vs_btc"], ROT_BUFS = [0, 1, 2];
 export const MAX_DUR = 720;
 export const MAX_NODOS = 30, MAX_PROF = 7;   // #515 · 30 (antes 25): caben ideas con 4 condiciones
+// #658 · plazas de cartera según la receta (clásicas/trailing = 5; rotación neutral/vs_btc escala a 2·k para evitar concentración)
+export const plazasDe = (r) => {
+  if (!r || !r.rot) return 5;
+  const k = +r.rot.k || 2;
+  if (r.rot.modo === "neutral" || r.rot.modo === "vs_btc") return Math.max(5, 2 * k);
+  return Math.max(5, k);
+};
 
 // ---------- validar (lo que venga de la IA o de la memoria pasa SIEMPRE por aquí) ----------
 export function validaNodo(x, prof = 0, cuenta = { n: 0 }) {
@@ -53,6 +61,7 @@ const OPS = {
   mean: "media", sma: "media", std: "desv", lag: "retraso", change: "cambio", pct_change: "cambio", zscore: "z", sum: "suma",
   rank: "rango", sign: "signo", gt: "mayor", lt: "menor", and: "y", div: "/", sub: "-", add: "+", mul: "*",
   pct: "percentil", percentile: "percentil", corr: "corr_btc", correlation: "corr_btc",
+  skew: "asimetria", skewness: "asimetria", asimetría: "asimetria", ir: "sharpe", sharpe_rod: "sharpe",
   z_mkt: "z_mercado", cs_z: "z_mercado", zscore_market: "z_mercado", if: "si", gate: "si", when: "si",
 };
 const cerca = (arr, v) => arr.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b), 0);
@@ -73,13 +82,15 @@ export function normaliza(r) {
   if (typeof z.h === "number" && !(Number.isInteger(z.h) && z.h >= 0 && z.h < HS.length)) z.h = cerca(HS, z.h);
   if (typeof z.s === "number" && !(Number.isInteger(z.s) && z.s >= 0 && z.s < SLS.length)) z.s = cerca(SLS, z.s > 1 ? z.s / 100 : z.s);
   for (const k of ["q", "h", "s"]) if (typeof z[k] === "string" && /^\d+$/.test(z[k])) z[k] = +z[k];
-  if (z.tr != null && +z.tr > 0) { z.tr = TRS[cerca(TRS, +z.tr)]; z.h = 0; z.s = 0; delete z.rot; }
+  if (z.tr != null && +z.tr > 0) { z.tr = TRS[cerca(TRS, +z.tr)]; z.h = 0; if (z.s == null) z.s = 0; delete z.rot; }
   if (z.rot && typeof z.rot === "object") {
     const cada = typeof z.rot.cada === "number" ? ROTS[cerca(ROTS, z.rot.cada)] : ROTS[cerca(ROTS, +(z.rot.cada || 168))];
     const k = typeof z.rot.k === "number" ? ROT_KS[cerca(ROT_KS, z.rot.k)] : ROT_KS[cerca(ROT_KS, +(z.rot.k || 3))];
     const m0 = String(z.rot.modo || "largo").toLowerCase();
-    const modo = /neutr|long.?short|ls/.test(m0) ? "neutral" : /corto|short/.test(m0) ? "corto" : "largo";
-    z.rot = { cada, k, modo }; z.q = 0; z.h = 0; z.dir = modo === "corto" ? -1 : 1; delete z.tr; delete z.u;
+    const modo = /vs.?btc|btc.?hedge|spread/.test(m0) ? "vs_btc" : /neutr|long.?short|ls/.test(m0) ? "neutral" : /corto|short/.test(m0) ? "corto" : "largo";
+    const buf = z.rot.buf != null && +z.rot.buf > 0 ? ROT_BUFS[cerca(ROT_BUFS, +z.rot.buf)] : 0;
+    const vol = z.rot.vol ? 1 : 0;
+    z.rot = { cada, k, modo, ...(buf > 0 ? { buf } : {}), ...(vol ? { vol: 1 } : {}) }; z.q = 0; z.h = 0; z.dir = modo === "corto" || modo === "vs_btc" ? -1 : 1; delete z.tr; delete z.u; delete z.giro;
   }
   if (z.s == null) z.s = 0;
   if (z.lado == null) z.lado = 1;
@@ -92,24 +103,31 @@ export function valida(r) {
   const f = validaNodo(r.f);
   if (f == null || !tieneSerie(f)) return null;
   const lado = r.lado ? 1 : 0;
-  // #652 · rotación transversal de cartera (top-K / bottom-K cada N horas)
+  // #652/#658 · rotación transversal de cartera (top-K / bottom-K / vs_btc cada N horas, con buffer de histéresis e inversa de volatilidad opcionales)
   if (r.rot != null) {
     if (r.tr != null && r.tr !== 0) return null;
     if (typeof r.rot !== "object") return null;
     const { cada, k, modo } = r.rot;
     if (!ROTS.includes(cada) || !ROT_KS.includes(k) || !ROT_MODOS.includes(modo)) return null;
+    const buf = r.rot.buf == null ? 0 : +r.rot.buf;
+    if (!ROT_BUFS.includes(buf)) return null;
+    const vol = r.rot.vol ? 1 : 0;
     const s = Number.isInteger(r.s) && r.s >= 0 && r.s < SLS.length ? r.s : null;
     if (s == null) return null;
-    const dir = modo === "corto" ? -1 : 1;
-    return { f, lado, q: 0, dir, h: 0, s, rot: { cada, k, modo } };
+    const dir = modo === "corto" || modo === "vs_btc" ? -1 : 1;
+    const rot = { cada, k, modo, ...(buf > 0 ? { buf } : {}), ...(vol ? { vol: 1 } : {}) };
+    return { f, lado, q: 0, dir, h: 0, s, rot };
   }
   const q = Number.isInteger(r.q) && r.q >= 0 && r.q < QS.length ? r.q : null;
   const dir = r.dir === -1 ? -1 : r.dir === 1 ? 1 : null;
   const u = typeof r.u === "number" && Number.isFinite(r.u) && Math.abs(r.u) <= 1e6 ? +r.u.toPrecision(6) : undefined;
-  // #652 · trailing por ATR diario (k × ATR)
+  // #652/#658 · trailing por ATR diario (k × ATR) con stop duro inicial y giro opcionales
   if (r.tr != null && r.tr !== 0) {
     if (!TRS.includes(r.tr) || q == null || dir == null) return null;
-    return u === undefined ? { f, lado, q, dir, h: 0, s: 0, tr: r.tr } : { f, lado, q, dir, h: 0, s: 0, u, tr: r.tr };
+    const s = r.s == null ? 0 : Number.isInteger(r.s) && r.s >= 0 && r.s < SLS.length ? r.s : null;
+    if (s == null) return null;
+    const giro = r.giro ? 1 : 0;
+    return { f, lado, q, dir, h: 0, s, ...(u !== undefined ? { u } : {}), tr: r.tr, ...(giro ? { giro: 1 } : {}) };
   }
   const h = Number.isInteger(r.h) && r.h >= 0 && r.h < HS.length ? r.h : null;
   const s = Number.isInteger(r.s) && r.s >= 0 && r.s < SLS.length ? r.s : null;
@@ -140,7 +158,7 @@ function uni(x) {
   if (OP1W.includes(op)) {
     const A = uni(a); if (A == null) return null;
     if (A.log && op === "suma") return null;
-    return op === "cambio" || op === "z" || op === "percentil" || op === "corr_btc" || (A.log && op === "desv") ? { u: {} } : { u: { ...A.u }, log: A.log };
+    return op === "cambio" || op === "z" || op === "percentil" || op === "corr_btc" || op === "asimetria" || op === "sharpe" || (A.log && op === "desv") ? { u: {} } : { u: { ...A.u }, log: A.log };
   }
   if (op === "rango" || op === "signo" || op === "z_mercado") return uni(a) == null ? null : { u: {} };
   if (op === "abs" || op === "neg") { const A = uni(a); return A == null || A.log ? null : A; }
@@ -162,8 +180,18 @@ export const carrilDe = (r) => (!r ? "rapido" : r.rot ? "rotacion" : r.tr > 0 ? 
 const hsh = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 export const hshTxt = (s) => hsh(String(s));   // #581 · la misma huella corta para textos (ideas del chat sin fórmula)
 export const clave = (r) => {
-  if (r.rot) return hsh(JSON.stringify([r.f, r.lado, r.s, "rot", r.rot.cada, r.rot.k, r.rot.modo]));
-  if (r.tr > 0) return hsh(JSON.stringify(r.u === undefined ? [r.f, r.lado, r.q, r.dir, "tr", r.tr] : [r.f, r.lado, r.q, r.dir, "tr", r.tr, r.u]));
+  if (r.rot) {
+    const ext = [];
+    if (r.rot.buf > 0) ext.push("buf", r.rot.buf);
+    if (r.rot.vol) ext.push("vol", 1);
+    return hsh(JSON.stringify([r.f, r.lado, r.s, "rot", r.rot.cada, r.rot.k, r.rot.modo, ...ext]));
+  }
+  if (r.tr > 0) {
+    const base = r.u === undefined ? [r.f, r.lado, r.q, r.dir, "tr", r.tr] : [r.f, r.lado, r.q, r.dir, "tr", r.tr, r.u];
+    if (r.s > 0) base.push("sl", r.s);
+    if (r.giro) base.push("giro", 1);
+    return hsh(JSON.stringify(base));
+  }
   return hsh(JSON.stringify(r.u === undefined ? [r.f, r.lado, r.q, r.dir, r.h, r.s] : [r.f, r.lado, r.q, r.dir, r.h, r.s, r.u]));
 };
 
@@ -188,10 +216,12 @@ export const ajustaSiNo = (r) => (r && !r.rot && esSiNo(r.f) && r.u === undefine
 export const describe = (r) => {
   if (r.rot) {
     const cada = r.rot.cada >= 24 ? `${r.rot.cada / 24} d` : `${r.rot.cada} h`;
-    return `ROTACIÓN ${r.rot.modo.toUpperCase()} top ${r.rot.k} por ${texto(r.f)} (${r.lado ? "mayores" : "menores"}) · cada ${cada} · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
+    const extra = `${r.rot.buf > 0 ? ` · buffer +${r.rot.buf}` : ""}${r.rot.vol ? " · peso 1/ATR" : ""}`;
+    const cab = r.rot.modo === "vs_btc" ? `ROTACIÓN VS_BTC corto ${r.rot.k} vs BTC` : `ROTACIÓN ${r.rot.modo.toUpperCase()} top ${r.rot.k}`;
+    return `${cab} por ${texto(r.f)} (${r.lado ? "mayores" : "menores"}) · cada ${cada}${extra} · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
   }
   const cond = r.u !== undefined ? `${r.lado ? "≥ " : "≤ "}${r.u}` : `está ${r.lado ? "por encima" : "por debajo"} de su ${Math.round(QS[r.q] * 100)} %`;
-  if (r.tr > 0) return `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} ${cond} · trailing ${r.tr} ATR · stop no`;
+  if (r.tr > 0) return `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} ${cond} · trailing ${r.tr} ATR${r.giro ? " o giro" : ""} · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
   return `${r.dir === 1 ? "LARGO" : "CORTO"} cuando ${texto(r.f)} ${cond} · ${HS[r.h]} h · stop ${SLS[r.s] ? SLS[r.s] * 100 + " %" : "no"}`;
 };
 
@@ -215,7 +245,49 @@ function rodante(a, w, tipo) {
     if (i >= w) { const u = a[i - w]; if (u === u) { s -= u; s2 -= u * u; c--; } }
     if (i >= w - 1 && c >= Math.max(1, Math.ceil(w * 0.6))) {
       const m = s / c;
-      o[i] = tipo === "media" ? m : tipo === "suma" ? s : tipo === "desv" ? Math.sqrt(Math.max(0, s2 / c - m * m)) : (() => { const sd = Math.sqrt(Math.max(0, s2 / c - m * m)); return sd > 0 ? (v - m) / sd : NaN; })();
+      if (tipo === "media") o[i] = m;
+      else if (tipo === "suma") o[i] = s;
+      else if (tipo === "desv") o[i] = Math.sqrt(Math.max(0, s2 / c - m * m));
+      else if (tipo === "sharpe") { const sd = Math.sqrt(Math.max(0, s2 / c - m * m)); o[i] = sd > 1e-12 ? Math.max(-10, Math.min(10, (m / sd) * Math.sqrt(w))) : NaN; }
+      else { const sd = Math.sqrt(Math.max(0, s2 / c - m * m)); o[i] = sd > 0 ? (v - m) / sd : NaN; }
+    }
+  }
+  return o;
+}
+// #658 · asimetría (skewness) móvil estrictamente causal con recentrado periódico (O(1) amortizado, sin deriva numérica)
+function asimetriaRodante(a, w) {
+  const n = a.length, o = vacio(n), minC = Math.max(6, Math.ceil(w * 0.6));
+  if (w < 6) return o;
+  let s1 = 0, s2 = 0, s3 = 0, c = 0, x0 = NaN;
+  const recalc = (i) => {
+    const ini = Math.max(0, i - w + 1);
+    let m0 = 0, cnt = 0;
+    for (let k = ini; k <= i; k++) { const v = a[k]; if (v === v) { m0 += v; cnt++; } }
+    c = cnt; s1 = 0; s2 = 0; s3 = 0;
+    if (!cnt) { x0 = NaN; return; }
+    x0 = m0 / cnt;
+    for (let k = ini; k <= i; k++) { const v = a[k]; if (v === v) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; } }
+  };
+  for (let i = 0; i < n; i++) {
+    if (x0 !== x0) {
+      if (a[i] === a[i]) recalc(i);
+    } else if (i >= w && i % w === 0) {
+      recalc(i);
+    } else {
+      const v = a[i];
+      if (v === v) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; c++; }
+      if (i >= w) {
+        const u = a[i - w];
+        if (u === u) { const d = u - x0, d2 = d * d; s1 -= d; s2 -= d2; s3 -= d2 * d; c--; }
+      }
+    }
+    if (i >= w - 1 && c >= minC) {
+      const m = s1 / c, ex2 = s2 / c, m2 = ex2 - m * m;
+      if (m2 > 1e-18) {
+        const m3 = s3 / c - 3 * m * ex2 + 2 * m * m * m;
+        const sk = m3 / (m2 * Math.sqrt(m2));
+        if (Number.isFinite(sk)) o[i] = Math.max(-10, Math.min(10, sk));
+      }
     }
   }
   return o;
@@ -391,7 +463,8 @@ export function calcula(x, ctx, cache = new Map()) {
       const A = calcula(a, ctx, cache);
       const btcRet = op === "corr_btc" ? serieMercado("btcRet", ctx, cache) : null;
       out = A.map((s) => {
-        if (["media", "desv", "max", "min", "z", "suma"].includes(op)) return rodante(s, b, op);
+        if (["media", "desv", "max", "min", "z", "suma", "sharpe"].includes(op)) return rodante(s, b, op);
+        if (op === "asimetria") return asimetriaRodante(s, b);
         if (op === "percentil") return percentilRodante(s, b);
         if (op === "corr_btc") return corrRodante(s, btcRet, b);
         const o = vacio(n);
@@ -461,19 +534,51 @@ export function esRebalanceo(r, T, i) {
   if (cada >= 24 && T) return finDia(T, i) && (Math.floor(T[i] / 86400e3) % (cada / 24)) === 0;
   return (T ? Math.floor(T[i] / 3600e3) : i) % cada === 0;
 }
-export function eligeRotacion(r, V, U, i, valido = null) {
-  const { k, modo } = r.rot, cand = [];
+// #658 · ATR 24 h estrictamente causal en la barra i (para peso inverso a volatilidad)
+function atr24En(d, i) {
+  if (!d || !d.C || !(d.C[i] > 0)) return NaN;
+  const Hi = d.Hi || d.C, Lo = d.Lo || d.C;
+  let s = 0, cnt = 0;
+  for (let k = Math.max(1, i - 23); k <= i; k++) {
+    if (!(d.C[k] > 0) || !(d.C[k - 1] > 0)) continue;
+    s += Math.max(Hi[k] - Lo[k], Math.abs(Hi[k] - d.C[k - 1]), Math.abs(Lo[k] - d.C[k - 1])) / d.C[k];
+    cnt++;
+  }
+  return cnt >= 12 ? s / cnt : NaN;
+}
+function aplicaInvVol(picks, ctx, i) {
+  if (!ctx || !ctx.M || !picks.length) return picks;
+  for (const dir of [1, -1]) {
+    const lado = picks.filter((p) => p.dir === dir);
+    if (lado.length < 2) continue;
+    const tot = lado.reduce((a, p) => a + (+p.peso || 1), 0);
+    const raws = lado.map((p) => { const a = atr24En(ctx.M[p.c], i); return 1 / Math.max(0.005, Number.isFinite(a) && a > 0 ? a : 0.02); });
+    const ord = raws.slice().sort((a, b) => a - b), med = ord[Math.floor(ord.length / 2)] || 1;
+    const clip = raws.map((w) => Math.max(0.45 * med, Math.min(1.65 * med, w)));
+    const s = clip.reduce((a, b) => a + b, 0) || 1;
+    lado.forEach((p, j) => { p.peso = +((clip[j] / s) * tot).toFixed(4); });
+  }
+  return picks;
+}
+export function eligeRotacion(r, V, U, i, valido = null, ctx = null) {
+  const { k, modo, vol } = r.rot, cand = [];
+  let btcU = -1;
   for (let u = 0; u < U.length; u++) {
+    if (U[u] === "BTC" && (!valido || valido(U[u], u))) btcU = u;
+    if (modo === "vs_btc" && U[u] === "BTC") continue;
     if (valido && !valido(U[u], u)) continue;
     const v = V[u][i]; if (v === v) cand.push({ u, c: U[u], v });
   }
-  const minN = Math.max(4, modo === "neutral" ? 2 * k : k);
-  if (cand.length < minN) return [];
+  const minN = modo === "vs_btc" ? Math.max(3, k) : Math.max(4, modo === "neutral" ? 2 * k : k);
+  if (cand.length < minN || (modo === "vs_btc" && btcU < 0)) return [];
   cand.sort((a, b) => (r.lado ? b.v - a.v : a.v - b.v) || a.u - b.u);
   const picks = [];
   if (modo === "largo") for (let j = 0; j < k; j++) picks.push({ u: cand[j].u, c: cand[j].c, dir: 1 });
   else if (modo === "corto") for (let j = 0; j < k; j++) picks.push({ u: cand[j].u, c: cand[j].c, dir: -1 });
-  else {
+  else if (modo === "vs_btc") {
+    for (let j = 0; j < k; j++) picks.push({ u: cand[j].u, c: cand[j].c, dir: -1, peso: 1 });
+    picks.push({ u: btcU, c: "BTC", dir: 1, peso: k });
+  } else {
     const vistos = new Set();
     for (let j = 0; j < k; j++) {
       const a = cand[j], b = cand[cand.length - 1 - j];
@@ -481,34 +586,129 @@ export function eligeRotacion(r, V, U, i, valido = null) {
       if (b && !vistos.has(b.u)) { vistos.add(b.u); picks.push({ u: b.u, c: b.c, dir: -1 }); }
     }
   }
-  return picks;
+  return vol ? aplicaInvVol(picks, ctx, i) : picks;
 }
-// señales → operaciones del laboratorio [i, cripto, dir, iFin, stop] (sin solaparse en la misma cripto)
+// #658 · umbral causal de giro (salida contraria en trailing) derivado solo del umbral ya entrenado
+export function umbralGiro(r, t) {
+  if (!Number.isFinite(t)) return NaN;
+  if (r.u !== undefined) return r.u === 0.5 ? (r.lado ? 0 : 1) : -r.u;
+  if (r.lado) return t > 0.5 && t <= 1 ? 1 - t : Math.min(0, -Math.abs(t) * 0.5);
+  return t >= 0 && t < 0.5 ? 1 - t : Math.max(0, Math.abs(t) * 0.5);
+}
+// señales → operaciones del laboratorio [i, cripto, dir, iFin, stop, peso?] (sin solaparse en la misma cripto)
 export function operaciones(r, V, th, U, i0, i1, ctx = null) {
   if (r.rot) {
-    const out = [], cada = r.rot.cada, sl = SLS[r.s], lib = new Int32Array(U.length), T = ctx && ctx.T;
+    const out = [], { cada, k, modo, vol } = r.rot, buf = +r.rot.buf || 0, sl = SLS[r.s], T = ctx && ctx.T, M = ctx && ctx.M;
+    if (!(buf > 0)) {
+      const lib = new Int32Array(U.length);
+      for (let i = i0; i < i1; i++) {
+        if (!esRebalanceo(r, T, i)) continue;
+        for (const p of eligeRotacion(r, V, U, i, null, ctx)) {
+          if (i < lib[p.u]) continue;
+          out.push(p.peso != null ? [i, p.c, p.dir, Math.min(i1, i + cada), sl, p.peso] : [i, p.c, p.dir, Math.min(i1, i + cada), sl]);
+          lib[p.u] = i + cada;
+        }
+      }
+      return out;
+    }
+    // #658 · rotación con buffer de histéresis: mantiene abierta la posición si sigue en top K + buf (hasta maxHold), evitando comisiones en vacío
+    const act = new Map(), maxHold = Math.min(MAX_DUR, Math.max(336, cada * 4)), so = stopReal(sl);
     for (let i = i0; i < i1; i++) {
       if (!esRebalanceo(r, T, i)) continue;
-      for (const p of eligeRotacion(r, V, U, i)) {
-        if (i < lib[p.u]) continue;
-        out.push([i, p.c, p.dir, Math.min(i1, i + cada), sl]);
-        lib[p.u] = i + cada;
+      // 1) limpiar posiciones expiradas por maxHold o por stop saltado antes de i
+      for (const [c, a] of [...act.entries()]) {
+        if (i - a.op[0] >= maxHold) { act.delete(c); continue; }
+        if (M && M[c] && so > 0) {
+          const d = M[c], p0 = d.C[a.op[0]];
+          let stopped = false;
+          if (p0 > 0) for (let h = a.lastChk + 1; h <= Math.min(i, i1 - 1); h++) { if (salidaStop(d, h, p0, a.dir, so) != null) { stopped = true; break; } }
+          a.lastChk = Math.min(i, i1 - 1);
+          if (stopped) act.delete(c);
+        }
+      }
+      const cand = [];
+      let btcU = -1;
+      for (let u = 0; u < U.length; u++) {
+        if (U[u] === "BTC") btcU = u;
+        if (modo === "vs_btc" && U[u] === "BTC") continue;
+        const v = V[u][i]; if (v === v) cand.push({ u, c: U[u], v });
+      }
+      const minN = modo === "vs_btc" ? Math.max(3, k) : Math.max(4, modo === "neutral" ? 2 * k : k);
+      if (cand.length < minN || (modo === "vs_btc" && btcU < 0)) { act.clear(); continue; }
+      cand.sort((a, b) => (r.lado ? b.v - a.v : a.v - b.v) || a.u - b.u);
+      const keepL = new Set(), keepS = new Set();
+      if (modo === "largo" || modo === "neutral") for (let j = 0; j < Math.min(cand.length, k + buf); j++) keepL.add(cand[j].c);
+      if (modo === "corto" || modo === "vs_btc") for (let j = 0; j < Math.min(cand.length, k + buf); j++) keepS.add(cand[j].c);
+      else if (modo === "neutral") for (let j = 0; j < Math.min(cand.length, k + buf); j++) { const c = cand[cand.length - 1 - j].c; if (!keepL.has(c)) keepS.add(c); }
+      const fin = Math.min(i1, i + cada);
+      let nL = 0, nS = 0, wL = 0, wS = 0;
+      for (const [c, a] of [...act.entries()]) {
+        if (modo === "vs_btc" && c === "BTC") continue;
+        const wa = +a.op[5] > 0 ? +a.op[5] : 1;
+        if (a.dir === 1 && keepL.has(c) && nL < k) { a.op[3] = fin; nL++; wL += wa; }
+        else if (a.dir === -1 && keepS.has(c) && nS < k) { a.op[3] = fin; nS++; wS += wa; }
+        else act.delete(c);
+      }
+      const nuevos = [];
+      if (modo === "largo" || modo === "neutral") {
+        for (let j = 0; j < cand.length && nL < k; j++) {
+          const x = cand[j]; if (act.has(x.c)) continue;
+          nuevos.push({ u: x.u, c: x.c, dir: 1 }); nL++;
+        }
+      }
+      if (modo === "corto" || modo === "vs_btc") {
+        for (let j = 0; j < cand.length && nS < k; j++) {
+          const x = cand[j]; if (act.has(x.c)) continue;
+          nuevos.push({ u: x.u, c: x.c, dir: -1, ...(modo === "vs_btc" ? { peso: 1 } : {}) }); nS++;
+        }
+      } else if (modo === "neutral") {
+        for (let j = cand.length - 1; j >= 0 && nS < k; j--) {
+          const x = cand[j]; if (act.has(x.c) || nuevos.some((y) => y.c === x.c)) continue;
+          nuevos.push({ u: x.u, c: x.c, dir: -1 }); nS++;
+        }
+      }
+      if (vol) {
+        for (const [dir, wUsado] of [[1, wL], [-1, wS]]) {
+          const ns = nuevos.filter((p) => p.dir === dir);
+          if (!ns.length) continue;
+          const rem = Math.max(0.25 * ns.length, k - wUsado);
+          for (const p of ns) p.peso = +(rem / ns.length).toFixed(4);
+        }
+      }
+      if (modo === "vs_btc") {
+        const btcAct = act.get("BTC");
+        if (nS > 0) {
+          if (btcAct) btcAct.op[3] = fin;
+          else nuevos.push({ u: btcU, c: "BTC", dir: 1, peso: k });
+        } else if (btcAct) act.delete("BTC");
+      }
+      if (vol && nuevos.length > 1) aplicaInvVol(nuevos, ctx, i);
+      for (const p of nuevos) {
+        const op = p.peso != null ? [i, p.c, p.dir, fin, sl, p.peso] : [i, p.c, p.dir, fin, sl];
+        out.push(op);
+        act.set(p.c, { op, dir: p.dir, u: p.u, lastChk: i });
       }
     }
     return out;
   }
   if (r.tr > 0) {
-    const out = [], M = ctx && ctx.M, T = ctx && ctx.T;
+    const out = [], M = ctx && ctx.M, T = ctx && ctx.T, sl = SLS[r.s] || 0;
     if (!M || !T) return out;
     for (let u = 0; u < U.length; u++) {
       const s = V[u], t = th[u], d = M[U[u]]; if (t !== t || !d) continue;
+      let sigGiro = null;
+      if (r.giro) {
+        const tOp = umbralGiro(r, t);
+        sigGiro = new Int8Array(i1);
+        for (let k = i0; k < i1; k++) { const x = s[k]; if (x === x && (r.lado ? x <= tOp : x >= tOp)) sigGiro[k] = -r.dir; }
+      }
       let lib = 0;
       for (let i = i0; i < i1; i++) {
         if (i < lib) continue;
         const x = s[i]; if (x !== x) continue;
         if (r.lado ? x >= t : x <= t) {
-          const fin = salidaTr(d, T, i, r.dir, r.tr, null, Math.min(i1, i + MAX_DUR));
-          out.push([i, U[u], r.dir, fin, 0]);
+          const fin = salidaTr(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR));
+          out.push([i, U[u], r.dir, fin, sl]);
           lib = fin;
         }
       }
@@ -527,12 +727,12 @@ export function operaciones(r, V, th, U, i0, i1, ctx = null) {
   }
   return out.sort((a, b) => a[0] - b[0] || U.indexOf(a[1]) - U.indexOf(b[1]));
 }
-// señal EN VIVO (para el bot real): ¿la última vela cumple la receta? → [{c, dir, atr?}]
+// señal EN VIVO (para el bot real): ¿la última vela cumple la receta? → [{c, dir, atr?, peso?}]
 export function senalVivo(r, ctx, th) {
   const V = calcula(r.f, ctx), i = ctx.n - 1;
   if (r.rot) {
     if (!esRebalanceo(r, ctx.T, i)) return [];
-    return eligeRotacion(r, V, ctx.U, i).map((p) => ({ c: p.c, dir: p.dir }));
+    return eligeRotacion(r, V, ctx.U, i, null, ctx).map((p) => (p.peso != null ? { c: p.c, dir: p.dir, peso: p.peso } : { c: p.c, dir: p.dir }));
   }
   const out = [];
   ctx.U.forEach((c, u) => {
@@ -560,7 +760,7 @@ export function inventaNodo(rnd, P = {}, prof = 0) {
   if (tipo === "u") return [elige(OP1, P.op, rnd), inventaNodo(rnd, P, prof + 1)];
   return [elige(OP2, P.op, rnd), inventaNodo(rnd, P, prof + 1), inventaNodo(rnd, P, prof + 1)];
 }
-// #652 · generador tipado: construye árboles adimensionales por construcción (sin desperdiciar intentos en precio + volumen)
+// #652/#658 · generador tipado: construye árboles adimensionales por construcción (incluye asimetría, sharpe y puertas bajistas/dispersión)
 export function inventaTipado(rnd, P = {}, largo = false) {
   const vs = largo ? VENT_LARGAS : VENT_CORTAS;
   const wPick = () => elige(vs, P.vent, rnd);
@@ -570,22 +770,28 @@ export function inventaTipado(rnd, P = {}, largo = false) {
   const atomo = () => {
     if (bloques && rnd() < 0.22) return JSON.parse(JSON.stringify(bloques[Math.floor(rnd() * bloques.length)]));
     const t = rnd();
-    if (t < 0.28) {
+    if (t < 0.24) {
       const s = elige(sDim, P.serie, rnd), op = elige(["cambio", "z", "percentil", "corr_btc"], P.op, rnd);
       return [op, ["s", s], wPick()];
     }
-    if (t < 0.48) {
+    if (t < 0.42) {
       const s = elige(sAdim, P.serie, rnd), r2 = rnd();
-      if (r2 < 0.4) return ["s", s];
+      if (r2 < 0.38) return ["s", s];
       const op = elige(["media", "ema", "z", "percentil", "cambio", "desv"], P.op, rnd);
       return [op, ["s", s], wPick()];
     }
-    if (t < 0.64) {
+    if (t < 0.56) {
+      // #658 · asimetría (skewness / lotería) y Sharpe móvil de retornos
+      const op = rnd() < 0.5 ? "sharpe" : "asimetria";
+      const w = elige(op === "asimetria" ? [168, 336, 720, 1440, 2400] : vs, P.vent, rnd);
+      return [op, ["s", "rent"], w];
+    }
+    if (t < 0.69) {
       // cociente de misma magnitud (precio/EMA, volumen/media, vol_usd/media)
       const s = elige(sDim, P.serie, rnd), op = rnd() < 0.5 ? "ema" : "media";
       return ["/", ["s", s], [op, ["s", s], wPick()]];
     }
-    if (t < 0.78) {
+    if (t < 0.83) {
       // alpha relativo contra BTC o distancia normalizada por ATR
       const w = wPick();
       return rnd() < 0.55 ? ["-", ["cambio", ["s", "cierre"], w], ["cambio", ["s", "btc"], w]] : ["/", ["cambio", ["s", "cierre"], w], ["+", ["s", "atr"], 0.005]];
@@ -600,29 +806,34 @@ export function inventaTipado(rnd, P = {}, largo = false) {
     expr = [op, expr, b];
   }
   if (rnd() < 0.3 && !(Array.isArray(expr) && (expr[0] === "rango" || expr[0] === "z_mercado"))) expr = rnd() < 0.7 ? [elige(["rango", "z_mercado"], P.op, rnd), expr] : ["ema", expr, elige([6, 12, 24, 48], P.vent, rnd)];
-  if (rnd() < 0.35) {
-    // puerta de régimen causal («si»)
+  if (rnd() < 0.38) {
+    // #658 · puerta de régimen causal («si»): amplitud alcista Y bajista, BTC vs EMA100d, dispersión extrema, volatilidad y financiación
     const gT = rnd();
-    const cond = gT < 0.28 ? ["mayor", ["s", "amplitud"], +(0.3 + rnd() * 0.4).toFixed(2)]
-      : gT < 0.52 ? [rnd() < 0.5 ? "mayor" : "menor", ["cambio", ["s", "btc"], elige([72, 168, 336, 720], P.vent, rnd)], 0]
-      : gT < 0.76 ? [rnd() < 0.5 ? "mayor" : "menor", ["percentil", ["s", "atr"], elige([168, 336, 720], P.vent, rnd)], +(0.25 + rnd() * 0.5).toFixed(2)]
+    const cond = gT < 0.22 ? [rnd() < 0.5 ? "mayor" : "menor", ["s", "amplitud"], +(0.3 + rnd() * 0.35).toFixed(2)]
+      : gT < 0.42 ? [rnd() < 0.5 ? "mayor" : "menor", ["/", ["s", "btc"], ["ema", ["s", "btc"], 2400]], 1]
+      : gT < 0.60 ? ["menor", ["percentil", ["s", "dispersion"], 720], +(0.7 + rnd() * 0.2).toFixed(2)]
+      : gT < 0.78 ? [rnd() < 0.5 ? "mayor" : "menor", ["percentil", ["s", "atr"], elige([168, 336, 720], P.vent, rnd)], +(0.25 + rnd() * 0.5).toFixed(2)]
       : [rnd() < 0.5 ? "mayor" : "menor", ["z", ["s", "fin_mercado"], elige([48, 168, 336], P.vent, rnd)], +(rnd() * 1.5 - 0.75).toFixed(2)];
     expr = ["si", cond, expr];
   }
   return expr;
 }
 export function inventa(rnd, P = {}, modo = null) {
-  const m = modo || (() => { const t = rnd(); return t < 0.45 ? "rapido" : t < 0.68 ? "largo" : t < 0.88 ? "trailing" : "rotacion"; })();
+  const m = modo || (() => { const t = rnd(); return t < 0.40 ? "rapido" : t < 0.62 ? "largo" : t < 0.82 ? "trailing" : "rotacion"; })();
   const esLargo = m !== "rapido";
   for (let k = 0; k < 24; k++) {
     const f = rnd() < 0.85 ? inventaTipado(rnd, P, esLargo) : inventaNodo(rnd, P);
     let cand;
     if (m === "rotacion") {
       const modoR = ROT_MODOS[Math.floor(rnd() * ROT_MODOS.length)];
-      const kR = modoR === "neutral" ? 2 : ROT_KS[Math.floor(rnd() * ROT_KS.length)];
-      cand = { f, lado: rnd() < 0.5 ? 1 : 0, s: Math.floor(rnd() * SLS.length), rot: { cada: ROTS[Math.floor(rnd() * ROTS.length)], k: kR, modo: modoR } };
+      const kR = ROT_KS[Math.floor(rnd() * ROT_KS.length)];
+      const buf = ROT_BUFS[Math.floor(rnd() * ROT_BUFS.length)];
+      const vol = rnd() < 0.35 ? 1 : 0;
+      cand = { f, lado: rnd() < 0.5 ? 1 : 0, s: Math.floor(rnd() * SLS.length), rot: { cada: ROTS[Math.floor(rnd() * ROTS.length)], k: kR, modo: modoR, ...(buf > 0 ? { buf } : {}), ...(vol ? { vol: 1 } : {}) } };
     } else if (m === "trailing") {
-      cand = { f, lado: rnd() < 0.5 ? 1 : 0, q: Math.floor(rnd() * QS.length), dir: rnd() < 0.5 ? 1 : -1, tr: TRS[Math.floor(rnd() * TRS.length)] };
+      const sTr = rnd() < 0.5 ? 0 : 3 + Math.floor(rnd() * 2);   // 0 (solo trailing) o stop inicial 4%/8%
+      const giro = rnd() < 0.35 ? 1 : 0;
+      cand = { f, lado: rnd() < 0.5 ? 1 : 0, q: Math.floor(rnd() * QS.length), dir: rnd() < 0.5 ? 1 : -1, s: sTr, tr: TRS[Math.floor(rnd() * TRS.length)], ...(giro ? { giro: 1 } : {}) };
     } else if (m === "largo") {
       const h = 9 + Math.floor(rnd() * (HS.length - 9));
       cand = { f, lado: rnd() < 0.5 ? 1 : 0, q: Math.floor(rnd() * QS.length), dir: rnd() < 0.5 ? 1 : -1, h, s: Math.floor(rnd() * SLS.length) };
@@ -653,15 +864,19 @@ export function muta(r, rnd, P = {}) {
     } else if (t < 0.58) {
       z.f = [elige(["+", "-", "*", "si"], P.op, rnd), z.f, inventaTipado(rnd, P, largo)];
     } else if (z.rot) {
-      if (t < 0.72) z.rot.cada = ROTS[Math.max(0, Math.min(ROTS.length - 1, ROTS.indexOf(z.rot.cada) + (rnd() < 0.5 ? -1 : 1)))];
-      else if (t < 0.84) z.rot.k = z.rot.modo === "neutral" ? 2 : ROT_KS[Math.floor(rnd() * ROT_KS.length)];
-      else if (t < 0.92) { z.rot.modo = ROT_MODOS[Math.floor(rnd() * ROT_MODOS.length)]; if (z.rot.modo === "neutral") z.rot.k = 2; }
-      else if (t < 0.96) z.s = Math.floor(rnd() * SLS.length);
+      if (t < 0.68) z.rot.cada = ROTS[Math.max(0, Math.min(ROTS.length - 1, ROTS.indexOf(z.rot.cada) + (rnd() < 0.5 ? -1 : 1)))];
+      else if (t < 0.76) z.rot.k = ROT_KS[Math.floor(rnd() * ROT_KS.length)];
+      else if (t < 0.83) z.rot.modo = ROT_MODOS[Math.floor(rnd() * ROT_MODOS.length)];
+      else if (t < 0.90) { const nb = ROT_BUFS[Math.floor(rnd() * ROT_BUFS.length)]; if (nb > 0) z.rot.buf = nb; else delete z.rot.buf; }
+      else if (t < 0.94) { if (z.rot.vol) delete z.rot.vol; else z.rot.vol = 1; }
+      else if (t < 0.97) z.s = Math.floor(rnd() * SLS.length);
       else z.lado = 1 - z.lado;
     } else if (z.tr > 0) {
-      if (t < 0.72) z.q = Math.max(0, Math.min(QS.length - 1, z.q + (rnd() < 0.5 ? -1 : 1)));
-      else if (t < 0.84) z.tr = TRS[Math.max(0, Math.min(TRS.length - 1, TRS.indexOf(z.tr) + (rnd() < 0.5 ? -1 : 1)))];
-      else if (t < 0.92) z.lado = 1 - z.lado;
+      if (t < 0.68) z.q = Math.max(0, Math.min(QS.length - 1, z.q + (rnd() < 0.5 ? -1 : 1)));
+      else if (t < 0.78) z.tr = TRS[Math.max(0, Math.min(TRS.length - 1, TRS.indexOf(z.tr) + (rnd() < 0.5 ? -1 : 1)))];
+      else if (t < 0.85) z.s = Math.floor(rnd() * SLS.length);
+      else if (t < 0.90) { if (z.giro) delete z.giro; else z.giro = 1; }
+      else if (t < 0.95) z.lado = 1 - z.lado;
       else z.dir = -z.dir;
     } else {
       if (t < 0.68) z.q = Math.max(0, Math.min(QS.length - 1, z.q + (rnd() < 0.5 ? -1 : 1)));
@@ -669,7 +884,7 @@ export function muta(r, rnd, P = {}) {
       else if (t < 0.85) z.s = Math.floor(rnd() * SLS.length);
       else if (t < 0.92) z.lado = 1 - z.lado;
       else if (t < 0.97) z.dir = -z.dir;
-      else { z.tr = TRS[Math.floor(rnd() * TRS.length)]; z.h = 0; z.s = 0; }   /* puede mutar a trailing */
+      else { z.tr = TRS[Math.floor(rnd() * TRS.length)]; z.h = 0; }   /* puede mutar a trailing conservando stop inicial */
     }
     const v = valida(z);
     if (v && sinNiveles(v.f)) return v;   /* #619 · 📏 */

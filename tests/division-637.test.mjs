@@ -9,5 +9,5 @@ test("#637 · podios separados, tortuga, ficticio en todos, chat e informes", ()
   assert.match(h, /aprT\.slice\(3,6\)\.forEach/); assert.match(h, /\(esTr\(x\)\?"🐢 ":""\)\+esc\(nomM\(x\.n\)\)/); assert.match(h, /sig=\[\.\.\.casi,\.\.\.casiI\]/);
   assert.match(h, /papel:c\.papel\}\)\)/, "los inventos pasan su cartera ficticia a la app");
   assert.match(h, /TRAILING: no es un método sino una forma de SALIR/); assert.match(h, /🧭 Tu dinero sigue: /);
-  assert.match(inv, /mem\.papel = Pn;/); assert.match(inv, /cartera\(o\.map\(\(x\) => x\.slice\(\)\), M, i0, n - 1, P, 0, 1, \{ detalle: true \}\)/);
+  assert.match(inv, /mem\.papel = Pn;/); assert.match(inv, /cartera\(o\.map\(\(x\) => x\.slice\(\)\), M, i0, n - 1, (?:P|F\.plazasDe\(c\.r\)), 0, 1, \{ detalle: true \}\)/);
 });

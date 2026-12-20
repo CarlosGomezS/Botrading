@@ -11,7 +11,7 @@ test("R8 · las 6 familias nuevas existen, van al final y no miran al futuro", (
   const n = 1600, T = Array.from({ length: n }, (_, i) => Date.UTC(2026, 0, 1) + i * 3600e3), B = serie(1, n), d = serie(2, n);
   const S = senales({}), fams = new Set(S.map((s) => s.fam));
   for (const f of NUEVAS) assert.ok(fams.has(f), "falta " + f);
-  const primera = S.findIndex((s) => NUEVAS.includes(s.fam)); assert.ok(S.slice(primera).every((s) => NUEVAS.includes(s.fam) || s.lenta || s.diaria || s.fam === "Tendencia adaptativa (velas de 6 h)"), "las nuevas van al final (no mueven las antiguas; detrás solo las lentas/diarias de #627/#650 y la de 6 h de #670)");
+  const primera = S.findIndex((s) => NUEVAS.includes(s.fam)); assert.ok(S.slice(primera).every((s) => NUEVAS.includes(s.fam) || s.lenta || s.diaria || s.fam === "Tendencia adaptativa (velas de 6 h)" || s.v658), "las nuevas van al final (no mueven las antiguas; detrás solo las lentas/diarias/nuevas de #627/#650/#670/#671)");
   let senalesVistas = 0;
   for (const s of S.filter((x) => NUEVAS.includes(x.fam))) {
     const o = s.fn(d, T, B); senalesVistas += o.reduce((a, x) => a + (x ? 1 : 0), 0);

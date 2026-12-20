@@ -32,6 +32,8 @@ jobs:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          LAB_DIAS: "1100"
+          LAB_PARCIALES: "1"
           INV_MIN: "42"
         run: timeout 4200 node --max-old-space-size=12000 runner/investigador.mjs
       - name: 🚨 Avisar por Telegram si algo ha fallado
