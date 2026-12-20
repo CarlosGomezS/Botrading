@@ -1,0 +1,35 @@
+{
+ "codigo": "cec1d3b86b886e957350e40c5cb31d0c7aa75e45",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-20T19:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-21T21:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-21T21:00:00.000Z"
+ },
+ "g": {
+  "a": 132,
+  "b": 319,
+  "f": "a favor de BTC (media de 100 días)",
+  "h": 720,
+  "ia": "ia_1sc0vce",
+  "iab": "ia_1cebwsb",
+  "sl": 0.02
+ },
+ "huella": "7a9e415969d2a992b2e8350c884cc550aa13c11313148851a99a282c5e3b93b0",
+ "id": "126a41af9bbe91db690d",
+ "intento": 1,
+ "k": "e5iw3d",
+ "n": "🤖 IA «Ruptura al alza con confirmación BTC» + confirma 🤖 IA «Entrada en horas de alta rentabilidad» · a favor de BTC (media de 100 días) · cada operación dura 720 h · stop −2 %",
+ "nota": 0.011,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-20T20:15:10.703Z",
+ "tipo": "congelado",
+ "sello": "3f068ab18df7dc2688527c2ce18630c5ee0e433b0481dbe3133c6636eed6cd44"
+}
