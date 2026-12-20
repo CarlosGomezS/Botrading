@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { SIN_LISTON_IS, significativo } from "../runner/caza-lab.mjs";
+const L = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+test("#669 · sin listón de fiabilidad antes del examen (pedido por el usuario)", () => {
+  assert.equal(SIN_LISTON_IS, true);
+  assert.match(L, /listo = \(r\) => [^;]*SIN_LISTON_IS \? 0 : LIS\.is/);
+  assert.match(L, /significativo\(ais, oosS, \{ \.\.\.LIS, is: SIN_LISTON_IS \? 0 : LIS\.is \}\)/);
+  // en el examen oculto sigue mandando su listón
+  assert.equal(significativo({ t: 0.5 }, { n: 999, t: 1.0 }, { is: 0, oos: 1.5 }), false);
+  assert.equal(significativo({ t: 0.5 }, { n: 999, t: 2.0 }, { is: 0, oos: 1.5 }), true);
+});
+test("#669 · la cartera ficticia guarda sus operaciones y marca las abiertas; la app las enseña", () => {
+  assert.match(L, /a: o\[4\] >= n - 2 \? null : fT\(o\[4\]\)/);
+  assert.match(L, /return \{ ops: oP, abiertas: oP\.filter/);
+  assert.match(H, /const papelOps=p=>/);
+  assert.match(H, /📋 Sus operaciones/);
+  assert.match(H, /🔓 '\+p\.abiertas/);
+});
+test("el dinero real conserva su propio filtro (cumpleProduccion)", () => {
+  const R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
+  assert.match(R, /export function cumpleProduccion/);
+});
