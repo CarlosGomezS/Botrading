@@ -242,7 +242,7 @@ export async function lab(log = console.log) {
     // v365 · 🎲 TRAMOS AL AZAR (distintos en cada ronda) + regla estricta «hasta hoy»: la historia completa hasta hoy, los últimos 6 meses
     //   y 16 tramos de 1 a 6 meses (la mitad acaban HOY). Aprueba si gana en la historia completa, en los últimos 6 meses y en ≥60 % de los tramos.
     const r = { t: null }, cut = CORTE_OCULTO, ais0 = cartera(ops, M, 260, cut, 5, g.sl);
-    if (ais0.ret > 0 && ais0.opsDia >= minOpsB(g)) { r.duro = duro(ops, M, 260, cut, { sl: g.sl, lento: lento(g), f: { cartera, caidaHoraria } }); esc = r.duro.esc; r.esc = esc; }
+    if (ais0.ret > 0 && ais0.opsDia >= minOpsB(g)) { r.duro = duro(ops, M, 260, cut, { sl: g.sl, lento: lento(g), tr: esTr(g), f: { cartera, caidaHoraria } });   /* #665 · tr: límite de 15 % por trozo */ esc = r.duro.esc; r.esc = esc; }
     const C = (o, i0, i1, cm = 1, det) => cartera(o, M, i0, i1, 5, g.sl, cm, { esc, detalle: !!det });
     const a = C(ops, 260, n - 1), rec = C(ops, Math.max(260, n - 1 - 180 * 24), n - 1); r.a = a; r.b = rec;
     // v465 · 📉 a las que pueden aprobar, la caída se recalcula HORA A HORA (con lo abierto a precio de mercado): es la que cuenta para aprobar y para la nota
