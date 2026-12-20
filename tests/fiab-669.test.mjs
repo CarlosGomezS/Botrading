@@ -24,6 +24,5 @@ test("el dinero real conserva su propio filtro (cumpleProduccion)", () => {
 });
 test("#672 · la app dice exactamente qué parte del súper-examen falla (no las tres a la vez)", () => {
   assert.match(H, /d\.f2&&d\.f2\.ok===false\?'la tortura'/);
-  assert.match(H, /una cripto le da el /);
   assert.doesNotMatch(H, /'pasar los 3 trozos, la tortura y la caída'/);
 });

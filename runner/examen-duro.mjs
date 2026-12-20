@@ -8,7 +8,7 @@
 //     Ese tamaño sale del entrenamiento y se guarda con el método: examen oculto, cuarentena y dinero real usan el mismo. Orden por Calmar.
 //   Filtro 4 · criptos secretas (1 de cada 4, nunca BTC ni ETH) además de los 90 días; cupo de 3 métodos por semana; listón que sube con los intentos.
 //   Filtro 5 · cuarentena según su ritmo: rápidos 30 días y ≥ 25 operaciones; lentos o con trailing 60 días y ≥ 12.
-export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.2, F1_PIERDE_TR = 0.2, CONC_MAX = 0.35, VEC_MIN = 0.7, CUPO_SEMANA = 3;
+export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.2, F1_PIERDE_TR = 0.2, CONC_MAX = 1,   /* #673 · sin límite de concentración (decisión del usuario): ya está «sin sus mejores operaciones» y «sin sus 2 mejores criptos» */ VEC_MIN = 0.7, CUPO_SEMANA = 3;
 export const CUAR_RAPIDO = { dias: 30, n: 25 }, CUAR_LENTO = { dias: 60, n: 12 };
 export const LISTON_MARGEN_IS = 0.7, LISTON_MARGEN_OOS = 0.5;
 // #653 · reloj de cuarentena PERSISTENTE: la fecha de entrada (t0) de un candidato se guarda aparte (papelT0) y no se borra aunque salga de la lista de 60 y vuelva a entrar

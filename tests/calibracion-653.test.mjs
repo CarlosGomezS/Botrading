@@ -49,7 +49,7 @@ test("#653 · bug conc: una tendencia real con ganadoras y perdedoras pasa conc 
   }
   const res2 = ED.duro(ops2, { A: { C: C2, Hi: Hi2, Lo: Lo2, F: F0 } }, 260, n - 1, { f: { cartera, caidaHoraria } });
   assert.equal(res2.f2.ok, false);
-  assert.ok(res2.f2.conc > ED.CONC_MAX, `pelotazo debe superar conc max: ${res2.f2.conc}`);
+  assert.ok(res2.f2.conc > 0.35, `pelotazo: la concentración se sigue midiendo: ${res2.f2.conc}`); assert.equal(ED.CONC_MAX, 1, "#673 · sin límite de concentración (decisión del usuario)");   /* #673 · el pelotazo suspende igual: sin su mejor operación no gana */
 });
 
 test("#653 · liston() con tope: sube con N pero nunca supera base + margen ni baja de base", () => {
