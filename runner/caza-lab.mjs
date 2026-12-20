@@ -136,13 +136,15 @@ export function ddMaxCuar(is) { return +Math.max(0.1, Math.abs(+(is && is.dd) ||
 // #633 · un «casi» que en su cartera ficticia ya lleva ≥ 10 operaciones y pierde, va al final de la lista (orden estable para el resto)
 // #636 · ¿sale por trailing? (un equipo, si alguno de sus miembros lo hace)
 export const esTr = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
-// #654 · 🔔 texto de aviso por Telegram cuando un método NUEVO entra en el podio clásico o en el podio de trailing
+// #654/#678 · 🔔 texto de aviso por Telegram cuando un método ENTRA o SALE del podio clásico o del podio de trailing
 export function avisoEntradaPodio(M0, out) {
   const num = (v, d = 1) => (Number.isFinite(+v) ? (+v).toFixed(d).replace(".", ",") : "?");
   const bloques = [];
   for (const [campo, tit] of [["podio", "🏆 Podio clásico (laboratorio)"], ["podioTr", "🐢 Podio trailing (laboratorio)"]]) {
     const ant = new Set(((M0 && M0[campo]) || []).map((x) => x && x.k).filter(Boolean));
     const nuevos = ((out && out[campo]) || []).map((x, i) => ({ x, i })).filter(({ x }) => x && x.k && !ant.has(x.k));
+    const ahora = new Set(((out && out[campo]) || []).map((x) => x && x.k).filter(Boolean)), salen = ((M0 && M0[campo]) || []).filter((x) => x && x.k && !ahora.has(x.k));   /* #678 · también las SALIDAS */
+    for (const x of salen) bloques.push(`${tit}: ❌ sale del podio\n${x.n || "método"}\nYa no aprueba con los datos de hoy.`);
     for (const { x, i } of nuevos) {
       const b = x.b || {}, dmin = (x.cuar && +x.cuar.dmin) || (esTr(x.g) ? 60 : 30), dias = x.cuar && Number.isFinite(+x.cuar.dias) ? Math.floor(+x.cuar.dias) : 0;
       const cuarTxt = x.cuar && x.cuar.ok ? "✅ Cuarentena superada" : `🧊 Cuarentena: día ${dias} de ${dmin}`;
@@ -150,6 +152,7 @@ export function avisoEntradaPodio(M0, out) {
     }
   }
   if (!bloques.length) return null;
+  if (!bloques.some((b) => b.includes("nuevo método"))) return bloques.join("\n\n");
   return bloques.join("\n\n") + "\n\nEmpieza en cuarentena con dinero ficticio (30 días rápidos · 60 lentos/trailing). Solo podrá pasar a dinero real si supera su cuarentena y cumple los criterios de producción (t ≥ 3).";
 }
 export const malP = (x) => (x && x.papel && x.papel.n >= 10 && x.papel.ret < 0 ? 1 : 0);

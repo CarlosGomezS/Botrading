@@ -528,6 +528,7 @@ const defDatos = () => datos(() => {});
 export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
   limpiaMemoriaIA(mem, log);   /* #571 · 2A */
+  const AP0 = (Array.isArray(mem.aprobadas) ? mem.aprobadas : []).filter((x) => x && x.k).map((x) => ({ k: x.k, nom: x.nom || (x.r ? F.describe(x.r) : "invento"), r: x.r, eq: x.eq }));   /* #678 · el podio al empezar, para avisar de las salidas */
   const CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, I0 = 260, w = { CUT, V0, I0 };
   if (V0 - I0 < 2000) throw new Error("pocos datos para investigar");
   log(`🧠 Investigador · ronda ${mem.rondas + 1} · ${U.length} criptos · ${Math.round(n / 24)} días de velas`);
@@ -784,7 +785,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     registro = { t: new Date().toISOString(), id: String(mem.rondas), origen: "investigador", versiones: (await import("./registro.mjs")).versiones({ procedimiento: "autonomo-v2", datos: (await import("./registro.mjs")).huellaDatos({ T, M, U }), periodos: { entrenamiento: [new Date(T[I0]).toISOString(), new Date(T[V0]).toISOString()], validacion: [new Date(T[V0]).toISOString(), new Date(T[CUT]).toISOString()] } }),
       resumen: { probadas: probadas.size, ganan_entrenamiento: pobl.length, nichos: resNichos, siguen_en_validacion: val.length, al_examen: exams.length, nota: "la validación del investigador NO es independiente: su IA ve los resultados de validación de su «salón»; el examen oculto no se registra aquí" },
       filas: pobl.map((it) => ({ k: it.k, nom: F.describe(it.r).slice(0, 200), carril: it.carril, origen: it.origen, idea: it.idea ? String(it.idea).slice(0, 160) : undefined, entrenamiento: z2(it.z), ...(vk.has(it.k) ? { validacion: vk.get(it.k), validacionNoIndependiente: true } : {}) })), piezas }; } catch (e) { log("🗃️ registro del investigador: " + String(e.message).slice(0, 80)); }
-  return { mem, nuevasAprobadas: exams.filter((x) => x.ex.aprueba).map((x) => x.it), registro };
+  const kAhora = new Set((mem.aprobadas || []).map((x) => x && x.k).filter(Boolean)), salenAprobadas = AP0.filter((x) => !kAhora.has(x.k));   /* #678 */
+  return { mem, nuevasAprobadas: exams.filter((x) => x.ex.aprueba).map((x) => x.it), salenAprobadas, registro };
 }
 
 const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
@@ -808,6 +810,12 @@ export function textoAvisoPodioInv(nuevasAprobadas) {
   });
   return `🧠 El investigador ha metido un método NUEVO en el podio:\n${lineas.join("\n")}\nEmpieza su cuarentena en pruebas (30 días rápidos · 60 lentos/trailing) y necesita t ≥ 3 para pasar a dinero real.`;
 }
-if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
-  const msg = textoAvisoPodioInv(nuevasAprobadas); if (msg) { try { const { tg } = await import("./avisos.mjs"); await tg(msg); } catch (e) {} } })
+// #678 · 🔔 aviso cuando un invento SALE del podio (en cada ronda se vuelve a examinar con datos nuevos y puede dejar de aprobar)
+export function textoSalidaPodioInv(salen) {
+  if (!Array.isArray(salen) || !salen.length) return null;
+  const esTr = (x) => !!(x && ((x.r && +x.r.tr > 0) || (Array.isArray(x.eq) && x.eq.some((y) => y && y.r && +y.r.tr > 0))));
+  return `🧠 Sale del podio del investigador:\n${salen.map((x) => `• [${esTr(x) ? "🐢 Podio trailing" : "🏆 Podio clásico"}] ${x.eq ? `👥 equipo de ${x.eq.length} inventos` : x.nom || (x.r ? F.describe(x.r) : "invento")}`).join("\n")}\nYa no aprueba con los datos de hoy.`;
+}
+if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, salenAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
+  const msg = [textoAvisoPodioInv(nuevasAprobadas), textoSalidaPodioInv(salenAprobadas)].filter(Boolean).join("\n\n"); if (msg) {   /* #678 · entradas y salidas */ try { const { tg } = await import("./avisos.mjs"); await tg(msg); } catch (e) {} } })
   .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });
