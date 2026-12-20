@@ -10,6 +10,10 @@
 //   Filtro 5 · cuarentena según su ritmo: rápidos 30 días y ≥ 25 operaciones; lentos o con trailing 60 días y ≥ 12.
 export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.2, F1_PIERDE_TR = 0.2, CONC_MAX = 1,   /* #673 · sin límite de concentración (decisión del usuario): ya está «sin sus mejores operaciones» y «sin sus 2 mejores criptos» */ VEC_MIN = 0.7, CUPO_SEMANA = Infinity;   /* #674 · sin cupo semanal (decisión del usuario): se examinan TODOS los listos; a cambio el listón del examen llega hasta base + 1 */
 export const CUAR_RAPIDO = { dias: 30, n: 25 }, CUAR_LENTO = { dias: 60, n: 12 };
+export const SIN_FIABILIDAD = true, OOS_FIJO = 1.5;   /* #677 · decisión del usuario: sin listón que sube con los intentos. Antes del examen, sin mínimo;
+//   en el examen oculto, fiabilidad FIJA de 1,5 (con 0, en datos al azar aprobaba 5 métodos de puro azar; con 1,5, ninguno). Si gana en el examen
+//   (costes, costes ×2, 1 h tarde, secretas, vecinos, ≥ 30 operaciones) entra al podio y la cuarentena en vivo hace de prueba de verdad.
+//   El dinero real conserva su propio filtro (hl-real.mjs · cumpleProduccion, t ≥ 3). */
 export const LISTON_MARGEN_IS = 0.7, LISTON_MARGEN_OOS = 1;   /* #674 · tope del examen oculto 1,5 → 2,5 (antes 2,0) al quitar el cupo */
 // #653 · reloj de cuarentena PERSISTENTE: la fecha de entrada (t0) de un candidato se guarda aparte (papelT0) y no se borra aunque salga de la lista de 60 y vuelva a entrar
 export const reloj0 = (hist, k, previo, ahoraISO) => { const t0 = hist[k] || previo || ahoraISO; hist[k] = t0; return t0; };

@@ -16,7 +16,7 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const RAMA = "caza-lab", ARCH = "caza-lab.json", PRUEBAS = +env("CAZA_N") || 1500;
@@ -184,6 +184,7 @@ export async function lab(log = console.log) {
   //   #647 · intentos EFECTIVOS: las 50 salidas posibles de una misma señal no son 50 pruebas independientes, son casi la misma apuesta; se cuenta cada señal una vez.
   mem.cupo = M0.cupo || null; mem.examinados = +M0.examinados || 0;
   const LIS = { is: liston(IS_T, ((+M0.totalVistas || Object.keys(M0.probadas || {}).length) + 1) / SALIDAS_POR_SENAL, IS_T + LISTON_MARGEN_IS), oos: liston(OOS_T, mem.examinados + 1, OOS_T + LISTON_MARGEN_OOS) };
+  if (SIN_FIABILIDAD) { LIS.is = 0; LIS.oos = OOS_FIJO; }   /* #677 · sin listón de fiabilidad: decide si GANA en el examen */
   const ID = await ideas(M0.ideas); const recientes = ID.filter((x) => Date.now() - Date.parse(x.visto) < 30 * 864e5), menc = {}; for (const x of recientes) for (const f of x.fams) menc[f] = (menc[f] || 0) + 1;
   log(`🧠 Ronda ${mem.rondas} · memoria: ${Object.keys(mem.probadas).length} combinaciones ya probadas · ideas nuevas leídas: ${ID.length - (M0.ideas || []).length}`);
   const D = await datos((m) => { if (!/velas de 1 h/.test(m)) log(m); }), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
@@ -347,7 +348,7 @@ export async function lab(log = console.log) {
     for (const { k, g, r } of LISTOS) { if (vis.has(k) || mem.aprobadas.some((x) => x.k === k)) continue; vis.add(k);
       if (!cupo(mem, k, semanaDe())) { esperan++; MOTIVOS["espera su turno para el examen (3 por semana)"] = (MOTIVOS["espera su turno para el examen (3 por semana)"] || 0) + 1; continue; }
       if (!(r.okA && r.okB && r.okC)) { for (const m of motivosNoAprueba(r)) MOTIVOS[m] = (MOTIVOS[m] || 0) + 1; continue; }
-      { const lisAhora = liston(OOS_T, (+mem.examinados || 0) + 1, OOS_T + LISTON_MARGEN_OOS); if (!((+r.o.t || 0) >= lisAhora)) { MOTIVOS["no llega a la nota del examen oculto"] = (MOTIVOS["no llega a la nota del examen oculto"] || 0) + 1; continue; } }   /* #675 · sin cupo, el listón se calcula con los examinados HASTA ESTE (antes: con los de al empezar la ronda, y 115 se examinaron con 1,67) */
+      { const lisAhora = SIN_FIABILIDAD ? OOS_FIJO : liston(OOS_T, (+mem.examinados || 0) + 1, OOS_T + LISTON_MARGEN_OOS); if (!((+r.o.t || 0) >= lisAhora)) { MOTIVOS["no llega a la nota del examen oculto"] = (MOTIVOS["no llega a la nota del examen oculto"] || 0) + 1; continue; } }   /* #675 · sin cupo, el listón se calcula con los examinados HASTA ESTE (antes: con los de al empezar la ronda, y 115 se examinaron con 1,67) */
       if (!vecinosOk(g).ok) { MOTIVOS["frágil: sus vecinos no ganan"] = (MOTIVOS["frágil: sus vecinos no ganan"] || 0) + 1; continue; }
       entran++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ...(Array.isArray(g.eq) ? { ns: g.eq.map(nombre) } : {}), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, desde: new Date().toISOString() }); }
     log(`🎓 Súper-examen: ${LISTOS.length} pasan todo lo de antes del examen · ${entran} aprueban el examen · ${esperan} esperan turno · examinados esta semana ${mem.cupo ? mem.cupo.ks.length : 0} (sin cupo) · listón t ${LIS.is} antes / ${LIS.oos} en el examen`); }
