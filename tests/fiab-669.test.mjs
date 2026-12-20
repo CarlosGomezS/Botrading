@@ -43,3 +43,8 @@ test("#677 · sin listón de fiabilidad en el examen oculto (lab e investigador)
   assert.match(L, /r\.okC = oos\.ret > 0 && oos\.pf >= 1 && c2\.ret > 0;/);
   assert.match(R, /export function cumpleProduccion/);
 });
+test("#679 · los puestos 4.º–6.º y el podio trailing enseñan «últimos 6 meses» (antes la historia sin etiqueta)", () => {
+  assert.match(H, /filaPod=\(x,j,lleva\)=>\{const r=x\.b&&Number\.isFinite\(\+x\.b\.ret\)\?\+x\.b\.ret:null;/);
+  assert.match(H, /aprT\.slice\(0,3\)\.forEach\(\(x,j\)=>\{const lleva=!!\(elT&&elT\.k===x\.k\),r=x\.b&&Number\.isFinite/);
+  assert.doesNotMatch(H, /filaPod=\(x,j,lleva\)=>\{const r=x\.is&&\+x\.is\.ret;/);
+});
