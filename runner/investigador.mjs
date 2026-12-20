@@ -683,9 +683,10 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   const usadas = [];
-  for (const it of val) { if (exams.length >= 5) break; if (desc.has(it.k) || apr.has(it.k)) continue;
+  for (const it of val) { if (Date.now() > fin + 20 * 60e3) break; if (desc.has(it.k) || apr.has(it.k)) continue;   /* #676 · sin tope de 5 por ronda (decisión del usuario): examina TODOS los válidos; solo para si se acaba el tiempo del trabajo */
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue;
     if (!apGan.some((y) => y.k === it.k) && !cupo(mem, it.k, SEM)) { esperan++; continue; } usadas.push(S);   /* #643 · 🎟️ cupo (tus ideas del chat no esperan) */
+    w.lis.oos = liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS);   /* #676 · el listón sube con cada examinado, también dentro de la ronda */
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
     { const ag = apGan.find((y) => y.k === it.k); if (ag) { apExam(ag.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
     if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, g: gDe(it.r), nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });

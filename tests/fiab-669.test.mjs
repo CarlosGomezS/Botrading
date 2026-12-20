@@ -29,3 +29,8 @@ test("#672 · la app dice exactamente qué parte del súper-examen falla (no las
 test("#675 · sin cupo, el listón del examen oculto se calcula con los examinados hasta ese método", () => {
   assert.match(L, /const lisAhora = liston\(OOS_T, \(\+mem\.examinados \|\| 0\) \+ 1, OOS_T \+ LISTON_MARGEN_OOS\); if \(!\(\(\+r\.o\.t \|\| 0\) >= lisAhora\)\)/);
 });
+test("#676 · el investigador examina TODOS los válidos (sin tope de 5) y el listón sube con cada uno", () => {
+  const I = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(I, /exams\.length >= 5\) break/);
+  assert.match(I, /w\.lis\.oos = liston\(INV_OOS_T, \(\+mem\.examinadas \|\| 0\) \+ 1/);
+});
