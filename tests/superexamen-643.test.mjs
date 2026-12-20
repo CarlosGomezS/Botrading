@@ -87,8 +87,8 @@ test("el laboratorio y el investigador usan el súper-examen (y el podio va por 
   assert.match(app, /duroHtml=x=>/); assert.match(app, /SÚPER-EXAMEN/);
 });
 
-test("#665 · los de trailing pueden perder hasta un 15 % en un trozo; los demás, 10 %", () => {
-  assert.equal(ED.F1_PIERDE, 0.1); assert.equal(ED.F1_PIERDE_TR, 0.15);
+test("#665/#666 · todos pueden perder hasta un 15 % en un trozo", () => {
+  assert.equal(ED.F1_PIERDE, 0.15); assert.equal(ED.F1_PIERDE_TR, 0.15);
   const src = readFileSync(new URL("../runner/examen-duro.mjs", import.meta.url), "utf8"); assert.match(src, /Math\.min\(\.\.\.f1\) > -\(esTrail \? F1_PIERDE_TR : F1_PIERDE\)/);
   assert.match(readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), /tr: esTr\(g\), f: \{ cartera, caidaHoraria \}/);
 });

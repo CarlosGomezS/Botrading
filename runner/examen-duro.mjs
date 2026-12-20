@@ -8,7 +8,7 @@
 //     Ese tamaño sale del entrenamiento y se guarda con el método: examen oculto, cuarentena y dinero real usan el mismo. Orden por Calmar.
 //   Filtro 4 · criptos secretas (1 de cada 4, nunca BTC ni ETH) además de los 90 días; cupo de 3 métodos por semana; listón que sube con los intentos.
 //   Filtro 5 · cuarentena según su ritmo: rápidos 30 días y ≥ 25 operaciones; lentos o con trailing 60 días y ≥ 12.
-export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.1, F1_PIERDE_TR = 0.15, CONC_MAX = 0.35, VEC_MIN = 0.7, CUPO_SEMANA = 3;
+export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.15, F1_PIERDE_TR = 0.15, CONC_MAX = 0.35, VEC_MIN = 0.7, CUPO_SEMANA = 3;
 export const CUAR_RAPIDO = { dias: 30, n: 25 }, CUAR_LENTO = { dias: 60, n: 12 };
 export const LISTON_MARGEN_IS = 0.7, LISTON_MARGEN_OOS = 0.5;
 // #653 · reloj de cuarentena PERSISTENTE: la fecha de entrada (t0) de un candidato se guarda aparte (papelT0) y no se borra aunque salga de la lista de 60 y vuelva a entrar
@@ -27,7 +27,7 @@ const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0
 // tamaño: el mayor de 100/75/50 % con el que la caída hora a hora del entrenamiento no pasa del 30 % (null = ni con la mitad)
 export function tamano(dd) { for (const e of ESCS) { const d = dd(e); if (d <= DD_MAX) return { esc: e, dd: +d.toFixed(4) }; } return { esc: null, dd: +dd(ESCS[ESCS.length - 1]).toFixed(4) }; }
 // el examen duro del entrenamiento (filtros 1-3). f = { cartera, caidaHoraria }; plazas y sl como en el resto del laboratorio
-// #665 · los de TRAILING pueden perder hasta un 15 % en uno de los 3 trozos (decisión del usuario, 20/12/2026: por naturaleza tienen años flojos); el resto, 10 %
+// #665/#666 · TODOS pueden perder hasta un 15 % en uno de los 3 trozos (decisión del usuario, 20/12/2026; antes 10 %)
 export function duro(ops, M, i0, cut, { plazas = 5, sl = 0, lento = false, tr: esTrail = false, f }) {
   const C = (o, a, b, cm, esc, det) => f.cartera(o, M, a, b, plazas, sl, cm, { esc, detalle: !!det });
   const T3 = tramos3(i0, cut), tam = tamano((e) => Math.max(Math.abs(C(ops, i0, cut, 1, e).dd || 0), f.caidaHoraria(ops, M, i0, cut, plazas, sl, 1, e) || 0)), esc = tam.esc || ESCS[ESCS.length - 1];
@@ -44,7 +44,7 @@ export function duro(ops, M, i0, cut, { plazas = 5, sl = 0, lento = false, tr: e
   const z = C(ops, i0, cut, 1, esc), ok3 = tam.esc != null;
   return { ok: ok1 && ok2 && ok3, f1: { tramos: f1, ok: ok1 }, f2: { ...t2, ok: ok2 }, f3: { esc: tam.esc, dd: tam.dd, ok: ok3 }, esc, calmar: calmar(z.ret, tam.dd, (cut - i0) / 24), ret: +(+z.ret).toFixed(4) };
 }
-export const motivosDuro = (x) => !x ? [] : [[!x.f1.ok, "no gana en 2 de los 3 trozos de su historia (o pierde demasiado en uno: 10 %, o 15 % si es de trailing)"], [!(x.f2.tarde > 0), "no aguanta entrar 1 hora tarde"], [!(x.f2.sinCriptos > 0), "depende de sus 2 mejores criptos"],
+export const motivosDuro = (x) => !x ? [] : [[!x.f1.ok, "no gana en 2 de los 3 trozos de su historia (o pierde más de un 15 % en uno)"], [!(x.f2.tarde > 0), "no aguanta entrar 1 hora tarde"], [!(x.f2.sinCriptos > 0), "depende de sus 2 mejores criptos"],
   [!(x.f2.sinMejores > 0), "depende de sus mejores operaciones"], [!(x.f2.base > 0), "no aguanta el doble de coste"], [x.f2.conc > CONC_MAX && x.f2.ok === false && x.f2.sinMejores > 0, "una sola operación da demasiado beneficio"], [!x.f3.ok, "cae más de un 30 % incluso a media posición"]].filter((y) => y[0]).map((y) => y[1]);
 // vecinos: al menos el 70 % tiene que ganar en el entrenamiento con costes ×2 (con dos vecinos, los dos)
 export const vecinosDuro = (rets) => { const v = (rets || []).filter((x) => Number.isFinite(x)); return v.length > 0 && v.filter((x) => x > 0).length / v.length >= VEC_MIN; };
