@@ -86,6 +86,24 @@ export function senales(D) {
   // contra Bitcoin: la cripto se ha quedado muy atrás (o muy por delante) de BTC respecto a su media de n días → vuelve hacia ella
   for (const [n, z] of [[20, 2], [30, 2.5]]) addD("Ratio contra BTC estirado (diario)", { n, z }, (d, T, B) => { const o = new Int8Array(d.C.length); if (!B || d === B) return o; const Dd = diarias(d, T), Db = diarias(B, T), mb = new Map(Db.i.map((x, k) => [x, Db.c[k]])), R = Dd.i.map((x, k) => (mb.get(x) > 0 ? Dd.c[k] / mb.get(x) : NaN));
     for (let j = n; j < R.length; j++) { let s1 = 0, s2 = 0, c = 0; for (let k = j - n + 1; k <= j; k++) if (Number.isFinite(R[k])) { s1 += R[k]; s2 += R[k] * R[k]; c++; } if (c < n * 0.8 || !Number.isFinite(R[j])) continue; const m = s1 / c, v = Math.sqrt(Math.max(0, s2 / c - m * m)); if (!(v > 0)) continue; const q = (R[j] - m) / v; if (q < -z) o[Dd.i[j]] = 1; else if (q > z) o[Dd.i[j]] = -1; } return o; });
+  // #670 · 📚 FAMILIAS PARA MERCADO BAJISTA (investigación externa del 20/12/2026, revisada). Al final: no mueven índices.
+  //   Tendencia adaptativa 6 h (arXiv 2602.11708), Momento multi-plazo con ruptura de 20 días (TSMOM), Corto cobrando financiación con la
+  //   cripto bajo su media de 50 días (carry asimétrico de Hyperliquid: la pata larga del carry pierde allí desde 2024) y Debilidad contra BTC.
+  //   La de 6 h no va marcada «lenta» (las lentas solo señalan al cierre del día): sale por tiempo y el laboratorio la prueba también con trailing.
+  //   Todo con datos YA cerrados: velas de 6 h que cierran a las 05, 11, 17 y 23 h UTC; días que cierran a las 23 h UTC.
+  for (const [L, z] of [[20, 1], [20, 1.5]]) S.push({ fam: "Tendencia adaptativa (velas de 6 h)", p: { L, z }, fn: (d) => { const o = new Int8Array(d.C.length), C = d.C, P = 6;
+    for (let i = P * (L + 1); i < C.length; i++) { if (((i + 1) % P) !== 0) continue; const a = C[i - P * L]; if (!(a > 0) || !(C[i] > 0)) continue; let s2 = 0, c = 0;
+      for (let q = 0; q < L; q++) { const x1 = C[i - P * q], x0 = C[i - P * (q + 1)]; if (x1 > 0 && x0 > 0) { const r = Math.log(x1 / x0); s2 += r * r; c++; } } if (c < L * 0.8) continue;
+      const Z = Math.log(C[i] / a) / Math.sqrt(s2 / c * L); if (Z > z) o[i] = 1; else if (Z < -z) o[i] = -1; } return o; } });
+  S.push({ fam: "Momento multi-plazo + ruptura de 20 días (diario)", p: { N: 20 }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), c = Dd.c;
+    for (let j = 31; j < c.length; j++) { const r7 = c[j] / c[j - 7] - 1, r14 = c[j] / c[j - 14] - 1, r30 = c[j] / c[j - 30] - 1; let hi = -1e18, lo = 1e18, s2 = 0;
+      for (let z = j - 20; z < j; z++) { if (Dd.h[z] > hi) hi = Dd.h[z]; if (Dd.l[z] < lo) lo = Dd.l[z]; } for (let z = j - 13; z <= j; z++) { const r = Math.log(c[z] / c[z - 1]); s2 += r * r; }
+      const Z = s2 > 0 ? Math.log(c[j] / c[j - 14]) / Math.sqrt(s2) : 0; if (r7 > 0 && r14 > 0 && r30 > 0 && c[j] > hi && Z > 1) o[Dd.i[j]] = 1; else if (r7 < 0 && r14 < 0 && r30 < 0 && c[j] < lo && Z < -1) o[Dd.i[j]] = -1; } return o; } });
+  for (const t of [0.0000125, 0.00003]) addD("Corto cobrando financiación (media de 10 días, bajo su media de 50)", { t }, (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), m = ema(Dd.c, 50), F = d.F ? ema(Float64Array.from(d.F, (x) => (Number.isFinite(x) ? x : 0)), 240) : null; if (!F) return o;
+    for (let j = 50; j < Dd.c.length; j++) if (F[Dd.i[j]] > t && Dd.c[j] < m[j]) o[Dd.i[j]] = -1; return o; });
+  for (const z of [1, 1.5]) S.push({ fam: "Debilidad o fuerza contra BTC (14 días)", p: { z }, lenta: true, diaria: true, fn: (d, T, B) => { const o = new Int8Array(d.C.length); if (!B || d === B) return o; const Dd = diarias(d, T), Db = diarias(B, T), mb = new Map(Db.i.map((x, k) => [x, Db.c[k]])), R = Dd.i.map((x, k) => (mb.get(x) > 0 ? Dd.c[k] / mb.get(x) : NaN)), e = ema(R, 20);
+    for (let j = 15; j < R.length; j++) { let s2 = 0, c = 0; for (let k = j - 13; k <= j; k++) if (R[k] > 0 && R[k - 1] > 0) { const r = Math.log(R[k] / R[k - 1]); s2 += r * r; c++; } if (c < 11 || !(R[j] > 0) || !(R[j - 14] > 0)) continue;
+      const Z = Math.log(R[j] / R[j - 14]) / Math.sqrt(s2 / c * 14), f = finD(d, Dd.i[j]); if (Z < -z && R[j] < e[j] && f > -0.00005) o[Dd.i[j]] = -1; else if (Z > z && R[j] > e[j] && f < 0.00005) o[Dd.i[j]] = 1; } return o; } });
   return S;
 }
 // #627 · velas DIARIAS a partir de las de 1 h (T = hora de APERTURA de cada vela): el día cierra con la vela de las 23 h UTC. Solo días completos.
@@ -106,7 +124,11 @@ export const TRS = [2, 3, 4];
 export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d, T, i0), p0 = d.C[i0]; if (!(atr0 > 0) || !(p0 > 0)) return Math.min(fin, i0 + 168);
   const dist = k * atr0 * p0; let ext = p0; for (let j = i0 + 1; j <= fin; j++) { const px = d.C[j]; if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px);
     if (dir > 0 ? px < ext - dist : px > ext + dist) return j; if (sig && sig[j] === -dir) return j; } return fin; }
-export const FILTROS = { "sin filtro": () => true, "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === !!X.btcUp[i], "a favor de la propia cripto (media 100 h)": (dir, i, X, c) => (dir > 0) === !!X.up[c][i], "solo con poca volatilidad": (dir, i, X, c) => X.vol[c][i] <= medEn(X.volMed[c], i), "solo con mucha volatilidad": (dir, i, X, c) => X.vol[c][i] > medEn(X.volMed[c], i) , "a favor de BTC (media de 100 días)": (dir, i, X) => !X.btcUp100 || (dir > 0) === !!X.btcUp100[i] };
+export const FILTROS = { "sin filtro": () => true, "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === !!X.btcUp[i], "a favor de la propia cripto (media 100 h)": (dir, i, X, c) => (dir > 0) === !!X.up[c][i], "solo con poca volatilidad": (dir, i, X, c) => X.vol[c][i] <= medEn(X.volMed[c], i), "solo con mucha volatilidad": (dir, i, X, c) => X.vol[c][i] > medEn(X.volMed[c], i) , "a favor de BTC (media de 100 días)": (dir, i, X) => !X.btcUp100 || (dir > 0) === !!X.btcUp100[i], "a favor de la amplitud del mercado (% sobre su media de 20 días)": (dir, i, X) => (X.amp && Number.isFinite(X.amp[i]) ? (X.amp[i] < 0.35 ? dir < 0 : X.amp[i] > 0.55 ? dir > 0 : true) : false) };   /* #670 · < 35 % de criptos sobre su media de 20 días: solo cortos; > 55 %: solo largos; entre medias, los dos. Sin dato: no abre */
+// #670 · amplitud: en cada hora, la fracción de criptos cuyo último cierre DIARIO ya cerrado está sobre su media de 20 días
+export function amplitud(M, T, U) { const n = T.length, si = new Float64Array(n), tot = new Float64Array(n);
+  for (const c of U) { const d = M[c]; if (!d) continue; const D = diarias(d, T), m = smaD(D.c, 20); for (let k = 20; k < D.i.length; k++) { const a = D.i[k], b = k + 1 < D.i.length ? D.i[k + 1] : n, up = D.c[k] > m[k] ? 1 : 0; for (let i = a; i < b && i < n; i++) { tot[i]++; si[i] += up; } } }
+  return Float64Array.from(tot, (t, i) => (t >= 5 ? si[i] / t : NaN)); }
 // v1.0 · G5-1.5 · la volatilidad «normal» de cada momento = mediana de las 1.200 horas ANTERIORES (se recalcula cada 24 h). La misma cuenta en el
 //   laboratorio y en el real (antes: el laboratorio usaba casi un año, futuro incluido para las horas tempranas, y el real 50 días).
 export const VOL_VENT = 1200;
@@ -117,7 +139,7 @@ export const medEn = (m, i) => (m && typeof m === "object" ? m[i] : m);
 export async function caza2(log = console.log) {
   log("Descargando velas de 1 h, volumen y financiación de Hyperliquid (últimos 540 días)…");
   const D = await datos(() => {}), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
-  const X = { btcUp: (() => { const e = ema(M.BTC.C, 200); return Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); })(), btcUp100: (() => { const e = ema(M.BTC.C, 2400); return Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); })(),   /* #650 · BTC sobre su media de ~100 días */ up: {}, vol: {}, volMed: {} };
+  const X = { btcUp: (() => { const e = ema(M.BTC.C, 200); return Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); })(), btcUp100: (() => { const e = ema(M.BTC.C, 2400); return Uint8Array.from(M.BTC.C, (c, i) => (c > e[i] ? 1 : 0)); })(),   /* #650 · BTC sobre su media de ~100 días */ up: {}, vol: {}, volMed: {} }; X.amp = amplitud(M, T, U);   /* #670 */
   for (const c of U) { const e = ema(M[c].C, 100); X.up[c] = Uint8Array.from(M[c].C, (x, i) => (x > e[i] ? 1 : 0)); X.vol[c] = atr(M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]); }
   const S = senales(D); log(`Datos: ${U.length} criptos · ${Math.round(n / 24)} días · ${S.length} señales × ${Object.keys(FILTROS).length} filtros × 4 salidas × 2 stops = ${S.length * Object.keys(FILTROS).length * 8} combinaciones`);
   const R = [];
