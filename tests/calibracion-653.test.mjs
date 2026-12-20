@@ -54,12 +54,12 @@ test("#653 · bug conc: una tendencia real con ganadoras y perdedoras pasa conc 
 
 test("#653 · liston() con tope: sube con N pero nunca supera base + margen ni baja de base", () => {
   assert.equal(ED.LISTON_MARGEN_IS, 0.7);
-  assert.equal(ED.LISTON_MARGEN_OOS, 0.5);
+  assert.equal(ED.LISTON_MARGEN_OOS, 1);   /* #674 */
   assert.equal(ED.liston(2.5, 1), 2.5);
   assert.equal(ED.liston(2.5, 1e9), 3.2);
   assert.equal(ED.liston(1.5, 1, 2.0), 1.5);
   assert.equal(ED.liston(1.5, 1e9, 2.0), 2.0);
-  assert.equal(ED.liston(1.5, 1e12), 2.0, "sin tercer argumento, el techo OOS por defecto es 2,0");
+  assert.equal(ED.liston(1.5, 1e12), 2.5, "#674 · sin tercer argumento, el techo OOS por defecto es 2,5");
   assert.equal(ED.liston(2.5, 1e12), 3.2, "sin tercer argumento, el techo IS por defecto es 3,2");
   assert.equal(LAB.IS_T, 2.5);
   assert.equal(LAB.OOS_T, 1.5);

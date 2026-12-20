@@ -767,7 +767,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const nAp = exams.filter((x) => x.ex.aprueba).length;
   const resNichos = { rapido: 0, largo: 0, trailing: 0, rotacion: 0 };
   for (const [nk, arr] of nichos.entries()) { const c0 = nk.split(":")[0]; if (c0 in resNichos) resNichos[c0] += arr.length; }
-  log(`🎓 Súper-examen: ${esperan} esperan turno · cupo de la semana ${mem.cupo ? mem.cupo.ks.length : 0}/3 · listón t ${w.lis.is} antes / ${w.lis.oos} en el examen`);
+  log(`🎓 Súper-examen: ${esperan} esperan turno · examinados esta semana ${mem.cupo ? mem.cupo.ks.length : 0} (sin cupo) · listón t ${w.lis.is} antes / ${w.lis.oos} en el examen`);
   const txt = `Ronda ${mem.rondas}: inventé y probé ${probadas.size} fórmulas; ${pobl.length} ganaban en entrenamiento (${resNichos.rapido} rápidas · ${resNichos.largo} largas · ${resNichos.trailing} trailing · ${resNichos.rotacion} rotación), ${val.length} siguieron ganando en validación y ${exams.length} pasaron al examen oculto (${nAp} aprobadas). La IA propuso ${semillas.length} hipótesis (${resIA.filter((x) => x.it && pasaNota(x.it.z, x.it.carril)).length} ganaban en entrenamiento).`;
   mem.cuaderno.unshift({ t: mem.t, txt }); mem.cuaderno = mem.cuaderno.slice(0, 60);
   mem.ultima = { t: mem.t, probadas: probadas.size, buenas: pobl.length, validas: val.length, nichos: resNichos, bloques: mem.bloques.length, examenes: exams.map((x) => ({ nom: x.it.eq ? `👥 Equipo de ${x.it.eq.length}` : F.describe(x.it.r), aprueba: x.ex.aprueba })), ia: modelos, hipotesis: semillas.length, min: +((Date.now() - t0) / 60000).toFixed(1) };

@@ -58,9 +58,8 @@ test("nada del súper-examen mira después del corte (cambiar los 90 días ocult
   assert.deepEqual(ED.duro(ops, M, 260, cut, { f }), a);
 });
 
-test("cupo: 3 métodos distintos por semana; uno que ya tiene plaza la conserva; la semana siguiente vuelve a haber 3", () => {
-  const mem = {}; assert.ok(ED.cupo(mem, "a", 10) && ED.cupo(mem, "b", 10) && ED.cupo(mem, "c", 10)); assert.equal(ED.cupo(mem, "d", 10), false); assert.equal(ED.cupo(mem, "a", 10), true);
-  assert.equal(mem.examinados, 3); assert.ok(ED.cupo(mem, "d", 11)); assert.equal(mem.examinados, 4);
+test("cupo (#674: sin límite semanal): entran todos y cada uno cuenta una vez", () => {
+  const mem = {}; for (const k of "abcdefghij") assert.ok(ED.cupo(mem, k, 10), "#674 · sin cupo: entran todos"); assert.equal(mem.examinados, 10); assert.ok(ED.cupo(mem, "a", 10)); assert.equal(mem.examinados, 10, "el mismo no cuenta dos veces");
 });
 
 test("criptos secretas y vecinos: reglas", () => {
