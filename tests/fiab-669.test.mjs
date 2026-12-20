@@ -26,3 +26,6 @@ test("#672 · la app dice exactamente qué parte del súper-examen falla (no las
   assert.match(H, /d\.f2&&d\.f2\.ok===false\?'la tortura'/);
   assert.doesNotMatch(H, /'pasar los 3 trozos, la tortura y la caída'/);
 });
+test("#675 · sin cupo, el listón del examen oculto se calcula con los examinados hasta ese método", () => {
+  assert.match(L, /const lisAhora = liston\(OOS_T, \(\+mem\.examinados \|\| 0\) \+ 1, OOS_T \+ LISTON_MARGEN_OOS\); if \(!\(\(\+r\.o\.t \|\| 0\) >= lisAhora\)\)/);
+});
