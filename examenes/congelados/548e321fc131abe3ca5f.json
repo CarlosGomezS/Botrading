@@ -1,0 +1,54 @@
+{
+ "codigo": "cec1d3b86b886e957350e40c5cb31d0c7aa75e45",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-20T19:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-21T21:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-21T21:00:00.000Z"
+ },
+ "g": {
+  "eq": [
+   {
+    "a": 303,
+    "b": 316,
+    "f": "a favor de BTC (media de 100 días)",
+    "h": 720,
+    "ia": "ia_xo0y1c",
+    "iab": "ia_1a6mmq2",
+    "sl": 0.02
+   },
+   {
+    "a": 132,
+    "b": 305,
+    "f": "a favor de BTC (media de 100 días)",
+    "h": 720,
+    "ia": "ia_1sc0vce",
+    "iab": "ia_65pn1z",
+    "sl": 0.02
+   }
+  ],
+  "h": 720,
+  "sl": 0
+ },
+ "huella": "888bb83c20a0d0dba96298d1d8a302beaf933436bd9b1f3239e6053b97ad7539",
+ "id": "548e321fc131abe3ca5f",
+ "intento": 1,
+ "k": "1q8r0po",
+ "n": "👥 Equipo de 2: 🤖 IA «Mejora Donchian US Liquidez ATR» + confirma 🤖 IA «Momentum Líder BTC en Alta Volatilidad» ‖ 🤖 IA «Ruptura al alza con confirmación BTC» + confirma 🤖 IA «Ruptura Donchian + filtro BTC + trailing ATR»",
+ "nota": 0.7953,
+ "ns": [
+  "🤖 IA «Mejora Donchian US Liquidez ATR» + confirma 🤖 IA «Momentum Líder BTC en Alta Volatilidad» · a favor de BTC (media de 100 días) · cada operación dura 720 h · stop −2 %",
+  "🤖 IA «Ruptura al alza con confirmación BTC» + confirma 🤖 IA «Ruptura Donchian + filtro BTC + trailing ATR» · a favor de BTC (media de 100 días) · cada operación dura 720 h · stop −2 %"
+ ],
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-20T20:15:10.703Z",
+ "tipo": "congelado",
+ "sello": "2d31330643f51e5082c81e3e1355238233e305b6b6053bf811249ac84bd57676"
+}
