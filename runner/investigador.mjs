@@ -808,7 +808,7 @@ export function textoAvisoPodioInv(nuevasAprobadas) {
     const dmin = esLento(x) ? 60 : 30;
     return `• [${podio}] ${nom} (🧊 cuarentena: ${dmin} días)`;
   });
-  return `🧠 El investigador ha metido un método NUEVO en el podio:\n${lineas.join("\n")}\nEmpieza su cuarentena en pruebas (30 días rápidos · 60 lentos/trailing) y necesita t ≥ 3 para pasar a dinero real.`;
+  return `🧠 El investigador ha metido un método NUEVO en el podio:\n${lineas.join("\n")}\nSi el laboratorio no tiene ninguno y es el n.º 1 con fiabilidad ≥ 1,5, el dinero real lo sigue ya (sin esperar a la cuarentena).`;
 }
 // #678 · 🔔 aviso cuando un invento SALE del podio (en cada ronda se vuelve a examinar con datos nuevos y puede dejar de aprobar)
 export function textoSalidaPodioInv(salen) {

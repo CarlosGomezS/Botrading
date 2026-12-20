@@ -43,7 +43,7 @@ test("#654 · textoAvisoPodioInv: distingue podio trailing y podio clásico en e
   ]);
   assert.ok(msg && msg.includes("🐢 Podio trailing") && msg.includes("60 días"));
   assert.ok(msg.includes("🏆 Podio clásico") && msg.includes("30 días"));
-  assert.match(msg, /t ≥ 3/);
+  assert.match(msg, /fiabilidad ≥ 1,5/);   /* #680 */
 });
 
 test("#654 · workflows de laboratorio e investigador pasan TELEGRAM_TOKEN y TELEGRAM_CHAT", () => {

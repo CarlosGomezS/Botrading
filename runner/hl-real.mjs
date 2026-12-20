@@ -266,11 +266,17 @@ export function exposicionPendiente(oo, mids = {}) { let v = 0, ok = Array.isArr
   for (const o of ok ? oo : []) { if (!o || o.reduceOnly === true) continue; const px = +o.limitPx > 0 ? +o.limitPx : +o.triggerPx > 0 ? +o.triggerPx : +mids[o.coin], x = Math.abs(+o.sz) * px;
     if (!(Number.isFinite(x) && px > 0)) { ok = false; continue; } v += x; }
   return { v, ok }; }
-export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? aprobadas : [], R = A.filter(cuarentenaOk); return R.length ? R : A.filter((z) => z && z.cuar && typeof z.cuar === "object" && z.cuar.provisional === true && z.cuar.exento === true).slice(0, 1); }
+// #680 · 💶 DECISIÓN DEL USUARIO (20/12/2026, avisado del riesgo): el dinero real sigue al n.º 1 del podio YA, sin esperar a la cuarentena, y con
+//   fiabilidad mínima 1,5 (igual que el laboratorio) en vez de 3. Primero los que ya han pasado su cuarentena; si no hay, el n.º 1 aprobado.
+export const SIN_CUARENTENA_REAL = true, T_REAL = 1.5;
+export const CRITERIOS_REAL = Object.freeze({ ...CRITERIOS_EXAMEN, t: T_REAL });
+export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? aprobadas : [], R = A.filter(cuarentenaOk); if (R.length) return R; const P = A.filter((z) => z && z.cuar && typeof z.cuar === "object" && z.cuar.provisional === true && z.cuar.exento === true).slice(0, 1); return P.length ? P : SIN_CUARENTENA_REAL ? A.slice() : []; }
+// #680 · en el orden del PODIO (el n.º 1 es el que ve el usuario arriba), no en el orden en que se aprobaron
+export function ordenPodio(L) { const A = (L && Array.isArray(L.aprobadas) ? L.aprobadas : []).slice(), pos = new Map(); [...((L && L.podio) || []), ...((L && L.podioTr) || [])].forEach((x, i) => { if (x && x.k != null && !pos.has(x.k)) pos.set(x.k, i); }); return A.map((x, i) => ({ x, i })).sort((p, q) => (pos.has(p.x && p.x.k) ? pos.get(p.x.k) : 1e6 + p.i) - (pos.has(q.x && q.x.k) ? pos.get(q.x.k) : 1e6 + q.i)).map((z) => z.x); }
 // #653 · puerta de producción: ningún candidato alternativo de caza-lab.json o investigador.json puede operar dinero real
 //   sin cumplir directamente CRITERIOS de examen.mjs (t ≥ 3, n ≥ 30, pf ≥ 1, ret > 0, caída < 30 %, costes dobles > 0),
 //   aunque aprobaciones.json esté vacío y aunque el laboratorio o el investigador usen umbrales distintos.
-export function cumpleProduccion(x, C = CRITERIOS_EXAMEN) {
+export function cumpleProduccion(x, C = CRITERIOS_REAL) {   /* #680 · t ≥ 1,5 (antes 3) */
   if (!x || typeof x !== "object") return false;
   const o = x.o && typeof x.o === "object" ? x.o : x.ex && x.ex.oc && typeof x.ex.oc === "object" ? x.ex.oc : null;
   if (!o) return false;
@@ -479,7 +485,7 @@ export function equipoMiembros(x) { if (!x || !x.g || !Array.isArray(x.g.eq)) re
 const gInv = (r, th) => (r.tr > 0 ? { h: 0, sl: FX.SLS[r.s] || 0, tr: r.tr, ...(r.giro ? { giro: 1 } : {}), inv: r, th } : r.rot ? { h: r.rot.cada, sl: FX.SLS[r.s], rot: r.rot, inv: r, th: {} } : { h: FX.HS[r.h], sl: FX.SLS[r.s], inv: r, th });
 export function listaInv(j) { const A = j && Array.isArray(j.aprobadas) ? j.aprobadas : [], out = [];
   const limpia = (t) => { const th = {}; if (!t || typeof t !== "object") return null; for (const [c, v] of Object.entries(t)) if (typeof c === "string" && Number.isFinite(v)) th[c] = v; return Object.keys(th).length ? th : null; };
-  for (const a of A) { if (!a || !a.cuar || a.cuar.ok !== true) continue;
+  for (const a of A) { if (!a || (!SIN_CUARENTENA_REAL && (!a.cuar || a.cuar.ok !== true))) continue;   /* #680 · sin esperar a la cuarentena (decisión del usuario) */
     if (Array.isArray(a.rs)) {   // v1.0 · #511 · 👥 equipo de inventos: se siguen todos sus miembros a la vez (cada uno con su fórmula, umbrales, duración y stop)
       if (!Array.isArray(a.ths) || a.ths.length !== a.rs.length || a.rs.length < 2 || a.rs.length > 6) continue;
       const rs = a.rs.map(FX.valida), ths = a.ths.map((t, idx) => (rs[idx] && rs[idx].rot ? {} : limpia(t))); if (rs.some((x) => !x) || ths.some((x) => !x)) continue;
@@ -566,7 +572,7 @@ export async function metodoTendencia() {
   return { x: { g, n, k: TEND.k }, xs: null, eq: null, IA: [], U, demostrada: false, autorizado: true, tend: true, alias: {} }; }
 // #636 · dos podios: «podio» = clásico (cierra por reloj) y «trailing» = los que salen por trailing. El bot sigue SOLO al podio elegido en Ajustes.
 export const esTrM = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
-async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null, modo = "podio") {
+async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null, modo = "podio", fijo = null) {   /* #681 · fijo: el método que seguía la ronda anterior */
   const delModo = (x) => (modo === "trailing" ? esTrM(x && x.g) : !esTrM(x && x.g));
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v2.0 · #572 · 🎓 PRIMERO las estrategias con APROBACIÓN DEMOSTRADA por el examen nuevo (congeladas y examinadas una sola vez con datos
@@ -584,16 +590,21 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   APR.lista = sinApartados(APR.lista).filter(delModo);
   const demostrada = APR.lista.length > 0;
   // v456/#653 · 🧊 solo métodos que han pasado la CUARENTENA y cumplen CRITERIOS de producción (t ≥ 3, n ≥ 30, pf ≥ 1, ret > 0, caída < 30 %, costes ×2 > 0)
-  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal((L.aprobadas || []).filter(delModo)).filter((z) => cumpleProduccion(z)));   /* #636/#653 · solo los de su podio que cumplen producción */
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal(ordenPodio(L).filter(delModo)).filter((z) => cumpleProduccion(z)));   /* #636/#653 · solo los de su podio que cumplen producción */
   // v1.0 · #505/#653 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado, pasado su cuarentena Y cumpla CRITERIOS de producción (t ≥ 3)
   let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ).filter((z) => cumpleProduccion(z))).filter(delModo); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
-  let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? lista[puesto - 1] || lista[0] : inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
+  // #681 · 🧲 SIN BAILE: si el método que ya seguía sigue en el podio (top 3 de los que cumplen), se queda con él aunque haya bajado de puesto.
+  //   Solo cambia cuando el suyo sale del podio. Las posiciones abiertas terminan siempre con las reglas del método que las abrió.
+  const sigue = (L0) => (fijo ? (L0 || []).slice(0, 3).find((z) => z && String(z.k || z.n) === String(fijo)) || null : null);
+  let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? sigue(lista) || lista[puesto - 1] || lista[0] : sigue(inv) || inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
+  if (!xs && !x && modo === "trailing") { log("🐢 No hay ningún método con trailing que cumpla: sigo al n.º 1 del podio clásico"); return metodo(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo); }   /* #680 · si no hay de trailing, el otro (decisión del usuario) */
+  if (!xs && !x) return null;   /* #680 · ningún método que cumpla: no se abre nada (antes podía romper en x.RX) */
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
-  return { x, xs, eq, IA, U: L.criptos || [], demostrada, autorizado: true, protocolo: PROTOCOLO_EXAMEN, alias };   /* #572 · autorizado = elegido por esta función (examen nuevo o podio) */
+  return { x, xs, eq, IA, U: L.criptos || [], demostrada, autorizado: true, protocolo: PROTOCOLO_EXAMEN, alias, sigueK: !xs || eq ? String((eq || x).k || (eq || x).n) : null };   /* #681 */   /* #572 · autorizado = elegido por esta función (examen nuevo o podio) */
 }
 // construye la señal de una pieza (a o b) del método: receta de la IA por su id, o señal clásica por su posición en la lista (se comprueba con el nombre)
 function pieza(S0, IA, RX, idx, iaId) {
@@ -837,7 +848,7 @@ async function ronda0() { PUESTOS.length = 0;
   // #605 · 🚫 retirada automática: se juzga con lo real de la ronda anterior; «Devolver» desde la app deja una marca hl-sigue-metodos
   let AP = { ap: (prev && prev.apartados) || {}, nuevos: [], vueltos: [] }; try { const hay = apartadosActivos(AP.ap).size > 0; const SG = hay ? await (deps.leeSigue || leeSigue)() : null; AP = apartaMetodos(AP.ap, prev && prev.realM, prev && prev.aprende, Date.now(), (SG && SG.metodos) || 0); } catch (e) {}
   if (AP.nuevos.length || AP.vueltos.length) log(`🚫 Retirada automática: ${AP.nuevos.length} apartado(s), ${AP.vueltos.length} vuelve(n).`);
-  const M0 = await (deps.metodo || (CTL.motor === "podio" || CTL.motor === "trailing" ? (...a) => metodo(...a.slice(0, 7), CTL.motor) : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap)).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
+  const M0 = await (deps.metodo || (CTL.motor === "podio" || CTL.motor === "trailing" ? (...a) => metodo(...a.slice(0, 7), CTL.motor, a[7]) : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap), (prev && prev.sigueK) || null).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
   // v456 · cada posición recuerda SU método (duración y stop): si el método cambia, las abiertas siguen con sus reglas. Las que no lo tienen
   //   apuntado (abiertas antes de esta versión) son del método en uso.
   const pm = (prev && prev.pm) || {}; for (const m of Object.values(pm)) if (m && m.k) m.k = kEstable(m.k);   /* #619 · 🏷️ */
@@ -921,7 +932,7 @@ async function ronda0() { PUESTOS.length = 0;
   const podioDesde = (() => { const ant = (prev && prev.podioDesde) || {}; if (!M0 || !M0.x) return Object.keys(ant).length ? ant : undefined; const ids = M0.xs ? M0.xs.map((y) => (y.esp ? identEsp(y) : String(y.k || y.n))) : M0.x ? [String(M0.x.k || M0.x.n)] : [];
     const o = {}; for (const id of ids) o[id] = ant[id] || new Date().toISOString(); return Object.keys(o).length ? o : undefined; })();
   let abortoSeg = false;   // #621 · 🚨 una apertura quedó (quizá) SIN stop y sin poder cerrarla: esta ronda no se manda ninguna orden más (ni recargas)
-  const hechos = [], estado = { sinTpsl: (prev && prev.sinTpsl) || undefined, podioDesde, espK: M0 && M0.xs && M0.xs.some((y) => y.esp) ? M0.xs.filter((y) => y.esp).map(identEsp) : undefined, enfria: Object.keys(enfria).length ? enfria : undefined, enfriaT0: Object.keys(enfriaT0).length ? enfriaT0 : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm, apartados: Object.keys(AP.ap).length ? AP.ap : undefined, modo: modo || undefined };
+  const hechos = [], estado = { sinTpsl: (prev && prev.sinTpsl) || undefined, podioDesde, sigueK: M0 && !M0.tend && M0.sigueK ? M0.sigueK : (M0 ? undefined : (prev && prev.sigueK) || undefined),   /* #681 · el método que sigue (cifrado) */ espK: M0 && M0.xs && M0.xs.some((y) => y.esp) ? M0.xs.filter((y) => y.esp).map(identEsp) : undefined, enfria: Object.keys(enfria).length ? enfria : undefined, enfriaT0: Object.keys(enfriaT0).length ? enfriaT0 : undefined, porIdent: Object.keys(porIdent).length ? porIdent : undefined, intentos, ajenasPos: Object.keys(ajenasPos).length ? ajenasPos : undefined, agenteHasta, slip: Array.isArray(prev && prev.slip) ? prev.slip.slice(-300) : [], misStops: Array.isArray(prev && prev.misStops) ? prev.misStops : undefined, reconciliar: recon || undefined, netoMal: netoMal ? 1 : undefined, w: yo, ctl: lc.ok ? CTL : prevCtl || CTL, ctlNoLeido: lc.ok ? undefined : 1, t: new Date().toISOString(), eq, neto, ledDiag: ledOk ? ledDiag(led, yo) : undefined, metodo: M0 && M0.x ? M0.x.n : null, ops: [], pm, apartados: Object.keys(AP.ap).length ? AP.ap : undefined, modo: modo || undefined };
   for (const x of AP.nuevos) await aviso(textoAparta(x)); for (const x of AP.vueltos) await aviso(`↩️ Hyperliquid: el método «${x.nom || "sin nombre"}» vuelve a poder usarse${x.mano ? " (lo has devuelto tú)" : " (han pasado sus 30 días apartado)"}. Desde ahora solo cuentan sus operaciones nuevas.`);
   { const nuevas = Object.keys(ajenasPos).filter((c) => !ajenasPrev[c]); if (Object.keys(ajenasPos).length) log(`Posiciones que el bot no tiene apuntadas: ${Object.keys(ajenasPos).length} (no las toco).`);
     if (nuevas.length) await aviso(`ℹ️ Hyperliquid: hay ${nuevas.length === 1 ? "una posición" : nuevas.length + " posiciones"} en la cuenta que el bot no ha abierto (${nuevas.join(", ")}). No ${nuevas.length === 1 ? "la" : "las"} toco: ni stop ni cierre por tiempo, y ocupa${nuevas.length === 1 ? "" : "n"} plaza. Si es del bot, pulsa «🤝 Son del bot» en los ajustes de Hyperliquid de la app y la gestionará.`); }

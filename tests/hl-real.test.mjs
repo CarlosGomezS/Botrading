@@ -232,7 +232,7 @@ test("v467 · CUARENTENA estricta: sin datos de cuarentena, vacía o no superada
   assert.equal(HL.cuarentenaOk({ k: 1 }), false); assert.equal(HL.cuarentenaOk({ cuar: {} }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: false } }), false);
   assert.equal(HL.cuarentenaOk({ cuar: { ok: "true" } }), false); assert.equal(HL.cuarentenaOk({ cuar: { ok: true } }), true); assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), false);
   const met = { k: "m1", n: "x", g: { a: 0, b: null, f: "nada", h: 24, sl: 0.08 }, o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } };
-  for (const [lab, abre] of [[{ aprobadas: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [], podio: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: false } }] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC"] }, 1]]) {
+  for (const [lab, abre] of [[{ aprobadas: [met], criptos: ["BTC"] }, 1], [{ aprobadas: [], podio: [met], criptos: ["BTC"] }, 0], [{ aprobadas: [{ ...met, cuar: { ok: false } }], criptos: ["BTC"] }, 1], [{ aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC"] }, 1]]   /* #680 · sin esperar a la cuarentena (decisión del usuario): un aprobado sin cuarentena también abre; el podio antiguo sin aprobados, nunca */) {
     const W = mundo({ lab, quiere: [{ c: "BTC", dir: 1 }] }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, abre, JSON.stringify(lab).slice(0, 80));
   }
 });
@@ -518,10 +518,10 @@ test("#565 · sin ninguno con la cuarentena pasada, el bot sigue al provisional 
   assert.deepEqual(HL.listaReal([cuar, prov]).map((x) => x.k), ["p"], "nadie ha pasado: el provisional");
   const listo = { k: "l", cuar: { ok: true } };
   assert.deepEqual(HL.listaReal([prov, cuar, listo]).map((x) => x.k), ["l"], "uno ya ha pasado: se deja el provisional");
-  assert.deepEqual(HL.listaReal([viejo, cuar]).map((x) => x.k), [], "un exento antiguo (no provisional) no cuenta");
+  assert.deepEqual(HL.listaReal([viejo, cuar]).map((x) => x.k), ["v", "c"], "#680 · sin cuarentena: todos los aprobados, en su orden");
   assert.deepEqual(HL.listaReal([{ k: "pp", cuar: { exento: true, provisional: true, ok: true } }, listo]).map((x) => x.k), ["pp", "l"]);
   assert.equal(HL.cuarentenaOk({ cuar: { exento: true } }), false);
-  assert.deepEqual(HL.listaReal([cuar]), []); assert.deepEqual(HL.listaReal(null), []);
+  assert.deepEqual(HL.listaReal([cuar]).map((x) => x.k), ["c"]); assert.deepEqual(HL.listaReal(null), []);   /* #680 */
 });
 
 // ---------- v1.0 · 💵 lo ingresado neto cuenta también los ingresos que no llegan como «deposit» (cuenta en modo «Unified») ----------

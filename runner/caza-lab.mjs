@@ -153,7 +153,7 @@ export function avisoEntradaPodio(M0, out) {
   }
   if (!bloques.length) return null;
   if (!bloques.some((b) => b.includes("nuevo método"))) return bloques.join("\n\n");
-  return bloques.join("\n\n") + "\n\nEmpieza en cuarentena con dinero ficticio (30 días rápidos · 60 lentos/trailing). Solo podrá pasar a dinero real si supera su cuarentena y cumple los criterios de producción (t ≥ 3).";
+  return bloques.join("\n\n") + "\n\nSi es el n.º 1 de su podio y su fiabilidad en el examen es ≥ 1,5, el dinero real lo sigue ya (sin esperar a la cuarentena; decisión del usuario). Mientras, su cuarentena con dinero ficticio sigue contando.";
 }
 export const malP = (x) => (x && x.papel && x.papel.n >= 10 && x.papel.ret < 0 ? 1 : 0);
 export function cuarPasa(dias, z, min, ddMax, dMin = CUAR_DIAS) { return !!(z && dias >= dMin && z.n >= min && z.ret > 0 && +z.pf >= CUAR_PF && Math.abs(+z.dd || 0) <= ddMax); }

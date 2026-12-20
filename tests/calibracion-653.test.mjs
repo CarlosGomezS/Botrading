@@ -278,7 +278,7 @@ test("#653 · puerta de producción en hl-real.mjs: ningún candidato de caza-la
     k: "lab-test",
     g: { a: 0, h: 24, sl: 0.02, f: "sin filtro" },
     cuar: { ok: true, dias: 35, n: 30, min: 25 },
-    o: { n: 40, t: 2.5, pf: 1.4, ret: 0.12, dd: 0.15 },
+    o: { n: 40, t: 1.4, pf: 1.4, ret: 0.12, dd: 0.15 },
     c2: { ret: 0.05 },
     is: { dd: 0.15 },
   };
@@ -287,28 +287,28 @@ test("#653 · puerta de producción en hl-real.mjs: ningún candidato de caza-la
     r: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 },
     th: { BTC: -1.5 },
     cuar: { ok: true, dias: 65, n: 20, min: 12 },
-    ex: { oc: { n: 40, t: 2.5, pf: 1.4, ret: 0.12, dd: 0.15 }, c2: { ret: 0.05 }, is: { dd: 0.15 } },
+    ex: { oc: { n: 40, t: 1.4, pf: 1.4, ret: 0.12, dd: 0.15 }, c2: { ret: 0.05 }, is: { dd: 0.15 } },
   };
   const baseInvTrailing = {
     ...baseInv,
     k: "inv-tr",
     r: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, tr: 3 },
   };
-  // 1) aprobaciones vacío + motor podio: caza-lab con t=2.5 no entra
-  assert.equal(HL.cumpleProduccion(baseLab), false, "caza-lab con cuar.ok=true y t=2.5 debe ser rechazado");
-  // 2) aprobaciones vacío + motor trailing: investigador trailing con t=2.5 no entra
+  // 1) aprobaciones vacío + motor podio: caza-lab con t=1.4 no entra
+  assert.equal(HL.cumpleProduccion(baseLab), false, "caza-lab con cuar.ok=true y t=1.4 debe ser rechazado");
+  // 2) aprobaciones vacío + motor trailing: investigador trailing con t=1.4 no entra
   const invTrItems = HL.listaInv({ aprobadas: [baseInvTrailing] });
   assert.equal(invTrItems.length, 1);
-  assert.equal(HL.cumpleProduccion(invTrItems[0]), false, "investigador trailing con cuar.ok=true y t=2.5 debe ser rechazado");
-  // 3) candidato de caza-lab con cuar.ok=true y t=2.5 (explícito)
-  assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 2.5 } }), false);
-  // 4) candidato de investigador con cuar.ok=true y t=2.5 (explícito)
+  assert.equal(HL.cumpleProduccion(invTrItems[0]), false, "investigador trailing con cuar.ok=true y t=1.4 debe ser rechazado");
+  // 3) candidato de caza-lab con cuar.ok=true y t=1.4 (explícito)
+  assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 1.4 } }), false);
+  // 4) candidato de investigador con cuar.ok=true y t=1.4 (explícito)
   const invItems = HL.listaInv({ aprobadas: [baseInv] });
   assert.equal(invItems.length, 1);
   assert.equal(HL.cumpleProduccion(invItems[0]), false);
-  // 5) candidato con t=3 y todos los demás criterios válidos SÍ entra
-  assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 3.0 } }), true);
-  assert.equal(HL.cumpleProduccion(HL.listaInv({ aprobadas: [{ ...baseInv, ex: { ...baseInv.ex, oc: { ...baseInv.ex.oc, t: 3.0 } } }] })[0]), true);
+  // 5) #680 · candidato con t=1,5 (antes 3) y todos los demás criterios válidos SÍ entra
+  assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 1.5 } }), true);
+  assert.equal(HL.cumpleProduccion(HL.listaInv({ aprobadas: [{ ...baseInv, ex: { ...baseInv.ex, oc: { ...baseInv.ex.oc, t: 1.5 } } }] })[0]), true);
   // sin c2 o dd>=30% o n<30 o pf<1 también bloquea
   assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 3.5 }, c2: { ret: -0.01 } }), false);
   assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 3.5, dd: 0.30 } }), false);
@@ -316,6 +316,6 @@ test("#653 · puerta de producción en hl-real.mjs: ningún candidato de caza-la
   assert.equal(HL.cumpleProduccion({ ...baseLab, o: { ...baseLab.o, t: 3.5, pf: 0.99 } }), false);
   // El código de metodo() filtra AMBAS rutas (lista e inv) con cumpleProduccion
   const src = leer("runner/hl-real.mjs");
-  assert.match(src, /listaReal\(\(L\.aprobadas \|\| \[\]\)\.filter\(delModo\)\)\.filter\(\(z\) => cumpleProduccion\(z\)\)/);
+  assert.match(src, /listaReal\(ordenPodio\(L\)\.filter\(delModo\)\)\.filter\(\(z\) => cumpleProduccion\(z\)\)/);
   assert.match(src, /listaInv\(invJ\)\.filter\(\(z\) => cumpleProduccion\(z\)\)/);
 });
