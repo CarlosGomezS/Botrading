@@ -1,0 +1,29 @@
+{
+ "codigo": "c74c1436c6926795b524a5531bb40ecbb823ca99",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-20T18:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-21T20:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-21T20:00:00.000Z"
+ },
+ "g": {
+  "hip": "H3-tsmom-vol-escalado"
+ },
+ "huella": "faf26b7f4b67c3dc4cf60166f62b584e4d8c49b9a17b86731b8e70b1558e1d31",
+ "id": "cfb3e07e4f4b8fb51c42",
+ "intento": 1,
+ "k": "hip:H3-tsmom-vol-escalado",
+ "n": "📜 H3 · TSMOM escalado por volatilidad (largo si ret 14 d > 0,5·vol, corto si < −0,5·vol; 24 h)",
+ "nota": 99,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-20T19:15:29.582Z",
+ "tipo": "congelado",
+ "sello": "1539a195d4f0907f5c88c1c3e00416c23d2b2c31b6bf9c053368ba66728772d0"
+}
