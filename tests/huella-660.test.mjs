@@ -9,6 +9,6 @@ test("bóveda del APK: solo con FreeApp.biometric, marcada a:1, se abre en remUn
   assert.match(s, /if\(window\.FreeApp&&typeof window\.FreeApp\.biometric==="function"\)/); assert.match(s, /a:1\}\)\)/);
   assert.match(h, /if\(o\.a===1\)\{try\{const raw=localStorage\.getItem\("rlka"\)/);
   assert.match(h, /async function remForget\(keepSession\)\{try\{localStorage\.removeItem\("rlpw2"\);localStorage\.removeItem\("rlka"\)/);
-  assert.match(h, /\["rlpw2","rlka","rlk","rlpw","ghpw2","rlact","rllock",HK,PK\]/);
-  const r0 = h.slice(h.indexOf("async function remLoad0(){"), h.indexOf("async function remUnlock(){")); assert.doesNotMatch(r0, /rlka/, "al abrir la app nunca entra sola con la bóveda del APK");
+  assert.match(h, /\["rlpw2","rlka","rldirecto","rlk","rlpw","ghpw2","rlact","rllock",HK,PK\]/);
+  const r0 = h.slice(h.indexOf("async function remLoad0(){"), h.indexOf("async function remUnlock(){")); assert.ok(!/rlka/.test(r0) || /if\(o\.a===1\)\{if\(localStorage\.getItem\("rldirecto"\)!=="1"\)return;/.test(r0), "al abrir solo entra sola si el usuario activó «entrar directo» (#662)");
 });
