@@ -1,0 +1,29 @@
+{
+ "codigo": "c74c1436c6926795b524a5531bb40ecbb823ca99",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-20T18:00:00.000Z",
+ "examen": {
+  "desde": "2026-12-21T20:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-21T20:00:00.000Z"
+ },
+ "g": {
+  "hip": "H4-carry-asimetrico-hl"
+ },
+ "huella": "7e1446b68945959ddb3ba2ff7f6f65581015600f7a22debdb885dd1083c9ada9",
+ "id": "29a7fe7119aaa0cada57",
+ "intento": 1,
+ "k": "hip:H4-carry-asimetrico-hl",
+ "n": "📜 H4 · Carry asimétrico Hyperliquid (vende las 2 con funding más alto; solo compra funding bajo si no cae > 5 % en 14 d; 24 h)",
+ "nota": 99,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-20T19:15:29.582Z",
+ "tipo": "congelado",
+ "sello": "82de1a23e1debc77aaa144d8525b5bee023eb7e8023b302991841bfc6affac6e"
+}
