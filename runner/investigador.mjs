@@ -22,6 +22,9 @@ import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDur
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 // #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
+// #704 · con las piezas de lectura de gráfica el investigador inventa con mucha más libertad: en datos AL AZAR aprobaba 3 métodos con fiabilidad 1,5 y 2 con 2,0;
+//   con 2,5, ninguno. Por eso SU examen oculto pide 2,5 (el laboratorio clásico sigue con 1,5: allí, además, están las criptos secretas y los vecinos).
+export const INV_OOS_FIJO = 2.5;
 export const MITAD_LARGOS = 0.5, LARGOS_POOL = 60;
 export const RAMA = "investigador", ARCH = "investigador.json", COST = 0.00095, P = 5;
 const log = (...a) => console.log(...a);
@@ -392,7 +395,7 @@ export function promptIA(mem, fuentes, mercadoTxt, vuelta = null, sinWeb = false
 Tu trabajo: inventar hipótesis NUEVAS y originales desde cero (sin depender de familias predefinidas) que sobrevivan con datos futuros y costes dobles. Piensa como un trader cuantitativo profesional: liquidez y flujos de perpetuos, carry/financiación asimétrico en Hyperliquid, squeezes, amplitud y dispersión del mercado, rotaciones altcoins vs BTC, momentum normalizado por volatilidad (sharpe), asimetría de retornos, compresión/expansión de volatilidad, regímenes bajistas y laterales…
 GRAMÁTICA de fórmulas (JSON):
   · ["s",SERIE] con SERIE en ${JSON.stringify(F.SERIES)} ("atr"=volatilidad 24h, "mecha"=posición cierre en vela [0..1], "vol_usd"=volumen en $, "mercado"=media 1h del mercado, "amplitud"=fracción de criptos sobre EMA100, "dispersion"=desviación entre criptos, "eth_btc"=fuerza relativa ETH vs BTC 24h, "fin_mercado"=financiación media, "fng"=Fear & Greed macro si hay datos, "oi"=interés abierto si hay datos)
-  · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} ("percentil"=percentil rodante [0..1], "corr_btc"=correlación rodante con BTC, "asimetria"=skewness rodante, "sharpe"=media/desv*sqrt(w)) y VENTANA en ${JSON.stringify(F.VENT)} (horas, hasta 100 días = 2400 h)
+  · [OP,x,VENTANA] con OP en ${JSON.stringify(F.OP1W)} ("percentil"=percentil rodante [0..1], "corr_btc"=correlación rodante con BTC, "asimetria"=skewness rodante, "sharpe"=media/desv*sqrt(w); 👁️ LECTURA DE GRÁFICA (#704): "estructura"=+1 máximos y mínimos cada vez más altos, −1 cada vez más bajos [−1..1], "dist_resist"=(precio − última resistencia)/precio (>0 la ha roto; úsalo con "maximo"), "dist_soporte"=(precio − último soporte)/precio (<0 lo ha roto; úsalo con "minimo"), "toques"=cuántos giros de la ventana están a <1 % del precio (zona fuerte), "pendiente"=pendiente de la regresión del log-precio en la ventana, "canal"=posición en el canal de regresión en desviaciones [−6..6], "compresion"=rango reciente ÷ rango de la ventana (<0,3 = triángulo/bandera)) y VENTANA en ${JSON.stringify(F.VENT)} (horas, hasta 100 días = 2400 h)
   · [OP,x] con OP en ${JSON.stringify(F.OP1)} ("rango"=posición entre criptos 0..1, "z_mercado"=z-score transversal entre criptos)
   · [OP,a,b] con OP en ${JSON.stringify(F.OP2)} ("mayor"/"menor" dan 1 o 0, "y" da 1 si ambos >0, "si" devuelve b si a>0 y si no vacía la señal — ideal como filtro de régimen) · números. Máximo ${F.MAX_NODOS} piezas.
 3 TIPOS DE RECETA QUE PUEDES INVENTAR:
@@ -401,7 +404,7 @@ GRAMÁTICA de fórmulas (JSON):
   3) 🔁 ROTACIÓN TRANSVERSAL DE CARTERA (compra top-K y/o vende bottom-K cada N horas): {"f": fórmula, "lado": 1 (mayores primero) o 0 (menores primero), "s": índice de stop, "rot": {"cada": 24|72|168|336|720, "k": 2|3|5, "modo": "largo"|"corto"|"neutral"|"vs_btc", "buf": 0|1|2 opcional (histéresis para bajar comisiones), "vol": 1 opcional (peso 1/ATR)}}
   Nota cuantitativa para mercado bajista/lateral: "vs_btc" vende corto K altcoins y compra BTC con peso K (neutral en dólares); en bajista usa puertas de régimen como ["menor",["s","amplitud"],0.35], ["menor",["/",["s","btc"],["ema",["s","btc"],2400]],1] o ["menor",["percentil",["s","dispersion"],720],0.8].
 Ejemplo con régimen y trailing: {"f":["si",["mayor",["s","amplitud"],0.55],["z_mercado",["cambio",["s","cierre"],168]]],"lado":1,"q":6,"dir":1,"tr":3}
-REGLA OBLIGATORIA (se descarta sin probar lo que no la cumpla): la fórmula final tiene que ser un número SIN UNIDADES. Valen: cambio, z, percentil, corr_btc, asimetria, sharpe, rango, z_mercado, financiacion, atr, mecha, mercado, amplitud, dispersion, eth_btc, fin_mercado, fng, hora, rent, y cocientes de la MISMA magnitud (precio/EMA, vol_usd/media). NO valen: el precio, volumen, vol_usd, oi o Bitcoin «a pelo», ni sumar magnitudes distintas.
+REGLA OBLIGATORIA (se descarta sin probar lo que no la cumpla): la fórmula final tiene que ser un número SIN UNIDADES. Valen: cambio, z, percentil, corr_btc, asimetria, sharpe, estructura, dist_resist, dist_soporte, toques, pendiente, canal, compresion, rango, z_mercado, financiacion, atr, mecha, mercado, amplitud, dispersion, eth_btc, fin_mercado, fng, hora, rent, y cocientes de la MISMA magnitud (precio/EMA, vol_usd/media). NO valen: el precio, volumen, vol_usd, oi o Bitcoin «a pelo», ni sumar magnitudes distintas.
 MERCADO DE HYPERLIQUID (lo que has observado): ${mercadoTxt}${radioTxt ? `\nRADIOGRAFÍA CUANTITATIVA (solo entrenamiento): ${radioTxt}` : ""}
 TUS MEJORES FÓRMULAS HASTA AHORA (solo ENTRENAMIENTO; el resto es secreto y no lo verás): ${JSON.stringify(top)}
 LO QUE HA DESCUBIERTO EL LABORATORIO CLÁSICO (solo referencia de entrenamiento; INVENTA ideas NUEVAS que él no tiene): ${mem.lab ? JSON.stringify(mem.lab) : "sin datos"}
@@ -681,14 +684,14 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   val.sort((a, b) => b.va.t - a.va.t);
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
   w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
-  if (SIN_FIABILIDAD) { w.lis.is = 0; w.lis.oos = OOS_FIJO; }   /* #677 · sin listón de fiabilidad */
+  if (SIN_FIABILIDAD) { w.lis.is = 0; w.lis.oos = INV_OOS_FIJO; }   /* #677 · sin listón de fiabilidad */
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   const usadas = [];
   for (const it of val) { if (Date.now() > fin + 20 * 60e3) break; if (desc.has(it.k) || apr.has(it.k)) continue;   /* #676 · sin tope de 5 por ronda (decisión del usuario): examina TODOS los válidos; solo para si se acaba el tiempo del trabajo */
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue;
     if (!apGan.some((y) => y.k === it.k) && !cupo(mem, it.k, SEM)) { esperan++; continue; } usadas.push(S);   /* #643 · 🎟️ cupo (tus ideas del chat no esperan) */
-    w.lis.oos = SIN_FIABILIDAD ? OOS_FIJO : liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS);   /* #676 · el listón sube con cada examinado, también dentro de la ronda */
+    w.lis.oos = SIN_FIABILIDAD ? INV_OOS_FIJO : liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS);   /* #676 · el listón sube con cada examinado, también dentro de la ronda */
     const ex = examen(it.r, ctx, R, w, rnd); exams.push({ it, ex }); mem.examinadas = (mem.examinadas || 0) + 1;
     { const ag = apGan.find((y) => y.k === it.k); if (ag) { apExam(ag.apK, ex); log(`📥 una idea de tus aportes pasó la validación y ha hecho el examen oculto: ${ex.aprueba ? "✅ APRUEBA (ahora, cuarentena)" : "no aprueba"}`); } }
     if (ex.aprueba) mem.aprobadas.unshift({ th: umbralesDe(it.r, ctx, I0, V0), k: it.k, r: it.r, g: gDe(it.r), nom: F.describe(it.r), idea: it.idea || null, origen: it.origen, ...(it.apK ? { apK: it.apK } : {}), desde: new Date().toISOString(), tr: { ret: +(it.z.ret * 100).toFixed(1), od: +it.z.od.toFixed(2), t: +it.z.t.toFixed(2) }, va: it.va, ex });

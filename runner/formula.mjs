@@ -15,7 +15,11 @@ export const SERIES = [
   "atr", "mecha", "vol_usd", "mercado", "amplitud", "dispersion", "eth_btc", "fin_mercado", "fng", "oi",
 ];
 export const VENT = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 168, 336, 720, 1440, 2400];
-export const OP1W = ["media", "desv", "max", "min", "retraso", "cambio", "z", "ema", "suma", "percentil", "corr_btc", "asimetria", "sharpe"];
+export const OP1W = ["media", "desv", "max", "min", "retraso", "cambio", "z", "ema", "suma", "percentil", "corr_btc", "asimetria", "sharpe", "estructura", "dist_resist", "dist_soporte", "toques", "pendiente", "canal", "compresion"];
+// #704 · 👁️ LECTURA DE GRÁFICA: piezas nuevas (no familias) con las que el investigador INVENTA solo: estructura de máximos/mínimos (giros confirmados),
+//   distancia a la última resistencia/soporte, cuántas veces el precio ha tocado ese nivel, pendiente y posición en el canal de regresión, y compresión
+//   (rango reciente frente al de la ventana: triángulos/banderas medidos con números). Todas adimensionales y estrictamente causales.
+export const OP_GRAFICA = ["estructura", "dist_resist", "dist_soporte", "toques", "pendiente", "canal", "compresion"];
 export const OP1 = ["abs", "neg", "log", "signo", "rango", "z_mercado"];
 export const OP2 = ["+", "-", "*", "/", "mayor", "menor", "y", "si"];
 export const HS = [1, 2, 4, 6, 8, 12, 24, 48, 72, 120, 168, 336, 720];
@@ -158,7 +162,7 @@ function uni(x) {
   if (OP1W.includes(op)) {
     const A = uni(a); if (A == null) return null;
     if (A.log && op === "suma") return null;
-    return op === "cambio" || op === "z" || op === "percentil" || op === "corr_btc" || op === "asimetria" || op === "sharpe" || (A.log && op === "desv") ? { u: {} } : { u: { ...A.u }, log: A.log };
+    return op === "cambio" || op === "z" || op === "percentil" || op === "corr_btc" || op === "asimetria" || op === "sharpe" || OP_GRAFICA.includes(op) || (A.log && op === "desv") ? { u: {} } : { u: { ...A.u }, log: A.log };
   }
   if (op === "rango" || op === "signo" || op === "z_mercado") return uni(a) == null ? null : { u: {} };
   if (op === "abs" || op === "neg") { const A = uni(a); return A == null || A.log ? null : A; }
@@ -255,6 +259,50 @@ function rodante(a, w, tipo) {
   return o;
 }
 // #658 · asimetría (skewness) móvil estrictamente causal con recentrado periódico (O(1) amortizado, sin deriva numérica)
+// #704 · 👁️ lectura de gráfica. Giro (pivote) = máximo/mínimo de ±k velas; solo se «conoce» k velas DESPUÉS (causal). k = max(2, w/8).
+//   Todo en una pasada (máximos/mínimos rodantes con colas monótonas y sumas rodantes para la regresión): sirve con cientos de criptos y 3 años.
+function rodMaxMin(a, w, esMax, centro = 0) {   // máx/mín de a[i-w+1+centro .. i+centro] (centro > 0 solo para hallar giros; el giro se usa k velas después)
+  const n = a.length, o = vacio(n), dq = new Int32Array(n); let h = 0, t = 0;
+  for (let i = 0; i < n + centro; i++) { if (i < n) { const v = a[i]; if (v === v) { while (t > h && (esMax ? a[dq[t - 1]] <= v : a[dq[t - 1]] >= v)) t--; dq[t++] = i; } }
+    const fin = i - centro; if (fin < 0 || fin >= n) continue; while (t > h && dq[h] < i - w + 1) h++; if (t > h && i - w + 1 >= 0) o[fin] = a[dq[h]]; }
+  return o; }
+export function grafica(a, w, op) {
+  const n = a.length, o = vacio(n), k = Math.max(2, Math.round(w / 8));
+  if (op === "pendiente" || op === "canal") {   // regresión de log(precio) en la ventana: pendiente total (log) y residuo de la última vela en desviaciones
+    const W = w, sx = (W * (W - 1)) / 2, sxx = ((W - 1) * W * (2 * W - 1)) / 6, den = W * sxx - sx * sx; let Sy = 0, Sxy = 0, Syy = 0, malos = 0;
+    const L = (i) => (a[i] > 0 ? Math.log(a[i]) : NaN), V = (i) => { const v = L(i); return v === v ? v : 0; };
+    for (let i = 0; i < n; i++) {
+      const vin = V(i), bad = !(L(i) === L(i));
+      if (i < W) { Sy += vin; Sxy += i * vin; Syy += vin * vin; malos += bad ? 1 : 0; }
+      else { const vo = V(i - W); Sxy = Sxy - (Sy - vo) + (W - 1) * vin; Sy = Sy - vo + vin; Syy = Syy - vo * vo + vin * vin; malos += (bad ? 1 : 0) - (L(i - W) === L(i - W) ? 0 : 1); }
+      if (i < W - 1 || malos > 0 || !(den > 0)) continue;
+      const b1 = (W * Sxy - sx * Sy) / den, b0 = (Sy - b1 * sx) / W;
+      if (op === "pendiente") { o[i] = b1 * (W - 1); continue; }
+      const sse = Math.max(0, Syy - b0 * Sy - b1 * Sxy), sd = Math.sqrt(sse / Math.max(1, W - 2)), res = L(i) - (b0 + b1 * (W - 1));
+      o[i] = sd > 1e-9 ? Math.max(-6, Math.min(6, res / sd)) : 0; }
+    return o; }
+  if (op === "compresion") {   // rango (máx−mín) de la última cuarta parte ÷ rango de toda la ventana: < 0,3 = muy comprimido (triángulo/bandera)
+    const q = Math.max(2, Math.round(w / 4)), M = rodMaxMin(a, w, true), m = rodMaxMin(a, w, false), M2 = rodMaxMin(a, q, true), m2 = rodMaxMin(a, q, false);
+    for (let i = 0; i < n; i++) if (M[i] > m[i]) o[i] = (M2[i] - m2[i]) / (M[i] - m[i]); return o; }
+  // giros: a[p] es el máximo (o mínimo) de a[p-k .. p+k]; se conoce en p + k
+  const cM = rodMaxMin(a, 2 * k + 1, true, k), cm = rodMaxMin(a, 2 * k + 1, false, k), altos = [], bajos = [];
+  for (let p = k; p < n - k; p++) { const v = a[p]; if (!(v === v)) continue; if (v === cM[p] && !(a[p - 1] === v)) altos.push(p); if (v === cm[p] && !(a[p - 1] === v)) bajos.push(p); }
+  let ia = 0, ib = 0; const vA = [], vB = [];   // giros ya confirmados en la hora i (p + k <= i), dentro de la ventana
+  for (let i = 0; i < n; i++) {
+    while (ia < altos.length && altos[ia] + k <= i) vA.push(altos[ia++]); while (ib < bajos.length && bajos[ib] + k <= i) vB.push(bajos[ib++]);
+    while (vA.length && vA[0] < i - w) vA.shift(); while (vB.length && vB[0] < i - w) vB.shift();
+    const x = a[i]; if (!(x > 0)) continue;
+    if (op === "estructura") { // +1 = máximos y mínimos cada vez más altos (alcista), −1 = cada vez más bajos (bajista)
+      let s2 = 0, t = 0; for (let j = Math.max(1, vA.length - 3); j < vA.length; j++) { s2 += a[vA[j]] > a[vA[j - 1]] ? 1 : -1; t++; }
+      for (let j = Math.max(1, vB.length - 3); j < vB.length; j++) { s2 += a[vB[j]] > a[vB[j - 1]] ? 1 : -1; t++; }
+      o[i] = t ? s2 / t : 0; continue; }
+    if (op === "dist_resist") { if (vA.length) o[i] = (x - a[vA[vA.length - 1]]) / x; continue; }   // > 0 = por encima de la última resistencia (la ha roto)
+    if (op === "dist_soporte") { if (vB.length) o[i] = (x - a[vB[vB.length - 1]]) / x; continue; }  // < 0 = por debajo del último soporte (lo ha roto)
+    if (op === "toques") { // cuántos giros de la ventana están a menos de un 1 % del precio actual (zona probada muchas veces = soporte/resistencia fuerte)
+      let c = 0; for (const p of vA) if (Math.abs(a[p] - x) / x < 0.01) c++; for (const p of vB) if (Math.abs(a[p] - x) / x < 0.01) c++; o[i] = c; continue; }
+  }
+  return o;
+}
 function asimetriaRodante(a, w) {
   const n = a.length, o = vacio(n), minC = Math.max(6, Math.ceil(w * 0.6));
   if (w < 6) return o;
@@ -465,6 +513,7 @@ export function calcula(x, ctx, cache = new Map()) {
       out = A.map((s) => {
         if (["media", "desv", "max", "min", "z", "suma", "sharpe"].includes(op)) return rodante(s, b, op);
         if (op === "asimetria") return asimetriaRodante(s, b);
+        if (OP_GRAFICA.includes(op)) return grafica(s, b, op);   /* #704 */
         if (op === "percentil") return percentilRodante(s, b);
         if (op === "corr_btc") return corrRodante(s, btcRet, b);
         const o = vacio(n);
@@ -752,6 +801,19 @@ const SERIES_DIM_BASE = ["cierre", "volumen", "vol_usd", "btc"];
 const VENT_CORTAS = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 168];
 const VENT_LARGAS = [24, 48, 72, 168, 336, 720, 1440, 2400];
 
+// #704 · 🧠→📚 una fórmula inventada por el investigador como FAMILIA del laboratorio clásico (y en el bot real, con la misma receta guardada en el método).
+//   El umbral se fija con un número (u) calculado SOLO con la parte de entrenamiento, así el bot real decide igual que el laboratorio.
+export function fijaUmbral(r, M, U, T, i1) {
+  if (!r || r.rot) return null; if (r.u !== undefined) return r;
+  const ctx = { M, U, n: T.length, T, _pre: new Map() }; let V; try { V = calcula(r.f, ctx); } catch (e) { return null; }
+  const th = umbrales(V, r.q, 0, Math.max(200, Math.min(T.length, i1))).filter((x) => Number.isFinite(x)).sort((a, b) => a - b); if (!th.length) return null;
+  const u = +th[Math.floor(th.length / 2)].toPrecision(6); return valida({ ...r, u }) || null; }
+export function senalFormula(r, M, U, T) {
+  let S = null; const idx = new Map(U.map((c, j) => [M[c], j]));
+  return (d) => { const j = idx.get(d); if (j == null || !r || r.u === undefined) return new Int8Array(T.length);
+    if (!S) { const ctx = { M, U, n: T.length, T, _pre: new Map() }; const V = calcula(r.f, ctx); S = V.map((v) => Int8Array.from(v, (x) => (x === x && (r.lado ? x >= r.u : x <= r.u) ? (r.dir > 0 ? 1 : -1) : 0))); }
+    return S[j]; }; }
+export const nombreInvento = (r) => `${r.dir > 0 ? "sube" : "baja"} si ${texto(r.f)} ${r.lado ? "≥" : "≤"} ${r.u}`.slice(0, 90);
 export function inventaNodo(rnd, P = {}, prof = 0) {
   const hoja = prof >= 4 || (prof > 0 && rnd() < 0.25 + prof * 0.15);
   if (hoja) return rnd() < 0.08 && prof > 0 ? +(rnd() * 2).toFixed(2) : ["s", elige(SERIES, P.serie, rnd)];
@@ -770,6 +832,9 @@ export function inventaTipado(rnd, P = {}, largo = false) {
   const atomo = () => {
     if (bloques && rnd() < 0.22) return JSON.parse(JSON.stringify(bloques[Math.floor(rnd() * bloques.length)]));
     const t = rnd();
+    if (rnd() < (P._grafica != null ? P._grafica : 0.35)) {   /* #704 · 👁️ lectura de gráfica: el investigador elige pieza, serie y plazo (de 1 día a 100 días) */
+      const op = elige(OP_GRAFICA, P.op, rnd), w = elige([24, 48, 72, 168, 336, 720, 1440, 2400], P.vent, rnd), sr = op === "dist_resist" ? "maximo" : op === "dist_soporte" ? "minimo" : rnd() < 0.8 ? "cierre" : elige(["maximo", "minimo", "btc"], P.serie, rnd);
+      return [op, ["s", sr], w]; }
     if (t < 0.24) {
       const s = elige(sDim, P.serie, rnd), op = elige(["cambio", "z", "percentil", "corr_btc"], P.op, rnd);
       return [op, ["s", s], wPick()];

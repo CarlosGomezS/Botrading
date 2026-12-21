@@ -53,8 +53,8 @@ import { cuarentena, CUAR_DIAS } from "../runner/investigador.mjs";
 test("💧 bot real: solo sigue inventos APROBADOS con cuarentena superada, receta válida y umbrales numéricos", () => {
   const r = { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 }, base = { k: "a", r, th: { AAA: -1.5 }, cuar: { ok: true } };
   assert.equal(listaInv({ aprobadas: [base] }).length, 1);
-  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: { ok: false, pendiente: true } }] }).length, 0, "cuarentena pendiente");
-  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: undefined }] }).length, 0, "sin cuarentena");
+  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: { ok: false, pendiente: true } }] }).length, 1, "#680 · sin esperar a la cuarentena (decisión del usuario)");
+  assert.equal(listaInv({ aprobadas: [{ ...base, cuar: undefined }] }).length, 1, "#680 · sin cuarentena");
   assert.equal(listaInv({ aprobadas: [{ ...base, r: { ...r, f: ["eval", "x"] } }] }).length, 0, "receta mala");
   assert.equal(listaInv({ aprobadas: [{ ...base, th: { AAA: "x" } }] }).length, 0, "umbrales no numéricos");
   const x = listaInv({ aprobadas: [base] })[0]; assert.equal(x.g.h, F.HS[4]); assert.equal(x.g.sl, F.SLS[2]); assert.ok(x.n.startsWith("🧠 LARGO"));

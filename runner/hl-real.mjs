@@ -613,7 +613,8 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   return { x, xs, eq, IA, U: L.criptos || [], demostrada, autorizado: true, protocolo: PROTOCOLO_EXAMEN, alias, sigueK: !xs || eq ? String((eq || x).k || (eq || x).n) : null };   /* #681 */   /* #572 · autorizado = elegido por esta función (examen nuevo o podio) */
 }
 // construye la señal de una pieza (a o b) del método: receta de la IA por su id, o señal clásica por su posición en la lista (se comprueba con el nombre)
-function pieza(S0, IA, RX, idx, iaId) {
+function pieza(S0, IA, RX, idx, iaId, fx = null, D = null) {
+  if (fx && fx.r) { if (!D) return null; const r = FX.valida(fx.r); return r && r.u !== undefined ? { fn: FX.senalFormula(r, D.M, D.U, D.T), nom: `🧠 Invento «${fx.n}»` } : null; }   /* #704 · familia inventada: se calcula con su receta guardada */
   if (iaId) { const r = IA.find((z) => z.id === iaId); return r ? { fn: RX.senalReceta(r), nom: `🤖 IA «${r.nombre}»` } : null; }
   const s = S0[idx]; return s ? { fn: s.fn, nom: `${s.fam} ${JSON.stringify(s.p)}` } : null;
 }
@@ -762,7 +763,8 @@ export function velasNecesarias(M0) {
   const esLarga = (i) => i != null && S0[i] && (S0[i].lenta || S0[i].diaria || S0[i].h6 || S0[i].v658);
   const filtroLargo = (f) => f === "a favor de BTC (media de 100 días)" || f === "solo cortos en mercado bajista (BTC < 100 d)" || f === "sin dispersión extrema (p80)";
   const invLargo = (g) => !!(g && g.inv && (g.inv.tr > 0 || (g.inv.rot && g.inv.rot.cada >= 168) || (FX.HS[g.inv.h] || 0) >= 168 || FX.ventMax(g.inv.f) >= 336));
-  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || filtroLargo(g.f) || esLarga(g.a) || esLarga(g.b) || invLargo(g)); });
+  const fxLargo = (g) => [g.fx, g.fxb].some((z) => z && z.r && FX.ventMax(z.r.f) >= 200);   /* #704 */
+  const largo = xs.some((x) => { const g = x && x.g; return !!g && (g.tr > 0 || filtroLargo(g.f) || (!g.fx && esLarga(g.a)) || (!g.fxb && esLarga(g.b)) || invLargo(g) || fxLargo(g)); });
   return largo ? VELAS_LARGO : VELAS;
 }
 async function cargaMacroSiHaceFalta(M0, D) {
@@ -781,7 +783,7 @@ async function senalesVivas(M0, idx) {
   const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, sem: semaforoSeguro(D1) } : r1; }
 async function senalesUno(M0, D) { const g = M0.x.g; if (g && g.inv) return senalesInv(M0, D);
   if (!D.M.BTC) return { err: "Sin datos de BTC; no abro nada esta hora." };
-  const S0 = senales(D), A = pieza(S0, M0.IA, M0.x.RX, g.a, g.ia), B = g.b != null ? pieza(S0, M0.IA, M0.x.RX, g.b, g.iab) : null, nomEsperado = `${A && A.nom}${B ? " + confirma " + B.nom : ""}`;
+  const S0 = senales(D), A = pieza(S0, M0.IA, M0.x.RX, g.a, g.ia, g.fx, D), B = g.b != null ? pieza(S0, M0.IA, M0.x.RX, g.b, g.iab, g.fxb, D) : null, nomEsperado = `${A && A.nom}${B ? " + confirma " + B.nom : ""}`;
   if (!A || (g.b != null && !B) || !String(M0.x.n).startsWith(nomEsperado)) return { err: "El método del podio no coincide con las señales de este programa; no abro nada (aviso enviado).", avisar: "⚠️ Hyperliquid: no reconozco el método n.º 1 del podio; esta hora no abro nada." };
   const n = D.T.length, i = n - 1, X = contextoFiltros(D.M, D.U, D.T);   /* #670/#671 · mismo contexto causal que el laboratorio (BTC 200h/100d, volatilidad, amplitud 20d y dispersión p80) */
   const filtro = FILTROS[g.f] || FILTROS["sin filtro"], quiere = [];

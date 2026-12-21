@@ -32,13 +32,13 @@ test("#675 · sin cupo, el listón del examen oculto se calcula con los examinad
 test("#676 · el investigador examina TODOS los válidos (sin tope de 5) y el listón sube con cada uno", () => {
   const I = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(I, /exams\.length >= 5\) break/);
-  assert.match(I, /w\.lis\.oos = SIN_FIABILIDAD \? OOS_FIJO : liston\(INV_OOS_T, \(\+mem\.examinadas \|\| 0\) \+ 1/);
+  assert.match(I, /w\.lis\.oos = SIN_FIABILIDAD \? (?:OOS_FIJO|INV_OOS_FIJO) : liston\(INV_OOS_T, \(\+mem\.examinadas \|\| 0\) \+ 1/);
 });
 test("#677 · sin listón de fiabilidad en el examen oculto (lab e investigador); el dinero real conserva el suyo", async () => {
   const ED = await import("../runner/examen-duro.mjs"), I = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8"), R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
   assert.equal(ED.SIN_FIABILIDAD, true); assert.equal(ED.OOS_FIJO, 1.5);
   assert.match(L, /if \(SIN_FIABILIDAD\) \{ LIS\.is = 0; LIS\.oos = OOS_FIJO; \}/);
-  assert.match(I, /if \(SIN_FIABILIDAD\) \{ w\.lis\.is = 0; w\.lis\.oos = OOS_FIJO; \}/);
+  assert.match(I, /if \(SIN_FIABILIDAD\) \{ w\.lis\.is = 0; w\.lis\.oos = (?:OOS_FIJO|INV_OOS_FIJO); \}/);
   // ganar sigue siendo obligatorio: oos.ret > 0 y pf ≥ 1, costes ×2, ≥ 30 operaciones
   assert.match(L, /r\.okC = oos\.ret > 0 && oos\.pf >= 1 && c2\.ret > 0;/);
   assert.match(R, /export function cumpleProduccion/);
