@@ -68,3 +68,11 @@ test("#697 · rondas: una cancelada por la cola no sale como «falló» y «pend
   assert.match(H, /z=R\.find\(q=>q\.conclusion!=="cancelled"&&q\.conclusion!=="skipped"\)\|\|R\[0\]/);
   assert.match(H, /enMarcha=z&&\/\^\(in_progress\|queued\|pending\|waiting\|requested\)\$\/\.test\(z\.st\)/);
 });
+test("#698 · acceso a todo el ancho (sin bandas en el APK) y loader con el icono dibujándose", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /#gate:before\{[^}]*center 8%\/100% auto no-repeat/);
+  assert.doesNotMatch(H, /min\(460px,100vw\) auto no-repeat/);
+  assert.match(H, /<div id="cargabar"[^>]*><svg class="cb-dib"/);
+  assert.match(H, /@keyframes cbDib/);
+  assert.match(H, /prefers-reduced-motion:reduce\)\{\.cb-dib/);
+});
