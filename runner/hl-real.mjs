@@ -294,7 +294,7 @@ export function cumpleProduccion(x, C = CRITERIOS_REAL) {   /* #680 · t ≥ 1,5
 //   cuarentena, en vez de no operar se siguen a la vez los 3 mejores «casi aprobados» del laboratorio (ideas distintas), los que en la parte
 //   OCULTA del examen ganaron con bastantes operaciones. No han superado la prueba contra la suerte: es más arriesgado. Siguen todos los frenos.
 export const ESP_N = 3;
-export const MAX_CORTOS = 3;   // #623 · 🛡️ como mucho 3 cortos a la vez (cada uno de su tamaño normal)
+export const MAX_CORTOS = +process.env.HL_MAX_CORTOS > 0 ? +process.env.HL_MAX_CORTOS : 5;   // #623 · 🛡️ como mucho N cortos a la vez · #700 de 3 a 5 (decisión del usuario: mercado bajista, casi todo serán cortos)
 // v1.0 · #514 · «usable»: un método cuya receta de IA ya no existe NO se puede calcular → antes se saltaba en silencio y el bot vigilaba con 2 de 3;
 //   ahora se elige el siguiente, para vigilar SIEMPRE con 3 que funcionen
 export function iaUsable(IA) { const ids = new Set((IA || []).map((r) => r && r.id)); return (x) => !!x && !!x.g && (!x.g.ia || ids.has(x.g.ia)) && (!x.g.iab || ids.has(x.g.iab)); }

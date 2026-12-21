@@ -82,3 +82,11 @@ test("#699 · Informes: «dónde mira» con más contraste y los cambios de podi
   assert.match(H, /const colT=\{podio:"var\(--hxt\)",mira:"#0284c7",/);
   assert.doesNotMatch(H, /aprobados y con 30 días de cuarentena\)\. Si no hay ninguno, no abre nada/);
 });
+test("#700 · Ajustes pulido: botones de acceso en rejilla de 2, ✖ del PIN en su fila, selector de archivo con estilo; Telegram sin red = aviso", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), C = fs.readFileSync(new URL("../runner/comprueba-claves.mjs", import.meta.url), "utf8");
+  assert.match(H, /class="hx-acc" style="display:grid;grid-template-columns:1fr 1fr/);
+  assert.match(H, /id="hx-pin-del" title="Quitar el PIN"[^>]*flex:none;width:46px/);
+  assert.match(H, /<label class="hx-btn hx-file" data-nobusy[^>]*><input type="file"[^>]*id="hx-impf"/);
+  assert.match(H, /como mucho <b>5 cortos<\/b> a la vez/);
+  assert.match(C, /x\.err \? R\("aviso", "no se pudo conectar con Telegram/);
+});

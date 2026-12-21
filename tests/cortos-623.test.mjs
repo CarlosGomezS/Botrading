@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 test.afterEach(() => { process.exitCode = 0; });
+process.env.HL_MAX_CORTOS = "3";   /* #700 · el tope real ahora es 5 (= todas las plazas); aquí se prueba el mecanismo con 3 */
 process.env.GITHUB_TOKEN = "tok-de-prueba"; process.env.GITHUB_REPOSITORY = "prueba/repo"; process.env.GITHUB_SHA = "a".repeat(40);
 process.env.REAL_VIEW_PASS = "clave-de-prueba"; process.env.HL_AGENT_KEY = "1".repeat(64); process.env.HL_WALLET = "0x" + "b".repeat(40);
 const { HL, mundo, conecta, silencio } = await import("./hl-mundo.mjs");
@@ -42,4 +43,9 @@ test("cuenta unificada: el saldo no se cuenta dos veces (futuros + Spot) y el fr
   await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "freno: no abre"); assert.ok(W.avisos.some((t) => /ha caído más de un/.test(t)), "avisa del freno");
   const W2 = mundo({ eq: 140, neto: 150, quiere: [{ c: "BTC", dir: 1 }] }); W2.spot = 5; conecta(W2);   // cuenta normal: futuros + Spot = 145, sin freno
   await silencio(() => HL.ronda()); assert.equal(aperturas(W2).length, 1);
+});
+
+test("#700 · el tope de cortos por defecto es 5 (decisión del usuario)", async () => {
+  const fs = await import("node:fs"), src = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
+  assert.match(src, /export const MAX_CORTOS = \+process\.env\.HL_MAX_CORTOS > 0 \? \+process\.env\.HL_MAX_CORTOS : 5;/);
 });
