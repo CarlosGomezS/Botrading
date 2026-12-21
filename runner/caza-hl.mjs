@@ -25,7 +25,7 @@ export const escalaK = (c) => /^k[A-Z]/.test(String(c || "")) ? 1000 : 1;   // v
 // v1.0 · 🌐 UNIVERSO COMPLETO (decisión del usuario, 23/11/2026): antes solo las 24 criptos con más volumen (16 tras los controles). Ahora TODAS las de
 //   Hyperliquid que el bot puede operar: no deslistadas y con volumen suficiente para que nuestra orden no mueva el precio (≥ VOL_MIN al día),
 //   hasta N_MAX. Siguen haciendo falta ≥ 80 % de los 540 días y sin huecos (una cripto nueva entra sola cuando tiene historia).
-export const VOL_MIN = 2e6, N_MAX = 100;
+export const VOL_MIN = 0, N_MAX = 500;   /* #690 · decisión del usuario: TODAS las criptos de Hyperliquid no deslistadas (antes ≥ 2 M$/día y máx. 100). Siguen haciendo falta 240 días de historia sin huecos para examinarlas */
 export function universo(meta, ctxs) {
   const T = ((meta && meta.universe) || []).map((u, i) => ({ c: u && u.name, v: +((ctxs || [])[i] || {}).dayNtlVlm || 0, d: !!(u && u.isDelisted) })).filter((x) => x.c && !x.d);
   const U = T.filter((x) => x.v >= VOL_MIN && x.c !== "BTC").sort((a, b) => b.v - a.v).map((x) => x.c).slice(0, (+process.env.ESTUDIO_N > 1 ? +process.env.ESTUDIO_N : N_MAX) - 1);
@@ -43,7 +43,7 @@ export function universo(meta, ctxs) {
 //     principio (+ 260 h de arranque de indicadores, como todas). Así hay más criptos y más operaciones con las que distinguir una ventaja de la suerte.
 //   · En la parte vieja (más de 540 días) se admiten huecos de hasta 72 h (la historia antigua de OKX los tiene, #595); en los últimos 540 días, 6 h como siempre.
 export const diasLab = () => (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : +process.env.LAB_DIAS > 0 ? +process.env.LAB_DIAS : 540), PARC_DIAS = 240, HUECO_VIEJO = 72;
-export const CACHE_RAMA = "hl-datos", CACHE_ARCH = "hl-datos.json.gz", NUEVAS_MAX = 20, REFRESCO_H = 48;
+export const CACHE_RAMA = "hl-datos", CACHE_ARCH = "hl-datos.json.gz", NUEVAS_MAX = 40,   /* #690 · más descargas por ronda para meter todas antes */ REFRESCO_H = 48;
 export function cacheValida(j) { if (!j || typeof j !== "object" || j.v !== 1 || !j.c || typeof j.c !== "object") return null;
   const c = {}; for (const [k, e] of Object.entries(j.c)) { if (!e || !["okx", "hl"].includes(e.s) || !Number.isFinite(+e.t0) || !Array.isArray(e.k) || !Array.isArray(e.f)) continue; c[k] = e; } return { v: 1, c }; }
 export function desdeCache(e) { const k = new Map(), f = new Map();

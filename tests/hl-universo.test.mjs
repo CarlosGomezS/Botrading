@@ -12,10 +12,10 @@ test("🌐 universo: todas las no deslistadas con volumen ≥ mínimo (antes sol
   const n = 150, meta = { universe: Array.from({ length: n }, (_, i) => ({ name: i === 120 ? "BTC" : "C" + i, isDelisted: i === 3 })) };
   const ctxs = Array.from({ length: n }, (_, i) => ({ dayNtlVlm: i === 120 ? 1 : i < 110 ? 1e9 - i : 1e5 }));   // BTC con poco volumen a propósito
   const U = CH.universo(meta, ctxs);
-  assert.equal(U[0], "BTC"); assert.ok(!U.includes("C3"), "deslistada fuera"); assert.ok(!U.includes("C115"), "sin volumen suficiente fuera");
+  assert.equal(U[0], "BTC"); assert.ok(!U.includes("C3"), "deslistada fuera"); assert.ok(U.includes("C115"), "#690 · todas, también las de poco volumen");
   assert.ok(U.length > 24, "más de 24"); assert.ok(U.length <= CH.N_MAX);
-  const U2 = CH.universo({ universe: [{ name: "BTC" }, { name: "ETH" }, { name: "X" }] }, [{ dayNtlVlm: 5e9 }, { dayNtlVlm: 3e9 }, { dayNtlVlm: CH.VOL_MIN - 1 }]);
-  assert.deepEqual(U2, ["BTC", "ETH"]);
+  const U2 = CH.universo({ universe: [{ name: "BTC" }, { name: "ETH" }, { name: "X" }] }, [{ dayNtlVlm: 5e9 }, { dayNtlVlm: 3e9 }, { dayNtlVlm: 0 }]);
+  assert.deepEqual(U2, ["BTC", "ETH", "X"], "#690 · VOL_MIN 0");
 });
 
 test("🚦 ritmo: el peso de cada petición sigue las reglas de Hyperliquid (20 + 1 por cada 20 datos de financiación / 60 velas)", () => {
