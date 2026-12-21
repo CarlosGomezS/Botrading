@@ -76,3 +76,9 @@ test("#698 · acceso a todo el ancho (sin bandas en el APK) y loader con el icon
   assert.match(H, /@keyframes cbDib/);
   assert.match(H, /prefers-reduced-motion:reduce\)\{\.cb-dib/);
 });
+test("#699 · Informes: «dónde mira» con más contraste y los cambios de podio no salen como errores; Ajustes con el texto al día", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /const tipoL=x=>\/sale del podio\|nuevo método en el puesto/);
+  assert.match(H, /const colT=\{podio:"var\(--hxt\)",mira:"#0284c7",/);
+  assert.doesNotMatch(H, /aprobados y con 30 días de cuarentena\)\. Si no hay ninguno, no abre nada/);
+});
