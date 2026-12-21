@@ -37,5 +37,16 @@ test("#686 · los probados en vivo (cuarentena ganando / 30 días de cartera fic
 test("#686 · dinero real: con posiciones abiertas sigue con su método hasta cerrarlas; sin abiertas, el n.º 1", () => {
   const R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
   assert.match(R, /const sigue = \(L0\) => \(fijo && conAbiertas \?/);
-  assert.match(R, /x = xs \? xs\[0\] : sigue\(listaFijo\) \|\| \(lista\.length \? sigue\(lista\) \|\| lista\[puesto - 1\]/);
+  assert.match(R, /x = xs \? xs\[0\] : sigue\(listaFijo\) \|\| \(lista\.length \? sigue\(lista\) \|\| activos\(lista\)\[puesto - 1\]/);
+});
+test("#688 · el dinero real salta un n.º 1 que no da señales en 14 días (el mercado no le deja); la app lo avisa", () => {
+  const L = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(L, /act14: Array\.isArray\(r\.ops\) \? r\.ops\.filter\(\(o\) => o\[0\] >= n - 14 \* 24\)\.length : undefined/);
+  assert.match(R, /const activos = \(L0\) => \{ const A = \(L0 \|\| \[\]\)\.filter\(\(z\) => !\(z && Number\.isFinite\(\+z\.act14\) && \+z\.act14 === 0\)\); return A\.length \? A : L0 \|\| \[\]; \};/);
+  assert.match(R, /sigue\(lista\) \|\| activos\(lista\)\[puesto - 1\] \|\| activos\(lista\)\[0\]/);
+  const activos = (L0) => { const A = (L0 || []).filter((z) => !(z && Number.isFinite(+z.act14) && +z.act14 === 0)); return A.length ? A : L0 || []; };
+  assert.deepEqual(activos([{ k: "a", act14: 0 }, { k: "b", act14: 3 }]).map((x) => x.k), ["b"]);
+  assert.deepEqual(activos([{ k: "a", act14: 0 }, { k: "b", act14: 0 }]).map((x) => x.k), ["a", "b"], "si ninguno opera, el orden de siempre");
+  assert.deepEqual(activos([{ k: "a" }, { k: "b", act14: 3 }]).map((x) => x.k), ["a", "b"], "sin dato, no se salta");
+  assert.match(H, /x\.act14===0\?'<div[^']*'?/);
 });

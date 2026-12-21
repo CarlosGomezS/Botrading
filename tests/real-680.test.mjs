@@ -26,7 +26,7 @@ test("#680 · modo trailing sin ninguno de trailing → sigue al podio clásico;
 test("#681 · sin baile: se queda con el método que seguía mientras siga en el top 3; lo guarda cifrado en el estado", () => {
   const s = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
   assert.match(s, /const sigue = \(L0\) => \(fijo && conAbiertas \? \(L0 \|\| \[\]\)\.find\(\(z\) => z && String\(z\.k \|\| z\.n\) === String\(fijo\)\) \|\| null : null\);/);   /* #686 */
-  assert.match(s, /lista\.length \? sigue\(lista\) \|\| lista\[puesto - 1\] \|\| lista\[0\] : sigue\(inv\) \|\| inv\[puesto - 1\] \|\| inv\[0\]/);
+  assert.match(s, /lista\.length \? sigue\(lista\) \|\| activos\(lista\)\[puesto - 1\] \|\| activos\(lista\)\[0\] : sigue\(inv\) \|\| inv\[puesto - 1\] \|\| inv\[0\]/);
   assert.match(s, /apartadosActivos\(AP\.ap\), \(prev && prev\.sigueK\) \|\| null, pos\.some\(\(p\) => !!\(prev && prev\.pm && prev\.pm\[p\.coin\]\)\)\)/);
   assert.match(s, /metodo\(\.\.\.a\.slice\(0, 7\), CTL\.motor, a\[7\], a\[8\]\)/);
   assert.match(s, /estado = \{ sinTpsl: [^}]*sigueK: M0 && !M0\.tend && M0\.sigueK/);
