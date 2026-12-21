@@ -1,19 +1,13 @@
 {
   "name": "CriptoBot",
   "short_name": "CriptoBot",
-  "description": "Trading autónomo con IA en Hyperliquid",
+  "description": "Trading automático de criptomonedas con IA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#090c10",
-  "theme_color": "#090c10",
+  "background_color": "#06080c",
+  "theme_color": "#06080c",
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
