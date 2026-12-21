@@ -63,3 +63,8 @@ test("#696 · la app compara cuántas criptos tiene Hyperliquid con las que usa 
   assert.match(H, /\["descarga-hl\.yml","📥 Bajar criptos nuevas"/);
   assert.match(H, /UV\.esperan>0\?'⚠️ Hyperliquid tiene/);
 });
+test("#697 · rondas: una cancelada por la cola no sale como «falló» y «pending» es «en cola»", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /z=R\.find\(q=>q\.conclusion!=="cancelled"&&q\.conclusion!=="skipped"\)\|\|R\[0\]/);
+  assert.match(H, /enMarcha=z&&\/\^\(in_progress\|queued\|pending\|waiting\|requested\)\$\/\.test\(z\.st\)/);
+});
