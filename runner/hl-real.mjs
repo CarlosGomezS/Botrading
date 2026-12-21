@@ -268,7 +268,7 @@ export function exposicionPendiente(oo, mids = {}) { let v = 0, ok = Array.isArr
   return { v, ok }; }
 // #680 · 💶 DECISIÓN DEL USUARIO (20/12/2026, avisado del riesgo): el dinero real sigue al n.º 1 del podio YA, sin esperar a la cuarentena, y con
 //   fiabilidad mínima 1,5 (igual que el laboratorio) en vez de 3. Primero los que ya han pasado su cuarentena; si no hay, el n.º 1 aprobado.
-export const SIN_CUARENTENA_REAL = true, T_REAL = 1.5;
+export const SIN_CUARENTENA_REAL = true, T_REAL = 1.5, T_SALIDA_REAL = 1.2;   /* #685 · el que ya sigue no se suelta hasta bajar de 1,2 (como el podio) */
 export const CRITERIOS_REAL = Object.freeze({ ...CRITERIOS_EXAMEN, t: T_REAL });
 export function listaReal(aprobadas) { const A = Array.isArray(aprobadas) ? aprobadas : [], R = A.filter(cuarentenaOk); if (R.length) return R; const P = A.filter((z) => z && z.cuar && typeof z.cuar === "object" && z.cuar.provisional === true && z.cuar.exento === true).slice(0, 1); return P.length ? P : SIN_CUARENTENA_REAL ? A.slice() : []; }
 // #680 · en el orden del PODIO (el n.º 1 es el que ve el usuario arriba), no en el orden en que se aprobaron
@@ -590,7 +590,8 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   APR.lista = sinApartados(APR.lista).filter(delModo);
   const demostrada = APR.lista.length > 0;
   // v456/#653 · 🧊 solo métodos que han pasado la CUARENTENA y cumplen CRITERIOS de producción (t ≥ 3, n ≥ 30, pf ≥ 1, ret > 0, caída < 30 %, costes ×2 > 0)
-  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal(ordenPodio(L).filter(delModo)).filter((z) => cumpleProduccion(z)));   /* #636/#653 · solo los de su podio que cumplen producción */
+  const L = await get("caza-lab", "caza-lab.json"), lista = demostrada ? APR.lista : sinApartados(listaReal(ordenPodio(L).filter(delModo)).filter((z) => cumpleProduccion(z)));
+  const listaFijo = fijo && !demostrada ? sinApartados(listaReal(ordenPodio(L).filter(delModo)).filter((z) => cumpleProduccion(z, { ...CRITERIOS_REAL, t: T_SALIDA_REAL }))) : [];   /* #685 */   /* #636/#653 · solo los de su podio que cumplen producción */
   // v1.0 · #505/#653 · 🧠 si el laboratorio no tiene ninguno listo, un invento del INVESTIGADOR que haya aprobado, pasado su cuarentena Y cumpla CRITERIOS de producción (t ≥ 3)
   let inv = [], invJ = null; if (!lista.length) { try { invJ = await get("investigador", "investigador.json"); inv = sinApartados(listaInv(invJ).filter((z) => cumpleProduccion(z))).filter(delModo); } catch (e) { log("No he podido leer el investigador: " + String((e && e.message) || e).slice(0, 60)); } }
   let IA = [], RXm = null; try { RXm = await import("./ia-receta.mjs"); const j = await get("ia-lab", "ia-lab.json"), FNk = Object.keys(FILTROS); IA = ((j && j.cripto && j.cripto.recetas) || []).map((r) => RXm.validaReceta(r, FNk)).filter(Boolean); } catch (e) {}
@@ -598,7 +599,7 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   // #681 · 🧲 SIN BAILE: si el método que ya seguía sigue en el podio (top 3 de los que cumplen), se queda con él aunque haya bajado de puesto.
   //   Solo cambia cuando el suyo sale del podio. Las posiciones abiertas terminan siempre con las reglas del método que las abrió.
   const sigue = (L0) => (fijo ? (L0 || []).slice(0, 3).find((z) => z && String(z.k || z.n) === String(fijo)) || null : null);
-  let xs = !lista.length && !inv.length && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : lista.length ? sigue(lista) || lista[puesto - 1] || lista[0] : sigue(inv) || inv[puesto - 1] || inv[0]; if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
+  let xs = !lista.length && !inv.length && !sigue(listaFijo) && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : sigue(listaFijo) || (lista.length ? sigue(lista) || lista[puesto - 1] || lista[0] : sigue(inv) || inv[puesto - 1] || inv[0]);   /* #685 · primero el que ya seguía, con margen */ if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
   if (!xs && !x && modo === "trailing") { log("🐢 No hay ningún método con trailing que cumpla: sigo al n.º 1 del podio clásico"); return metodo(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo); }   /* #680 · si no hay de trailing, el otro (decisión del usuario) */
   if (!xs && !x) return null;   /* #680 · ningún método que cumpla: no se abre nada (antes podía romper en x.RX) */
