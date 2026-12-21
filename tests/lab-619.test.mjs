@@ -22,7 +22,7 @@ test("📏 sin niveles: valen cambios, z, rangos y cocientes de lo mismo; no val
 test("🎓 examen del investigador: mismo listón que el laboratorio clásico y la nota no mira el tramo siguiente", () => {
   const inv = leer("runner/investigador.mjs"), lab = leer("runner/caza-lab.mjs");
   const m = inv.match(/export const INV_IS_T = ([\d.]+), INV_OOS_T = ([\d.]+), INV_DD = ([\d.]+);/); assert.ok(m); assert.equal(+m[1], +lab.match(/IS_T = ([\d.]+);/)[1]); assert.equal(+m[2], +lab.match(/OOS_T = ([\d.]+),/)[1]); assert.equal(+m[3], 0.3);
-  assert.match(inv, /caidaHoraria\(vis\.map\(\(x\) => x\.slice\(\)\), M, I0, CUT, (?:P|pl), 0, 1, esc\)/); assert.match(inv, /tarde = cartera\(retrasa\(ev\), M, CUT, n - 1, P, 0, 2, \{ esc \}\)/);   /* #643 · sin criptos secretas y con su tamaño */
+  assert.match(inv, /caidaHoraria\(vis\.map\(\(x\) => x\.slice\(\)\), M, I0, CUT, (?:P|pl), 0, 1, esc\)/); assert.match(inv, /tarde = cartera\(retrasa\(ev\), M, CUT, n - 1, (?:P|pl), 0, 2, \{ esc \}\)/);   /* #643 · sin criptos secretas y con su tamaño */
   assert.match(inv, /\|\| i \+ h > i1\) continue;/); assert.match(inv, /PEN\.push\(\[i \+ h, \(z \/ P\) \* eq\]\)/); assert.doesNotMatch(inv, /eq \+= \(z \/ P\) \* eq;/);
   assert.match(inv, /const ddH = Math\.max\(Math\.abs\(\+z\.dd \|\| 0\), caidaHoraria\(/);
 });
