@@ -50,6 +50,11 @@ test("#679 · los puestos 4.º–6.º y el podio trailing enseñan «últimos 6 
 });
 test("#687 · la cartera ficticia se enseña también con el saldo real, calculado en el móvil (nunca en el repo público)", () => {
   assert.match(H, /const papelReal=p=>\{try\{const R=typeof MM!=="undefined"&&MM\.hlX&&MM\.hlX\.R,q=R&&\+R\.eq;/);
-  assert.match(H, /\+svg\+'<\/div>'\+papelReal\(p\)\+papelOps\(p\)\}/);
+  assert.match(H, /\+svg\+'<\/div>'\+papelReal\(p\)\+papelOps\(p\)/);
   assert.doesNotMatch(L, /hlX|saldo real/, "el laboratorio (público) no sabe nada del saldo");
+});
+test("#701 · la app dice por qué no aprobó el examen quien llegó a él", () => {
+  assert.match(L, /FALLA\.set\(k, "frágil: con parámetros parecidos/);
+  assert.match(L, /if \(kx && FALLA\.has\(kx\)\) x\.examen = FALLA\.get\(kx\)/);
+  assert.match(H, /Llegó al examen y no aprobó/);
 });
