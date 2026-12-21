@@ -33,8 +33,8 @@ test("#704 · el laboratorio mete los inventos como familias por su id y el bot 
   assert.match(R, /pieza\(S0, M0\.IA, M0\.x\.RX, g\.a, g\.ia, g\.fx, D\)/);
   assert.match(R, /if \(fx && fx\.r\) \{ if \(!D\) return null; const r = FX\.valida\(fx\.r\);/);
 });
-test("#704 · el examen del investigador pide 2,5 (con las piezas nuevas, 1,5 y 2,0 aprobaban métodos de puro azar)", () => {
+test("#705 · el examen del investigador pide 1,5 como todos (decisión del usuario; con 1,5 en datos al azar aprueba alguno: lo filtra la cuarentena)", () => {
   const I = fs.readFileSync(new URL("../runner/investigador.mjs", import.meta.url), "utf8");
-  assert.match(I, /export const INV_OOS_FIJO = 2\.5;/);
+  assert.match(I, /export const INV_OOS_FIJO = 1\.5;/);
   assert.match(I, /if \(SIN_FIABILIDAD\) \{ w\.lis\.is = 0; w\.lis\.oos = INV_OOS_FIJO; \}/);
 });

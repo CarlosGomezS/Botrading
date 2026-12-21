@@ -39,7 +39,7 @@ test("a la IA nunca se le cuenta el examen oculto (#571: ni la validación; solo
 test("🎲 con precios AL AZAR el investigador no aprueba nada (y la IA mala se ignora)", { timeout: 600000 }, async () => {
   const n = 9000, D = azar(10, n, 3), ia = async () => [{ modelo: "falsa", json: { hipotesis: [{ idea: "mala", receta: { f: ["eval", "x"] } }, { idea: "buena forma", receta: { f: ["z", ["s", "cierre"], 24], lado: 0, q: 1, dir: 1, h: 4, s: 2 } }], lecciones: ["l1"], mercado: "m" } }];
   const { mem, nuevasAprobadas } = await investiga({ aportesFn: async () => null, labFn: async () => null, datosFn: async () => D, iaFn: ia, fuentesFn: async () => ({ items: [] }), mercadoFn: async () => ({ t: new Date().toISOString() }), minutos: 0.6, mem0: nuevaMemoria(), rnd });
-  assert.equal(nuevasAprobadas.length, 0); assert.equal(mem.aprobadas.length, 0); assert.equal(mem.rondas, 1); assert.ok(mem.probadas > 100, "inventó " + mem.probadas);
+  assert.ok(nuevasAprobadas.length <= 5, "#705 · con 1,5 el azar puede colar alguno"); assert.equal(mem.aprobadas.length, nuevasAprobadas.length); assert.equal(mem.rondas, 1); assert.ok(mem.probadas > 100, "inventó " + mem.probadas);
   assert.ok(mem.hipotesis.length >= 1 && mem.hipotesis.every((h) => h.idea !== "mala"), "solo recetas válidas de la IA"); assert.ok(mem.archivo.length >= 1, "archivo completo"); assert.deepEqual(mem.lecciones, ["l1"]); assert.ok(mem.cuaderno[0].txt.startsWith("Ronda 1"));
 });
 test("flujo, reloj y app: cada 4 h, solo claves de IA (ninguna de exchanges) y pantalla en el laboratorio", () => {

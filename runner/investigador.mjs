@@ -24,7 +24,7 @@ const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY"
 // #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
 // #704 · con las piezas de lectura de gráfica el investigador inventa con mucha más libertad: en datos AL AZAR aprobaba 3 métodos con fiabilidad 1,5 y 2 con 2,0;
 //   con 2,5, ninguno. Por eso SU examen oculto pide 2,5 (el laboratorio clásico sigue con 1,5: allí, además, están las criptos secretas y los vecinos).
-export const INV_OOS_FIJO = 2.5;
+export const INV_OOS_FIJO = 1.5;   /* #705 · decisión del usuario: todos los exámenes a 1,5 (luego está la cuarentena) */
 export const MITAD_LARGOS = 0.5, LARGOS_POOL = 60;
 export const RAMA = "investigador", ARCH = "investigador.json", COST = 0.00095, P = 5;
 const log = (...a) => console.log(...a);

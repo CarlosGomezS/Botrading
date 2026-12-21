@@ -265,7 +265,7 @@ test("#652 · ronda completa investiga(): evoluciona 4 nichos, guarda bloques y 
     fngFn: async () => D.macro.fng,
     minutos: 0.4, mem0: nuevaMemoria(), rnd,
   });
-  assert.equal(nuevasAprobadas.length, 0);
+  assert.ok(nuevasAprobadas.length <= 5, "#705 · con 1,5 (decisión del usuario, avisado) el azar puede colar alguno: " + nuevasAprobadas.length);
   assert.ok(mem.ultima && mem.ultima.nichos, "guarda resumen de nichos MAP-Elites");
   assert.ok(Array.isArray(mem.bloques), "mantiene memoria de bloques");
   assert.ok(Array.isArray(mem.oiHist) && mem.oiHist.length === 1 && mem.oiHist[0].oi.BTC === 2e8, "acumula histórico OI sin ensuciar mem.mercado");
