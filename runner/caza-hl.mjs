@@ -43,7 +43,7 @@ export function universo(meta, ctxs) {
 //     principio (+ 260 h de arranque de indicadores, como todas). Así hay más criptos y más operaciones con las que distinguir una ventaja de la suerte.
 //   · En la parte vieja (más de 540 días) se admiten huecos de hasta 72 h (la historia antigua de OKX los tiene, #595); en los últimos 540 días, 6 h como siempre.
 export const diasLab = () => (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : +process.env.LAB_DIAS > 0 ? +process.env.LAB_DIAS : 540), PARC_DIAS = 60, HUECO_VIEJO = 72;   /* #691 · decisión del usuario: basta con 60 días de historia (antes 240) para entrar */
-export const NUEVAS_MIN = 25;   /* #694 */
+export const NUEVAS_MIN = +process.env.LAB_NUEVAS_MIN > 0 ? +process.env.LAB_NUEVAS_MIN : 25;   /* #694 · #695 la descarga de golpe pone más */
 export const CACHE_RAMA = "hl-datos", CACHE_ARCH = "hl-datos.json.gz", NUEVAS_MAX = process.env.LAB_NUEVAS != null && +process.env.LAB_NUEVAS >= 0 ? +process.env.LAB_NUEVAS : 20,   /* #693 · LAB_NUEVAS: el investigador pone 0 (no guarda la copia, así que lo que bajara se perdía; usa solo las criptos ya guardadas por el laboratorio) · #692 · vuelve a 20: con 40 la ronda tardaba casi todo su tiempo solo en bajar historiales (límite de Hyperliquid) */ REFRESCO_H = 48;
 export function cacheValida(j) { if (!j || typeof j !== "object" || j.v !== 1 || !j.c || typeof j.c !== "object") return null;
   const c = {}; for (const [k, e] of Object.entries(j.c)) { if (!e || !["okx", "hl"].includes(e.s) || !Number.isFinite(+e.t0) || !Array.isArray(e.k) || !Array.isArray(e.f)) continue; c[k] = e; } return { v: 1, c }; }
