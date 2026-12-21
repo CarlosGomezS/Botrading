@@ -43,6 +43,7 @@ export function universo(meta, ctxs) {
 //     principio (+ 260 h de arranque de indicadores, como todas). Así hay más criptos y más operaciones con las que distinguir una ventaja de la suerte.
 //   · En la parte vieja (más de 540 días) se admiten huecos de hasta 72 h (la historia antigua de OKX los tiene, #595); en los últimos 540 días, 6 h como siempre.
 export const diasLab = () => (+process.env.WF_DIAS > 0 ? +process.env.WF_DIAS : +process.env.LAB_DIAS > 0 ? +process.env.LAB_DIAS : 540), PARC_DIAS = 60, HUECO_VIEJO = 72;   /* #691 · decisión del usuario: basta con 60 días de historia (antes 240) para entrar */
+export const NUEVAS_MIN = 25;   /* #694 */
 export const CACHE_RAMA = "hl-datos", CACHE_ARCH = "hl-datos.json.gz", NUEVAS_MAX = process.env.LAB_NUEVAS != null && +process.env.LAB_NUEVAS >= 0 ? +process.env.LAB_NUEVAS : 20,   /* #693 · LAB_NUEVAS: el investigador pone 0 (no guarda la copia, así que lo que bajara se perdía; usa solo las criptos ya guardadas por el laboratorio) · #692 · vuelve a 20: con 40 la ronda tardaba casi todo su tiempo solo en bajar historiales (límite de Hyperliquid) */ REFRESCO_H = 48;
 export function cacheValida(j) { if (!j || typeof j !== "object" || j.v !== 1 || !j.c || typeof j.c !== "object") return null;
   const c = {}; for (const [k, e] of Object.entries(j.c)) { if (!e || !["okx", "hl"].includes(e.s) || !Number.isFinite(+e.t0) || !Array.isArray(e.k) || !Array.isArray(e.f)) continue; c[k] = e; } return { v: 1, c }; }
@@ -70,7 +71,7 @@ export async function financiacion(c, desde, fin, f) { let t = desde; for (let g
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
   const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - diasLab() * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
-  const U = []; let nuevas = 0, esperan = 0;
+  const U = [], T_DESC0 = Date.now(); let nuevas = 0, esperan = 0;
   for (const c of U0) {
     let e = CA.c[c]; let k, f, s;
     // #634 · si la copia se pidió para una ventana más corta (p. ej. 540 días y ahora son 1.100), se baja entera otra vez (dentro del límite de nuevas
@@ -81,7 +82,7 @@ export async function datos(log) {
       const ultK = k.size ? Math.max(...k.keys()) : ini, ultF = f.size ? Math.max(...f.keys()) : ini, dk = Math.max(ini, ultK - REFRESCO_H * H), df = Math.max(ini, ultF - REFRESCO_H * H);
       try { if (ultK >= fin - H && ultF >= fin - H) { /* #573 · 2B: la caché ya cubre hasta «fin» (walk-forward con el reloj atrás): nada que descargar */ } else { if (s === "okx") await velasOkx(c, dk, k); else await velasHl(c, dk, fin, k); await financiacion(c, df, fin, f); } } catch (er) { nueva.c[c] = e; log(`  ${c}: no se ha podido actualizar (${String(er.message).slice(0, 40)}), fuera esta ronda`); continue; }
     } else {
-      if (c !== "BTC" && nuevas >= (process.env.ESTUDIO === "1" ? Infinity : NUEVAS_MAX)) { esperan++; continue; } nuevas++;
+      if (c !== "BTC" && (nuevas >= (process.env.ESTUDIO === "1" ? Infinity : NUEVAS_MAX) || (process.env.ESTUDIO !== "1" && Date.now() - T_DESC0 > NUEVAS_MIN * 60e3))) { esperan++; continue; } nuevas++;   /* #694 · además, como mucho NUEVAS_MIN minutos bajando historiales: la ronda no se pasa de tiempo y guarda lo bajado */
       // v360 · Hyperliquid solo da las últimas 5.000 velas (~208 días): la historia larga de precios sale de OKX (mismo contrato perpetuo
       // contra USDT, precios casi idénticos) y la financiación, de Hyperliquid. Si OKX no la tiene, se usan las velas de Hyperliquid.
       k = new Map(); f = new Map(); s = "okx";
