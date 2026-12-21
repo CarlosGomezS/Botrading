@@ -50,3 +50,9 @@ test("#688 · el dinero real salta un n.º 1 que no da señales en 14 días (el 
   assert.deepEqual(activos([{ k: "a" }, { k: "b", act14: 3 }]).map((x) => x.k), ["a", "b"], "sin dato, no se salta");
   assert.match(H, /x\.act14===0\?'<div[^']*'?/);
 });
+test("#689 · «Qué sigue tu dinero» no mezcla el ajuste nuevo con el método de la ronda anterior; texto al día", () => {
+  const R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(R, /motorUsado: CTL\.motor \|\| null/);
+  assert.match(H, /R&&R\.motorUsado&&R\.motorUsado!==k\.motor\?"⏳ se elige en la próxima ronda/);
+  assert.doesNotMatch(H, /aprobó el examen contra la suerte y su cuarentena de 30 días\. Si no hay ninguno, el bot no abre nada/);
+});
