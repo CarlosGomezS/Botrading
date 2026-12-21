@@ -91,8 +91,8 @@ export function senales(D) {
   //   cripto bajo su media de 50 días (carry asimétrico de Hyperliquid: la pata larga del carry pierde allí desde 2024) y Debilidad contra BTC.
   //   La de 6 h no va marcada «lenta» (las lentas solo señalan al cierre del día): sale por tiempo y el laboratorio la prueba también con trailing.
   //   Todo con datos YA cerrados: velas de 6 h que cierran a las 05, 11, 17 y 23 h UTC; días que cierran a las 23 h UTC.
-  for (const [L, z] of [[20, 1], [20, 1.5]]) S.push({ fam: "Tendencia adaptativa (velas de 6 h)", p: { L, z }, fn: (d) => { const o = new Int8Array(d.C.length), C = d.C, P = 6;
-    for (let i = P * (L + 1); i < C.length; i++) { if (((i + 1) % P) !== 0) continue; const a = C[i - P * L]; if (!(a > 0) || !(C[i] > 0)) continue; let s2 = 0, c = 0;
+  for (const [L, z] of [[20, 1], [20, 1.5]]) S.push({ fam: "Tendencia adaptativa (velas de 6 h)", p: { L, z }, fn: (d, T) => { const o = new Int8Array(d.C.length), C = d.C, P = 6;
+    for (let i = P * (L + 1); i < C.length; i++) { if (!finH6(T, i)) continue; /* #706 · cierre de 6 h por la HORA UTC (05, 11, 17, 23), no por la posición: antes cambiaba con la hora de arranque y el bot real veía otras señales */ const a = C[i - P * L]; if (!(a > 0) || !(C[i] > 0)) continue; let s2 = 0, c = 0;
       for (let q = 0; q < L; q++) { const x1 = C[i - P * q], x0 = C[i - P * (q + 1)]; if (x1 > 0 && x0 > 0) { const r = Math.log(x1 / x0); s2 += r * r; c++; } } if (c < L * 0.8) continue;
       const Z = Math.log(C[i] / a) / Math.sqrt(s2 / c * L); if (Z > z) o[i] = 1; else if (Z < -z) o[i] = -1; } return o; } });
   S.push({ fam: "Momento multi-plazo + ruptura de 20 días (diario)", p: { N: 20 }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), c = Dd.c;
