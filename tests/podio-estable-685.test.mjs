@@ -90,3 +90,9 @@ test("#700 · Ajustes pulido: botones de acceso en rejilla de 2, ✖ del PIN en 
   assert.match(H, /como mucho <b>5 cortos<\/b> a la vez/);
   assert.match(C, /x\.err \? R\("aviso", "no se pudo conectar con Telegram/);
 });
+test("#703 · el loader va en el centro de la pantalla y grande; la barra antigua no se dibuja", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(H, /#cargabar\{left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;width:112px!important;height:112px!important/);
+  assert.match(H, /#cargabar\.on\{transform:translate\(-50%,-50%\) scale\(1\)\}/);
+  assert.match(H, /#cargabar::before\{display:none!important\}/);
+});
