@@ -58,3 +58,8 @@ test("#701 · la app dice por qué no aprobó el examen quien llegó a él", () 
   assert.match(L, /if \(kx && FALLA\.has\(kx\)\) x\.examen = FALLA\.get\(kx\)/);
   assert.match(H, /Llegó al examen y no aprobó/);
 });
+test("#702 · IA de recetas: un fallo de una IA ya no tumba el trabajo y que todas estén saturadas no es una avería", () => {
+  const I = fs.readFileSync(new URL("../runner/ia-lab.mjs", import.meta.url), "utf8");
+  assert.match(I, /tareas\.push = \(pr\) => \{ Promise\.resolve\(pr\)\.catch\(\(\) => \{\}\); return push0\(pr\); \};/);
+  assert.match(I, /no es una avería, se reintenta en la próxima ronda"\); process\.exit\(0\);/);
+});

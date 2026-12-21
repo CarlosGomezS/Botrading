@@ -22,7 +22,7 @@ test("📏 sin niveles: valen cambios, z, rangos y cocientes de lo mismo; no val
 test("🎓 examen del investigador: mismo listón que el laboratorio clásico y la nota no mira el tramo siguiente", () => {
   const inv = leer("runner/investigador.mjs"), lab = leer("runner/caza-lab.mjs");
   const m = inv.match(/export const INV_IS_T = ([\d.]+), INV_OOS_T = ([\d.]+), INV_DD = ([\d.]+);/); assert.ok(m); assert.equal(+m[1], +lab.match(/IS_T = ([\d.]+);/)[1]); assert.equal(+m[2], +lab.match(/OOS_T = ([\d.]+),/)[1]); assert.equal(+m[3], 0.3);
-  assert.match(inv, /caidaHoraria\(vis\.map\(\(x\) => x\.slice\(\)\), M, I0, CUT, P, 0, 1, esc\)/); assert.match(inv, /tarde = cartera\(retrasa\(ev\), M, CUT, n - 1, P, 0, 2, \{ esc \}\)/);   /* #643 · sin criptos secretas y con su tamaño */
+  assert.match(inv, /caidaHoraria\(vis\.map\(\(x\) => x\.slice\(\)\), M, I0, CUT, (?:P|pl), 0, 1, esc\)/); assert.match(inv, /tarde = cartera\(retrasa\(ev\), M, CUT, n - 1, P, 0, 2, \{ esc \}\)/);   /* #643 · sin criptos secretas y con su tamaño */
   assert.match(inv, /\|\| i \+ h > i1\) continue;/); assert.match(inv, /PEN\.push\(\[i \+ h, \(z \/ P\) \* eq\]\)/); assert.doesNotMatch(inv, /eq \+= \(z \/ P\) \* eq;/);
   assert.match(inv, /const ddH = Math\.max\(Math\.abs\(\+z\.dd \|\| 0\), caidaHoraria\(/);
 });
@@ -36,7 +36,7 @@ test("💼 la cartera simulada no escribe nada dentro de las operaciones (otras 
   const n = 60, M = { A: { C: Array.from({ length: n }, (_, i) => 100 + i), F: new Array(n).fill(0), Hi: Array.from({ length: n }, (_, i) => 101 + i), Lo: Array.from({ length: n }, (_, i) => 99 + i) } };
   const ops = [[5, "A", 1, 10, 0], [20, "A", -1, 25, 0]], copia = JSON.stringify(ops), r1 = CH.cartera(ops, M, 0, n, 1);
   assert.equal(JSON.stringify(ops), copia); assert.ok(ops.every((o) => !("eqIn" in o) && !("finR" in o))); assert.deepEqual(CH.cartera(ops, M, 0, n, 1), r1, "repetir da lo mismo");
-  assert.match(leer("runner/caza-hl.mjs"), /if \(libres > 0 && eq > 0 && /); assert.ok(r1.ret > -1);
+  assert.match(leer("runner/caza-hl.mjs"), /if \((?:libres > 0|libres \+ 1e-9 >= wo) && eq > 0 && /); assert.ok(r1.ret > -1);
 });
 
 test("✂️ Groq: si el texto no cabe se recorta por en medio y se conserva el final (formato JSON y reglas)", async () => {

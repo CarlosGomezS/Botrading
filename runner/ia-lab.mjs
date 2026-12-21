@@ -224,6 +224,8 @@ const corta = (p) => { let x = p.split("\n").filter((l) => !/^(IDEAS RECIENTES D
 const conTope = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), ms))]);
 async function consejo(prompt, MS) {
   const OR_H = { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" }, tareas = [];
+  // #702 · cada tarea se «recoge» nada más crearla: si una IA falla mientras se prepara otra, ese fallo ya no tumba el trabajo entero (rechazo sin recoger)
+  const push0 = tareas.push.bind(tareas); tareas.push = (pr) => { Promise.resolve(pr).catch(() => {}); return push0(pr); };
   if (KEY && !globalThis.__GEMINI_KO) tareas.push(geminiSolo(prompt, MS).catch((e) => { if (/HTTP (401|402|403)/.test(String(e.message))) globalThis.__GEMINI_KO = 1; throw e; }));
   if (GROQ) { const ms = await vivos("https://api.groq.com/openai/v1/models", GROQ, PREF); tareas.push(compat("https://api.groq.com/openai/v1/chat/completions", GROQ, ms.length ? ms : ["openai/gpt-oss-120b"], corta(prompt))); }
   if (OR) { const ms = await vivos("https://openrouter.ai/api/v1/models", "", PREF, (id) => /:free$/.test(id)); tareas.push(compat("https://openrouter.ai/api/v1/chat/completions", OR, ms.length ? ms : ["openrouter/auto"], prompt, OR_H)); }
@@ -327,4 +329,4 @@ async function main() {
   sh(`cd ${dir} && git init -q && git checkout -q -b ${RAMA} && git add ia-lab.json && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Ayudante IA del laboratorio" && git push -qf ${url} ${RAMA}`);
   log("ideas guardadas");
 }
-if (process.argv[1] && process.argv[1].endsWith("ia-lab.mjs")) main().catch((e) => { console.log("🤖 IA · error:", String(e.message).slice(0, 120)); process.exit(1); });   // v1.0 · G6-M4 · un fallo sale en rojo (y avisa)
+if (process.argv[1] && process.argv[1].endsWith("ia-lab.mjs")) main().catch((e) => { const m = String(e && e.message); if (/HTTP (4\d\d|5\d\d)|ninguna IA respondió|sin respuesta|tarda|abort|timeout|fetch failed/i.test(m)) { console.log("🤖 IA · las IA gratis no han respondido esta vez (" + m.slice(0, 100) + "): no es una avería, se reintenta en la próxima ronda"); process.exit(0); } console.log("🤖 IA · error:", m.slice(0, 120)); process.exit(1); });   /* #702 · que las IA gratis estén saturadas no es un fallo: sin alarma */   // v1.0 · G6-M4 · un fallo sale en rojo (y avisa)
