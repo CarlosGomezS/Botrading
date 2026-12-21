@@ -48,3 +48,8 @@ test("#679 · los puestos 4.º–6.º y el podio trailing enseñan «últimos 6 
   assert.match(H, /aprT\.slice\(0,3\)\.forEach\(\(x,j\)=>\{const lleva=!!\(elT&&elT\.k===x\.k\),r=x\.b&&Number\.isFinite/);
   assert.doesNotMatch(H, /filaPod=\(x,j,lleva\)=>\{const r=x\.is&&\+x\.is\.ret;/);
 });
+test("#687 · la cartera ficticia se enseña también con el saldo real, calculado en el móvil (nunca en el repo público)", () => {
+  assert.match(H, /const papelReal=p=>\{try\{const R=typeof MM!=="undefined"&&MM\.hlX&&MM\.hlX\.R,q=R&&\+R\.eq;/);
+  assert.match(H, /\+svg\+'<\/div>'\+papelReal\(p\)\+papelOps\(p\)\}/);
+  assert.doesNotMatch(L, /hlX|saldo real/, "el laboratorio (público) no sabe nada del saldo");
+});
