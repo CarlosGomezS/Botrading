@@ -16,7 +16,7 @@ test("motivos: cada condición de aprobar tiene su motivo; el contador solo se r
   assert.deepEqual(L.motivosNoAprueba({ okA: true, okB: true, okC: true, okS: true, o: { ret: 0.1, retTarde: 0.05 }, c2: { ret: 0.02 } }, true), []);
   assert.deepEqual(L.motivosNoAprueba({ okA: false, okB: true, okS: false, o: { ret: -0.1, retTarde: -0.01 }, c2: { ret: -0.02 } }, false),
     ["no gana con fuerza en toda la historia", "pierde en el examen oculto", "no aguanta el doble de coste", "podría ser suerte", "no aguanta entrar una hora tarde", "frágil: sus vecinos no ganan"]);
-  assert.equal((src.match(/MOTIVOS/g) || []).length, 11, "se declara, se cuenta (también en el cupo del súper-examen, #643), se registra y se publica; nada más lo lee");
+  assert.equal((src.match(/MOTIVOS/g) || []).length, 13,   /* #675 · +2: «no llega a la nota del examen oculto» */ "se declara, se cuenta (también en el cupo del súper-examen, #643), se registra y se publica; nada más lo lee");
   assert.ok(!/if \(MOTIVOS|MOTIVOS\[[^\]]*\] [<>]|&& MOTIVOS/.test(src), "nada decide con MOTIVOS");
   assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /Por qué no aprueban \(última ronda\)/);
 });

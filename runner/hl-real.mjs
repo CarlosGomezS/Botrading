@@ -572,7 +572,7 @@ export async function metodoTendencia() {
   return { x: { g, n, k: TEND.k }, xs: null, eq: null, IA: [], U, demostrada: false, autorizado: true, tend: true, alias: {} }; }
 // #636 · dos podios: «podio» = clásico (cierra por reloj) y «trailing» = los que salen por trailing. El bot sigue SOLO al podio elegido en Ajustes.
 export const esTrM = (g) => !!g && (+g.tr > 0 || (Array.isArray(g.eq) && g.eq.some((y) => y && +y.tr > 0)));
-async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null, modo = "podio", fijo = null) {   /* #681 · fijo: el método que seguía la ronda anterior */
+async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, realReg = null, apart = null, modo = "podio", fijo = null, conAbiertas = false) {   /* #681 · fijo: el método que seguía la ronda anterior · #686 conAbiertas: el bot tiene posiciones suyas abiertas */
   const delModo = (x) => (modo === "trailing" ? esTrM(x && x.g) : !esTrM(x && x.g));
   const get = async (rama, arch) => { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
   // v2.0 · #572 · 🎓 PRIMERO las estrategias con APROBACIÓN DEMOSTRADA por el examen nuevo (congeladas y examinadas una sola vez con datos
@@ -598,10 +598,12 @@ async function metodo(puesto = 1, esp = false, ant = [], R = null, sem = null, r
   const cI = casiInv(invJ), alias = Object.fromEntries(cI.map((y) => ["esp:" + JSON.stringify(y.g), y.ik]));   // #587 · H-04: la app conoce los 🧠 por «ik» (no tiene su fórmula en «g»)
   // #681 · 🧲 SIN BAILE: si el método que ya seguía sigue en el podio (top 3 de los que cumplen), se queda con él aunque haya bajado de puesto.
   //   Solo cambia cuando el suyo sale del podio. Las posiciones abiertas terminan siempre con las reglas del método que las abrió.
-  const sigue = (L0) => (fijo ? (L0 || []).slice(0, 3).find((z) => z && String(z.k || z.n) === String(fijo)) || null : null);
+  // #686 · pedido del usuario: el dinero real sigue SIEMPRE al n.º 1; si el n.º 1 cambia y el bot tiene posiciones abiertas, sigue con su método hasta que
+  //   se cierren todas (mientras ese método siga aprobado con fiabilidad ≥ 1,2). Sin posiciones abiertas, pasa al n.º 1 nuevo.
+  const sigue = (L0) => (fijo && conAbiertas ? (L0 || []).find((z) => z && String(z.k || z.n) === String(fijo)) || null : null);
   let xs = !lista.length && !inv.length && !sigue(listaFijo) && esp && modo !== "trailing" ? sinApartados(eligeEspeculativos([...(L.casi || []), ...cI].filter(delModo).filter((y) => { const f = fuera({ k: y.ik || identEsp(y) }); if (f) nFuera++; return !f; }), ESP_N, iaUsable(IA), ant, R, sem, realReg)) : null, x = xs ? xs[0] : sigue(listaFijo) || (lista.length ? sigue(lista) || lista[puesto - 1] || lista[0] : sigue(inv) || inv[puesto - 1] || inv[0]);   /* #685 · primero el que ya seguía, con margen */ if (nFuera) log(`🚫 ${nFuera} método(s) apartado(s) por ir mal en real: no se usan.`); if (!x) return null;
   // v1.0 · #496 · 👥 si el aprobado es un EQUIPO, se siguen a la vez todos sus miembros (cada uno con su duración y su stop)
-  if (!xs && !x && modo === "trailing") { log("🐢 No hay ningún método con trailing que cumpla: sigo al n.º 1 del podio clásico"); return metodo(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo); }   /* #680 · si no hay de trailing, el otro (decisión del usuario) */
+  if (!xs && !x && modo === "trailing") { log("🐢 No hay ningún método con trailing que cumpla: sigo al n.º 1 del podio clásico"); return metodo(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo, conAbiertas); }   /* #680 · si no hay de trailing, el otro (decisión del usuario) */
   if (!xs && !x) return null;   /* #680 · ningún método que cumpla: no se abre nada (antes podía romper en x.RX) */
   let eq = null; if (!xs) { const E = equipoMiembros(x); if (E === false) return null; if (E) { eq = x; xs = E; x = E[0]; } }
   if (RXm) { x.RX = RXm; if (xs) for (const y of xs) y.RX = RXm; }
@@ -849,7 +851,7 @@ async function ronda0() { PUESTOS.length = 0;
   // #605 · 🚫 retirada automática: se juzga con lo real de la ronda anterior; «Devolver» desde la app deja una marca hl-sigue-metodos
   let AP = { ap: (prev && prev.apartados) || {}, nuevos: [], vueltos: [] }; try { const hay = apartadosActivos(AP.ap).size > 0; const SG = hay ? await (deps.leeSigue || leeSigue)() : null; AP = apartaMetodos(AP.ap, prev && prev.realM, prev && prev.aprende, Date.now(), (SG && SG.metodos) || 0); } catch (e) {}
   if (AP.nuevos.length || AP.vueltos.length) log(`🚫 Retirada automática: ${AP.nuevos.length} apartado(s), ${AP.vueltos.length} vuelve(n).`);
-  const M0 = await (deps.metodo || (CTL.motor === "podio" || CTL.motor === "trailing" ? (...a) => metodo(...a.slice(0, 7), CTL.motor, a[7]) : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap), (prev && prev.sigueK) || null).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
+  const M0 = await (deps.metodo || (CTL.motor === "podio" || CTL.motor === "trailing" ? (...a) => metodo(...a.slice(0, 7), CTL.motor, a[7], a[8]) : metodoTendencia))(CTL.puesto, CTL.esp === true, (prev && prev.espK) || [], (prev && prev.realM) || null, (prev && prev.semaforo) || null, (prev && prev.realReg) || null, apartadosActivos(AP.ap), (prev && prev.sigueK) || null, pos.some((p) => !!(prev && prev.pm && prev.pm[p.coin]))).catch((e) => { log("No he podido leer el método del laboratorio: " + String((e && e.message) || e).slice(0, 80)); return null; }); const h = M0 && M0.x && M0.x.g ? M0.x.g.h || (M0.x.g.tr > 0 ? 168 : 16) : 16;   /* #627 · un método «lento» lleva h = 0 (no cierra por reloj): nunca 0 como respaldo */
   // v456 · cada posición recuerda SU método (duración y stop): si el método cambia, las abiertas siguen con sus reglas. Las que no lo tienen
   //   apuntado (abiertas antes de esta versión) son del método en uso.
   const pm = (prev && prev.pm) || {}; for (const m of Object.values(pm)) if (m && m.k) m.k = kEstable(m.k);   /* #619 · 🏷️ */

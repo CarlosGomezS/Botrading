@@ -17,10 +17,25 @@ test("#685 · margen para salir (1,2) y permanencia de 7 días en el laboratorio
   assert.match(L, /if \(gana && r\.okA && r\.okB && \(\+r\.o\.t \|\| 0\) >= SALIDA_T\)/);
   assert.match(L, /if \(gana && Number\.isFinite\(dias\) && dias < PERMANENCIA_DIAS\)/);
   assert.match(L, /!\(x\.cuar && x\.cuar\.n > 0 && x\.cuar\.ret < 0\)/, "si su cartera de 1.000 € pierde, no hay margen");
-  assert.match(L, /mem\.aprobadas = ordenEstable\(mem\.aprobadas, prevIdx, ADELANTA\);/);
+  assert.match(L, /mem\.aprobadas = ordenEstable\(mem\.aprobadas, prevIdx, ADELANTA/);
   assert.equal(HL.T_SALIDA_REAL, 1.2);
   assert.match(R, /sigue\(listaFijo\) \|\| \(lista\.length \?/);
   const ap = { k: "a", n: "A", g: { a: 0, h: 24 }, o: { n: 90, t: 1.3, pf: 1.3, ret: 0.02, dd: 0.05 }, c2: { ret: 0.01 } };
   assert.equal(HL.cumpleProduccion(ap), false, "uno nuevo con 1,3 no entra");
   assert.equal(HL.cumpleProduccion(ap, { ...HL.CRITERIOS_REAL, t: HL.T_SALIDA_REAL }), true, "pero el que ya sigue, con 1,3, se queda");
+});
+import { probadoVivo } from "../runner/caza-lab.mjs";
+test("#686 · los probados en vivo (cuarentena ganando / 30 días de cartera ficticia ganando) suben por delante; candidatos también sin baile", () => {
+  const prev = new Map([["a", 0], ["b", 1], ["v", 2]]), k = (L) => L.map((x) => x.k).join(""), T = (x) => (probadoVivo(x) ? 0 : 1);
+  const v = { k: "v", calmar: 0.5, cuar: { ok: true } };
+  assert.equal(k(ordenEstable([m("a", 3), m("b", 2), v], prev, 1.2, (x) => x.calmar, T)), "vab", "el que gana en vivo sube al 1.º aunque su Calmar sea menor");
+  assert.equal(probadoVivo({ papel: { dias: 31, n: 4, eur: 1040 } }), true); assert.equal(probadoVivo({ papel: { dias: 31, n: 4, eur: 990 } }), false); assert.equal(probadoVivo({ papel: { dias: 10, n: 4, eur: 1100 } }), false);
+  const L = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"), H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(L, /mem\.casi = ordenEstable\(ok\.sort\(\(a, b\) => notaCasi\(b\) - notaCasi\(a\)\), CASI_IDX0, 1\.2, notaCasi,/);
+  assert.match(H, /tipo==="esp"\?\(\+q\.b\.ret\)-\(\+p\.b\.ret\):0\)/, "la app no reordena los candidatos del laboratorio");
+});
+test("#686 · dinero real: con posiciones abiertas sigue con su método hasta cerrarlas; sin abiertas, el n.º 1", () => {
+  const R = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
+  assert.match(R, /const sigue = \(L0\) => \(fijo && conAbiertas \?/);
+  assert.match(R, /x = xs \? xs\[0\] : sigue\(listaFijo\) \|\| \(lista\.length \? sigue\(lista\) \|\| lista\[puesto - 1\]/);
 });
