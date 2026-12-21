@@ -17,10 +17,10 @@ function mundo(cache, coins) { const pide = [];
   return { pide, fetch }; }
 const ini540 = fin - 540 * 864e5;
 
-test("#634 · una cripto con 300 días entra (si LAB_PARCIALES) y se examina desde su principio; con 200 días, no", async () => {
-  const cache = { v: 1, c: { BTC: llena("hl", ini540, fin), JOVEN: llena("hl", fin - 300 * 864e5, fin, ini540), BEBE: llena("hl", fin - 200 * 864e5, fin, ini540) } };
+test("#634/#691 · una cripto con 300 días entra (si LAB_PARCIALES) y se examina desde su principio; con 40 días, no", async () => {
+  const cache = { v: 1, c: { BTC: llena("hl", ini540, fin), JOVEN: llena("hl", fin - 300 * 864e5, fin, ini540), BEBE: llena("hl", fin - 40 * 864e5, fin, ini540) } };
   process.env.LAB_PARCIALES = "1"; let W = mundo(cache, ["BTC", "JOVEN", "BEBE"]); CH.deps.fetch = W.fetch; CH.deps.espera = async () => {};
-  let D = await CH.datos(() => {}); assert.ok(D.U.includes("JOVEN")); assert.ok(!D.U.includes("BEBE"), "menos de 240 días: fuera");
+  let D = await CH.datos(() => {}); assert.ok(D.U.includes("JOVEN")); assert.ok(!D.U.includes("BEBE"), "#691 · menos de 60 días: fuera");
   const i0 = D.M.JOVEN.i0; assert.ok(i0 > 0 && Math.abs(D.T[i0] - (fin - 300 * 864e5)) <= H, "su principio"); assert.equal(D.M.BTC.i0, undefined);
   assert.ok(!W.pide.some((b) => b.type === "fundingHistory" && b.coin === "JOVEN" && b.startTime < fin - 300 * 864e5), "no se vuelve a bajar: la copia ya se pidió para esta ventana");
   delete process.env.LAB_PARCIALES; W = mundo(cache, ["BTC", "JOVEN"]); CH.deps.fetch = W.fetch; D = await CH.datos(() => {}); assert.ok(!D.U.includes("JOVEN"), "sin LAB_PARCIALES, como siempre");

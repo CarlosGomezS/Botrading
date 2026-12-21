@@ -240,7 +240,7 @@ test("#658 · semillas de investigación, hipótesis H3/H4 y promptIA", () => {
 test("#658 · paridad live en hl-real.mjs y protección de producción intacta (t ≥ 3)", () => {
   // Protección de producción intacta
   assert.equal(CRITERIOS_PROD.t, 3);
-  assert.equal(cumpleProduccion({ o: { n: 40, t: 2.5, ret: 0.2, pf: 1.5, dd: 0.15 }, c2: { ret: 0.1 } }), false);
+  assert.equal(cumpleProduccion({ o: { n: 40, t: 1.4, ret: 0.2, pf: 1.5, dd: 0.15 }, c2: { ret: 0.1 } }), false);   /* #680 · el dinero real pide 1,5 (decisión del usuario) */
   assert.equal(cumpleProduccion({ o: { n: 40, t: 3.1, ret: 0.2, pf: 1.5, dd: 0.15 }, c2: { ret: 0.1 } }), true);
 
   // velasNecesarias pide 2640 para familias y filtros #658
