@@ -109,7 +109,8 @@ export async function datos(log) {
   //   ni puede empezar sin financiación conocida. Si falta, la cripto queda FUERA (no se rellena con precios planos ni con financiación inventada).
   for (const c of [...U]) { const q = huecos(T, D[c], I0[c] || 0); if (q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund) { U.splice(U.indexOf(c), 1); log(`  ${c}: datos con huecos (${q.sinFund ? "sin financiación al principio" : `${Math.max(q.velas, q.fund)} h seguidas sin datos`}), fuera`); } }
   const out = {}; for (const c of U) { const C = new Float64Array(T.length), F = new Float64Array(T.length), V = new Float64Array(T.length), Hi = new Float64Array(T.length), Lo = new Float64Array(T.length), O = new Float64Array(T.length); let last = NaN, lastF = 0; T.forEach((t, i) => { const x = D[c].k.get(t); if (x && x[0] > 0) { O[i] = x[4] > 0 ? x[4] : last; last = x[0]; V[i] = x[1]; Hi[i] = x[2]; Lo[i] = x[3]; } else { Hi[i] = Lo[i] = O[i] = last; } C[i] = last; const f = D[c].f.get(t); if (f != null && Number.isFinite(f)) lastF = f; F[i] = lastF; }); out[c] = { C, F, V, Hi, Lo, O, ...(I0[c] > 0 ? { i0: I0[c] } : {}) }; }   // v467 · O = apertura REAL de cada vela   // v465 · huecos cortos (≤ 24 h): la última financiación conocida; nunca un dato del futuro
-  return { T, M: out, U, cache: nueva, ...(elegibles != null ? { elegibles } : {}) };
+  const resumen = { total: U0.length, dentro: U.length, esperan, sinHistoria: U0.filter((c) => !U.includes(c)).length - esperan };   /* #696 · para la app: cuántas tiene Hyperliquid y cuántas faltan por bajar */
+  return { T, M: out, U, cache: nueva, resumen, ...(elegibles != null ? { elegibles } : {}) };
 }
 
 // Simulación de cartera: plazas iguales; cada operación [i0, coin, dir, i1] ocupa una plaza de i0 a i1 (horas). Se paga comisión+deslizamiento al

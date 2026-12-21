@@ -56,3 +56,10 @@ test("#689 · «Qué sigue tu dinero» no mezcla el ajuste nuevo con el método 
   assert.match(H, /R&&R\.motorUsado&&R\.motorUsado!==k\.motor\?"⏳ se elige en la próxima ronda/);
   assert.doesNotMatch(H, /aprobó el examen contra la suerte y su cuarentena de 30 días\. Si no hay ninguno, el bot no abre nada/);
 });
+test("#696 · la app compara cuántas criptos tiene Hyperliquid con las que usa el laboratorio y dice si hay que bajar", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), C = fs.readFileSync(new URL("../runner/caza-hl.mjs", import.meta.url), "utf8"), L = fs.readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
+  assert.match(C, /const resumen = \{ total: U0\.length, dentro: U\.length, esperan,/);
+  assert.match(L, /universo: D\.resumen \|\| null/);
+  assert.match(H, /\["descarga-hl\.yml","📥 Bajar criptos nuevas"/);
+  assert.match(H, /UV\.esperan>0\?'⚠️ Hyperliquid tiene/);
+});
