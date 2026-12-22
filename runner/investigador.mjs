@@ -20,6 +20,7 @@ import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs"; 
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
 import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
+import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
 import { dirige, aprende, sigueFamilias, abiertoAnonimo, saludAnonima } from "./director.mjs";   /* #725 · 🧭 */
 import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
@@ -793,6 +794,10 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
       mem.papel = Pn; mem.casi = mem.casi.filter((c) => !(c.papel && c.papel.eur <= 0)); }
     { const G = gruposCasi(mem.casi.map((c) => ({ k: c.k, dias: c._dias })), 0.7); for (const c of mem.casi) { c.grupo = G[c.k] || undefined; delete c._dias; } const ng = new Set(Object.values(G)).size; if (mem.casi.length) log(`🧬 ${mem.casi.length} inventos del podio = ${ng} ideas distintas (ganan y pierden los mismos días si su correlación diaria ≥ 0,7)`); }   // #597
     if (mem.casi[0]) log(`🎲 ${mem.casi.length} inventos compiten en el podio único · el mejor: ${(mem.casi[0].b.ret * 100).toFixed(1)} % en 6 meses (${mem.casi[0].origen})`); }
+  // #735 · 🏟️ LIGA FICTICIA: también las familias inventadas que ganan en su primera prueba (las de la directora incluidas), y siguen aunque salgan de la lista
+  try { const TL = Date.now() + 4 * 60e3, nv = [...(mem.aprobadas || []).map((x) => ({ k: x.k, n: x.titulo || F.describe(x.r), de: "podio", x: { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.casi || []).map((x) => ({ k: x.k, n: x.titulo || x.nom, de: "invento", x: { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.familias || []).filter((x) => x.gana).map((x) => ({ k: x.k, n: x.nom, de: "familia", x: { r: x.r }, t0: x.t })), ...((mem.directora && mem.directora.segui) || []).map((x) => ({ k: x.k, n: F.describe(x.r), de: "familia", x: { r: x.r }, t0: x.t }))];
+    const G = actualizaLiga(mem.liga, nv.map((x) => ({ ...x, n: String(x.n || "").slice(0, 220) })), (x, t0) => { const r = F.valida(x.r), i0 = T.findIndex((t) => t >= t0); if (!r || i0 < 0 || i0 >= n - 2) return null; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, i0, n - 1, ctx), z = cartera(o.map((q) => q.slice()), M, i0, n - 1, F.plazasDe(r), 0, 1, { detalle: true }); return { ret: z.ret, n: z.n, dd: z.dd, t: z.t, gan: (z.trades || []).filter((q) => q[3] > 0).length }; }, { queda: () => TL - Date.now(), max: 160 });
+    mem.liga = G.L; mem.ligaRes = G.res; log(`🏟️ Liga ficticia de inventos: ${G.res.n} carteras · ${G.res.activas} han operado · ${G.res.ganan} ganan · ${G.res.despuntan} despuntan`); } catch (e) { log("🏟️ liga: " + String(e.message).slice(0, 80)); }
   // 🧊 CUARENTENA: un invento aprobado solo puede usarse con dinero real si, 30/60 días DESPUÉS de aprobarse, también ha ganado con esos datos nuevos
   for (const a of mem.aprobadas) a.cuar = cuarentena(a, ctx);
   // 🧠 aprender: pesos de las piezas que más aparecen en fórmulas buenas + memoria de bloques subfórmula (solo ENTRENAMIENTO)
