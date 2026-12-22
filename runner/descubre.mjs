@@ -19,19 +19,22 @@ export const REGIMENES = [
   { id: "bajista", txt: "con Bitcoin cayendo (30 días)", conds: [["menor", BTC30, -0.1]] },
   { id: "lateral", txt: "con Bitcoin de lado (30 días)", conds: [["menor", ["abs", BTC30], 0.1]] },
 ];
-// momentos observados: uno al día por cripto, a una hora al azar, con lo que habría dejado un largo y un corto con trailing (costes y financiación incluidos)
-export function observa({ M, U, T, I0, V0 }, tr, rnd) { const vis = F.visiblesDe(U), u = [], ih = [], y = [[], []], B = M.BTC && M.BTC.C, reg = [];
-  for (const j of vis) { const d = M[U[j]]; if (!d) continue; const nF = d.F ? d.F.length : 0, PF = new Float64Array(nF + 1); for (let k = 0; k < nF; k++) PF[k + 1] = PF[k] + (d.F[k] || 0);
-    for (let q = I0; q < V0 - QUITA_FIN; q += 24) { const i = q + Math.floor(rnd() * 24); if (!(d.C[i] > 0) || !(atrDiario(d, T, i) > 0)) continue; const fin = Math.min(V0 - 1, i + 720), r = [];
-      for (const dir of [1, -1]) { const e = salidaTr(d, T, i, dir, tr, null, fin); if (!(d.C[e] > 0)) break; r.push(dir * (d.C[e] / d.C[i] - 1) - dir * (PF[Math.min(e + 1, nF)] - PF[Math.min(i + 2, nF)] || 0) - COSTE); }
-      if (r.length < 2) continue; u.push(j); ih.push(i); y[0].push(r[0]); y[1].push(r[1]); const b = B && B[i - 720] > 0 ? B[i] / B[i - 720] - 1 : 0; reg.push(b > 0.1 ? 1 : b < -0.1 ? 2 : 3); } }
-  const N = u.length, Y = y.map((v) => { const s = Float64Array.from(v).sort(), hi = s[Math.floor(N * 0.995)] || 1, lo = s[Math.floor(N * 0.005)] || -1; return Float32Array.from(v, (x) => Math.max(lo, Math.min(hi, x))); });   // un solo cohete no puede inventar una familia
-  return { N, u: Int32Array.from(u), i: Int32Array.from(ih), Y, reg: Uint8Array.from(reg) }; }
+// momentos observados: uno al día por cripto, a una hora al azar
+export function momentos({ M, U, T, I0, V0 }, rnd) { const u = [], ih = [], reg = [], B = M.BTC && M.BTC.C; for (const j of F.visiblesDe(U)) { const d = M[U[j]]; if (!d) continue; for (let q = I0; q < V0 - QUITA_FIN; q += 24) { const i = q + Math.floor(rnd() * 24); if (!(d.C[i] > 0) || !(atrDiario(d, T, i) > 0)) continue; u.push(j); ih.push(i); const b = B && B[i - 720] > 0 ? B[i] / B[i - 720] - 1 : 0; reg.push(b > 0.1 ? 1 : b < -0.1 ? 2 : 3); } }
+  return { N: u.length, u: Int32Array.from(u), i: Int32Array.from(ih), reg: Uint8Array.from(reg) }; }
+// lo que habría dejado en cada momento un largo y un corto con ese trailing (costes y financiación incluidos)
+export function resultados(O, { M, U, T, V0 }, tr) { const y = [new Float64Array(O.N), new Float64Array(O.N)]; let j0 = -1, PF = null, d = null, nF = 0;
+  for (let q = 0; q < O.N; q++) { if (O.u[q] !== j0) { j0 = O.u[q]; d = M[U[j0]]; nF = d.F ? d.F.length : 0; PF = new Float64Array(nF + 1); for (let k = 0; k < nF; k++) PF[k + 1] = PF[k] + (d.F[k] || 0); } const i = O.i[q], fin = Math.min(V0 - 1, i + 720);
+    for (const g of [0, 1]) { const dir = g ? -1 : 1, e = salidaTr(d, T, i, dir, tr, null, fin); y[g][q] = d.C[e] > 0 ? dir * (d.C[e] / d.C[i] - 1) - dir * (PF[Math.min(e + 1, nF)] - PF[Math.min(i + 2, nF)] || 0) - COSTE : 0; } }
+  return y.map((v) => { const z = Float64Array.from(v).sort(), hi = z[Math.floor(O.N * 0.995)] || 1, lo = z[Math.floor(O.N * 0.005)] || -1; return Float32Array.from(v, (x) => Math.max(lo, Math.min(hi, x))); }); }   // un solo cohete no puede inventar una familia
+// #718 · ⚡ las medidas se calculan solo con lo que se puede mirar (criptos no secretas, hasta el final del entrenamiento): 4 de cada 10 cuentas sobraban
+export function ctxCorto({ M, U, T, V0 }, ctx) { const M2 = {}, vis = F.visiblesDe(U).map((j) => U[j]); for (const c of new Set([...vis, "BTC", "ETH"])) if (M[c]) { const d = {}; for (const [k, v] of Object.entries(M[c])) d[k] = ArrayBuffer.isView(v) || Array.isArray(v) ? (v.subarray ? v.subarray(0, V0) : v.slice(0, V0)) : v; M2[c] = d; } return { ...ctx, M: M2, U: vis, n: V0, T: T.slice(0, V0), _pre: new Map() }; }
 // medidas de «cómo está el mercado», inventadas en cada ronda (piezas al azar + bloques que ya funcionaron)
-export function medidas(O, ctx, rnd, P, { ms = 120e3, max = 500 } = {}) { const fin = Date.now() + ms, vistos = new Set(), out = [], bl = [...(Array.isArray(P && P._medidasIA) ? P._medidasIA : []) /* #717 · 💬 las que proponen las IA, las primeras */, ...(Array.isArray(P && P._bloques) ? P._bloques : [])], P2 = { ...(P || {}), _grafica: 0.35 };
+// «out» y «vistos» se pueden pasar: el banco de medidas crece durante la ronda en vez de empezar de cero en cada lectura (#718)
+export function medidas(O, ctx, rnd, P, { ms = 120e3, max = 500, out = [], vistos = new Set() } = {}) { const fin = Date.now() + ms, col = new Map(ctx.U.map((c, j) => [c, j])), bl = [...(Array.isArray(P && P._medidasIA) ? P._medidasIA : []) /* #717 · 💬 las que proponen las IA, las primeras */, ...(Array.isArray(P && P._bloques) ? P._bloques : [])], P2 = { ...(P || {}), _grafica: 0.35 };
   const quita = (f) => { while (Array.isArray(f) && f[0] === "si") f = f[2]; return f; };
   for (let k = 0; out.length < max && Date.now() < fin && k < max * 12; k++) { const f = k < bl.length ? bl[k] : quita(F.inventaTipado(rnd, P2, rnd() < 0.75)); if (!Array.isArray(f) || F.esSiNo(f) || F.nodos(f) > 8 || !F.sinNiveles(f)) continue; const s = JSON.stringify(f); if (vistos.has(s)) continue; vistos.add(s);
-    let V; try { V = F.calcula(f, ctx); } catch (e) { continue; } const x = new Float32Array(O.N); let ok = 0; for (let q = 0; q < O.N; q++) { x[q] = V[O.u[q]][O.i[q]]; if (Number.isFinite(x[q])) ok++; } if (ok < O.N * 0.6) continue;
+    let V; try { V = F.calcula(f, ctx); } catch (e) { continue; } const x = new Float32Array(O.N); let ok = 0; for (let q = 0; q < O.N; q++) { x[q] = V[O.nom ? col.get(O.nom[O.u[q]]) : O.u[q]][O.i[q]]; if (Number.isFinite(x[q])) ok++; } if (ok < O.N * 0.6) continue;
     const z = x.filter(Number.isFinite).sort(), E = []; for (let q = 1; q < 10; q++) E.push(+z[Math.floor((z.length * q) / 10)].toPrecision(6)); if (E[1] >= E[7]) continue;
     const b = new Uint8Array(O.N); for (let q = 0; q < O.N; q++) { if (!Number.isFinite(x[q])) { b[q] = 255; continue; } let c = 0; while (c < 9 && x[q] > E[c]) c++; b[q] = c; } out.push({ f, E, b }); }
   return out; }
@@ -43,8 +46,8 @@ function cortes(m, S, O, dir, A) { const { nB, bl, ter, base } = A, Y = O.Y[dir]
   return out.sort((a, b) => b.t - a.t)[0] || null; }
 const nodoDe = (m, c) => [c.alto ? "mayor" : "menor", m.f, c.e], une = (L) => L.reduce((a, b) => (a ? ["y", a, b] : b), null);
 const filtra = (S, m, c) => { const ok = new Uint8Array(256); for (const b of c.bs) ok[b] = 1; return S.filter((q) => ok[m.b[q]]); };
-export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = null, max = 40, maxMedidas = 500, espejismos = 9 } = {}) { const { V0, I0 } = D, k = tr || F.TRS[Math.floor(rnd() * F.TRS.length)], O = observa(D, k, rnd); if (O.N < 1500) return { reglas: [], momentos: O.N, medidas: 0, tr: k };
-  const L = medidas(O, ctx, rnd, P, { ms, max: maxMedidas }), nB = Math.ceil((V0 - I0) / BLOQ) + 1, bl = Int32Array.from(O.i, (i) => Math.floor((i - I0) / BLOQ)), ter = Uint8Array.from(O.i, (i) => Math.min(2, Math.floor(((i - I0) / (V0 - I0)) * 3)));
+export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = null, max = 40, maxMedidas = 500, espejismos = 9, banco = null } = {}) { const { V0, I0 } = D, k = tr || F.TRS[Math.floor(rnd() * F.TRS.length)], BC = banco || {}; if (!BC.O) { BC.O = momentos(D, rnd); BC.O.nom = D.U; BC.ctx = ctxCorto(D, ctx); BC.L = []; BC.vistos = new Set(); } const O = { ...BC.O, Y: resultados(BC.O, D, k) }; if (O.N < 1500) return { reglas: [], momentos: O.N, medidas: 0, tr: k };
+  const L = medidas(O, BC.ctx, rnd, P, { ms, max: maxMedidas, out: BC.L, vistos: BC.vistos }), nB = Math.ceil((V0 - I0) / BLOQ) + 1, bl = Int32Array.from(O.i, (i) => Math.floor((i - I0) / BLOQ)), ter = Uint8Array.from(O.i, (i) => Math.min(2, Math.floor(((i - I0) / (V0 - I0)) * 3)));
   const busca = (O) => {
   // «lo normal»: la media de su trimestre. Así no se inventa «comprar» solo porque ese trimestre subió todo
   const tri = Int32Array.from(O.i, (i) => Math.floor((i - I0) / 2160)), nT = Math.max(...tri) + 1, base = [0, 1].map((d) => { const s = new Float64Array(nT), c = new Float64Array(nT); for (let q = 0; q < O.N; q++) { s[tri[q]] += O.Y[d][q]; c[tri[q]]++; } return Float32Array.from(tri, (t) => s[t] / c[t]); });
