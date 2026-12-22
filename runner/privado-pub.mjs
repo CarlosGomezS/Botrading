@@ -7,8 +7,8 @@
 // ============================================================================================
 import { encrypt, decrypt } from "./real-cfg.mjs";
 export const OCULTO = "🔒 (texto de tu chat o de la IA: se ve en la app con tu clave)";
-const CAMPOS_TXT = ["idea", "titulo", "txt"];
-const esChat = (o) => !!(o && typeof o === "object" && !Array.isArray(o) && (o.ap || o.apK || /^(📥|💬)/u.test(String(o.idea || ""))));
+const CAMPOS_TXT = ["idea", "titulo", "txt", "nombre"];   /* #725 · nombre de la familia que pone la directora */
+const esChat = (o) => !!(o && typeof o === "object" && !Array.isArray(o) && (o.ap || o.apK || /^(📥|💬|🧭)/u.test(String(o.idea || ""))));
 function recorre(x, f) { if (Array.isArray(x)) { for (const y of x) recorre(y, f); return; } if (!x || typeof x !== "object") return; f(x); for (const v of Object.values(x)) if (v && typeof v === "object") recorre(v, f); }
 
 // pub = copia sin texto libre. campos: se mueven ENTEROS al bloque cifrado. todo: además, cualquier objeto con idea/título/texto (no solo los del chat)
