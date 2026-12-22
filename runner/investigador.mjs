@@ -13,7 +13,7 @@
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { datos, cartera, caidaHoraria, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
+import { datos, cartera, caidaHoraria, tDias, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
 import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
@@ -477,7 +477,7 @@ export function examen(rx, ctx, R0, w, rnd) {
   const cp = (a, b, cm = 1, ops = o, det = false) => cartera(ops.map((x) => x.slice()), M, a, b, pl, 0, cm, { esc, detalle: det });
   const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1, 1, o, muyLento), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec, muyLento), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
   // #653 · igual que caza-lab (#648): en métodos muy lentos/trailing/rotación, el contraste de n y t del examen junta las dos mitades ocultas (90 d + secretas)
-  if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; oc.t = sdJ > 0 ? +((mJ / sdJ) * Math.sqrt(kJ)).toFixed(3) : 0; }
+  if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; { const dJ = [...(oc.dias || []), ...(zs.dias || [])]; oc.t = sdJ > 0 ? +Math.min((mJ / sdJ) * Math.sqrt(kJ), tDias(dJ, dJ.length)).toFixed(3) : 0; } }   /* #713 · por operación y por DÍA: la más baja */
   const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4], ...(x.length > 5 ? [x[5]] : [])]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, pl, 0, 1, { esc }).ret); }
   const pct = az.filter((x) => x < oc.ret).length / az.length;
   // vecinos: TODOS los miembros con el cuantil, duración, trailing o rotación de al lado tienen que seguir ganando en el examen
@@ -686,15 +686,18 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const aValidar = distintas(pobl, (it) => { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0); return (it.r.tr || it.r.rot ? F.operaciones(it.r, V, th, U, I0, V0, ctx) : F.operaciones(it.r, V, th, U, I0, V0)).map((x) => x[0] + "|" + x[1]); }, 60);   /* #610 · 🌈 */
   for (const it of poolVal) { if (aValidar.length >= 75) break; if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it); }
   log(`🌈 A validación: ${aValidar.length} ideas distintas (de ${pobl.length} que ganaban en entrenamiento · ${nichos.size} nichos activos)`); for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
+  // #713 · 🌈 «la misma idea» = misma cripto en los mismos 3 días. Antes se comparaba la hora EXACTA y las variantes que entraban unas horas antes o después pasaban como distintas
+  const ovDe = (o) => o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => Math.floor(x[0] / 72) + "|" + x[1]);
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), pl = F.plazasDe(it.r), va = cartera(o.map((x) => x.slice()), M, V0, CUT, pl);
-    it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
+    it.ov = ovDe(o); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
   w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   if (SIN_FIABILIDAD) { w.lis.is = 0; w.lis.oos = INV_OOS_FIJO; }   /* #677 · sin listón de fiabilidad */
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
-  const usadas = [];
+  // #713 · 🌈 tampoco variantes de una idea que YA está aprobada: si acertó por suerte, acertarían todas y llenarían el podio de lo mismo
+  const usadas = []; for (const a of mem.aprobadas) for (const r0 of (a.rs || [a.r])) { try { const r = F.valida(r0); if (!r) continue; const V = F.calcula(r.f, ctx); usadas.push(new Set(ovDe(F.operaciones(r, V, F.umbralesR(V, r, I0, V0), U, I0, n - 1, ctx)))); } catch (e) {} }
   for (const it of val) { if (Date.now() > fin + 20 * 60e3) break; if (desc.has(it.k) || apr.has(it.k)) continue;   /* #676 · sin tope de 5 por ronda (decisión del usuario): examina TODOS los válidos; solo para si se acaba el tiempo del trabajo */
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue;
     if (!apGan.some((y) => y.k === it.k) && !cupo(mem, it.k, SEM)) { esperan++; continue; } usadas.push(S);   /* #643 · 🎟️ cupo (tus ideas del chat no esperan) */

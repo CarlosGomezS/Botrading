@@ -7,7 +7,7 @@
 //    peso de las familias de las que más se publica.
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
-import { datos, cartera, caidaHoraria, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
+import { datos, cartera, caidaHoraria, tDias, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
 import { senales, FILTROS, salidaTr, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
@@ -285,8 +285,8 @@ export async function lab(log = console.log) {
     // #648 · ⏳ un método de 2 semanas o 1 mes (o con trailing) da pocas operaciones en 90 días con 5 plazas (≤ 15 con 30 días): nunca llegaría
     //   a 30. Para ELLOS, la prueba contra la suerte del examen junta sus dos partes ocultas: los 90 días de todas las criptos + las criptos
     //   secretas en toda su historia (ninguna se ha visto antes). El listón (30 operaciones, t ≥ 3) es el mismo; ganar en los 90 días, también.
-    let oosS = oos; if (muyLento(g) || esTr(g)) { const rs = [...(C(ops0, cut, n - 1, 1, true).trades || []), ...(C(sec, 260, cut, 1, true).trades || [])].map((t) => +t[3]).filter(Number.isFinite), k = rs.length, m = k ? rs.reduce((a, b) => a + b, 0) / k : 0, sd = k > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1)) : 0;
-      oosS = { n: k, t: sd > 0 ? +((m / sd) * Math.sqrt(k)).toFixed(3) : 0 }; r.oJunto = oosS; }
+    let oosS = oos; if (muyLento(g) || esTr(g)) { const zA = C(ops0, cut, n - 1, 1, true), zB = C(sec, 260, cut, 1, true), dJ = [...(zA.dias || []), ...(zB.dias || [])], rs = [...(zA.trades || []), ...(zB.trades || [])].map((t) => +t[3]).filter(Number.isFinite), k = rs.length, m = k ? rs.reduce((a, b) => a + b, 0) / k : 0, sd = k > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1)) : 0;
+      oosS = { n: k, t: sd > 0 ? +Math.min((m / sd) * Math.sqrt(k), tDias(dJ, dJ.length)).toFixed(3) : 0 };   /* #713 · (auditoría externa, punto 1) la MÁS baja de las dos: por operación y por DÍA (varias criptos que ganan el mismo día son una sola apuesta), como en el resto del laboratorio */ r.oJunto = oosS; }
     r.okS = significativo(ais, oosS, { ...LIS, is: SIN_LISTON_IS ? 0 : LIS.is });   /* #669 · sin listón de fiabilidad en la historia (lo pidió el usuario): decide el examen oculto */ r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
     if (r.oJunto) { r.o.n = r.oJunto.n; r.o.t = r.oJunto.t; r.o.junto = true; }   /* #648 · lo que se enseña y usan los vecinos: el examen junto */
     // #643 · 🎓 filtros 1-3 (entrenamiento) y las criptos secretas (parte del examen oculto)

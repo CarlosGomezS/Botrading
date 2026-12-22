@@ -13,7 +13,7 @@ test("Real en vivo: valor, ganado, libre y por posición largo/corto, entrada, p
   assert.match(H, /hlI\(\{type:"clearinghouseState",user:w\}\),hlI\(\{type:"allMids"\}\),hlI\(\{type:"frontendOpenOrders",user:w\}\)/);
   assert.match(H, /\},5000\);/);
 });
-test("Laboratorio: podio de 3, puestos 4.º–6.º y los 10 candidatos aún no aprobados (#637)", () => { assert.match(H, /Candidatos \(aún no aprobados\)/); assert.match(H, /🏆 Puestos 4\.º a 6\.º/); assert.match(H, /\.slice\(0,10\)/); assert.match(H, /pod=aprC\.slice\(0,3\)/); });
+test("Laboratorio: podio de 3, puestos 4.º–6.º y los 10 candidatos aún no aprobados (#637)", () => { assert.match(H, /🐢 Candidatos con trailing/); assert.match(H, /🏆 Puestos 4\.º a 6\.º/); assert.match(H, /\.slice\(0,10\)/); assert.match(H, /pod=aprC\.slice\(0,3\)/); });
 test("Informes (#493): solo «Qué hace» y «Errores»; las claves se ven en Ajustes", () => {
   assert.match(H, /\[\["act","🔎 Qué hace"\],\["err","❌ Errores"\]\]/);
   assert.match(H, /function lineasBot\(\)/); assert.match(H, /🔎 dónde mira · 🟢 entra · ⏸ no entra \(y por qué\)/);
