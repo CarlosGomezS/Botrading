@@ -61,7 +61,7 @@ async function ideas(prev) {
 export const CASI_POR_FAMILIA = 3;
 // #646 · 🐢 la lista de candidatos («casi») tiene 30 puestos para los que cierran por reloj y 30 para los de trailing (pedido del usuario, 17/12/2026).
 //   Para ORDENAR la lista, un método lento ya no lleva la media nota por operar poco (solo cambia el orden de la lista; el examen es el mismo).
-export const CASI_CLASICO = 30, CASI_TR = 30;
+export const CASI_CLASICO = 30, CASI_TR = 30, AZAR_MIN = 0.95;   /* #714 */
 // #648 · ⏳ OPERACIONES LARGAS (pedido del usuario, 18/12/2026: «ya no busco movimientos rápidos… como mucho que duren 1 mes»): los métodos nuevos
 //   duran de 1 día a 30 días (2 semanas = 336 h, 1 mes = 720 h); los de trailing, como mucho 30 días. Los de antes (de 1 a 16 h) se siguen
 //   examinando igual, pero ya no se inventan nuevos así.
@@ -295,6 +295,11 @@ export async function lab(log = console.log) {
     //   doble de comisiones y deslizamiento. Un método que solo gana si entra justo al cierre de la vela no sobrevive al mundo real.
     if (r.okC) { const tarde = retrasa(ops0), z = C(tarde, cut, n - 1, 2); r.o.retTarde = +(+z.ret).toFixed(4); r.okC = z.ret > 0; }
     r.nota = ais.pf * (r.t ? 0.5 + r.t.g : 0.5) * (ais.opsDia >= minOps(g) ? 1 : 0.5); r.lento = lento(g); r.ops = ops; r.ops0 = ops0; return r; };   /* #643 · ops: sin las secretas (antes del examen) · ops0: todas (cuarentena) */
+  // #714 · 🎲 ¿el momento de entrar vale algo? Las MISMAS operaciones del examen (mismas criptos, lado y trailing) pero entrando a una hora al azar: el método tiene
+  //   que ganar al 95 % de 300 repeticiones. Es la prueba que el investigador ya hacía; al laboratorio le faltaba. Así no aprueba uno que solo iba corto en un mercado que caía.
+  const ganaAlAzar = (g, r) => { const rz = azarFijo(714 + (+env("CAZA_SEMILLA") || 0)), ops = r.ops0.filter((o) => o[0] >= CORTE_OCULTO).map((o) => [o, CORTE_OCULTO]).concat(separa(r.ops0).sec.filter((o) => o[0] < CORTE_OCULTO).map((o) => [o, 260])), trDe = new Map((Array.isArray(g.eq) ? g.eq : [g]).map((y, j) => [j, y.tr])), tr = trDe.get(0);
+    if (ops.length < 10) return 0; const ret = (c, d, a, b) => (d * (M[c].C[b] / M[c].C[a] - 1)), med = (L) => L.reduce((p, q) => p + q, 0) / L.length, real = med(ops.map(([o]) => ret(o[1], o[2], o[0], o[3]))); let gana = 0; const N = 300;
+    for (let q = 0; q < N; q++) { let s = 0; for (const [o, ini0] of ops) { const c = o[1], ini = Math.max(ini0, 260 + ((M[c] && M[c].i0) || 0)), lim = ini0 === 260 ? CORTE_OCULTO : n - 1, i = ini + Math.floor(rz() * Math.max(1, lim - 2 - ini)); s += ret(c, o[2], i, salidaTr(M[c], T, i, o[2], tr, null, Math.min(n - 1, i + MAX_DUR))); } if (real > s / ops.length) gana++; } return gana / N; };
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
   const vecinos = (g) => { if (Array.isArray(g.eq)) { const vs = g.eq.map(vecinos); return [0, 1].map((j) => equipo(vs.map((v, m) => v[j] || g.eq[m]))); }   /* v1.0 · #496 · 👥 todos los miembros con la duración vecina / con el stop vecino */
@@ -373,7 +378,11 @@ export async function lab(log = console.log) {
       if (!(r.okA && r.okB && r.okC)) { const mm = motivosNoAprueba(r); for (const m of mm) MOTIVOS[m] = (MOTIVOS[m] || 0) + 1; FALLA.set(k, mm.slice(0, 3).join(" · ") || "no aprueba"); continue; }
       { const lisAhora = SIN_FIABILIDAD ? OOS_FIJO : liston(OOS_T, (+mem.examinados || 0) + 1, OOS_T + LISTON_MARGEN_OOS); if (!((+r.o.t || 0) >= lisAhora)) { MOTIVOS["no llega a la nota del examen oculto"] = (MOTIVOS["no llega a la nota del examen oculto"] || 0) + 1; FALLA.set(k, "no llega a la nota del examen oculto"); continue; } }   /* #675 · sin cupo, el listón se calcula con los examinados HASTA ESTE (antes: con los de al empezar la ronda, y 115 se examinaron con 1,67) */
       { const vz = vecinosOk(g); if (!vz.ok) { MOTIVOS["frágil: sus vecinos no ganan"] = (MOTIVOS["frágil: sus vecinos no ganan"] || 0) + 1; FALLA.set(k, "frágil: con parámetros parecidos (sus «vecinos») no gana" + (Array.isArray(vz.res) && vz.res.length ? ` (ganan ${vz.res.filter((q) => q.ok).length} de ${vz.res.length})` : "")); continue; } }
-      entran++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ...(Array.isArray(g.eq) ? { ns: g.eq.map(nombre) } : {}), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, desde: new Date().toISOString() }); }
+      // #714 · 🌈 UNA variante por idea: si ya hay aprobado un método con la misma idea (otro número, filtro o trailing), no entra otro. Cien variantes de una idea son cien
+      //   billetes de lotería para el mismo examen y, si acertó por suerte, llenaría el podio de lo mismo. Se han examinado todas, la mejor por Calmar va primero.
+      if (soloTrailing() && mem.aprobadas.some((x) => ideaDe(x) === ideaDe({ n: nombre(g) }))) { MOTIVOS["variante de una idea ya aprobada"] = (MOTIVOS["variante de una idea ya aprobada"] || 0) + 1; FALLA.set(k, "aprueba, pero ya hay en el podio otra variante de la misma idea"); continue; }
+      if (soloTrailing() && esTodoTr(g)) { const pa = ganaAlAzar(g, r); if (!(pa >= AZAR_MIN)) { MOTIVOS["no gana al azar"] = (MOTIVOS["no gana al azar"] || 0) + 1; FALLA.set(k, `no gana al azar: entrando a horas cualesquiera con su mismo trailing se gana igual o más el ${Math.round((1 - pa) * 100)} % de las veces`); continue; } r.azar = pa; }
+      entran++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ...(r.azar != null ? { azar: +r.azar.toFixed(3) } : {}), ...(Array.isArray(g.eq) ? { ns: g.eq.map(nombre) } : {}), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, desde: new Date().toISOString() }); }
     for (const x of mem.casi) { const gx = fixG(x.g); const kx = gx ? hs(clave(gx)) : null; if (kx && FALLA.has(kx)) x.examen = FALLA.get(kx); else delete x.examen; }   /* #701 */
     log(`🎓 Súper-examen: ${LISTOS.length} pasan todo lo de antes del examen · ${entran} aprueban el examen · ${esperan} esperan turno · examinados esta semana ${mem.cupo ? mem.cupo.ks.length : 0} (sin cupo) · listón t ${LIS.is} antes / ${LIS.oos} en el examen`); }
   // las aprobadas se vuelven a examinar cada ronda con los datos nuevos: si dejan de aprobar, salen del podio
