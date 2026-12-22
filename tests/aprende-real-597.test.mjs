@@ -18,7 +18,7 @@ test("resumen ANÓNIMO de lo real para la IA: porcentajes y recuentos, nunca cri
   assert.doesNotMatch(t, /SOL|ETH|BTC|XRP|DOGE|UNI|\$|123|secreto/); assert.equal(R.costeLado, 0.00145);
   assert.match(INV.resumenAnonimo({ aprende: [op("SOL", -1, 0.01)] }).txt[0], /muy pocas operaciones reales/);
   const m = INV.nuevaMemoria(); m.realAnon = { n: 6, txt: R.txt }; assert.match(INV.promptIA(m, [], "x"), /LO QUE HA PASADO CON DINERO REAL/);
-  assert.match(leer("runner/investigador.mjs"), /setCosteX\(RA\.costeLado \/ COST\)/); assert.match(leer("runner/privado-pub.mjs"), /"realAnon"\]/, "y en la rama pública va cifrado");
+  assert.match(leer("runner/investigador.mjs"), /setCosteX\(RA\.costeLado \/ COST\)/); assert.match(leer("runner/privado-pub.mjs"), /"realAnon"/, "y en la rama pública va cifrado");
 });
 
 test("costes reales mayores → el laboratorio se endurece (×), nunca se abarata ni pasa de ×3", () => {

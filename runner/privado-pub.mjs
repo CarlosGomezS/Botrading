@@ -8,7 +8,7 @@
 import { encrypt, decrypt } from "./real-cfg.mjs";
 export const OCULTO = "🔒 (texto de tu chat o de la IA: se ve en la app con tu clave)";
 const CAMPOS_TXT = ["idea", "titulo", "txt"];
-const esChat = (o) => !!(o && typeof o === "object" && !Array.isArray(o) && (o.ap || o.apK || /^📥/.test(String(o.idea || ""))));
+const esChat = (o) => !!(o && typeof o === "object" && !Array.isArray(o) && (o.ap || o.apK || /^(📥|💬)/u.test(String(o.idea || ""))));
 function recorre(x, f) { if (Array.isArray(x)) { for (const y of x) recorre(y, f); return; } if (!x || typeof x !== "object") return; f(x); for (const v of Object.values(x)) if (v && typeof v === "object") recorre(v, f); }
 
 // pub = copia sin texto libre. campos: se mueven ENTEROS al bloque cifrado. todo: además, cualquier objeto con idea/título/texto (no solo los del chat)
@@ -26,5 +26,5 @@ export async function desprivatiza(pub, passes = []) {
     const o = JSON.parse(JSON.stringify(pub)); delete o.priv; Object.assign(o, (P && P.c) || {});
     recorre(o, (x) => { if (Number.isInteger(x.ip) && P.tx && P.tx[x.ip]) { Object.assign(x, P.tx[x.ip]); delete x.ip; } }); return { obj: o, ok: true }; }
   return { obj: pub, ok: false }; }
-export const PRIV_INVESTIGADOR = ["saber", "saberHist", "lecciones", "lecT", "notasMercado", "notaMercado", "aportes", "realAnon"];
+export const PRIV_INVESTIGADOR = ["saber", "saberHist", "lecciones", "lecT", "notasMercado", "notaMercado", "aportes", "realAnon", "dialogos"];   /* #717 · 💬 lo que habla con las IA, cifrado */
 export const PRIV_APORTES = ["saber"];

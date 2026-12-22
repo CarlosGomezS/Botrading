@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["runner/investigador.mjs", "runner/formula.mjs"]
+    paths: ["runner/investigador.mjs", "runner/formula.mjs", "runner/descubre.mjs", "runner/dialogo.mjs"]
 permissions:
   contents: write
 concurrency:
@@ -32,6 +32,7 @@ jobs:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}   # #717 · 💬 la IA que además busca en internet
           LAB_DIAS: "1100"
           LAB_NUEVAS: "0"   # #693 · no baja historiales nuevos (no guarda la copia): usa los que ya ha guardado el laboratorio
           SOLO_TRAILING: "1"   # #714 · decisión del usuario (22/12): el laboratorio y el investigador buscan SOLO métodos con trailing
