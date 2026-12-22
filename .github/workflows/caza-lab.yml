@@ -33,7 +33,7 @@ jobs:
           CAZA_N: "6000"
           # #634 · 📜 3 años de historia y también criptos con historia más corta (≥ 240 días), examinadas desde su principio
           LAB_DIAS: "1100"
-          SOLO_TRAILING: "0"   # #713 · de momento sigue buscando de todo: buscando SOLO trailing se colaban métodos por suerte en la prueba de puro azar. El dinero real y la app ya son solo trailing
+          SOLO_TRAILING: "1"   # #714 · decisión del usuario (22/12): el laboratorio y el investigador buscan SOLO métodos con trailing
           LAB_PARCIALES: "1"
           DIARIO_LOG: /tmp/diario.jsonl
           NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
