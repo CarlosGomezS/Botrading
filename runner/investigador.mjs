@@ -18,6 +18,7 @@ import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
+import { descubre } from "./descubre.mjs";   /* #716 · 🔭 */
 import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
@@ -654,13 +655,20 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   // siembra equilibrada en los 4 carriles: rápido, largo, trailing y rotación
   const carriles = soloTrailing() ? ["trailing"] : ["rapido", "largo", "trailing", "rotacion"];
   for (let k = 0; k < 160; k++) evalua(F.inventa(rnd, Pgen, carriles[k % carriles.length]), "inventada");
+  // #716 · 🔭 LEER EL MERCADO: antes de combinar al azar, se busca en el ENTRENAMIENTO qué pasaba justo antes de los movimientos que el trailing gana, y la regla que
+  //   sale es una familia nueva. Se examina como cualquier otra y la evolución parte también de ellas. Hasta un tercio del tiempo, con un trailing distinto cada vez.
+  const halladas = []; if (soloTrailing()) { const topeD = t0 + minutos * 60e3 * 0.62; for (let v = 0; v < 6 && Date.now() < topeD; v++) { try { const z = descubre({ M, U, T, I0, V0 }, ctx, { rnd, P: Pgen, ms: Math.min(300e3, Math.max(3000, (topeD - Date.now()) * 0.5)), max: 25 }); let pasan = 0;
+      for (const x of z.reglas) { const it = evalua(x.r, "leída en el mercado", x.idea); if (!it) continue; const h = { it, x }; halladas.push(h); for (const tr of F.TRS) if (tr !== x.r.tr) { const o = evalua({ ...x.r, tr }, "leída en el mercado", x.idea); if (o && rango(o) > rango(h.it)) h.it = o; } if (pasaNota(h.it.z, h.it.carril)) pasan++; }
+      log(`🔭 Leo el mercado (${v + 1}): ${z.momentos} momentos × ${z.medidas} medidas inventadas · trailing ${z.tr} ATR · ${z.vistas || 0} situaciones prometedoras, ${z.reglas.length} por encima de la suerte (${z.liston}) · ${pasan} ganan operando`); } catch (e) { log("🔭 " + String(e.message).slice(0, 80)); break; } } }
+  const madresL = () => halladas.filter((h) => h.it.sc > -99).map((h) => h.it);
   // 🧬 evolución MAP-Elites por nichos hasta agotar el tiempo
   const fin = t0 + minutos * 60e3; let gen = 0;
   while (Date.now() < fin) {
     const t = rnd(), nKeys = [...nichos.keys()];
     const deNicho = nKeys.length > 0 && rnd() < 0.65;
     const deL = !deNicho && largos.length > 0 && rnd() < MITAD_LARGOS;
-    const L = deNicho ? nichos.get(nKeys[Math.floor(rnd() * nKeys.length)]) : deL ? largos : pobl;
+    const mL = madresL(), deM = mL.length > 0 && rnd() < 0.35;   /* #716 · 🔭 */
+    const L = deM ? mL : deNicho ? nichos.get(nKeys[Math.floor(rnd() * nKeys.length)]) : deL ? largos : pobl;
     const pa = () => L[Math.floor(Math.pow(rnd(), 2) * Math.min(L.length, 120))];
     const carrilRnd = carriles[Math.floor(rnd() * carriles.length)];
     const r = !L.length || t < 0.25 ? F.inventa(rnd, Pgen, carrilRnd) : t < 0.65 ? F.muta(pa().r, rnd, Pgen) : F.cruza(pa().r, pa().r, rnd);
@@ -690,6 +698,11 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const ovDe = (o) => o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => Math.floor(x[0] / 72) + "|" + x[1]);
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), pl = F.plazasDe(it.r), va = cartera(o.map((x) => x.slice()), M, V0, CUT, pl);
     it.ov = ovDe(o); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
+  // #716 · las leídas en el mercado van TODAS a validación (aunque no estén entre las 75 mejores)
+  for (const { it } of halladas) { if (it.va || !pasaNota(it.z, it.carril)) continue; const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), va = cartera(o.map((x) => x.slice()), M, V0, CUT, F.plazasDe(it.r)); it.ov = ovDe(o); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15 && !val.includes(it)) val.push(it); }
+  { const fm = new Map((Array.isArray(mem.familias) ? mem.familias : []).map((x) => [x.k, x])); for (const { it, x } of halladas) { const ant = fm.get(it.k); fm.set(it.k, { k: it.k, r: it.r, nom: F.describe(it.r).slice(0, 300), idea: x.idea, reg: x.reg, t: (ant && ant.t) || new Date().toISOString(), veces: ((ant && ant.veces) || 0) + 1, tr: { ret: +(it.z.ret * 100).toFixed(1), n: it.z.n }, gana: pasaNota(it.z, it.carril), va: it.va || null, vale: val.includes(it) }); }
+    mem.familias = [...fm.values()].sort((a, b) => (b.vale ? 1 : 0) - (a.vale ? 1 : 0) || (b.gana ? 1 : 0) - (a.gana ? 1 : 0) || String(b.t).localeCompare(String(a.t))).slice(0, 80); mem.familiasTotal = (+mem.familiasTotal || 0) + halladas.filter((h) => h).length;
+    if (halladas.length) log(`🔭 Familias inventadas leyendo el mercado: ${halladas.length} esta ronda · ${halladas.filter((h) => pasaNota(h.it.z, h.it.carril)).length} ganan en entrenamiento · ${halladas.filter((h) => val.includes(h.it)).length} también en validación`); }
   val.sort((a, b) => b.va.t - a.va.t);
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
   w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;

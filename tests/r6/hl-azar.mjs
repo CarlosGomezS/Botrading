@@ -17,6 +17,7 @@ export function mundo(seed = 1) {
     if (u.includes("/caza-lab/caza-lab.json")) return st.lab ? j(JSON.parse(JSON.stringify(st.lab))) : j({}, 404);
     if (u.includes("/caza-lab/caza-vistas.bin")) return st.vistas ? j(st.vistas.buffer.slice(st.vistas.byteOffset, st.vistas.byteOffset + st.vistas.length)) : j({}, 404);
     if (u.includes("/ia-lab/ia-lab.json")) return j({});
+    if (u.includes("/investigador/investigador.json") && st.inv) return j(st.inv);   /* #716 · familias inventadas */
     if (u.includes("okx.com")) return j({ data: [] });
     if (u.includes("api.hyperliquid.xyz/info")) {
       if (body.type === "metaAndAssetCtxs") return j([{ universe: COINS.map((c) => ({ name: c })) }, COINS.map((c, i) => ({ dayNtlVlm: String(1e9 - i * 1e6) }))]);
