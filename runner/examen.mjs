@@ -36,12 +36,12 @@ const iso = (t) => new Date(t).toISOString();
 export const semanaDe = (t) => Math.floor(t / (7 * DIA));
 
 // 1) congelar un candidato. Su id depende de la estrategia y de la SEMANA: si el laboratorio se relanza, no se duplica.
-export function congela({ k, g, n, ns, huella, origen = "laboratorio", nota = null, ahora, datosHasta, codigo = "", intento = 1 }) {
+export function congela({ k, g, n, ns, esc, huella, origen = "laboratorio", nota = null, ahora, datosHasta, codigo = "", intento = 1 }) {
   if (!k || !g || typeof g !== "object" || !n || !huella) throw new Error("candidato incompleto: no se congela");
   if (!(Number.isFinite(ahora) && Number.isFinite(datosHasta))) throw new Error("fechas no válidas: no se congela");
   if (datosHasta > ahora + H) throw new Error("hay datos con fechas futuras: no se congela nada");
   const desde = Math.ceil((Math.max(ahora, datosHasta) + EMBARGO_H * H) / H) * H, hasta = desde + DIAS_EXAMEN * DIA;
-  return sella({ tipo: "congelado", protocolo: PROTOCOLO, id: sha(`${PROTOCOLO}|${k}|${semanaDe(ahora)}`).slice(0, 20), k: String(k), g, n: String(n), ns: Array.isArray(ns) ? ns.map(String) : undefined, huella: String(huella), origen,
+  return sella({ tipo: "congelado", protocolo: PROTOCOLO, id: sha(`${PROTOCOLO}|${k}|${semanaDe(ahora)}`).slice(0, 20), k: String(k), g, n: String(n), ns: Array.isArray(ns) ? ns.map(String) : undefined, huella: String(huella), ...(+esc > 0 ? { esc: +esc } : {}), origen,
     nota: Number.isFinite(+nota) ? +(+nota).toFixed(4) : null, t: iso(ahora), datosHasta: iso(datosHasta), examen: { desde: iso(desde), hasta: iso(hasta), dias: DIAS_EXAMEN }, criterios: { ...CRITERIOS }, intento: +intento || 1,   /* #578 · cuántas veces se ha examinado esta estrategia (se cuentan todas) */ codigo: String(codigo || "").slice(0, 40) }); }
 
 export const congeladoOk = (c) => selloOk(c) && c.tipo === "congelado" && PROTOCOLOS_OK.includes(c.protocolo) && !!c.id && !!c.k && !!c.g && typeof c.g === "object" && !!c.n && !!c.huella && !!c.examen
@@ -96,7 +96,7 @@ export function validaAprobaciones(j, ahora = Date.now()) {
     if (!(congeladoOk(c) && resultadoOk(r, c))) { rotas++; malas++; continue; }   // sello o estructura que no cuadra: algo raro
     const ok = r.estado === AP && veredicto(r.medida).estado === AP && Date.parse(r.vigenteHasta) > ahora && Date.parse(r.vigenteHasta) <= Date.parse(c.examen.hasta) + VIGENCIA_DIAS * DIA;
     if (!ok) { malas++; continue; } if (out.some((x) => x.k === c.k)) continue;
-    out.push({ k: c.k, g: c.g, n: c.n, ns: c.ns, demostrada: { id: c.id, examen: c.examen, vigenteHasta: r.vigenteHasta } }); }
+    out.push({ k: c.k, g: c.g, n: c.n, ns: c.ns, ...(+c.esc > 0 ? { esc: +c.esc } : {}), demostrada: { id: c.id, examen: c.examen, vigenteHasta: r.vigenteHasta } }); }
   if (rotas) return { estado: "ERROR", lista: [], malas, motivo: `${rotas} aprobación(es) con el sello o los datos dañados` };
   return { estado: out.length ? "OK" : "SIN_APROBADAS", lista: out, malas, motivo: out.length ? "" : malas ? `${malas} aprobación(es) caducadas o que ya no cumplen los criterios` : "ninguna estrategia ha superado todavía el examen nuevo" }; }
 

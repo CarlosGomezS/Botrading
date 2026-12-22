@@ -21,6 +21,10 @@ export const diasT0 = (t0, ahoraMs) => Math.max(0, Math.floor((ahoraMs - Date.pa
 export const podaT0 = (hist, ahoraMs, max = 500, dias = 90) => Object.fromEntries(Object.entries(hist).filter(([, t]) => Date.parse(t) >= ahoraMs - dias * 864e5).sort((a, b) => Date.parse(b[1]) - Date.parse(a[1])).slice(0, max));
 const fnv = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 // cripto secreta: fija para siempre (sale de su nombre, no de la fecha), así ninguna ronda la ve nunca antes del examen
+// #713 · 🐢 SOLO TRAILING (decisión del usuario 22/12/2026): el laboratorio, el investigador y el dinero real trabajan solo con métodos que salen por trailing.
+//   (SOLO_TRAILING=0 lo desactiva: lo usan las pruebas que comprueban la maquinaria de los otros tipos.)
+export const soloTrailing = () => process.env.SOLO_TRAILING !== "0";
+export const esTodoTr = (g) => !!g && (Array.isArray(g.eq) ? g.eq.length > 0 && g.eq.every((y) => y && +y.tr > 0) : +g.tr > 0);
 export const secreta = (c) => c !== "BTC" && c !== "ETH" && fnv("cripto-secreta|" + String(c)) % 4 === 0;
 export const separa = (ops) => { const vis = [], sec = []; for (const o of ops) (secreta(o[1]) ? sec : vis).push(o); return { vis, sec }; };
 export const tramos3 = (i0, i1) => { const L = Math.floor((i1 - i0) / 3); return [[i0, i0 + L], [i0 + L, i0 + 2 * L], [i0 + 2 * L, i1]]; };

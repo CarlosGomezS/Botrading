@@ -18,10 +18,10 @@ test("#680 · sin esperar a la cuarentena: si nadie la ha pasado, el n.º 1 apro
   assert.deepEqual(HL.ordenPodio({ aprobadas: [a, b, c], podio: [c, a] }).map((x) => x.k), ["c", "a", "b"]);
   assert.deepEqual(HL.listaInv({ aprobadas: [{ k: "i", r: { f: ["s", "cierre"], lado: 1, q: 1, dir: 1, h: 4, s: 0 }, th: { BTC: 1 }, cuar: { ok: false } }] }).length > 0, true, "investigador también sin cuarentena");
 });
-test("#680 · modo trailing sin ninguno de trailing → sigue al podio clásico; sin ninguno → no abre", () => {
+test("#680 · modo trailing sin ninguno de trailing → espera sin abrir (#713 · solo trailing)", () => {
   const s = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
-  assert.match(s, /if \(!xs && !x && modo === "trailing"\) \{ log\([^)]*\); return metodo\(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo, conAbiertas\); \}/);
-  assert.match(s, /if \(!xs && !x\) return null;/);
+  assert.match(s, /if \(!xs && !x && modo === "trailing"\) \{ log\([^\n]*\); return null; \}/);
+  assert.match(s, /if \(!x\) return null;/);
 });
 test("#681 · sin baile: se queda con el método que seguía mientras siga en el top 3; lo guarda cifrado en el estado", () => {
   const s = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
@@ -30,5 +30,4 @@ test("#681 · sin baile: se queda con el método que seguía mientras siga en el
   assert.match(s, /apartadosActivos\(AP\.ap\), \(prev && prev\.sigueK\) \|\| null, pos\.some\(\(p\) => !!\(prev && prev\.pm && prev\.pm\[p\.coin\]\)\)\)/);
   assert.match(s, /metodo\(\.\.\.a\.slice\(0, 7\), CTL\.motor, a\[7\], a\[8\]\)/);
   assert.match(s, /estado = \{ sinTpsl: [^}]*sigueK: M0 && !M0\.tend && M0\.sigueK/);
-  assert.match(s, /return metodo\(puesto, esp, ant, R, sem, realReg, apart, "podio", fijo(, conAbiertas)?\)/);
 });

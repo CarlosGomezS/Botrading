@@ -9,6 +9,7 @@
 // ============================================================================================
 import { salidaTr, atrDiario, finDia } from "./caza-hl2.mjs";
 import { salidaStop, stopReal } from "./caza-hl.mjs";
+import { secreta } from "./examen-duro.mjs";
 
 export const SERIES = [
   "cierre", "apertura", "maximo", "minimo", "volumen", "financiacion", "btc", "hora", "rent",
@@ -231,6 +232,9 @@ export const describe = (r) => {
 
 // ---------- calcular: devuelve una serie por cripto (mismo orden que U); solo usa el pasado ----------
 const vacio = (n) => new Float64Array(n).fill(NaN);
+// #712 · 🙈 (auditoría externa, punto 2) las medias y rangos «de todo el mercado» se calculan SOLO con las criptos que no son secretas. Antes las secretas
+//   entraban en esas medias también durante la búsqueda, y así la búsqueda veía algo de ellas. Vale igual en el laboratorio y en el bot real.
+export const visiblesDe = (U) => { const L = []; U.forEach((c, u) => { if (!secreta(c)) L.push(u); }); return L.length >= 3 ? L : U.map((c, u) => u); };
 function rodante(a, w, tipo) {
   const n = a.length, o = vacio(n); let s = 0, s2 = 0, c = 0; const dq = []; let ini = 0;
   if (tipo === "max" || tipo === "min") {
@@ -244,16 +248,19 @@ function rodante(a, w, tipo) {
     }
     return o;
   }
+  // #712 · recentrado y recálculo cada w velas: con volúmenes enormes, restar y sumar durante años acumulaba error de redondeo (la desviación salía mal tras un pico)
+  let x0 = 0; const rec = (i) => { let m = 0, k = 0; for (let j = Math.max(0, i - w + 1); j <= i; j++) { const v = a[j]; if (Number.isFinite(v)) { m += v; k++; } } x0 = k ? m / k : 0; s = 0; s2 = 0; c = 0; for (let j = Math.max(0, i - w + 1); j <= i; j++) { const v = a[j]; if (Number.isFinite(v)) { const d = v - x0; s += d; s2 += d * d; c++; } } };
   for (let i = 0; i < n; i++) {
-    const v = a[i]; if (v === v) { s += v; s2 += v * v; c++; }
-    if (i >= w) { const u = a[i - w]; if (u === u) { s -= u; s2 -= u * u; c--; } }
+    const v = a[i]; if (i % w === 0) rec(i); else { if (Number.isFinite(v)) { const d = v - x0; s += d; s2 += d * d; c++; }
+      if (i >= w) { const u = a[i - w]; if (Number.isFinite(u)) { const d = u - x0; s -= d; s2 -= d * d; c--; } }
+      if (c > 0) { const mc = s / c; if (Math.abs(mc) > 1e-9 * Math.abs(x0) && mc * mc > 100 * Math.max(0, s2 / c - mc * mc)) rec(i); } }   /* el centro se ha quedado lejos de los datos (acaba de salir un pico): se recalcula */
     if (i >= w - 1 && c >= Math.max(1, Math.ceil(w * 0.6))) {
-      const m = s / c;
+      const mc = s / c, m = x0 + mc;
       if (tipo === "media") o[i] = m;
-      else if (tipo === "suma") o[i] = s;
-      else if (tipo === "desv") o[i] = Math.sqrt(Math.max(0, s2 / c - m * m));
-      else if (tipo === "sharpe") { const sd = Math.sqrt(Math.max(0, s2 / c - m * m)); o[i] = sd > 1e-12 ? Math.max(-10, Math.min(10, (m / sd) * Math.sqrt(w))) : NaN; }
-      else { const sd = Math.sqrt(Math.max(0, s2 / c - m * m)); o[i] = sd > 0 ? (v - m) / sd : NaN; }
+      else if (tipo === "suma") o[i] = m * c;
+      else if (tipo === "desv") o[i] = Math.sqrt(Math.max(0, s2 / c - mc * mc));
+      else if (tipo === "sharpe") { const sd = Math.sqrt(Math.max(0, s2 / c - mc * mc)); o[i] = sd > 1e-12 ? Math.max(-10, Math.min(10, (m / sd) * Math.sqrt(w))) : NaN; }
+      else { const sd = Math.sqrt(Math.max(0, s2 / c - mc * mc)); o[i] = sd > 1e-12 * Math.max(1e-300, Math.abs(m)) ? (v - m) / sd : NaN; }
     }
   }
   return o;
@@ -367,6 +374,7 @@ function corrRodante(a, b, w) {
   let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, c = 0, x0 = NaN;
   const xOk = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
+    if (i % w === 0 && i >= w) { sx = 0; sy = 0; sxx = 0; syy = 0; sxy = 0; c = 0; let m = 0, k = 0; for (let j = i - w; j < i; j++) if (xOk[j]) { m += a[j]; k++; } if (k) x0 = m / k; for (let j = i - w; j < i; j++) if (xOk[j]) { const x = a[j] - x0, y = b[j]; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; c++; } }   /* #712 · recálculo cada w velas */
     const av = a[i], bv = b[i];
     if (av === av && bv === bv) {
       if (x0 !== x0) x0 = av;
@@ -399,10 +407,10 @@ function serieMercado(tipo, ctx, cache) {
     const B = M.BTC || M[U[0]];
     s = B ? logRetDe(B.C, n) : vacio(n);
   } else if (tipo === "mercado" || tipo === "dispersion") {
-    const mkt = vacio(n), disp = vacio(n), rets = U.map((c) => logRetDe(M[c].C, n));
+    const mkt = vacio(n), disp = vacio(n), vis = visiblesDe(U), rets = vis.map((u) => logRetDe(M[U[u]].C, n));
     for (let i = 1; i < n; i++) {
       let sum = 0, sum2 = 0, cnt = 0;
-      for (let u = 0; u < U.length; u++) { const v = rets[u][i]; if (v === v) { sum += v; sum2 += v * v; cnt++; } }
+      for (let u = 0; u < vis.length; u++) { const v = rets[u][i]; if (v === v) { sum += v; sum2 += v * v; cnt++; } }
       if (cnt >= 3) { const mu = sum / cnt; mkt[i] = mu; disp[i] = Math.sqrt(Math.max(0, sum2 / cnt - mu * mu)); }
     }
     pre.set("__mkt:mercado", mkt); pre.set("__mkt:dispersion", disp);
@@ -410,14 +418,14 @@ function serieMercado(tipo, ctx, cache) {
   } else if (tipo === "amplitud") {
     s = vacio(n);
     const al = 2 / 101;
-    const emas = U.map((c) => {
-      const C = M[c].C, e = vacio(n); let cur = NaN;
+    const vis = visiblesDe(U), emas = vis.map((u) => {
+      const C = M[U[u]].C, e = vacio(n); let cur = NaN;
       for (let i = 0; i < n; i++) { const v = C[i]; if (v > 0) cur = cur === cur ? cur + al * (v - cur) : v; e[i] = cur; }
       return e;
     });
     for (let i = 100; i < n; i++) {
       let up = 0, cnt = 0;
-      for (let u = 0; u < U.length; u++) { const c = M[U[u]].C[i], e = emas[u][i]; if (c > 0 && e > 0) { cnt++; if (c > e) up++; } }
+      for (let u = 0; u < vis.length; u++) { const c = M[U[vis[u]]].C[i], e = emas[u][i]; if (c > 0 && e > 0) { cnt++; if (c > e) up++; } }
       if (cnt >= 3) s[i] = up / cnt;
     }
   } else if (tipo === "eth_btc") {
@@ -429,10 +437,10 @@ function serieMercado(tipo, ctx, cache) {
       }
     }
   } else if (tipo === "fin_mercado") {
-    s = vacio(n);
+    s = vacio(n); const vis = visiblesDe(U);
     for (let i = 0; i < n; i++) {
       let sum = 0, cnt = 0;
-      for (let u = 0; u < U.length; u++) { const F0 = M[U[u]].F; if (F0) { const v = F0[i]; if (v === v) { sum += v; cnt++; } } }
+      for (const u of vis) { const F0 = M[U[u]].F; if (F0) { const v = F0[i]; if (v === v) { sum += v; cnt++; } } }
       if (cnt >= 3) s[i] = sum / cnt;
     }
   } else if (tipo === "fng") {
@@ -518,27 +526,27 @@ export function calcula(x, ctx, cache = new Map()) {
         if (op === "corr_btc") return corrRodante(s, btcRet, b);
         const o = vacio(n);
         if (op === "retraso") for (let i = b; i < n; i++) o[i] = s[i - b];
-        else if (op === "cambio") for (let i = b; i < n; i++) { const p = s[i - b]; o[i] = p === p && s[i] === s[i] && p !== 0 ? (s[i] - p) / Math.abs(p) : NaN; }
+        else if (op === "cambio") for (let i = b; i < n; i++) { const p = s[i - b], z = p !== 0 ? (s[i] - p) / Math.abs(p) : NaN; o[i] = Number.isFinite(z) ? z : NaN; }   /* #712 · nunca infinito */
         else if (op === "ema") { const al = 2 / (b + 1); let e = NaN; for (let i = 0; i < n; i++) { const v = s[i]; if (v === v) e = e === e ? e + al * (v - e) : v; o[i] = e; } }
         return o;
       });
     } else if (op === "rango") {
-      const A = calcula(a, ctx, cache); out = U.map(() => vacio(n)); const tmp = [];
+      const A = calcula(a, ctx, cache); out = U.map(() => vacio(n)); const tmp = [], vis = visiblesDe(U);
       for (let i = 0; i < n; i++) {
-        tmp.length = 0; for (let u = 0; u < U.length; u++) { const v = A[u][i]; if (v === v) tmp.push(v); }
+        tmp.length = 0; for (const u of vis) { const v = A[u][i]; if (v === v) tmp.push(v); }
         if (tmp.length < 3) continue;
         tmp.sort((p, q) => p - q);
         for (let u = 0; u < U.length; u++) {
           const v = A[u][i]; if (v !== v) continue;
           let lo = 0, hi = tmp.length; while (lo < hi) { const m = (lo + hi) >> 1; if (tmp[m] < v) lo = m + 1; else hi = m; }
-          out[u][i] = lo / (tmp.length - 1);
+          out[u][i] = Math.min(1, lo / (tmp.length - 1));
         }
       }
     } else if (op === "z_mercado") {
-      const A = calcula(a, ctx, cache); out = U.map(() => vacio(n));
+      const A = calcula(a, ctx, cache), vis = visiblesDe(U); out = U.map(() => vacio(n));
       for (let i = 0; i < n; i++) {
         let sum = 0, sum2 = 0, cnt = 0;
-        for (let u = 0; u < U.length; u++) { const v = A[u][i]; if (v === v) { sum += v; sum2 += v * v; cnt++; } }
+        for (const u of vis) { const v = A[u][i]; if (v === v) { sum += v; sum2 += v * v; cnt++; } }
         if (cnt < 3) continue;
         const mu = sum / cnt, sd = Math.sqrt(Math.max(0, sum2 / cnt - mu * mu));
         if (!(sd > 0)) continue;
@@ -640,10 +648,27 @@ export function eligeRotacion(r, V, U, i, valido = null, ctx = null) {
 // #658 · umbral causal de giro (salida contraria en trailing) derivado solo del umbral ya entrenado
 export function umbralGiro(r, t) {
   if (!Number.isFinite(t)) return NaN;
-  if (r.u !== undefined) return r.u === 0.5 ? (r.lado ? 0 : 1) : -r.u;
-  if (r.lado) return t > 0.5 && t <= 1 ? 1 - t : Math.min(0, -Math.abs(t) * 0.5);
-  return t >= 0 && t < 0.5 ? 1 - t : Math.max(0, Math.abs(t) * 0.5);
+  if (r.u !== undefined) { const g = r.u === 0.5 ? (r.lado ? 0 : 1) : -r.u; if (r.lado ? g < r.u : g > r.u) return g; t = r.u; }
+  // #712 · (auditoría externa, punto 9) según de qué tipo sea la fórmula, el «lado contrario» está en otro sitio. Antes, con fórmulas siempre positivas
+  //   (precio ÷ media, volatilidad…) la salida por giro no llegaba nunca o saltaba a la hora de entrar. Regla de oro: el giro SIEMPRE cae al otro lado de la entrada.
+  const c = centroDe(r.f), L = !!r.lado, a = Math.abs(t);
+  if (c === "uno" && t >= 0 && t <= 1) { const g = 1 - t; const z = L ? (g < t ? g : t * 0.5) : g > t ? g : (1 + t) / 2; return z !== t ? z : L ? t - 1e-9 : t + 1e-9; }
+  if (c === "cociente" && t > 0.5 && t < 1.5) { const d = Math.max(Math.abs(t - 1), 0.01); return L ? (t > 1 ? 1 - d : t - d) : t < 1 ? 1 + d : t + d; }
+  if ((c === "positiva" || c === "cociente") && t > 0) return L ? t * 0.5 : t * 1.5;
+  if (t === 0) return L ? -1e-9 : 1e-9;
+  return L ? (t > 0 ? -a * 0.5 : t * 1.5) : t < 0 ? a * 0.5 : t * 1.5;
 }
+// dónde está el «centro» de una fórmula: «uno» = va de 0 a 1 · «cociente» = alrededor de 1 · «positiva» = nunca baja de 0 · «cero» = sube y baja alrededor de 0
+export function centroDe(f) { if (!Array.isArray(f)) return "cero"; const [op, a, b] = f;
+  if (op === "s") return ["mecha", "amplitud"].includes(a) ? "uno" : ["atr", "dispersion", "fng", "hora", "oi", "volumen", "vol_usd", "cierre", "apertura", "maximo", "minimo", "btc"].includes(a) ? "positiva" : "cero";
+  if (["percentil", "rango", "compresion", "mayor", "menor", "y"].includes(op)) return "uno";
+  if (["desv", "abs", "toques"].includes(op)) return "positiva";
+  if (["media", "max", "min", "retraso", "ema"].includes(op)) return centroDe(a);
+  if (op === "suma") return centroDe(a) === "cero" ? "cero" : "positiva";
+  if (op === "si") return centroDe(b);
+  if (op === "/") return centroDe(a) !== "cero" && centroDe(b) !== "cero" ? "cociente" : "cero";
+  if (op === "*" || op === "+") return centroDe(a) !== "cero" && centroDe(b) !== "cero" ? "positiva" : "cero";
+  return "cero"; }
 // señales → operaciones del laboratorio [i, cripto, dir, iFin, stop, peso?] (sin solaparse en la misma cripto)
 export function operaciones(r, V, th, U, i0, i1, ctx = null) {
   if (r.rot) {
@@ -883,6 +908,9 @@ export function inventaTipado(rnd, P = {}, largo = false) {
   }
   return expr;
 }
+// #713 · 🐢 la misma idea (fórmula, lado y dirección) pero saliendo por trailing. Una rotación pasa a ser una entrada normal por esa fórmula.
+export function aTrailing(r, rnd = Math.random) { if (!r) return null; if (r.tr > 0) return r;
+  return valida({ f: r.f, lado: r.lado ? 1 : 0, q: r.q != null && !r.rot ? r.q : r.lado ? 6 : 1, dir: r.rot ? (r.rot.modo === "corto" || r.rot.modo === "vs_btc" ? -1 : 1) : r.dir, s: 0, tr: TRS[Math.floor(rnd() * TRS.length)], ...(r.u !== undefined && !r.rot ? { u: r.u } : {}) }); }
 export function inventa(rnd, P = {}, modo = null) {
   const m = modo || (() => { const t = rnd(); return t < 0.40 ? "rapido" : t < 0.62 ? "largo" : t < 0.82 ? "trailing" : "rotacion"; })();
   const esLargo = m !== "rapido";

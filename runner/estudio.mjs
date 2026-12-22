@@ -58,8 +58,8 @@ export function protege(tr, M, act, dev) { return tr.map((q) => { const [i0, c, 
   let mx = 0; for (let i = i0 + 1; i < fin; i++) { if (!(C[i] > 0)) continue; const f = dir * (C[i] / p0 - 1); mx = Math.max(mx, f); if (mx >= act && f <= mx * (1 - dev)) return [i0, c, dir, r + (f - dir * (C[fin] / p0 - 1)), i]; }
   return q; }); }
 export async function mide(D, cands, F, cartera) { const { M, U, T } = D, n = T.length, ctx = { M, U, n, T }, ini540 = Math.max(0, n - 540 * 24), I0 = ini540 + 260, CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, B = M.BTC.C, out = [];
-  for (const c of cands) { const r = F.valida(c.r); if (!r) continue; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, 260, n - 1);
-    const z = cartera(o.map((q) => q.slice()), M, 260, n - 1, 5, 0, 1, { detalle: true }), tr = z.trades || [], seis = [];
+  for (const c of cands) { const r = F.valida(c.r); if (!r) continue; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, 260, n - 1, ctx), pl = Math.max(5, F.plazasDe(r));   /* #712 · con sus datos (trailing y rotación) y sus plazas */
+    const z = cartera(o.map((q) => q.slice()), M, 260, n - 1, pl, 0, 1, { detalle: true }), tr = z.trades || [], seis = [];
     for (let a = 260; a < n - 1; a += 182 * 24) { const b = Math.min(n - 1, a + 182 * 24); seis.push({ desde: new Date(T[a]).toISOString().slice(0, 7), btc: B[a] > 0 ? +((B[b] / B[a] - 1) * 100).toFixed(0) : null, ...resume(tr.filter((q) => q[0] >= a && q[0] < b)) }); }
     out.push({ k: c.k, nom: c.nom, oculto: c.oculto ?? null, dir: r.dir > 0 ? "LARGO" : "CORTO", h: F.HS[r.h], total: resume(tr), anteriorConUmbralReciente: resume(tr.filter((q) => q[0] < ini540)),   /* #596 · MEDIO-04 · NO es «fuera de muestra cronológico»: la misma regla, con sus umbrales de hoy, aplicada a los años anteriores */ lab540: resume(tr.filter((q) => q[0] >= ini540)),
       alcista: resume(tr.filter((q) => regimen(B, q[0]) === "alcista")), lateral: resume(tr.filter((q) => regimen(B, q[0]) === "lateral")), bajista: resume(tr.filter((q) => regimen(B, q[0]) === "bajista")), semestres: seis,

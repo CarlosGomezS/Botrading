@@ -117,6 +117,6 @@ test("caza-lab.mjs e index.html · clave1 @v2 para filtros arreglados, esc en ex
   const lab = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
   const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(lab, /filClave\s*=/);
-  assert.match(lab, /esc = ap && \+ap\.esc > 0 \? \+ap\.esc : 1/);
+  assert.match(lab, /esc = \+c\.esc > 0 \? \+c\.esc : ap && \+ap\.esc > 0 \? \+ap\.esc : 1/);
   assert.doesNotMatch(app, /aprT\.slice\(0,3\)[\s\S]*?día '\+Math\.floor\(\+x\.cuar\.dias\|\|0\)\+' de 30'/);
 });

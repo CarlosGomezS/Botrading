@@ -35,8 +35,9 @@ export function validaReceta(r, filtros) {
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 // ---------- cálculo ----------
 const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */
-const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0; for (let i = 0; i < C.length; i++) { s += C[i] || 0; if (i >= n) s -= C[i - n] || 0; o[i] = i >= n - 1 ? s / n : NaN; } return o; };
-const sdv = (C, n, m) => { const o = new Float64Array(C.length).fill(NaN); let s = 0, s2 = 0; for (let i = 0; i < C.length; i++) { const x = C[i] || 0; s += x; s2 += x * x; if (i >= n) { const y = C[i - n] || 0; s -= y; s2 -= y * y; } if (i >= n - 1) o[i] = Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); } return o; };
+/* #712 · si en la ventana falta algún dato (una cripto que aún no existía), no hay media: antes las horas sin datos contaban como precio 0 */
+const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0, k = 0; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) { s += C[i]; k++; } if (i >= n && Number.isFinite(C[i - n])) { s -= C[i - n]; k--; } o[i] = i >= n - 1 && k === n ? s / n : NaN; } return o; };
+const sdv = (C, n, m) => { const o = new Float64Array(C.length).fill(NaN); let s = 0, s2 = 0, k = 0; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) { const x = C[i]; s += x; s2 += x * x; k++; } if (i >= n && Number.isFinite(C[i - n])) { const y = C[i - n]; s -= y; s2 -= y * y; k--; } if (i >= n - 1 && k === n) o[i] = Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); } return o; };
 const rsi = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };
 function serie(e, d, T, B) {
   const N = d.C.length, C = d.C, n = e.n;

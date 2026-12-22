@@ -7,8 +7,8 @@
 //    peso de las familias de las que más se publica.
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
-import { datos, cartera, caidaHoraria, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
-import { senales, FILTROS, salidaTr, TRS, contextoFiltros } from "./caza-hl2.mjs";
+import { datos, cartera, caidaHoraria, tDias, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
+import { senales, FILTROS, salidaTr, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +16,7 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
+import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0, soloTrailing, esTodoTr } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const RAMA = "caza-lab", ARCH = "caza-lab.json", PRUEBAS = +env("CAZA_N") || 1500;
@@ -191,7 +191,7 @@ export async function lab(log = console.log) {
   //   y se mantiene mientras siga aprobado (no cambia cada 3 h por pequeñas diferencias de orden). Se elige más abajo (eligeProvisional).
   const provisionales = [];
   const CASI_IDX0 = new Map((Array.isArray(M0.casi) ? M0.casi : []).map((x, i) => [claveOE(x), i]));   /* #686 · orden de los candidatos de la ronda anterior */
-  const mem = { probadas: M0.probadas || {}, pesos: M0.limpio466 ? M0.pesos || {} : {},   /* v466 · los pesos de familia se reinician una vez (venían de notas contaminadas) */ casi: (M0.casi || []).filter((x) => x && x.is && x.v >= 466),   /* v466 · se descartan las anteriores: su nota usaba tramos que tocaban los 90 días ocultos */   /* v465 · se descartan las «casi» antiguas (se eligieron viendo los 90 días ocultos) */ aprobadas: M0.aprobadas || [], rondas: (M0.rondas || 0) + 1, hist: M0.hist || [] };
+  const mem = { probadas: M0.probadas || {}, pesos: M0.limpio466 && (!soloTrailing() || M0.soloTr) ? M0.pesos || {} : {},   /* #713 · los pesos se aprendieron casi todos cerrando por reloj: se reinician una vez */   /* v466 · los pesos de familia se reinician una vez (venían de notas contaminadas) */ casi: (M0.casi || []).filter((x) => x && x.is && x.v >= 466 && (!soloTrailing() || esTodoTr(x.g))),   /* v466 · se descartan las anteriores: su nota usaba tramos que tocaban los 90 días ocultos */   /* v465 · se descartan las «casi» antiguas (se eligieron viendo los 90 días ocultos) */ aprobadas: (M0.aprobadas || []).filter((x) => !soloTrailing() || (x && esTodoTr(x.g))), rondas: (M0.rondas || 0) + 1, hist: M0.hist || [] };
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0)
   //   #643: antes del examen, con TODAS las combinaciones probadas; en el examen, con todos los métodos que lo han hecho (cupo)
   //   #647 · intentos EFECTIVOS: las 50 salidas posibles de una misma señal no son 50 pruebas independientes, son casi la misma apuesta; se cuenta cada señal una vez.
@@ -236,14 +236,14 @@ export async function lab(log = console.log) {
   // v455 · 🐢 MÉTODOS LENTOS: si cada operación dura 2 días o más, basta con ~2 operaciones por semana (el resto del examen es el mismo, igual de exigente)
   const lento1 = (g) => g.h >= 48 || g.tr > 0, lento = (g) => (Array.isArray(g.eq) ? g.eq.every(lento1) : lento1(g)), muyLento = (g) => (Array.isArray(g.eq) ? g.eq.every((y) => y.h >= 336) : g.h >= 336), minOps = (g) => (muyLento(g) ? 0.1 : lento(g) ? 0.25 : 4), minOpsB = (g) => (muyLento(g) ? 0.06 : lento(g) ? 0.15 : 3);   /* #648 · las de 2 semanas o 1 mes operan menos por fuerza (5 plazas ÷ 30 días ≈ 0,17 al día) */
   const nuevo = () => { const g = { a: idxDe(elige()), b: rndL() < 0.35 ? idxDe(elige()) : null, f: FN[Math.floor(rndL() * FN.length)], h: SAL[Math.floor(rndL() * SAL.length)], sl: STP[Math.floor(rndL() * STP.length)] };
-    if (rndL() < 0.3) g.tr = TRS[Math.floor(rndL() * TRS.length)];   /* #636 · 🐢 un 30 % de los nuevos prueban la salida por TRAILING (2/3/4 ATR) o giro en vez del reloj, sea cual sea su familia */
+    if (rndL() < (soloTrailing() ? 1 : 0.3)) g.tr = TRS[Math.floor(rndL() * TRS.length)];   /* #636 · 🐢 un 30 % de los nuevos prueban la salida por TRAILING (2/3/4 ATR) o giro en vez del reloj, sea cual sea su familia */
     return g; };
   // v1.0 · #496 · 🧬 CRUCE: hija de dos «casi» (la señal de una, confirmada por la señal de la otra; filtro, duración o stop de cualquiera de las dos)
   const cruza = (g) => { const o = fixG(mem.casi[Math.floor(rndL() * mem.casi.length)].g); if (!o || Array.isArray(o.eq) || !S[o.a]) return muta(g); const r = () => rndL() < 0.5; return sinEco({ a: g.a, b: o.a, f: r() ? g.f : o.f, h: r() ? g.h : o.h, sl: r() ? g.sl : o.sl }); };
   const sinEco = (g) => { if (g.b === g.a) g.b = null; return lentaOk(g); };
   // #627 · 🐢 una familia «lenta» (tendencia en velas diarias) no cierra por reloj: sale por trailing de tr × ATR diario o por giro (h = 0, sin stop fijo).
   //   Cualquier otra nunca lleva «tr» (así sus claves y su comportamiento no cambian).
-  const lentaOk = (g) => { if (g && S[g.a] && S[g.a].lenta) { g.h = 0; g.sl = 0; if (!TRS.includes(g.tr)) g.tr = TRS[Math.floor(rndL() * TRS.length)]; } else if (g && TRS.includes(g.tr)) { g.h = 0; g.sl = 0; } else if (g) { delete g.tr; if (!(g.h > 0)) g.h = SAL[Math.floor(rndL() * SAL.length)]; } return g; };   /* #636 · cualquier familia puede llevar trailing */
+  const lentaOk = (g) => { if (g && S[g.a] && (S[g.a].lenta || soloTrailing())) { g.h = 0; g.sl = 0; if (!TRS.includes(g.tr)) g.tr = TRS[Math.floor(rndL() * TRS.length)]; } else if (g && TRS.includes(g.tr)) { g.h = 0; g.sl = 0; } else if (g) { delete g.tr; if (!(g.h > 0)) g.h = SAL[Math.floor(rndL() * SAL.length)]; } return g; };   /* #636 · cualquier familia puede llevar trailing */
   const muta = (g) => { const x = { ...g }, q = Math.floor(rndL() * 5); if (q === 0) x.f = FN[Math.floor(rndL() * FN.length)]; else if ((q === 1 || q === 2) && x.tr) x.tr = TRS[Math.floor(rndL() * TRS.length)]; else if (q === 1) x.h = SAL[Math.floor(rndL() * SAL.length)]; else if (q === 2) x.sl = STP[Math.floor(rndL() * STP.length)]; else if (q === 3) x.b = rndL() < 0.5 ? null : idxDe(elige()); else x.a = idxDe(S[x.a] ? S[x.a].fam : elige()); return sinEco(x); };
   const filClave = (f) => (f === "a favor de BTC (media 200 h)" || f === "a favor de la propia cripto (media 100 h)" ? f + "@v2" : f);
   const clave = (g) => (Array.isArray(g.eq) ? "👥" + g.eq.map(clave).sort().join("&") : clave1(g)), clave1 = (g) => `${S[g.a] && S[g.a].fam}${JSON.stringify(S[g.a] && S[g.a].p)}|${g.b != null && S[g.b] ? S[g.b].fam + JSON.stringify(S[g.b].p) : "-"}|${filClave(g.f)}|${g.h}${g.tr ? "~tr" + g.tr : ""}|${g.sl}`;
@@ -285,8 +285,8 @@ export async function lab(log = console.log) {
     // #648 · ⏳ un método de 2 semanas o 1 mes (o con trailing) da pocas operaciones en 90 días con 5 plazas (≤ 15 con 30 días): nunca llegaría
     //   a 30. Para ELLOS, la prueba contra la suerte del examen junta sus dos partes ocultas: los 90 días de todas las criptos + las criptos
     //   secretas en toda su historia (ninguna se ha visto antes). El listón (30 operaciones, t ≥ 3) es el mismo; ganar en los 90 días, también.
-    let oosS = oos; if (muyLento(g) || esTr(g)) { const rs = [...(C(ops0, cut, n - 1, 1, true).trades || []), ...(C(sec, 260, cut, 1, true).trades || [])].map((t) => +t[3]).filter(Number.isFinite), k = rs.length, m = k ? rs.reduce((a, b) => a + b, 0) / k : 0, sd = k > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1)) : 0;
-      oosS = { n: k, t: sd > 0 ? +((m / sd) * Math.sqrt(k)).toFixed(3) : 0 }; r.oJunto = oosS; }
+    let oosS = oos; if (muyLento(g) || esTr(g)) { const zA = C(ops0, cut, n - 1, 1, true), zB = C(sec, 260, cut, 1, true), dJ = [...(zA.dias || []), ...(zB.dias || [])], rs = [...(zA.trades || []), ...(zB.trades || [])].map((t) => +t[3]).filter(Number.isFinite), k = rs.length, m = k ? rs.reduce((a, b) => a + b, 0) / k : 0, sd = k > 1 ? Math.sqrt(rs.reduce((a, b) => a + (b - m) ** 2, 0) / (k - 1)) : 0;
+      oosS = { n: k, t: sd > 0 ? +Math.min((m / sd) * Math.sqrt(k), tDias(dJ, dJ.length)).toFixed(3) : 0 };   /* #713 · (auditoría externa, punto 1) la MÁS baja de las dos: por operación y por DÍA (varias criptos que ganan el mismo día son una sola apuesta), como en el resto del laboratorio */ r.oJunto = oosS; }
     r.okS = significativo(ais, oosS, { ...LIS, is: SIN_LISTON_IS ? 0 : LIS.is });   /* #669 · sin listón de fiabilidad en la historia (lo pidió el usuario): decide el examen oculto */ r.okC = r.okC && r.okS; r.o.t = oos.t; r.is.t = ais.t;
     if (r.oJunto) { r.o.n = r.oJunto.n; r.o.t = r.oJunto.t; r.o.junto = true; }   /* #648 · lo que se enseña y usan los vecinos: el examen junto */
     // #643 · 🎓 filtros 1-3 (entrenamiento) y las criptos secretas (parte del examen oculto)
@@ -311,14 +311,14 @@ export async function lab(log = console.log) {
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
   // v366 · 🤖 como mucho el 15 % de la ronda son recetas de la IA (su propuesta tal cual + variaciones de filtro, salida y stop); el resto, como siempre
   if (IA.length) { const cupo = Math.floor(PRUEBAS * 0.15); for (let z = 0; z < cupo * 20 && cand.length < cupo; z++) { const r = IA[z < IA.length ? z : Math.floor(rndL() * IA.length)], a = iaIdx.get(r.id); if (a == null) continue;
-      const g = z < IA.length ? { a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop } : muta({ a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop }); if (g.a !== a && !(S[g.a] && S[g.a].ia)) g.a = a; marcaIA(g); const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); } }
+      const g = z < IA.length ? lentaOk({ a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop }) : muta({ a, b: null, f: r.filtro, h: r.salida_h, sl: r.stop }); if (g.a !== a && !(S[g.a] && S[g.a].ia)) g.a = a; marcaIA(g); const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); } }
   // #628 · 🐢 SEMILLAS: cada familia «lenta» se examina YA en su forma más sencilla (sin confirmación, sin filtro, trailing 2/3/4 ATR) en vez de
   //   esperar a que el azar la elija. Solo cambia el ORDEN de la búsqueda: pasan exactamente el mismo examen; las ya examinadas no se repiten.
   const SEM = new Set(); for (let j = 0; j < S.length; j++) if (S[j].lenta) for (const tr of TRS) { const g = { a: j, b: null, f: "sin filtro", h: 0, sl: 0, tr }, k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); SEM.add(g); }
   if (SEM.size) log(`🐢 ${SEM.size} semillas de tendencia lenta se examinan primero en esta ronda`);
   const SEM2 = new Set();
   for (let j = 0; j < S.length; j++) if (S[j].v658 && !S[j].lenta) {
-    const vars = S[j].h6
+    const vars = S[j].h6 || soloTrailing()
       ? TRS.flatMap((tr) => [{ a: j, b: null, f: "sin filtro", h: 0, sl: 0, tr }, { a: j, b: null, f: "a favor de BTC (media de 100 días)", h: 0, sl: 0, tr }])
       : [72, 168].map((h) => ({ a: j, b: null, f: "sin filtro", h, sl: 0.08 }));
     for (const g of vars) { const k = hs(clave(g)); if (vistas.has(k)) continue; vistas.add(k); cand.push(g); SEM2.add(g); }
@@ -344,7 +344,7 @@ export async function lab(log = console.log) {
   if (hechas < cand.length) log(`⏱️ Tiempo de la ronda agotado: examinadas ${hechas} de ${cand.length} (las demás, en otra ronda)`); cand.length = hechas;
   for (const [f, v] of Object.entries(famStat)) { const top = v.sort((a, b) => b - a).slice(0, 5), m = top.reduce((a, b) => a + b, 0) / top.length; mem.pesos[f] = +Math.min(PESO_MAX, (mem.pesos[f] || 1) * 0.7 + 0.3 * Math.max(0.2, m)).toFixed(3); }   /* v1.0 · G5-1.3 · con tope: una familia no puede acaparar el laboratorio */
   { const U0 = mem.casi.sort((a, b) => notaCasi(b) - notaCasi(a)).filter((x, i, A) => A.findIndex((y) => y.n === x.n) === i);   /* #613 · 🌈 */
-    mem.casi = [...variadas(U0.filter((x) => !esTr(x.g)), CASI_CLASICO), ...variadas(U0.filter((x) => esTr(x.g)), CASI_TR)].sort((a, b) => notaCasi(b) - notaCasi(a)); }   /* #646 · 30 clásicos + 30 con trailing (pedido del usuario) */
+    mem.casi = [...variadas(U0.filter((x) => !esTr(x.g)), soloTrailing() ? 0 : CASI_CLASICO), ...variadas(U0.filter((x) => esTr(x.g)), soloTrailing() ? CASI_TR + CASI_CLASICO : CASI_TR)].sort((a, b) => notaCasi(b) - notaCasi(a)); }   /* #646 · 30 clásicos + 30 con trailing (pedido del usuario) */
   // v1.0 · #520 · 🔄 las «casi» se REEXAMINAN cada ronda con los datos de hoy. Antes guardaban para siempre la cifra del día en que se encontraron
   //   (p. ej. un método enseñaba +27 % en 6 meses cuando con los datos de hoy perdía un 24 %) y el bot elegía su modo especulativo con esas cifras viejas.
   //   Siguen en la lista solo si siguen ganando ANTES del examen oculto (lo mismo que para entrar); sus cifras de 6 meses y del examen se ponen al día.
@@ -466,7 +466,7 @@ export async function lab(log = console.log) {
     // conservar hasta 90 días de fechas t0 (máx. 500 claves) para que ningún candidato vuelva a día 0 si oscila alrededor del puesto 60
     mem.papelT0 = podaT0(T0hist, ahoraMs, 500);
     mem.papel = P; const L = Object.values(P), act = L.filter((p) => p.n > 0); log(`💶 Carteras ficticias de 1.000 €: ${L.length} métodos · ${act.length} ya han operado · ${act.filter((p) => p.ret > 0).length} ganan`); }
-  const out = { v: 1, limpio466: 1, universo: D.resumen || null,   /* #696 */ motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
+  const out = { v: 1, limpio466: 1, ...(soloTrailing() ? { soloTr: 1 } : {}), universo: D.resumen || null,   /* #696 */ motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio clásico ${out.podio.length} · en el podio trailing ${out.podioTr.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364/#654 · 🔔 Telegram cuando un método nuevo ENTRA en cualquiera de los dos podios (clásico o trailing)
   try { const msgPodio = avisoEntradaPodio(M0, out); if (msgPodio) { const AV = await import("./avisos.mjs"); await AV.tg(msgPodio); } } catch (e) { log("aviso del podio no enviado"); }
@@ -480,12 +480,14 @@ export async function lab(log = console.log) {
   //   los candidatos a congelar (los aprobados del procedimiento anterior, en el orden de su calidad ANTES del examen), cómo reconstruir una
   //   estrategia congelada y cómo medirla. Nada de lo que devuelve el examen vuelve aquí: el laboratorio no lee nunca sus resultados.
   { const huellaDe = (g) => { const parte = (y) => [nombre1(y), S[y.a] ? (S[y.a].ia ? JSON.stringify(S[y.a].ia) : String(S[y.a].fn)) : "?", y.b != null && S[y.b] ? (S[y.b].ia ? JSON.stringify(S[y.b].ia) : String(S[y.b].fn)) : "-", FILTROS[y.f] ? String(FILTROS[y.f]) : "?", y.h, y.sl].join("¦"); return EXS.sha(Array.isArray(g.eq) ? g.eq.map(parte).join("‖") : parte(g)); };
+    // #712 · (auditoría externa, punto 11) huella v2: además, el trailing, el tamaño y el CÓDIGO de la salida. Las congeladas antes siguen con su huella de siempre.
+    const huella2 = (g, esc) => "v2|" + EXS.sha([huellaDe(g), ...(Array.isArray(g.eq) ? g.eq : [g]).map((y) => [y.tr || 0, y.h, y.sl || 0].join(",")), "esc " + (+esc > 0 ? +esc : 1), String(salidaTr), String(atrDiario), MAX_DUR].join("¦")), esV2 = (c) => String((c && c.huella) || "").startsWith("v2|");
     const vale = (g) => !!g && (Array.isArray(g.eq) ? g.eq.length > 0 && g.eq.every((y) => S[y.a]) : !!S[g.a]), opsG = (g) => (Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g));
     const hipC = HIP.HIPOTESIS.map((h) => ({ k: "hip:" + h.id, g: HIP.gDe(h), n: h.nombre, nota: 99, huella: EXS.sha(HIP.huellaFuente(h)) }));   /* #576 · preregistradas: van primero */
-    const candidatos0 = mem.aprobadas.map((x) => { const g = fixG(x.g); return vale(g) ? { k: x.k, g, n: nombre(g), ns: Array.isArray(g.eq) ? g.eq.map(nombre) : undefined, nota: calidad(x), huella: huellaDe(g) } : null; }).filter(Boolean);
+    const candidatos0 = mem.aprobadas.map((x) => { const g = fixG(x.g); return vale(g) ? { k: x.k, g, n: nombre(g), ns: Array.isArray(g.eq) ? g.eq.map(nombre) : undefined, nota: calidad(x), esc: +x.esc > 0 ? +x.esc : 1, huella: huella2(g, x.esc) } : null; }).filter(Boolean);
     const candidatos = [...hipC, ...candidatos0];
     const reconstruye = (c) => { if (c.g && c.g.hip) { const h = HIP.porId(c.g.hip); if (!h || h.nombre !== c.n) return null; return { huella: EXS.sha(HIP.huellaFuente(h)), ops: h.ops({ M, U, T }), sl: 0, plazas: h.plazas, esc: 1 }; }
-      const g = fixG(c.g); if (!vale(g) || nombre(g) !== c.n) return null; const ap = mem.aprobadas.find((x) => x.k === c.k), esc = ap && +ap.esc > 0 ? +ap.esc : 1; return { huella: huellaDe(g), ops: opsG(g), sl: g.sl || 0, esc }; };
+      const g = fixG(c.g); if (!vale(g) || nombre(g) !== c.n) return null; const ap = mem.aprobadas.find((x) => x.k === c.k), esc = +c.esc > 0 ? +c.esc : ap && +ap.esc > 0 ? +ap.esc : 1; return { huella: esV2(c) ? huella2(g, esc) : huellaDe(g), ops: opsG(g), sl: g.sl || 0, esc }; };
     const medir = (R, i0, i1) => { const P = R.plazas || 5, esc = +R.esc > 0 ? +R.esc : 1, z = cartera(R.ops, M, i0, i1, P, R.sl, 1, { esc }), c2 = cartera(R.ops, M, i0, i1, P, R.sl, 2, { esc }); let dh = 0; try { dh = caidaHoraria(R.ops, M, i0, i1, P, R.sl, 1, esc) || 0; } catch (e) { dh = 1; } const zt = cartera(retrasa(R.ops), M, i0, i1, P, R.sl, 2, { esc }); return { n: z.n, ret: z.ret, pf: z.pf, t: z.t, dd: Math.max(Math.abs(+z.dd || 0), Math.abs(+dh || 0)), c2ret: c2.ret, tardeRet: zt.ret }; };
     Object.defineProperty(out, "__examen", { value: { T, candidatos, reconstruye, medir }, enumerable: false }); }
   return out;

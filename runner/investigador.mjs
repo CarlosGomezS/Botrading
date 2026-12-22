@@ -13,12 +13,12 @@
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { datos, cartera, caidaHoraria, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
+import { datos, cartera, caidaHoraria, tDias, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
 import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
+import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 // #593 · 📈 el usuario quiere métodos para cuando el mercado SUBA: la mitad de la evolución parte de los mejores largos y la IA propone la mitad largas
@@ -417,7 +417,7 @@ TUS LECCIONES: ${JSON.stringify(mem.lecciones.slice(0, 15))}${vuelta ? `
 ⚡ RESULTADOS DE TU PRIMERA TANDA DE HOY (recién probadas; «pulida» = la mejor variante que encontró el motor alrededor de tu idea): ${JSON.stringify(vuelta)}
 Ahora: corrige lo que falló (usa los diagnósticos), mejora lo que funcionó y prueba alguna idea nueva.` : ""}
 ${sinWeb ? "NO LEES INTERNET: aprendes SOLO de los datos de Hyperliquid (precios, volumen, financiación, interés abierto, estructura transversal) y de lo que te pasa el usuario." : `LO QUE HAS LEÍDO (estudios y blogs recientes): ${JSON.stringify(fuentes.slice(0, 10).map((x) => ({ t: x.titulo, r: (x.resumen || "").slice(0, 220) })))}`}
-Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (10 hipótesis distintas: al menos 5 LARGAS o neutrales, incluyendo al menos 3 de TRAILING con "tr" y al menos 2 de ROTACIÓN con "rot" —prueba "neutral" y "vs_btc" con "buf" y "vol"—, más rápidas/swing y al menos 2 pensadas para mercado bajista/lateral), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas, modos (rápido, trailing, rotación) y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
+${soloTrailing() ? "🐢 REGLA DEL USUARIO, POR ENCIMA DE TODO LO DEMÁS: SOLO SE ADMITEN RECETAS DE TRAILING (tipo 2, con \"tr\"), largas y cortas. Ignora los tipos 1 y 3 y cualquier petición de rápidas o rotaciones: las 10 hipótesis llevan \"tr\", la mitad largas (dir 1) y la mitad cortas (dir -1).\n" : ""}Responde SOLO este JSON: {"hipotesis":[{"idea":"qué ventaja crees que hay y por qué (1-2 frases)","receta":{...}}] (10 hipótesis distintas: al menos 5 LARGAS o neutrales, incluyendo al menos 3 de TRAILING con "tr" y al menos 2 de ROTACIÓN con "rot" —prueba "neutral" y "vs_btc" con "buf" y "vol"—, más rápidas/swing y al menos 2 pensadas para mercado bajista/lateral), "lecciones":["3 a 5 lecciones nuevas, cortas, de lo que ves en tus resultados"], "mercado":"1 frase sobre qué está pasando en Hyperliquid y qué tipo de estrategia podría funcionar ahora"${vuelta ? `, "saber":"REESCRIBE tu libro de conocimiento completo (máx. 3500 caracteres): todo lo que sabes que funciona y lo que no, con cifras, qué piezas, modos (rápido, trailing, rotación) y duraciones dan mejor resultado, qué ideas quedan por probar. No pierdas nada importante de la versión anterior."` : ""}}`;
 }
 
 // ---------- examen final (solo para las 5 mejores de validación de cada ronda; una vez por fórmula) ----------
@@ -468,16 +468,21 @@ export function examen(rx, ctx, R0, w, rnd) {
   const rs = Array.isArray(rx) ? rx : [rx], r = rs[0], { M, U, n } = ctx, { I0, CUT } = w, Vs = rs.map((x) => F.calcula(x.f, ctx)), V = Vs[0], o = opsDe(rs, Vs, ctx, I0, w.V0);
   // #643/#658 · 🎓 antes del examen, SIN las criptos secretas (vis); el examen oculto: los 90 días de todas + las secretas. Tamaño (esc) del entrenamiento y plazas según receta.
   const pl = Math.max(P, ...rs.map(F.plazasDe));
-  const { vis, sec } = separa(o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, muyLento = rs.every((x) => x.tr > 0 || (x.rot && x.rot.cada >= 168) || (F.HS[x.h] || 0) >= 336), D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: pl, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
+  // #712 · 🔁 (auditoría externa, punto 2) una ROTACIÓN elige comparando criptos entre sí: se rota aparte entre las visibles y entre las secretas. Antes se rotaba con
+  //   todas y luego se repartían las operaciones: la elección ya había visto las secretas y en «vs_btc» el largo de BTC se quedaba solo en un lado.
+  //   Si hay tan pocas secretas que no se puede rotar entre ellas, se examinan con las operaciones repartidas (nunca un examen vacío).
+  const rota = (vv) => vv.some((x) => x.rot), solo = (vv, fn) => { const ix = U.map((c, u) => (fn(c) ? u : -1)).filter((u) => u >= 0); return ix.length ? opsDe(vv, Vs.map((V1) => ix.map((u) => V1[u])), { ...ctx, U: ix.map((u) => U[u]) }, I0, w.V0) : []; };
+  const partes = (vv, ops) => { const sp = separa(ops); if (!rota(vv)) return sp; const conBtc = vv.some((x) => x.rot && x.rot.modo === "vs_btc"), vis = solo(vv, (c) => !secreta(c)), sec = solo(vv, (c) => secreta(c) || (conBtc && c === "BTC")); return { vis: vis.length ? vis : sp.vis, sec: sec.length ? sec : sp.sec }; };
+  const { vis, sec } = partes(rs, o), lento = Math.max(...rs.map((x) => (x.tr > 0 ? 168 : x.rot ? x.rot.cada : F.HS[x.h] || 0))) >= 48, muyLento = rs.every((x) => x.tr > 0 || (x.rot && x.rot.cada >= 168) || (F.HS[x.h] || 0) >= 336), D = duro(vis.map((x) => x.slice()), M, I0, CUT, { plazas: pl, sl: 0, lento, f: { cartera, caidaHoraria } }), esc = D.esc, LI = (w && w.lis) || { is: INV_IS_T, oos: INV_OOS_T };
   const cp = (a, b, cm = 1, ops = o, det = false) => cartera(ops.map((x) => x.slice()), M, a, b, pl, 0, cm, { esc, detalle: det });
   const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1, 1, o, muyLento), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec, muyLento), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
   // #653 · igual que caza-lab (#648): en métodos muy lentos/trailing/rotación, el contraste de n y t del examen junta las dos mitades ocultas (90 d + secretas)
-  if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; oc.t = sdJ > 0 ? +((mJ / sdJ) * Math.sqrt(kJ)).toFixed(3) : 0; }
+  if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; { const dJ = [...(oc.dias || []), ...(zs.dias || [])]; oc.t = sdJ > 0 ? +Math.min((mJ / sdJ) * Math.sqrt(kJ), tDias(dJ, dJ.length)).toFixed(3) : 0; } }   /* #713 · por operación y por DÍA: la más baja */
   const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4], ...(x.length > 5 ? [x[5]] : [])]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, pl, 0, 1, { esc }).ret); }
   const pct = az.filter((x) => x < oc.ret).length / az.length;
   // vecinos: TODOS los miembros con el cuantil, duración, trailing o rotación de al lado tienen que seguir ganando en el examen
   const vList = rs.length === 1 ? vecinosDe(rs[0]).map((v) => [v]) : [0, 1, 2, 3].map((k) => rs.map((x) => vecinosDe(x)[k] || null)).filter((vv) => vv.every(Boolean));
-  const vs = vList.map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0), plV = Math.max(P, ...vv.map(F.plazasDe)); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, plV, 0, 1, { esc }).ret > 0, is: cartera(separa(ov).vis.map((x) => x.slice()), M, I0, CUT, plV, 0, 2, { esc }).ret }; });
+  const vs = vList.map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0), plV = Math.max(P, ...vv.map(F.plazasDe)); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, plV, 0, 1, { esc }).ret > 0, is: cartera(partes(vv, ov).vis.map((x) => x.slice()), M, I0, CUT, plV, 0, 2, { esc }).ret }; });
   const vecinos = vs.length ? vs.filter((x) => x.ex).length / vs.length : 0, vecIs = vecinosDuro(vs.map((x) => x.is));   /* #643 · y ≥ 70 % ganan antes del examen con costes ×2 */
   // #619 · 🎓 el MISMO listón que el laboratorio clásico (auditoría externa, crítico 11): fiabilidad antes del examen t ≥ 4 y en el examen t ≥ 3,
   //   caída máxima antes del examen (hora a hora) menor del 30 %, y en el examen también tiene que ganar entrando UNA HORA TARDE con el doble de costes.
@@ -531,6 +536,8 @@ const defDatos = () => datos(() => {});
 export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
   limpiaMemoriaIA(mem, log);   /* #571 · 2A */
+  // #713 · 🐢 solo trailing: fuera de la memoria los inventos que cierran por reloj o por rotación (las lecciones y su libro se quedan)
+  if (soloTrailing()) { const tr1 = (x) => x && (Array.isArray(x.rs) ? x.rs.length > 0 && x.rs.every((r) => r && r.tr > 0) : !!(x.r && x.r.tr > 0)); let q = 0; for (const k of ["aprobadas", "casi", "salon", "familias"]) if (Array.isArray(mem[k])) { const L = mem[k].filter(tr1); q += mem[k].length - L.length; mem[k] = L; } if (q) log(`🐢 Solo trailing: quito ${q} inventos de otro tipo`); }
   const AP0 = (Array.isArray(mem.aprobadas) ? mem.aprobadas : []).filter((x) => x && x.k).map((x) => ({ k: x.k, nom: x.nom || (x.r ? F.describe(x.r) : "invento"), r: x.r, eq: x.eq }));   /* #678 · el podio al empezar, para avisar de las salidas */
   const CUT = n - 1 - 90 * 24, V0 = CUT - 90 * 24, I0 = 260, w = { CUT, V0, I0 };
   if (V0 - I0 < 2000) throw new Error("pocos datos para investigar");
@@ -564,7 +571,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const nichos = new Map();   // #652 · 🧬 MAP-Elites por (carril: rapido|largo|trailing|rotacion × dir: L|S|N)
   const nichoDe = (r) => `${F.carrilDe(r)}:${r.rot ? (r.rot.modo === "neutral" ? "N" : r.rot.modo === "vs_btc" ? "B" : r.rot.modo === "corto" ? "S" : "L") : r.dir > 0 ? "L" : "S"}`;
   let conNiveles = 0;   // #619 · 📏
-  const evalua = (r, origen, idea) => { const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
+  const evalua = (r, origen, idea) => { if (soloTrailing() && !(r && r.tr > 0)) { r = F.aTrailing(r, rnd); if (!r) return null; } const k = F.clave(r); if (probadas.has(k)) return null; probadas.add(k);
     if (!F.sinNiveles(r.f)) { conNiveles++; return null; }   /* #619 · 📏 las fórmulas que comparan NIVELES de precio (dólares, moneda frente a Bitcoin) ya no se prueban */
     let z; try { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); z = notaInteligente(r, V, th, ctx, R, I0, V0); } catch (e) { return null; }
     const carril = F.carrilDe(r), pz = F.piezas(r.f), ok = pasaNota(z, carril);
@@ -645,7 +652,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   mem.lecciones = mem.lecciones.slice(0, 30);
   log(`🤖 IA investigadora: ${modelos.length ? modelos.join(", ") : "ninguna disponible"} · ${semillas.length} hipótesis válidas`);
   // siembra equilibrada en los 4 carriles: rápido, largo, trailing y rotación
-  const carriles = ["rapido", "largo", "trailing", "rotacion"];
+  const carriles = soloTrailing() ? ["trailing"] : ["rapido", "largo", "trailing", "rotacion"];
   for (let k = 0; k < 160; k++) evalua(F.inventa(rnd, Pgen, carriles[k % carriles.length]), "inventada");
   // 🧬 evolución MAP-Elites por nichos hasta agotar el tiempo
   const fin = t0 + minutos * 60e3; let gen = 0;
@@ -679,15 +686,18 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   const aValidar = distintas(pobl, (it) => { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0); return (it.r.tr || it.r.rot ? F.operaciones(it.r, V, th, U, I0, V0, ctx) : F.operaciones(it.r, V, th, U, I0, V0)).map((x) => x[0] + "|" + x[1]); }, 60);   /* #610 · 🌈 */
   for (const it of poolVal) { if (aValidar.length >= 75) break; if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it); }
   log(`🌈 A validación: ${aValidar.length} ideas distintas (de ${pobl.length} que ganaban en entrenamiento · ${nichos.size} nichos activos)`); for (const it of apGan) if (!aValidar.some((y) => y.k === it.k)) aValidar.push(it);
+  // #713 · 🌈 «la misma idea» = misma cripto en los mismos 3 días. Antes se comparaba la hora EXACTA y las variantes que entraban unas horas antes o después pasaban como distintas
+  const ovDe = (o) => o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => Math.floor(x[0] / 72) + "|" + x[1]);
   for (const it of aValidar) { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), pl = F.plazasDe(it.r), va = cartera(o.map((x) => x.slice()), M, V0, CUT, pl);
-    it.ov = o.filter((x) => x[0] >= V0 && x[0] < CUT).map((x) => x[0] + x[1]); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
+    it.ov = ovDe(o); it.va = { ret: +(va.ret * 100).toFixed(1), pf: +(+va.pf).toFixed(2), n: va.n, od: +(+va.opsDia).toFixed(2), t: +(+va.t).toFixed(2) }; if (va.ret > 0 && va.pf >= 1.2 && va.n >= 15) val.push(it); }
   val.sort((a, b) => b.va.t - a.va.t);
   // #643/#653 · 🎓 listón que sube con los intentos con tope cuantitativo realista (IS: 2,5..3,2 · OOS: 1,5..2,0) y cupo de 3 por semana
   w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   if (SIN_FIABILIDAD) { w.lis.is = 0; w.lis.oos = INV_OOS_FIJO; }   /* #677 · sin listón de fiabilidad */
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
-  const usadas = [];
+  // #713 · 🌈 tampoco variantes de una idea que YA está aprobada: si acertó por suerte, acertarían todas y llenarían el podio de lo mismo
+  const usadas = []; for (const a of mem.aprobadas) for (const r0 of (a.rs || [a.r])) { try { const r = F.valida(r0); if (!r) continue; const V = F.calcula(r.f, ctx); usadas.push(new Set(ovDe(F.operaciones(r, V, F.umbralesR(V, r, I0, V0), U, I0, n - 1, ctx)))); } catch (e) {} }
   for (const it of val) { if (Date.now() > fin + 20 * 60e3) break; if (desc.has(it.k) || apr.has(it.k)) continue;   /* #676 · sin tope de 5 por ronda (decisión del usuario): examina TODOS los válidos; solo para si se acaba el tiempo del trabajo */
     const S = new Set(it.ov || []); if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > 0.5 * Math.min(S.size, U2.size); })) continue;
     if (!apGan.some((y) => y.k === it.k) && !cupo(mem, it.k, SEM)) { esperan++; continue; } usadas.push(S);   /* #643 · 🎟️ cupo (tus ideas del chat no esperan) */

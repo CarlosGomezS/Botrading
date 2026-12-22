@@ -322,6 +322,8 @@ export async function conRepo(fn, intentos = 10) {
   throw new Error("no he podido guardar en la rama de aportes"); }
 const PASS = () => [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")].filter(Boolean);
 async function abre(o) { for (const pw of PASS()) { try { return JSON.parse(await decrypt(o, pw)); } catch (e) {} } throw new Error("no puedo descifrar el mensaje con la clave de la app (REAL_VIEW_PASS)"); }
+// #712 · 🧯 (auditoría externa, punto 8) si el archivo EXISTE pero no se puede leer, no se pisa: se aparta con otro nombre y se empieza uno nuevo
+export const apartaRoto = (f) => { try { if (!existsSync(f) || leeJ(f)) return false; writeFileSync(f + ".roto-" + new Date().toISOString().replace(/\D/g, "").slice(0, 14), readFileSync(f)); return true; } catch (e) { throw new Error("un archivo guardado está dañado y no lo puedo apartar: no lo toco"); } };
 const leeJ = (f) => { try { return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null; } catch (e) { return null; } };
 
 // junta lo que se guarda en abierto para el investigador (SIN el mensaje, sin capturas: solo ideas y conocimiento)
@@ -336,13 +338,13 @@ export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "objec
 export const REINT_MAX = 6;
 export const AUDIT = "memoria-auditoria.json";
 async function guardaRespuesta(id, m, res, extra, memTxt) { const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 60000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
-  await conRepo(async (dir) => { const f = path.join(dir, HILO), o = leeJ(f); let H = [];
+  await conRepo(async (dir) => { const f = path.join(dir, HILO); apartaRoto(f); const o = leeJ(f); let H = [];
     if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H.sort((a, b) => Date.parse(a.t) - Date.parse(b.t)); H = H.slice(-200);
     for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";
     writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));
     { const ant = await desprivatiza(leeJ(path.join(dir, LAB)), PASS()); if (!ant.ok) throw new Error("no puedo abrir las ideas cifradas guardadas (contraseña)"); writeFileSync(path.join(dir, LAB), JSON.stringify(await privatiza(mezclaLab(ant.obj, id, res), PASS()[0], { campos: PRIV_APORTES, todo: true }))); }   // #596 · MEDIO-01
     // #568 · 🧾 auditoría (CIFRADA): qué historial recibió el chat en este mensaje, con qué coincidió cada idea y qué se decidió
-    if (res && res.memoria) { const fa = path.join(dir, AUDIT), oa = leeJ(fa); let A = []; if (oa && oa.enc) { try { A = (await abre(oa)).log || []; } catch (e) { A = []; } }
+    if (res && res.memoria) { const fa = path.join(dir, AUDIT); apartaRoto(fa); const oa = leeJ(fa); let A = []; if (oa && oa.enc) { try { A = (await abre(oa)).log || []; } catch (e) { A = []; } }
       A.push({ id, ...res.memoria, memoria_dada: String(memTxt || "").slice(0, 60000) }); A = A.slice(-300); writeFileSync(fa, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ log: A }), PASS()[0])) })); }
     if (extra) extra(dir); return true; }); }
 // #549 · antes se llamaban «familias_que_funcionan» y la IA las daba por probadas

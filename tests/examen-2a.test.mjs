@@ -141,8 +141,8 @@ test("#571 · 2A · AUDITORÍA 6 · registro de aprobaciones corrupto o dudoso �
 });
 
 // ---------- el bot real ----------
-const met = { k: "m1", n: "método m1", g: { a: 0, b: null, f: "sin filtro", h: 24, sl: 0.08 }, o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } };
-const ronda = async (o) => { const W = mundo({ lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1 }], ...o }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); return W; };
+const met = { k: "m1", n: "método m1", g: { a: 0, b: null, f: "sin filtro", h: 0, sl: 0.08, tr: 3 }, o: { n: 40, t: 3.2, pf: 1.5, ret: 0.12, dd: 0.12 }, c2: { ret: 0.05 }, is: { dd: 0.12 } };
+const ronda = async (o) => { const W = mundo({ lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1, atr: 0.03 }], ...o }); conecta(W); HL.deps.metodo = null; await silencio(() => HL.ronda()); return W; };
 
 test("#572 · BOT · primero la aprobación demostrada; si no hay, el podio como antes; un error en las aprobaciones nunca cuenta como aprobado", async () => {
   const conPodio = { lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] } }, sinPodio = { lab: { aprobadas: [], criptos: ["BTC", "ETH", "SOL"] } };
@@ -247,7 +247,7 @@ test("#574 · 2C · umbrales contra la suerte calibrados con controles (#653): t
 });
 
 test("#578 · auditoría #577 · el bot: clave no confirmada → no abre; ronda que va tarde → no abre; stop de propiedad no demostrada → no se cancela; tamaño que no cuadra → no recarga", async () => {
-  const base = { lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1 }] };
+  const base = { lab: { aprobadas: [{ ...met, cuar: { ok: true } }], criptos: ["BTC", "ETH", "SOL"] }, quiere: [{ c: "BTC", dir: 1, atr: 0.03 }] };
   // clave
   { const W = mundo(base); conecta(W); HL.deps.metodo = null; const f0 = W.fetch; W.fetch = async (u, o) => { if (o && o.body && JSON.parse(o.body).type === "extraAgents") return { ok: true, status: 200, json: async () => [] }; return f0(u, o); }; HL.deps.fetch = W.fetch; globalThis.fetch = W.fetch;
     await silencio(() => HL.ronda()); assert.equal(aperturas(W).length, 0, "clave no autorizada: no abre"); }

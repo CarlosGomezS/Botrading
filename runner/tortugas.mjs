@@ -102,7 +102,7 @@ export function simula(series, fee, spread = 0.002, P = null, desde = 0, hasta =
       const stopD = Math.min(P.kN * s.N, s.c * P.stopMax); let eur = tamano(V, stopD / s.c, P); eur = Math.min(eur, cash); if (eur < 0.05 * V) continue;
       const px = s.c * (1 + spd(m) / 2); cash -= eur; pos[m] = { q: (eur * (1 - fee)) / px, px, coste: eur, stop: s.c - stopD, t0: t, ult: s.c }; n++; } }
     const V2 = valor(t); pico = Math.max(pico, V2); dd = Math.max(dd, 1 - V2 / pico); curva.push([t, V2]); Vant = V2; }
-  const fin = curva.length ? curva[curva.length - 1][1] : 1, q = [0, 1, 2, 3].map((j) => { const a = Math.floor((curva.length * j) / 4), b = Math.floor((curva.length * (j + 1)) / 4) - 1; return curva.length ? Math.round((curva[b][1] / (j ? curva[a - 1][1] : 1) - 1) * 10000) / 100 : 0; });
+  const fin = curva.length ? curva[curva.length - 1][1] : 1, q = [0, 1, 2, 3].map((j) => { const a = Math.floor((curva.length * j) / 4), b = Math.floor((curva.length * (j + 1)) / 4) - 1; return curva.length && b >= 0 ? Math.round((curva[b][1] / (j && a > 0 ? curva[a - 1][1] : 1) - 1) * 10000) / 100 : 0; });
   return { ret: Math.round((fin - 1) * 10000) / 100, dd: Math.round(dd * 10000) / 100, n, aciertos: n ? Math.round((gan / n) * 100) : 0, pf: pb > 0 ? Math.round((gb / pb) * 100) / 100 : gb > 0 ? 99 : 0, semestres: q, curva, frenos };
 }
 // v322 · 🤝 COMITÉ DE MÉTODOS: varias reglas aprobadas votan cada día. Cada cripto que alguna quiere se compra UNA vez, con más dinero
@@ -128,7 +128,7 @@ export function simulaComite(series, fee, spread = 0.002, Ps = [], desde = 0, ha
     for (const c of cand) { if (Object.keys(pos).length >= maxPos) break; let eur = Math.min(V * Math.min(tope, base + extra * (c.reglas.length - 1)), cash); if (eur < 0.05 * V) continue;
       const px = c.s.c * (1 + spread / 2); cash -= eur; pos[c.m] = { q: (eur * (1 - fee)) / px, px, coste: eur, stop: c.s.c - c.stopD, t0: t, ult: c.s.c, reglas: c.reglas }; n++; votos += c.reglas.length; }
     const V2 = valor(t); pico = Math.max(pico, V2); dd = Math.max(dd, 1 - V2 / pico); curva.push([t, V2]); }
-  const fin = curva.length ? curva[curva.length - 1][1] : 1, q = [0, 1, 2, 3].map((j) => { const a = Math.floor((curva.length * j) / 4), b = Math.floor((curva.length * (j + 1)) / 4) - 1; return curva.length ? Math.round((curva[b][1] / (j ? curva[a - 1][1] : 1) - 1) * 10000) / 100 : 0; });
+  const fin = curva.length ? curva[curva.length - 1][1] : 1, q = [0, 1, 2, 3].map((j) => { const a = Math.floor((curva.length * j) / 4), b = Math.floor((curva.length * (j + 1)) / 4) - 1; return curva.length && b >= 0 ? Math.round((curva[b][1] / (j && a > 0 ? curva[a - 1][1] : 1) - 1) * 10000) / 100 : 0; });
   return { ret: Math.round((fin - 1) * 10000) / 100, dd: Math.round(dd * 10000) / 100, n, aciertos: n ? Math.round((gan / n) * 100) : 0, pf: pb > 0 ? Math.round((gb / pb) * 100) / 100 : gb > 0 ? 99 : 0, semestres: q, votosMedios: n ? Math.round((votos / n) * 10) / 10 : 0 }; }
 
 // v305 · tamaño completo, elegido por ti: se acepta una caída de hasta el 50 % por el camino (las Tortugas ganan con pocas operaciones grandes)

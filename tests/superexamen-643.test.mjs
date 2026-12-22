@@ -76,7 +76,7 @@ test("filtro 5: cuarentena según el ritmo (rápidos 30 días y 25 operaciones; 
 test("dinero real: con «podio» o «trailing» usa el tamaño con el que aprobó (entre 50 y 100 %); sin dato, el de siempre", async () => {
   const HR = await import("../runner/hl-real.mjs");
   assert.equal(HR.escReal({ esc: 0.75 }), 0.75); assert.equal(HR.escReal({ ex: { esc: 0.5 } }), 0.5); assert.equal(HR.escReal({}), 1); assert.equal(HR.escReal({ esc: 0.1 }), 0.5); assert.equal(HR.escReal(null), 1);
-  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /Math\.min\(\(uso \/ plazas\) \* escReal\(M0\.x\), eq\)/);
+  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /Math\.min\(\(uso \/ plazas\) \* escQ\(q\), eq\)/);
 });
 
 test("el laboratorio y el investigador usan el súper-examen (y el podio va por Calmar)", () => {

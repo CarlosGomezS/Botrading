@@ -12,8 +12,8 @@ const A = { k: "clasico", n: "clásico", g: { a: 0, b: null, f: "sin filtro", h:
 const elige = async (motor) => { const W = mundo({ lab: { aprobadas: [B, A], criptos: ["BTC", "ETH"] }, quiere: [] }); W.ctl.motor = motor; conecta(W); HL.deps.metodo = null; let k = "ninguno"; const S0 = HL.deps.senales;
   HL.deps.senales = async (M0) => ((k = M0 && M0.x ? M0.x.k : "ninguno"), { quiere: [] }); try { await silencio(() => HL.ronda()); } finally { HL.deps.senales = S0; } return k; };
 
-test("#636 · el bot sigue al n.º 1 del podio elegido: clásico, con trailing o la tendencia", async () => {
-  assert.equal(await elige("podio"), "clasico", "el clásico no coge los de trailing");
+test("#636 · el bot sigue al n.º 1 del podio con trailing o a la tendencia; el clásico ya no existe (#713)", async () => {
+  assert.equal(await elige("podio"), "trail", "#713 · quien tuviera puesto el clásico sigue al de trailing");
   assert.equal(await elige("trailing"), "trail", "el de trailing solo coge los de trailing");
   assert.equal(await elige("tendencia"), HL.TEND.k);
   assert.equal(HL.validaCtl({ motor: "trailing" }).motor, "trailing"); assert.equal(HL.esTrM(B.g), true); assert.equal(HL.esTrM(A.g), false); assert.equal(HL.esTrM({ eq: [A.g, B.g] }), true);
@@ -27,7 +27,7 @@ test("#636 · sin ningún aprobado con trailing, el modo trailing no abre nada (
 test("#636 · laboratorio: cualquier familia puede llevar trailing, dos podios y orden por rentabilidad", () => {
   assert.equal(LAB.esTr({ tr: 2 }), true); assert.equal(LAB.esTr({ h: 24 }), false);
   const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
-  assert.match(s, /if \(rndL\(\) < 0\.3\) g\.tr = TRS\[/); assert.match(s, /else if \(g && TRS\.includes\(g\.tr\)\) \{ g\.h = 0; g\.sl = 0; \}/);
+  assert.match(s, /if \(rndL\(\) < \(soloTrailing\(\) \? 1 : 0\.3\)\) g\.tr = TRS\[/); assert.match(s, /else if \(g && TRS\.includes\(g\.tr\)\) \{ g\.h = 0; g\.sl = 0; \}/);
   assert.match(s, /podioTr: podioDiverso\(mem\.aprobadas\.filter\(\(x\) => esTr\(x\.g\)\), 3\)/); assert.match(s, /sort\(\(a, b\) => Math\.round\(\(\+b\.calmar \|\| 0\) \* 1000\)/);   /* #643 · ahora por Calmar (súper-examen) */
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(h, /🐢 Podio con trailing/); assert.match(h, /mb\("trailing","🐢 Podio trailing"/);
 });
