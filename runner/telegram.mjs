@@ -98,6 +98,8 @@ export async function tgCandado(F = fetch, ahora = new Date()) { if (!GH || !REP
   const H = { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, k = ahora.toISOString().replace(/\D/g, "").slice(0, 10) + String(Math.floor(ahora.getUTCMinutes() / 3)).padStart(2, "0");
   try { let sha = env("GITHUB_SHA"); if (!/^[0-9a-f]{40}$/.test(sha)) { const r0 = await F(`https://api.github.com/repos/${REPO}/git/ref/heads/main`, { headers: H, signal: AbortSignal.timeout(15000) }); sha = r0.ok ? (await r0.json()).object.sha : ""; }
     if (!sha) return { ok: true, sin: 1 };
+    // #712 · los candados van por bloques de 3 min: si el del bloque ANTERIOR sigue puesto, hay otro leyendo ahora mismo (pasaba justo en el cambio de bloque)
+    { const p = new Date(ahora.getTime() - 3 * 60e3), kp = p.toISOString().replace(/\D/g, "").slice(0, 10) + String(Math.floor(p.getUTCMinutes() / 3)).padStart(2, "0"); const rp = await F(`https://api.github.com/repos/${REPO}/git/ref/tags/tg-lock-${kp}`, { headers: H, signal: AbortSignal.timeout(15000) }).catch(() => null); if (rp && rp.status === 200) return { ok: false, ocupado: 1 }; }
     const r = await F(`https://api.github.com/repos/${REPO}/git/refs`, { method: "POST", headers: H, body: JSON.stringify({ ref: `refs/tags/tg-lock-${k}`, sha }), signal: AbortSignal.timeout(15000) });
     if (r.status === 422) return { ok: false, ocupado: 1 };
     const suelta = async () => { try { await F(`https://api.github.com/repos/${REPO}/git/refs/tags/tg-lock-${k}`, { method: "DELETE", headers: H, signal: AbortSignal.timeout(15000) }); } catch (e) {} };
