@@ -315,7 +315,7 @@ export async function lab(log = console.log) {
   //   salvo la prueba de la t (2.ª auditoría, punto 3). Antes le bastaba con ganar algo, aunque fuera con 3 operaciones y una caída enorme.
   const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N && (+r.o.t || 0) >= LIS.oos);   /* #568 · y una t mínima en el examen */
   const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, tr: v.tr, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1), isC2: r.isC2 }; }); return { ok: res.some((x) => x.ok) && vecinosDuro(res.map((x) => x.isC2)), res }; };   /* #643 · y ≥ 70 % de vecinos ganan antes del examen con costes ×2 */
-  if (deps.informe) return deps.informe({ D, M, U, T, n, corte: CORTE_OCULTO, M0, fixG, evalua, vecinosOk, ganaAlAzar, nombre, LIS, AZAR_MIN, cartera });   /* #731 · 📋 solo informe: sale aquí, sin buscar, guardar ni publicar nada */
+  if (deps.informe) return deps.informe({ X, FILTROS, separa, D, M, U, T, n, corte: CORTE_OCULTO, M0, fixG, evalua, vecinosOk, ganaAlAzar, nombre, LIS, AZAR_MIN, cartera });   /* #731 · 📋 solo informe: sale aquí, sin buscar, guardar ni publicar nada */
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
