@@ -166,6 +166,21 @@ export const TRS = [2, 3, 4];
 export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d, T, i0), p0 = d.C[i0]; if (!(atr0 > 0) || !(p0 > 0)) return Math.min(fin, i0 + 168);
   const dist = k * atr0 * p0; let ext = p0; for (let j = i0 + 1; j <= fin; j++) { const px = d.C[j]; if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px);
     if (dir > 0 ? px < ext - dist : px > ext + dist) return j; if (sig && sig[j] === -dir) return j; } return fin; }
+// ============================================================================================
+// #731 · ⚖️ PARIDAD laboratorio ↔ bot real. Apagado por defecto (todo sigue EXACTAMENTE igual) hasta que el usuario apruebe el informe.
+//   stop: el trailing está puesto como stop en Hyperliquid (hl-real.mjs: stopObjetivo) y salta si la vela lo TOCA; y si salta la emergencia del 25 %, la plaza queda libre
+//   atr:  sin 14 días de historia no hay ATR y el bot no abre (el laboratorio abría y cerraba a las 168 h)
+//   sem:  🚦 el semáforo del bot: ni un corto nuevo si Bitcoin sube > 10 % en 30 días o > 8 % en 7 días (hl-real.mjs: semaforo / sinCortos)
+// ============================================================================================
+export const PARIDAD = { stop: process.env.PARIDAD === "1", atr: process.env.PARIDAD === "1", sem: process.env.PARIDAD === "1" }; const EMERG = 0.25, MEJORA = 0.015, SL = 0.003, TOPE = 0.10;
+export function corteProhibido(btc, i) { const C = btc && btc.C; if (!C || i < 722 || !(C[i] > 0) || !(C[i - 720] > 0) || !(C[i - 168] > 0)) return true; return C[i] / C[i - 720] - 1 > 0.10 || C[i] / C[i - 168] - 1 > 0.08; }
+// salida como la del bot: { fin, px, st: 1 si salió por stop } · null = el bot no la abriría. En la misma vela, siempre lo peor: primero el stop
+export function salidaReal(d, T, i0, dir, k, sig, tope) { const p0 = d.C[i0], a = atrDiario(d, T, i0); if (!(p0 > 0)) return null; if (!(a > 0)) { if (PARIDAD.atr) return null; const f = Math.min(tope, i0 + 168); return { fin: f, px: d.C[f] > 0 ? d.C[f] : p0, st: 0 }; }
+  const D = k * a * p0, em = p0 * (1 - dir * EMERG); let ext = p0, sp = em; const mueve = () => { const L = ext - dir * D; if (dir > 0 ? L > sp * (1 + MEJORA) : L < sp * (1 - MEJORA)) sp = L; }; mueve();
+  for (let j = i0 + 1; j <= tope; j++) { const px = d.C[j], peor = (dir > 0 ? d.Lo && d.Lo[j] : d.Hi && d.Hi[j]) || px;
+    if (peor > 0 && (dir > 0 ? peor <= sp : peor >= sp)) { const ab = d.O && d.O[j] > 0 ? d.O[j] : d.C[j - 1] > 0 ? d.C[j - 1] : sp, base = dir > 0 ? Math.min(sp, ab) : Math.max(sp, ab), sl = Math.max(SL, 0.25 * Math.abs(peor - base) / base); let x = base * (1 - dir * sl); x = dir > 0 ? Math.min(base * (1 - SL), Math.max(x, peor)) : Math.max(base * (1 + SL), Math.min(x, peor)); if (dir > 0 ? ab < sp * (1 - TOPE) : ab > sp * (1 + TOPE)) { const c = (px > 0 ? px : ab) * (1 - dir * SL); x = dir > 0 ? Math.min(x, c) : Math.max(x, c); } return { fin: j, px: x, st: 1 }; }
+    if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px); if (dir > 0 ? px < ext - D : px > ext + D) return { fin: j, px, st: 0 }; if (sig && sig[j] === -dir) return { fin: j, px, st: 0 }; mueve(); }
+  return { fin: tope, px: d.C[tope] > 0 ? d.C[tope] : p0, st: 0 }; }
 export const FILTROS = {
   "sin filtro": () => true,
   "a favor de BTC (media 200 h)": (dir, i, X) => (dir > 0) === !!X.btcUp[i],

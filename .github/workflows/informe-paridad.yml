@@ -1,0 +1,30 @@
+name: Cripto · 📋 informe de paridad (solo informe)
+# #731 · examen completo de los métodos aprobados, hoy y como opera el bot real. No guarda ni publica nada, no toca dinero ni el laboratorio.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["runner/informe-paridad.mjs"]
+permissions:
+  contents: read
+concurrency:
+  group: informe-paridad
+  cancel-in-progress: false
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Informe
+        env:
+          LAB_DIAS: "1100"
+          LAB_NUEVAS: "0"
+          SOLO_TRAILING: "1"
+          LAB_PARCIALES: "1"
+        run: timeout 5000 node --max-old-space-size=12000 runner/informe-paridad.mjs

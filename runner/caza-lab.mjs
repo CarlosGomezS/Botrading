@@ -8,7 +8,7 @@
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
 import { datos, cartera, caidaHoraria, tDias, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
-import { senales, FILTROS, salidaTr, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
+import { senales, FILTROS, salidaTr, salidaReal, corteProhibido, PARIDAD, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -257,7 +257,7 @@ export async function lab(log = console.log) {
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
   const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
-    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)) : i + g.h;   /* #648 · el trailing, como mucho 30 días */ ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
+    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; if (PARIDAD.sem && a[i] < 0 && corteProhibido(M.BTC, i)) continue; if (g.tr && (PARIDAD.stop || (PARIDAD.atr && !(atrDiario(M[c], T, i) > 0)))) { const z = salidaReal(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)); if (!z) continue; ops.push([i, c, a[i], z.fin, 0, 1, z]); lib = z.fin; continue; }   /* #731 · ⚖️ como el bot real (apagado por defecto) */ const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)) : i + g.h;   /* #648 · el trailing, como mucho 30 días */ ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
     return ops; };
   // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí
@@ -302,8 +302,8 @@ export async function lab(log = console.log) {
   // #714 · 🎲 ¿el momento de entrar vale algo? Las MISMAS operaciones del examen (mismas criptos, lado y trailing) pero entrando a una hora al azar: el método tiene
   //   que ganar al 95 % de 300 repeticiones. Es la prueba que el investigador ya hacía; al laboratorio le faltaba. Así no aprueba uno que solo iba corto en un mercado que caía.
   const ganaAlAzar = (g, r) => { const rz = azarFijo(714 + (+env("CAZA_SEMILLA") || 0)), ops = r.ops0.filter((o) => o[0] >= CORTE_OCULTO).map((o) => [o, CORTE_OCULTO]).concat(separa(r.ops0).sec.filter((o) => o[0] < CORTE_OCULTO).map((o) => [o, 260])), trDe = new Map((Array.isArray(g.eq) ? g.eq : [g]).map((y, j) => [j, y.tr])), tr = trDe.get(0);
-    if (ops.length < 10) return 0; const ret = (c, d, a, b) => (d * (M[c].C[b] / M[c].C[a] - 1)), med = (L) => L.reduce((p, q) => p + q, 0) / L.length, real = med(ops.map(([o]) => ret(o[1], o[2], o[0], o[3]))); let gana = 0; const N = 300;
-    for (let q = 0; q < N; q++) { let s = 0; for (const [o, ini0] of ops) { const c = o[1], ini = Math.max(ini0, 260 + ((M[c] && M[c].i0) || 0)), lim = ini0 === 260 ? CORTE_OCULTO : n - 1, i = ini + Math.floor(rz() * Math.max(1, lim - 2 - ini)); s += ret(c, o[2], i, salidaTr(M[c], T, i, o[2], tr, null, Math.min(n - 1, i + MAX_DUR))); } if (real > s / ops.length) gana++; } return gana / N; };
+    if (ops.length < 10) return 0; const ret = (c, d, a, b) => (d * (M[c].C[b] / M[c].C[a] - 1)), med = (L) => L.reduce((p, q) => p + q, 0) / L.length, real = med(ops.map(([o]) => (o[6] ? o[2] * (o[6].px / M[o[1]].C[o[0]] - 1) : ret(o[1], o[2], o[0], o[3])))); let gana = 0; const N = 300;
+    for (let q = 0; q < N; q++) { let s = 0; for (const [o, ini0] of ops) { const c = o[1], ini = Math.max(ini0, 260 + ((M[c] && M[c].i0) || 0)), lim = ini0 === 260 ? CORTE_OCULTO : n - 1, i = ini + Math.floor(rz() * Math.max(1, lim - 2 - ini)); if (PARIDAD.stop) { const z = salidaReal(M[c], T, i, o[2], tr, null, Math.min(n - 1, i + MAX_DUR)); s += z ? o[2] * (z.px / M[c].C[i] - 1) : 0; } else s += ret(c, o[2], i, salidaTr(M[c], T, i, o[2], tr, null, Math.min(n - 1, i + MAX_DUR))); } if (real > s / ops.length) gana++; } return gana / N; };
   // v458 · 🧭 PRUEBA DE VECINOS (como en los ETF): una variante con la duración vecina y otra con el stop vecino; al menos una tiene que ganar
   //   también en toda la historia, en los 90 días ocultos y con costes dobles. Así no aprueban «islas» que solo funcionan con ese número exacto.
   const vecinos = (g) => { if (Array.isArray(g.eq)) { const vs = g.eq.map(vecinos); return [0, 1].map((j) => equipo(vs.map((v, m) => v[j] || g.eq[m]))); }   /* v1.0 · #496 · 👥 todos los miembros con la duración vecina / con el stop vecino */
@@ -315,6 +315,7 @@ export async function lab(log = console.log) {
   //   salvo la prueba de la t (2.ª auditoría, punto 3). Antes le bastaba con ganar algo, aunque fuera con 3 operaciones y una caída enorme.
   const vecinoOk = (r) => !!(r.okA && r.okB && r.o.ret > 0 && r.o.pf >= 1 && r.c2.ret > 0 && (+r.o.n || 0) >= OOS_N && (+r.o.t || 0) >= LIS.oos);   /* #568 · y una t mínima en el examen */
   const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, tr: v.tr, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1), isC2: r.isC2 }; }); return { ok: res.some((x) => x.ok) && vecinosDuro(res.map((x) => x.isC2)), res }; };   /* #643 · y ≥ 70 % de vecinos ganan antes del examen con costes ×2 */
+  if (deps.informe) return deps.informe({ D, M, U, T, n, corte: CORTE_OCULTO, M0, fixG, evalua, vecinosOk, ganaAlAzar, nombre, LIS, AZAR_MIN, cartera });   /* #731 · 📋 solo informe: sale aquí, sin buscar, guardar ni publicar nada */
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
   const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   const cand = [], enRonda = new Set(), vistas = { has: (k) => !!vista(VB, k) || enRonda.has(k), add: (k) => enRonda.add(k) };   // v1.0 · se marcan en la memoria SOLO las que de verdad se examinan (abajo)
