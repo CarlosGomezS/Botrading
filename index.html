@@ -4950,7 +4950,7 @@ function vReal(){const r=datosReal();if(!r)return bloqueo()||skel(3);
  +caja("Dónde está el dinero",tabla(["Activo","Valor","%","Ganancia"],[...r.pos.map(p=>[esc(p.n)+(p.bot?"":" <span class='if-d'>(tuyo)</span>"),eu(p.val),r.tot>0?(p.val/r.tot*100).toFixed(1).replace(".",",")+" %":"—",p.pnl==null?"—":`<span class="${p.pnl>=0?"if-bien":"if-mal"}">${eu(p.pnl)}</span>`]),["Efectivo",eu(r.cash),r.tot>0?(r.cash/r.tot*100).toFixed(1).replace(".",",")+" %":"—",""]]))
  +caja("Valor por día (30 días)",tabla(["Día","Total","Invertido","Efectivo"],r.dias.map(d=>[fdia(d.d),eu(d.v),eu(d.inv),eu(d.cash)])))
  +caja("Órdenes (30 días)",tabla(["Fecha","","Activo","Importe","Estado"],r.ord.map(o=>[new Date(o.ts).toLocaleDateString("es-ES",{day:"numeric",month:"short"}),o.lado==="Venta"?"🔴":"🟢",esc(o.act),eu(o.eur),`<span class="${o.err?"if-mal":""}">${esc(o.err?"⚠️ "+o.err:o.estado)}</span>`])))}
-function vCripto(){const c=datosCripto();if(!c)returnskel(3);
+function vCripto(){const c=datosCripto();if(!c)return skel(3);
  return bloqueo()+c.map(x=>caja({bitvavo:"🇪🇺 Bitvavo",okx:"🟦 OKX",hyperliquid:"💧 Hyperliquid"}[x.ex]||x.ex,x.err?`<div class="if-v">${esc(x.err==="sinclave"?"🔒 Bloqueado":x.err==="clave"?"⚠️ No se pudo abrir con tu clave":x.err)}</div>`:
   kv([["Valor",eu(x.valor)],x.aportado!=null?["Aportado",eu(x.aportado)]:null,x.cash!=null?["Efectivo",eu(x.cash)]:null,x.trades!=null?["Operaciones",x.trades]:null,x.paused?["⏸️","Parado"]:null])
   +tabla(["Cripto","Valor","Coste"],x.pos.map(p=>[esc(p.m),eu(p.val),p.cost!=null?eu(p.cost):"—"])))).join("")}
