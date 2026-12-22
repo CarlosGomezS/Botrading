@@ -20,7 +20,7 @@ test("#680 · sin esperar a la cuarentena: si nadie la ha pasado, el n.º 1 apro
 });
 test("#680 · modo trailing sin ninguno de trailing → espera sin abrir (#713 · solo trailing)", () => {
   const s = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8");
-  assert.match(s, /if \(!xs && !x && modo === "trailing"\) \{ log\([^)]*\); return null; \}/);
+  assert.match(s, /if \(!xs && !x && modo === "trailing"\) \{ log\([^\n]*\); return null; \}/);
   assert.match(s, /if \(!x\) return null;/);
 });
 test("#681 · sin baile: se queda con el método que seguía mientras siga en el top 3; lo guarda cifrado en el estado", () => {
