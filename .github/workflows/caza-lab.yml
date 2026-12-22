@@ -34,6 +34,7 @@ jobs:
           # #634 · 📜 3 años de historia y también criptos con historia más corta (≥ 240 días), examinadas desde su principio
           LAB_DIAS: "1100"
           SOLO_TRAILING: "1"   # #714 · decisión del usuario (22/12): el laboratorio y el investigador buscan SOLO métodos con trailing
+          PARIDAD: "1"   # #732 · ⚖️ decisión del usuario (22/12): mismas reglas que el bot real (stop que salta con las mechas, semáforo de cortos y 14 días de historia)
           LAB_PARCIALES: "1"
           DIARIO_LOG: /tmp/diario.jsonl
           NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs

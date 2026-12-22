@@ -9,7 +9,7 @@
 // Solo ve ENTRENAMIENTO [I0, V0) y criptos NO secretas. Lo que sale de aquí no está aprobado: pasa la misma validación, examen oculto y cuarentena que todo.
 // ============================================================================================
 import * as F from "./formula.mjs";
-import { salidaTr, atrDiario } from "./caza-hl2.mjs";
+import { salidaTr, atrDiario, salidaReal, PARIDAD } from "./caza-hl2.mjs";
 export const MARGEN = 1.05;   // con 9 espejismos, la suerte supera al mejor 1 de cada 10 veces; el 5 % de margen lo baja más
 const BLOQ = 240, COSTE = 2 * 0.00095, QUITA_FIN = 240;   // bloques de 10 días para la fiabilidad (lo de la misma semana es casi la misma apuesta)
 const BTC30 = ["cambio", ["s", "btc"], 720];
@@ -25,7 +25,7 @@ export function momentos({ M, U, T, I0, V0 }, rnd) { const u = [], ih = [], reg 
 // lo que habría dejado en cada momento un largo y un corto con ese trailing (costes y financiación incluidos)
 export function resultados(O, { M, U, T, V0 }, tr) { const y = [new Float64Array(O.N), new Float64Array(O.N)]; let j0 = -1, PF = null, d = null, nF = 0;
   for (let q = 0; q < O.N; q++) { if (O.u[q] !== j0) { j0 = O.u[q]; d = M[U[j0]]; nF = d.F ? d.F.length : 0; PF = new Float64Array(nF + 1); for (let k = 0; k < nF; k++) PF[k + 1] = PF[k] + (d.F[k] || 0); } const i = O.i[q], fin = Math.min(V0 - 1, i + 720);
-    for (const g of [0, 1]) { const dir = g ? -1 : 1, e = salidaTr(d, T, i, dir, tr, null, fin); y[g][q] = d.C[e] > 0 ? dir * (d.C[e] / d.C[i] - 1) - dir * (PF[Math.min(e + 1, nF)] - PF[Math.min(i + 2, nF)] || 0) - COSTE : 0; } }
+    for (const g of [0, 1]) { const dir = g ? -1 : 1, zR = PARIDAD.stop ? salidaReal(d, T, i, dir, tr, null, fin) : null, e = zR ? zR.fin : salidaTr(d, T, i, dir, tr, null, fin), pS = zR ? zR.px : d.C[e]; y[g][q] = pS > 0 ? dir * (pS / d.C[i] - 1) - dir * (PF[Math.min(e + 1, nF)] - PF[Math.min(i + 2, nF)] || 0) - COSTE : 0; } }
   return y.map((v) => { const z = Float64Array.from(v).sort(), hi = z[Math.floor(O.N * 0.995)] || 1, lo = z[Math.floor(O.N * 0.005)] || -1; return Float32Array.from(v, (x) => Math.max(lo, Math.min(hi, x))); }); }   // un solo cohete no puede inventar una familia
 // #718 · ⚡ las medidas se calculan solo con lo que se puede mirar (criptos no secretas, hasta el final del entrenamiento): 4 de cada 10 cuentas sobraban
 export function ctxCorto({ M, U, T, V0 }, ctx) { const M2 = {}, vis = F.visiblesDe(U).map((j) => U[j]); for (const c of new Set([...vis, "BTC", "ETH"])) if (M[c]) { const d = {}; for (const [k, v] of Object.entries(M[c])) d[k] = ArrayBuffer.isView(v) || Array.isArray(v) ? (v.subarray ? v.subarray(0, V0) : v.slice(0, V0)) : v; M2[c] = d; } return { ...ctx, M: M2, U: vis, n: V0, T: T.slice(0, V0), _pre: new Map() }; }

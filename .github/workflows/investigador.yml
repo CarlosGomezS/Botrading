@@ -36,6 +36,7 @@ jobs:
           LAB_DIAS: "1100"
           LAB_NUEVAS: "0"   # #693 · no baja historiales nuevos (no guarda la copia): usa los que ya ha guardado el laboratorio
           SOLO_TRAILING: "1"   # #714 · decisión del usuario (22/12): el laboratorio y el investigador buscan SOLO métodos con trailing
+          PARIDAD: "1"   # #732 · ⚖️ decisión del usuario (22/12): mismas reglas que el bot real (stop que salta con las mechas, semáforo de cortos y 14 días de historia)
           LAB_PARCIALES: "1"
           INV_MIN: "55"
         run: timeout 5700 node --max-old-space-size=12000 runner/investigador.mjs
