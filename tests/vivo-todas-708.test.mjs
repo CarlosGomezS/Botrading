@@ -44,3 +44,8 @@ test("#708 · la preparación solo trabaja entre los minutos 40 y 55 y nunca man
 test("#708 · si una apertura falla, el motivo queda en el diario cifrado y nunca en el registro público; la exportación dice «podio trailing»", () => {
   const s = fs.readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(s, /for \(const x of hechos\) if \(\/\^\(⚠️\|🚨\)\/u\.test\(x\)\) privado\(x\);/); assert.ok(/^(⚠️|🚨)/u.test("⚠️ No he podido abrir X: motivo"));
   assert.match(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), /k\.motor==="trailing"\?"podio trailing":"tendencia lenta"\),""\)/); });
+
+test("#709 · un candidato que suspende el examen oculto lo dice aunque el laboratorio no haya apuntado el motivo", () => {
+  const Hh = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), f = new Function(Hh.match(/const examenTxt=[^\n]*;/)[0] + "return examenTxt")();
+  assert.match(f({ antes: { listo: true }, o: { ret: -0.0786, t: -2.36 } }), /pierde un 7,9 %/); assert.match(f({ antes: { listo: true }, o: { ret: 0.05, t: 0.8 } }), /fiabilidad 0,80 \(pide 1,5\)/);
+  assert.equal(f({ antes: { listo: false }, o: { ret: -1 } }), "", "si aún no llega al examen, no se dice"); assert.equal(f({ antes: { listo: true } }), ""); });
