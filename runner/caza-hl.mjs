@@ -156,10 +156,10 @@ export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1, esc = 1) { 
       if (!a.cerr && h > a.i) { if (h >= a.i + 2) a.fund += a.dir * (d.F[h] || 0); let r = null;   /* #578 · financiación con su hora real (ver cartera) */
         if (a.x) { if (h >= a.f && a.f === a.f0) { r = a.dir * (a.x.px / a.p0 - 1) - (a.x.st ? STOP_SLIP * (cm - 1) : 0); if (!a.x.st && h + 1 <= i1 - 1) a.fund += a.dir * (d.F[h + 1] || 0); } else if (a.f !== a.f0) { r = salidaStop(d, h, a.p0, a.dir, STOP_EMERG_LAB, cm); if (r == null && h >= a.f) r = a.dir * (d.C[h] / a.p0 - 1); } } else if (a.sl > 0) r = salidaStop(d, h, a.p0, a.dir, a.sl, cm);
         if (r == null && h >= a.f) { r = a.dir * (d.C[h] / a.p0 - 1); if (h + 1 <= i1 - 1) a.fund += a.dir * (d.F[h + 1] || 0); }
-        if (r != null) { r -= a.fund + 2 * COST * cm * COSTE_X; eq = Math.max(0, eq + (r * a.e * esc * a.w) / plazas); a.cerr = 1; } }   /* #619 · la cuenta no baja de 0 */
+        if (r != null) { r -= a.fund + 2 * COST * cm * COSTE_X; eq = Math.max(0, eq + (r * a.e * esc * a.w * a.tm) / plazas); a.cerr = 1; } }   /* #619 · la cuenta no baja de 0 */
       if (h >= a.f) { ocup = Math.max(0, ocup - a.w); ab.splice(j, 1); } }   // como en cartera(): una posición cerrada por stop ocupa su plaza hasta su hora de fin
-    while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; const w = +o[5] > 0 ? +o[5] : 1; if (ocup + w <= plazas + 1e-9 && eq > 0 && !ab.some((a) => a.c === o[1])) { ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: stopReal(o[4] != null ? o[4] : sl), w, x: o[6], f0: o[3] }); ocup += w; } }
-    let v = eq; for (const a of ab) { if (a.cerr) continue; const d = M[a.c]; v += ((a.dir * (d.C[h] / a.p0 - 1) - a.fund - COST * cm * COSTE_X) * a.e * esc * a.w) / plazas; }
+    while (k < ev.length && ev[k][0] <= h) { const o = ev[k++]; if (o[0] !== h) continue; const d = M[o[1]], p0 = d.C[o[0]]; if (!(p0 > 0)) continue; const w = +o[5] > 0 ? +o[5] : 1; if (ocup + w <= plazas + 1e-9 && eq > 0 && !ab.some((a) => a.c === o[1])) { ab.push({ c: o[1], dir: o[2], i: o[0], f: Math.min(o[3], i1 - 1, d.C.length - 1), p0, e: eq, fund: 0, sl: stopReal(o[4] != null ? o[4] : sl), w, x: o[6], f0: o[3], tm: o[6] && o[6].w >= 0 ? o[6].w : 1 }); ocup += w; } }
+    let v = eq; for (const a of ab) { if (a.cerr) continue; const d = M[a.c]; v += ((a.dir * (d.C[h] / a.p0 - 1) - a.fund - COST * cm * COSTE_X) * a.e * esc * a.w * a.tm) / plazas; }
     v = Math.max(0, v); pico = Math.max(pico, v); dd = Math.max(dd, 1 - v / pico); }
   return dd;
 }
@@ -175,7 +175,7 @@ export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1, opt = null) {   
     //   vela o[0] (justo después del pago de T[o[0]+1]), así que el primer pago es el de T[o[0]+2]; al cerrar por tiempo (cierre de la vela fin) se paga
     //   también el de T[fin+1], y si salta el stop durante la vela fin, hasta el de T[fin]. Antes se contaba F[o[0]]…F[fin−1]: cobraba un pago que ya
     //   había pasado (justo el que usa H2 para elegir) y se dejaba el último. Nunca más allá del final del tramo.
-    for (let i = o[0] + 2; i <= ultF; i++) r -= o[2] * d.F[i]; return (r - 2 * COST * cm * COSTE_X) * ES; };
+    for (let i = o[0] + 2; i <= ultF; i++) r -= o[2] * d.F[i]; return (r - 2 * COST * cm * COSTE_X) * ES * (o[6] && o[6].w >= 0 ? o[6].w : 1); };   /* #734 · w: parte del tamaño normal; la plaza se ocupa entera, como en el bot */
   // v2.0 · #563 · 📅 t POR DÍAS (2.ª auditoría, puntos 4 y 5): las operaciones que cierran el mismo día se suman en un solo resultado de cartera.
   //   Antes, 10 criptos que caían juntas contaban como 10 pruebas independientes y la t salía inflada (por eso aprobaban métodos con datos al azar).
   const bl = new Map(), anota = (o, r) => { const b = Math.floor((Math.min(FINR.has(o) ? FINR.get(o) : o[3], i1 - 1) - i0) / 24), e = eq0(o) / Math.max(1e-9, eq), w = pesoDe(o); bl.set(b, (bl.get(b) || 0) + ((r * w) / plazas) * e); if (TR) TR.push([o[0], o[1], o[2], r * w, FINR.has(o) ? FINR.get(o) : Math.min(o[3], i1 - 1)]); };   /* #568/#658 · día real de cierre y peso por el capital y tamaño de la posición */
