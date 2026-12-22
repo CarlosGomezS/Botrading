@@ -20,7 +20,9 @@ test("📅 el diario del investigador: todo por días, lo más nuevo arriba, y l
   const v = { t: iso(ahora), pesos: {}, cuaderno: [{ t: iso(ahora - 10 * 60e3), txt: "ronda de hoy" }, { t: iso(ahora - 3 * D), txt: "ronda vieja" }], hipotesis: [{ t: iso(ahora - D), idea: "hipótesis de ayer", res: "pierde" }],
     lecciones: ["lección con fecha", "lección antigua"], lecT: [{ t: iso(ahora - 2 * 60e3), txt: "lección con fecha" }]   /* #628 · 2 min (con 2 h fallaba de 0 a 2 de la madrugada: era «ayer») */, notasMercado: [{ t: iso(ahora - D - 60e3), txt: "Bitcoin de lado" }], saberHist: [{ t: iso(ahora - 5 * 60e3), txt: "libro nuevo" }] };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const f = new Function("X", "esc", "hace", "cl", "pc", H.slice(i, j) + "; return investigadorHtml;")({ inv: v, diasAb: {} }, esc, () => "", () => "", (x) => String(x));
+  const f = new Function("X", "esc", "hace", "cl", "pc", H.slice(i, j) + "; return investigadorHtml;")({ inv: v, diasAb: { "invDia|Hoy": true, "invDia|Ayer": true } }, esc, () => "", () => "", (x) => String(x));
+  /* #720 · de primeras sale plegado: cada día se abre al tocarlo */
+  { const f0 = new Function("X", "esc", "hace", "cl", "pc", H.slice(i, j) + "; return investigadorHtml;")({ inv: v, diasAb: {} }, esc, () => "", () => "", (x) => String(x)), h0 = f0().slice(f0().indexOf("Su diario")); assert.match(h0, />Hoy</); assert.doesNotMatch(h0, /libro nuevo/); }
   const h = f().slice(f().indexOf("Su diario"));   // (arriba sigue la tarjeta con su última ronda)
   assert.match(h, /Su diario, día a día/); assert.ok(h.indexOf(">Hoy<") < h.indexOf(">Ayer<"), "hoy antes que ayer");
   assert.ok(h.indexOf("libro nuevo") < h.indexOf("ronda de hoy"), "dentro del día, lo más nuevo arriba");
