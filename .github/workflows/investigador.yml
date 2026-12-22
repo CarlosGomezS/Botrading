@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["runner/investigador.mjs", "runner/formula.mjs", "runner/descubre.mjs", "runner/dialogo.mjs"]
+    paths: ["runner/investigador.mjs", "runner/formula.mjs", "runner/descubre.mjs", "runner/dialogo.mjs", "runner/director.mjs"]
 permissions:
   contents: write
 concurrency:
