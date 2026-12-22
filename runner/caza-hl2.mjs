@@ -174,6 +174,12 @@ export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d,
 // ============================================================================================
 export const PARIDAD = { stop: process.env.PARIDAD === "1", atr: process.env.PARIDAD === "1", sem: process.env.PARIDAD === "1" }; const EMERG = 0.25, MEJORA = 0.015, SL = 0.003, TOPE = 0.10;
 export function corteProhibido(btc, i) { const C = btc && btc.C; if (!C || i < 722 || !(C[i] > 0) || !(C[i - 720] > 0) || !(C[i - 168] > 0)) return true; return C[i] / C[i - 720] - 1 > 0.10 || C[i] / C[i - 168] - 1 > 0.08; }
+// ============================================================================================
+// #734 · ⚖️ TAMAÑO SEGÚN LO QUE SE MUEVE LA CRIPTO: peso = objetivo ÷ ATR diario (media de 14 días CERRADOS ÷ último cierre), nunca más que 1 (jamás más dinero que con tamaño fijo).
+//   La MISMA función en el laboratorio y en el bot. Sin ATR fiable → 0: no se abre (nunca el tamaño entero por defecto). Un solo número para los dos: OBJ_VOL.
+//   Medido (#733): entre el 4 % y el 10 % mejora ganancia/caída en las 12 variantes; el 8 % casi no quita ganancia.
+// ============================================================================================
+export const OBJ_VOL = 0.08; export const pesoVol = (atr, obj = OBJ_VOL) => (+atr > 0 && Number.isFinite(+atr) ? Math.min(1, obj / +atr) : 0);
 // salida como la del bot: { fin, px, st: 1 si salió por stop } · null = el bot no la abriría. En la misma vela, siempre lo peor: primero el stop
 export function salidaReal(d, T, i0, dir, k, sig, tope) { const p0 = d.C[i0], a = atrDiario(d, T, i0); if (!(p0 > 0)) return null; if (!(a > 0)) { if (PARIDAD.atr) return null; const f = Math.min(tope, i0 + 168); return { fin: f, px: d.C[f] > 0 ? d.C[f] : p0, st: 0 }; }
   const D = k * a * p0, em = p0 * (1 - dir * EMERG); let ext = p0, sp = em; const mueve = () => { const L = ext - dir * D; if (dir > 0 ? L > sp * (1 + MEJORA) : L < sp * (1 - MEJORA)) sp = L; }; mueve();

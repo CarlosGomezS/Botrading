@@ -7,7 +7,7 @@
 // Las fórmulas son DATOS (JSON), nunca código: aquí solo se validan (lista blanca, tamaño máximo, análisis dimensional) y se calculan.
 // Todo mira SOLO al pasado (estrictamente causal, sin mirar el futuro).
 // ============================================================================================
-import { salidaTr, salidaReal, corteProhibido, PARIDAD, atrDiario, finDia } from "./caza-hl2.mjs";
+import { salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, atrDiario, finDia } from "./caza-hl2.mjs";
 import { salidaStop, stopReal } from "./caza-hl.mjs";
 import { secreta } from "./examen-duro.mjs";
 
@@ -782,7 +782,7 @@ export function operaciones(r, V, th, U, i0, i1, ctx = null) {
         const x = s[i]; if (x !== x) continue;
         if (r.lado ? x >= t : x <= t) {
           if (PARIDAD.sem && r.dir < 0 && corteProhibido(M.BTC, i)) continue;   /* #731 · ⚖️ como el bot real */
-          if (PARIDAD.stop) { const z = salidaReal(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR)); if (!z) continue; out.push([i, U[u], r.dir, z.fin, 0, 1, z]); lib = z.fin; continue; }
+          if (PARIDAD.stop) { const z = salidaReal(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR)); if (!z) continue; z.w = pesoVol(atrDiario(d, T, i)); if (!(z.w > 0)) continue; out.push([i, U[u], r.dir, z.fin, 0, 1, z]); lib = z.fin; continue; }
           const fin = salidaTr(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR));
           out.push([i, U[u], r.dir, fin, sl]);
           lib = fin;
