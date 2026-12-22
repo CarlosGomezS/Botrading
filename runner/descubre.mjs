@@ -10,6 +10,7 @@
 // ============================================================================================
 import * as F from "./formula.mjs";
 import { salidaTr, atrDiario } from "./caza-hl2.mjs";
+export const MARGEN = 1.05;   // con 9 espejismos, la suerte supera al mejor 1 de cada 10 veces; el 5 % de margen lo baja más
 const BLOQ = 240, COSTE = 2 * 0.00095, QUITA_FIN = 240;   // bloques de 10 días para la fiabilidad (lo de la misma semana es casi la misma apuesta)
 const BTC30 = ["cambio", ["s", "btc"], 720];
 export const REGIMENES = [
@@ -42,7 +43,7 @@ function cortes(m, S, O, dir, A) { const { nB, bl, ter, base } = A, Y = O.Y[dir]
   return out.sort((a, b) => b.t - a.t)[0] || null; }
 const nodoDe = (m, c) => [c.alto ? "mayor" : "menor", m.f, c.e], une = (L) => L.reduce((a, b) => (a ? ["y", a, b] : b), null);
 const filtra = (S, m, c) => { const ok = new Uint8Array(256); for (const b of c.bs) ok[b] = 1; return S.filter((q) => ok[m.b[q]]); };
-export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = null, max = 40, maxMedidas = 500, espejismos = 3 } = {}) { const { V0, I0 } = D, k = tr || F.TRS[Math.floor(rnd() * F.TRS.length)], O = observa(D, k, rnd); if (O.N < 1500) return { reglas: [], momentos: O.N, medidas: 0, tr: k };
+export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = null, max = 40, maxMedidas = 500, espejismos = 9 } = {}) { const { V0, I0 } = D, k = tr || F.TRS[Math.floor(rnd() * F.TRS.length)], O = observa(D, k, rnd); if (O.N < 1500) return { reglas: [], momentos: O.N, medidas: 0, tr: k };
   const L = medidas(O, ctx, rnd, P, { ms, max: maxMedidas }), nB = Math.ceil((V0 - I0) / BLOQ) + 1, bl = Int32Array.from(O.i, (i) => Math.floor((i - I0) / BLOQ)), ter = Uint8Array.from(O.i, (i) => Math.min(2, Math.floor(((i - I0) / (V0 - I0)) * 3)));
   const busca = (O) => {
   // «lo normal»: la media de su trimestre. Así no se inventa «comprar» solo porque ese trimestre subió todo
@@ -54,8 +55,9 @@ export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = n
         for (const b of mejores(S1, dir, [a.m], 4)) { if (!(b.c.t > a.c.t * 1.1)) continue; const S2 = filtra(S1, b.m, b.c); pon([a.m, b.m], [a.c, b.c], b.c, S2); const z = mejores(S2, dir, [a.m, b.m], 1)[0]; if (z && z.c.t > b.c.t * 1.15) pon([a.m, b.m, z.m], [a.c, b.c, z.c], z.c, filtra(S2, z.m, z.c)); } } }
   return { R: R.sort((p, q) => q.t - p.t), normal }; };
   // las mismas fechas para todas las criptos a la vez: así se conserva que se mueven juntas, que es lo que más engaña
-  const gira = (fr) => { const Y = O.Y.map((y) => new Float32Array(y.length)); for (let a = 0; a < O.N; ) { let b = a; while (b < O.N && O.u[b] === O.u[a]) b++; const L1 = b - a, sh = Math.floor(L1 * fr); for (let q = 0; q < L1; q++) for (const d of [0, 1]) Y[d][a + q] = O.Y[d][a + ((q + sh) % L1)]; a = b; } return { ...O, Y }; };
-  const liston = Math.max(0, ...Array.from({ length: espejismos }, (_, e) => { const x = busca(gira((e + 0.7 + rnd() * 0.6) / (espejismos + 1))).R[0]; return x ? x.t : 0; }));
+  // (siempre a más de 130 días por los dos lados: más cerca, las medidas «sabrían» el resultado porque ya había pasado)
+  const gira = (fr) => { const Y = O.Y.map((y) => new Float32Array(y.length)); for (let a = 0; a < O.N; ) { let b = a; while (b < O.N && O.u[b] === O.u[a]) b++; const L1 = b - a, lo = Math.min(130, Math.floor(L1 * 0.35)), sh = lo + Math.floor((L1 - 2 * lo) * fr); for (let q = 0; q < L1; q++) for (const d of [0, 1]) Y[d][a + q] = O.Y[d][a + ((q + sh) % L1)]; a = b; } return { ...O, Y }; };
+  const liston = MARGEN * Math.max(0, ...Array.from({ length: espejismos }, (_, e) => { const x = busca(gira((e + rnd()) / espejismos)).R[0]; return x ? x.t : 0; }));
   const { R: R0, normal } = busca(O), R = R0.filter((x) => x.t > liston);
   const reglas = [], usadas = []; for (const x of R) { if (reglas.length >= max) break; const conj = new Set(x.S.map((q) => x.dir + "|" + O.u[q] + "|" + Math.floor(O.i[q] / 72))); if (usadas.some((v) => { let c = 0; for (const z of conj) if (v.has(z)) c++; return c / Math.min(v.size, conj.size) >= 0.5; })) continue;   // familias DISTINTAS de verdad, no variantes
     const conds = [...REGIMENES[x.g].conds, ...x.ms.map((m, j) => nodoDe(m, x.cs[j]))], r = F.valida({ f: une(conds), lado: 1, q: 0, dir: x.dir ? -1 : 1, s: 0, tr: k, u: 0.5 }); if (!r || !F.sinNiveles(r.f)) continue; usadas.push(conj);

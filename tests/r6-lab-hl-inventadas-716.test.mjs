@@ -1,0 +1,8 @@
+// #716 · 🔭 el laboratorio REAL, con familias inventadas por el investigador y precios de puro azar: solo busca con las inventadas y no aprueba nada
+import test from "node:test"; import assert from "node:assert/strict";
+process.env.LAB_INICIAR = "1"; process.env.CAZA_SEMILLA = "1"; delete process.env.GITHUB_TOKEN; delete process.env.TELEGRAM_TOKEN; process.env.CAZA_N = process.env.CAZA_N || "40"; delete process.env.SOLO_TRAILING;
+const { mundo } = await import("./r6/hl-azar.mjs"), LAB = await import("../runner/caza-lab.mjs"), F = await import("../runner/formula.mjs");
+test("🔭 solo familias inventadas en lo nuevo; las escritas a mano ni se prueban; con azar no aprueba", { timeout: 900000 }, async () => { const W = mundo(+process.env.SEMILLA || 7); let s = 5; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  W.st.inv = { familias: Array.from({ length: 12 }, () => ({ r: F.inventa(rnd, {}, "trailing"), gana: true, vale: true })), casi: [], salon: [], aprobadas: [] };
+  globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; const L = [], l = console.log; console.log = (...a) => L.push(a.join(" ")); let out; try { out = await LAB.lab((x) => L.push(String(x))); } finally { console.log = l; }
+  assert.ok(L.some((x) => /Busco solo con familias inventadas/.test(x)), L.slice(0, 12).join("\n")); assert.ok(L.some((x) => /formas sencillas de familias inventadas/.test(x))); for (const x of out.casi) assert.match(x.n, /🧠 Invento|🤖 IA/); for (const x of out.casi) assert.ok(x.g.fx || x.g.ia, "lleva su receta dentro"); console.log("candidatos " + out.casi.length + " · aprobados " + out.aprobadas.length); assert.ok(out.aprobadas.length <= 1); });
