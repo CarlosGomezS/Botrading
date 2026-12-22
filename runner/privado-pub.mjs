@@ -26,5 +26,5 @@ export async function desprivatiza(pub, passes = []) {
     const o = JSON.parse(JSON.stringify(pub)); delete o.priv; Object.assign(o, (P && P.c) || {});
     recorre(o, (x) => { if (Number.isInteger(x.ip) && P.tx && P.tx[x.ip]) { Object.assign(x, P.tx[x.ip]); delete x.ip; } }); return { obj: o, ok: true }; }
   return { obj: pub, ok: false }; }
-export const PRIV_INVESTIGADOR = ["saber", "saberHist", "lecciones", "lecT", "notasMercado", "notaMercado", "aportes", "realAnon", "dialogos"];   /* #717 · 💬 lo que habla con las IA, cifrado */
+export const PRIV_INVESTIGADOR = ["saber", "saberHist", "lecciones", "lecT", "notasMercado", "notaMercado", "aportes", "realAnon", "dialogos", "directora" /* #726 · su memoria */];   /* #717 · 💬 lo que habla con las IA, cifrado */
 export const PRIV_APORTES = ["saber"];
