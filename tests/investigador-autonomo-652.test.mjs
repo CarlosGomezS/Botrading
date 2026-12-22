@@ -1,5 +1,6 @@
 // #652 · 🧠 Laboratorio autónomo completo (Fases 1 + 2): series pro, operadores transversales/régimen, trailing, rotación,
 //   MAP-Elites por nichos, poda por ablación, memoria de bloques, Fear & Greed + OI causales e integración en bot real y app.
+process.env.SOLO_TRAILING = "0";   // #713 · aquí se comprueba la maquinaria de los 4 tipos
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -271,5 +272,5 @@ test("#652 · ronda completa investiga(): evoluciona 4 nichos, guarda bloques y 
   assert.ok(Array.isArray(mem.oiHist) && mem.oiHist.length === 1 && mem.oiHist[0].oi.BTC === 2e8, "acumula histórico OI sin ensuciar mem.mercado");
   assert.equal(mem.mercado[0]._oiMap, undefined, "mem.mercado queda limpio sin _oiMap");
   const H = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(H, /Evolución autónoma por nichos:/);
+  assert.match(H, /fórmulas con trailing<\/b> ganan en entrenamiento/);
 });
