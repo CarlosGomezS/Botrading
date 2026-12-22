@@ -96,3 +96,14 @@ test("#703 · el loader va en el centro de la pantalla y grande; la barra antigu
   assert.match(H, /#cargabar\.on\{transform:translate\(-50%,-50%\) scale\(1\)\}/);
   assert.match(H, /#cargabar::before\{display:none!important\}/);
 });
+test("#707 · la posición dice cuánto lleva y cuánto le queda como mucho; el podio con trailing sale en el orden que sigue el dinero real", () => {
+  const H = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const src = H.match(/const durTxt=ms=>\{[^\n]*\};/)[0] + "\n" + H.match(/const tiempoPos=\(q,k\)=>\{[^\n]*\};/)[0];
+  const f = new Function(src + ";return{durTxt,tiempoPos}")();
+  assert.equal(f.durTxt(4 * 3600e3 + 18 * 60e3), "4 h 18 min"); assert.equal(f.durTxt(29 * 864e5 + 20 * 3600e3), "29 d 20 h");
+  const x = f.tiempoPos({ desde: Date.now() - 4 * 3600e3, tr: 2 }, { motor: "trailing" }); assert.match(x, /abierta hace <b>4 h/); assert.match(x, /sin hora fija/); assert.match(x, /quedan 29 d 20 h/);
+  assert.doesNotMatch(f.tiempoPos({ desde: Date.now() - 1, tr: 3 }, { motor: "tendencia" }), /como mucho/, "la tendencia lenta no tiene tope");
+  assert.equal(f.tiempoPos({}, {}), "");
+  assert.match(H, /tiempoPos\(q,k\)\+'<span>'\+\(q\.trPx>0\?/);
+  assert.doesNotMatch(H.slice(H.indexOf("aprT=[...aprAll.filter(esTr),"), H.indexOf("/* #636/#652")), /\.sort\(/);
+});
