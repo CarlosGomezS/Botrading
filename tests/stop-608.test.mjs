@@ -19,14 +19,14 @@ test("hlStop: usa el stop REAL de Hyperliquid y calcula la pérdida y el % de la
 test("la tabla de abiertas enseña el stop y la pérdida, y se leen las órdenes abiertas", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(h, /hlInfo\(\{type:"frontendOpenOrders",user:w\}\)/); assert.match(h, /si salta pierdes ≈/); assert.match(h, /if\(q\.sl>0\)p\.sl=q\.sl/);
-  assert.match(readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), /si salta, ≈ −\$\{D2\(/);
+  assert.match(readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"), /textoStop\(\{ lado, ent: \+p\.entryPx/);
 });
 
 test("#609 · la tarjeta de cada posición (pantalla principal) también enseña el stop y la pérdida", () => {
   const { hxStopTxt } = crea(["hlStop", "hxStopTxt"]).__X, usd = (x) => "$" + x.toFixed(2);
   const t = hxStopTxt({ c: "X", lado: -1, sz: 10, v: 20 }, { sl: 0.2 }, 2, 2.3, { stops: { X: 2.3 } }, 100, usd);
-  assert.match(t, /🛑 stop a −15,0 % · si salta pierdes ≈ <b[^>]*>\$3\.01<\/b> \(3,0 % de tu cuenta\)/); assert.doesNotMatch(t, /según el método/);
-  assert.match(hxStopTxt({ c: "X", lado: -1, sz: 10 }, { sl: 0.2 }, 2, null, null, 100, usd), /−20,0 %.*según el método/);
+  assert.match(t, /🛑 stop a 15,0 % de la entrada · si salta pierdes ≈ <b[^>]*>\$3\.01<\/b> \(3,0 % de tu cuenta\)/); assert.doesNotMatch(t, /según el método/);
+  assert.match(hxStopTxt({ c: "X", lado: -1, sz: 10 }, { sl: 0.2 }, 2, null, null, 100, usd), /20,0 %.*según el método/);
   assert.match(hxStopTxt({ c: "X", lado: -1, sz: 10 }, {}, 2, null, { stops: {} }, 100, usd), /no veo su stop/);
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"); assert.match(h, /'\+bar\+hxStopTxt\(p,q,ent,st,L,eq,usd\)\+/);
 });

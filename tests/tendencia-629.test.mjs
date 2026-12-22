@@ -18,7 +18,7 @@ test("por defecto el motor es la tendencia: método fijo 20/100 · trailing 3, c
   const W = mundo({ eq: 1000, neto: 1000, px: PX }); W.lab = { criptos: U }; conecta(W); HL.deps.fetch = W.fetch;
   const M = await HL.metodoTendencia(); assert.equal(M.tend, true); assert.deepEqual(M.U, HL.TEND.U, "#634 · las criptos con las que se probó, fijas"); assert.equal(HL.TEND.U.length, 29); assert.ok(HL.TEND.U.includes("BTC")); assert.equal(M.x.g.tr, 3); assert.equal(M.x.g.h, 0);
   assert.match(M.x.n, /^Tendencia lenta \(medias diarias\) \{"f":20,"s":100\} · sin filtro · sale por trailing de 3 ATR/);
-  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /deps\.metodo \|\| \(CTL\.motor === "podio" \|\| CTL\.motor === "trailing" \? \(\.\.\.a\) => metodo\(\.\.\.a\.slice\(0, 7\), CTL\.motor\) : metodoTendencia\)/);   /* #636 · tres opciones */
+  const src = readFileSync(new URL("../runner/hl-real.mjs", import.meta.url), "utf8"); assert.match(src, /deps\.metodo \|\| \(CTL\.motor === "podio" \|\| CTL\.motor === "trailing" \? \(\.\.\.a\) => metodo\(\.\.\.a\.slice\(0, 7\), CTL\.motor, a\[7\], a\[8\]\) : metodoTendencia\)/);   /* #636 · tres opciones */
   W.lab = {}; assert.deepEqual((await HL.metodoTendencia()).U, HL.TEND.U, "no depende del laboratorio");
 });
 
