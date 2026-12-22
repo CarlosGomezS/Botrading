@@ -7,7 +7,7 @@ const serie = (f, fin = 0.00004) => { const C = Float64Array.from({ length: n },
 const BAJA = serie((i) => 100 * Math.exp(-i / 2000) * (1 + 0.01 * Math.sin(i / 7))), BTC = serie((i) => 50000 * (1 + 0.003 * Math.sin(i / 50)), 0);
 const NUEVAS = ["Tendencia adaptativa (velas de 6 h)", "Momento multi-plazo + ruptura de 20 días (diario)", "Corto cobrando financiación (media de 10 días, bajo su media de 50)", "Debilidad o fuerza contra BTC (14 días)"];
 test("#670 · las 4 familias nuevas existen, van al final y dan CORTOS en una caída continua", () => {
-  const S = senales({}), fams = S.filter((s) => !s.v658).map((s) => s.fam);
+  const S = senales({}), fams = S.filter((s) => !s.v658 && !s.v714).map((s) => s.fam);
   for (const f of NUEVAS) assert.ok(fams.includes(f), f);
   assert.ok(fams.lastIndexOf(NUEVAS[3]) === fams.length - 1, "al final antes de #671, sin mover índices");
   for (const s of S.filter((x) => NUEVAS.includes(x.fam))) { const o = s.fn(BAJA, T, BTC); let cortos = 0, largos = 0; for (const v of o) { if (v < 0) cortos++; if (v > 0) largos++; }

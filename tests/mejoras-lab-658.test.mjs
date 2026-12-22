@@ -146,7 +146,7 @@ test("#658 · trailing soporta tr=2.5, stop inicial duro (s) y salida por giro c
 
 test("#658 · velasH6, 5 familias nuevas y 3 filtros nuevos: orden al final, horario y cero look-ahead", () => {
   const n = 24 * 160, D = mercadoSintetico(6, n, 53);
-  const S = H2.senales(D);
+  const S = H2.senales(D).filter((s) => !s.v714);   /* #714 · las de trailing van detrás */
   const NUEVAS = [
     "TSMOM multi-plazo + Donchian (diario)",
     "Short Carry Hyperliquid (asimétrico)",
