@@ -72,7 +72,7 @@ export const familiasNombre = (n, fams) => (fams || []).filter((x) => String(n |
 //   (cuánto busca en cada familia, que no es una prueba). Nunca sus aprobados, su podio, ni nada de después del corte (a, b, o).
 export function clasico(lab) { if (!lab || typeof lab !== "object") return null; const fams = Object.keys(lab.pesos || {}), M = [];
   for (const x of lab.casi || []) { if (!x || !x.n || !x.is) continue; M.push({ n: String(x.n).split(" · ")[0].slice(0, 120), fams: familiasNombre(x.n, fams), h: x.g && x.g.h, sl: x.g && x.g.sl, is: { ret: +(+x.is.ret || 0).toFixed(3), pf: +(+x.is.pf || 0).toFixed(2), opsDia: +(+x.is.opsDia || 0).toFixed(2) } }); }
-  return { fams, pesos: lab.pesos || {}, M }; }
+  M.sort((a, b) => b.is.ret - a.is.ret);   /* #748 · solo por lo de ANTES del examen: el orden de la lista delataba los últimos 90 días */ return { fams, pesos: lab.pesos || {}, M }; }
 export function comparaClasico(r, cl) { if (!cl) return null; const fs = familiasDe(r).filter((f) => cl.fams.includes(f)); if (!fs.length) return null;
   const M = cl.M.filter((m) => m.fams.some((f) => fs.includes(f))).sort((a, b) => b.is.ret - a.is.ret);
   return { familias: fs, casi: M.length, mejores: M.slice(0, 2).map((m) => ({ n: m.n, h: m.h, ret: m.is.ret, pf: m.is.pf })), busca: Object.fromEntries(fs.map((f) => [f, +(+cl.pesos[f] || 1).toFixed(2)])) }; }
@@ -142,7 +142,7 @@ export function bloqueMemoria(cat, saber = [], consulta = "", nRec = 12, nRel = 
   const arc = relevantes((cat && cat.archivo) || [], consulta, 8).map((a) => `- [VERIFICADO, cuaderno del investigador] «${a.titulo}» · ${a.ent === "gana" ? "ganó en entrenamiento" : "no ganó en entrenamiento"}${a.res ? " · " + a.res : ""}`.slice(0, 300));
   const cl = cat && cat.cl, fq = [...fichas(consulta)], famQ = cl ? cl.fams.filter((f) => [...fichas(f)].some((w) => !GENERICAS.has(w) && fq.includes(w))) : [];
   const cla = famQ.slice(0, 6).map((f) => { const M = cl.M.filter((m) => m.fams.includes(f)); return `- [VERIFICADO, laboratorio clásico] familia «${f}»: el laboratorio la prueba a fondo (cuánto busca ahí: ${(+cl.pesos[f] || 1).toFixed(2)}, NO es una prueba); ${M.length} métodos «casi» de esa familia${M.length ? ", el mejor antes del examen: " + (M[0].is.ret * 100).toFixed(0) + " % (" + M[0].n.slice(0, 70) + ")" : ""}`; });
-  const sab = (Array.isArray(saber) ? saber : []).map((s) => String((s && s.txt) || s)).filter((s) => !(PROHIBIDO.test(s) && /\d/.test(s))).slice(0, 15).map((s) => `- [GUARDADO, sin comprobar] ${s.slice(0, 200)}`);
+  const sab = (Array.isArray(saber) ? saber : []).map((s) => String((s && s.txt) || s)).filter((s) => !((PROHIBIDO.test(s) || /validaci|podio/i.test(s)) && (/\d/.test(s) || /aprob(ó|ad|aron)|suspendi|pas(ó|aron) |super(ó|aron) |podio|no pasa|gan(ó|aron) en/i.test(s))))   /* #748 · tampoco un resultado del examen dicho sin cifras; una regla general sí */.slice(0, 15).map((s) => `- [GUARDADO, sin comprobar] ${s.slice(0, 200)}`);
   const txt = `HISTORIAL DE EXPERIMENTOS (tu memoria: ${rel.length} antecedentes relacionados con este mensaje y ${rec.length} recientes; solo resultados de ENTRENAMIENTO):\n${exp.map((e) => lin(e, rel.includes(e) ? ", antecedente relacionado" : "")).join("\n") || "- (vacío)"}`
     + (arc.length ? `\nCUADERNO DEL INVESTIGADOR (ideas relacionadas, sin receta):\n${arc.join("\n")}` : "") + (cla.length ? `\nLABORATORIO CLÁSICO (familias de indicadores relacionadas):\n${cla.join("\n")}` : "")
     + (sab.length ? `\nLO GUARDADO DE MENSAJES ANTERIORES (no comprobado por el laboratorio):\n${sab.join("\n")}` : "");

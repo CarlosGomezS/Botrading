@@ -58,14 +58,15 @@ export function fusiona(nuevas, viejas, cl) {
   const todas = [...(nuevas || []).map((r) => (r && r.id && vj.has(r.id) ? vj.get(r.id) : r)), ...(viejas || [])].filter((r, i, A) => r && r.id && A.findIndex((z) => z.id === r.id) === i);
   // v1.0 · G4-2.3 · sin el estado del laboratorio (descarga fallida) no se sabe cuáles están en uso: no se recorta NINGUNA (podría ser la que opera con dinero real)
   if (!cl) return todas;
-  const usadas = JSON.stringify([(cl && cl.aprobadas) || [], (cl && cl.casi) || [], (cl && cl.podio) || [], (cl && cl.mejoresCasi) || []]), fija = (r) => usadas.includes(r.id);
+  const usadas = idsDe([cl.aprobadas, cl.casi, cl.podio, cl.podioTr, cl.mejoresCasi, cl.retirados, cl.liga]), fija = (r) => usadas.has(r.id);   /* #748 · identificador exacto, y también el podio de trailing */
   const fijas = todas.filter(fija), resto = todas.filter((r) => !fija(r));
   return [...resto.slice(0, Math.max(0, LIM_RECETAS - fijas.length)), ...fijas];
 }
 // v1.0 · de dónde salen las recetas y cómo les va (para TI, en la app; a la IA no se le enseña: el aprobado usa los 90 días ocultos)
+const idsDe = (x) => new Set((JSON.stringify(x || []).match(/"ia[_-][\w-]+"/g) || []).map((s) => s.slice(1, -1)));
 export function porOrigen(recetas, cl) {
-  const o = {}, res = (cl && cl.ia) || {}, apr = JSON.stringify((cl && cl.aprobadas) || []);
-  for (const r of recetas || []) { const k = r.via || "ia"; const z = (o[k] = o[k] || { recetas: 0, probadas: 0, casi: 0, aprobadas: 0 }), x = res[r.id] || {}; z.recetas++; z.probadas += +x.n || 0; z.casi += x.casi ? 1 : 0; z.aprobadas += apr.includes(r.id) ? 1 : 0; }
+  const o = {}, res = (cl && cl.ia) || {}, apr = idsDe((cl && cl.aprobadas) || []);
+  for (const r of recetas || []) { const k = r.via || "ia"; const z = (o[k] = o[k] || { recetas: 0, probadas: 0, casi: 0, aprobadas: 0 }), x = res[r.id] || {}; z.recetas++; z.probadas += +x.n || 0; z.casi += x.casi ? 1 : 0; z.aprobadas += apr.has(r.id) ? 1 : 0; }
   for (const z of Object.values(o)) z.aprueba_pct = z.probadas ? +((100 * z.aprobadas) / z.probadas).toFixed(3) : null;
   return o;
 }
@@ -110,7 +111,7 @@ async function cripto(MS, prev) {
   const cl = await raw("caza-lab", "caza-lab.json"); const { FILTROS } = await import("./caza-hl2.mjs"), FN = Object.keys(FILTROS);
   const resIA = (cl && cl.ia) || {}, mias = (prev && prev.recetas) || [];
   /* v1.0 · #527 · 📥 lo que el usuario enseña en el chat «Enseña al laboratorio» (solo ideas y conocimiento, nunca sus mensajes) */
-  const ap = (await (await import("./privado-pub.mjs")).desprivatiza(await raw("aportes", "aportes-lab.json"), [process.env.REAL_VIEW_PASS, process.env.REAL_VIEW_PASS_OLD])).obj,   /* #596 */ apTxt = ap ? JSON.stringify({ notas_sin_verificar: (ap.saber || []).slice(0, 15).map((x) => String(x.txt).slice(0, 250)), ideas: (ap.ideas || []).slice(0, 12).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 250) })) }) : "";
+  const dAp = await (await import("./privado-pub.mjs")).desprivatiza(await raw("aportes", "aportes-lab.json"), [process.env.REAL_VIEW_PASS, process.env.REAL_VIEW_PASS_OLD]), ap = dAp.ok ? dAp.obj : null /* #748 */,   /* #596 */ apTxt = ap ? JSON.stringify({ notas_sin_verificar: (ap.saber || []).slice(0, 15).map((x) => String(x.txt).slice(0, 250)), ideas: (ap.ideas || []).slice(0, 12).map((x) => ({ titulo: x.titulo, idea: String(x.idea).slice(0, 250) })) }) : "";
   // v467 · 🔒 LISTA BLANCA: a la IA solo le llega lo calculado ANTES de los 90 días ocultos (veces probada, nota de búsqueda y si quedó entre las «casi»)
   const fb = mias.map((r) => ({ r, s: resIA[r.id] ? soloIS(resIA[r.id]) : null })).filter((x) => x.s && x.s.n);
   const mejores = fb.slice().sort((a, b) => (b.s.nota || 0) - (a.s.nota || 0)).slice(0, 8), peores = fb.slice().sort((a, b) => (a.s.nota || 0) - (b.s.nota || 0)).slice(0, 5);
@@ -120,7 +121,7 @@ El examen es muy duro: tiene que ganar en la historia completa hasta hoy, en los
 Hasta ahora casi nada aprueba: las señales clásicas solas (RSI, Bollinger, Donchian, cruces, MACD, VWAP, volumen, sesiones, Supertrend, arbitraje contra BTC, financiación) pierden con estos costes. Hace falta creatividad: combinar contexto (régimen, BTC, financiación, volatilidad, hora) con el disparo, evitar operar en ruido, buscar asimetrías.
 
 Familias con más peso aprendido (más alto = se ha acercado más): ${JSON.stringify((cl && cl.pesosVista) || {})}
-Las que más se han acercado (solo con datos ANTERIORES a los 90 días que se reservan para el examen): ${JSON.stringify(((cl && cl.mejoresCasi) || []).slice(0, 5).map((x) => ({ n: x.n, antes_del_examen: x.is ? +(x.is.ret * 100).toFixed(1) : null, pf: x.is ? +(+x.is.pf).toFixed(2) : null })))}
+Las que más se han acercado (solo con datos ANTERIORES a los 90 días que se reservan para el examen): ${JSON.stringify(((cl && cl.mejoresCasi) || []).slice().sort((a, b) => ((b.is && +b.is.ret) || 0) - ((a.is && +a.is.ret) || 0)).slice(0, 5).map((x) => ({ n: x.n, antes_del_examen: x.is ? +(x.is.ret * 100).toFixed(1) : null, pf: x.is ? +(+x.is.pf).toFixed(2) : null })))}
 ${apTxt ? `LO QUE TE HA ENSEÑADO EL USUARIO (de estudios, webs, vídeos y capturas que ha leído para ti; conviértelo en recetas o en familias NUEVAS cuando encaje). OJO: las «notas_sin_verificar» las resumió otra IA y NO están comprobadas con datos; tómalas como pistas, nunca como hechos: ${apTxt}
 ` : ""}Ideas recientes leídas (títulos): ${JSON.stringify(((cl && cl.ideas) || []).slice(0, 15).map((x) => x.tit))}
 ${mejores.length ? `TUS recetas anteriores que MEJOR fueron (mejóralas o combínalas): ${JSON.stringify(mejores.map((x) => ({ nombre: x.r.nombre, regla: describe(x.r), resultado: x.s })))}` : ""}
@@ -222,7 +223,7 @@ async function nvModelos() { const P = globalThis.__PREV || {}; if (P.nvOk && P.
   const ok = await probar("https://integrate.api.nvidia.com/v1/chat/completions", NV, ids); log(`NVIDIA: modelos que funcionan con tu cuenta: ${ok.join(", ") || "ninguno"}`); globalThis.__NVM = ok; globalThis.__NVOK = { t: new Date().toISOString(), m: ok }; return ok; }
 // Groq gratis acepta pocas palabras por minuto: se le manda la versión corta de la pregunta (sin la memoria larga ni la lista de internet)
 const corta = (p) => { let x = p.split("\n").filter((l) => !/^(IDEAS RECIENTES DE INTERNET|TU MEMORIA LARGA|LO QUE HAS ENCONTRADO EN INTERNET)/.test(l)).map((l) => (l.length > 2500 ? l.slice(0, 2500) + "…" : l)).join("\n"); return x.length > 16000 ? x.slice(0, 16000) : x; };
-const conTope = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), ms))]);
+const conTope = (pr, ms) => { let t; return Promise.race([pr, new Promise((_, no) => { t = setTimeout(() => no(new Error("tardó demasiado")), ms); })]).finally(() => clearTimeout(t)); };
 async function consejo(prompt, MS) {
   const OR_H = { "HTTP-Referer": "https://github.com/" + REPO, "X-Title": "CriptoBot" }, tareas = [];
   // #702 · cada tarea se «recoge» nada más crearla: si una IA falla mientras se prepara otra, ese fallo ya no tumba el trabajo entero (rechazo sin recoger)
@@ -330,4 +331,4 @@ async function main() {
   sh(`cd ${dir} && git init -q && git checkout -q -b ${RAMA} && git add ia-lab.json && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "Ayudante IA del laboratorio" && git push -qf ${url} ${RAMA}`);
   log("ideas guardadas");
 }
-if (process.argv[1] && process.argv[1].endsWith("ia-lab.mjs")) main().catch((e) => { const m = String(e && e.message); if (/HTTP (4\d\d|5\d\d)|ninguna IA respondió|sin respuesta|tarda|abort|timeout|fetch failed/i.test(m)) { console.log("🤖 IA · las IA gratis no han respondido esta vez (" + m.slice(0, 100) + "): no es una avería, se reintenta en la próxima ronda"); process.exit(0); } console.log("🤖 IA · error:", m.slice(0, 120)); process.exit(1); });   /* #702 · que las IA gratis estén saturadas no es un fallo: sin alarma */   // v1.0 · G6-M4 · un fallo sale en rojo (y avisa)
+if (process.argv[1] && process.argv[1].endsWith("ia-lab.mjs")) main().catch((e) => { const m = String(e && e.message).replace(/x-access-token:[^@\s]+/g, "…"); if (!/^no he podido leer|Command failed|git push/i.test(m) && /HTTP (4\d\d|5\d\d)|ninguna IA respondió|sin respuesta|tarda|abort|timeout|fetch failed/i.test(m)) { console.log("🤖 IA · las IA gratis no han respondido esta vez (" + m.slice(0, 100) + "): no es una avería, se reintenta en la próxima ronda"); process.exit(0); } console.log("🤖 IA · error:", m.slice(0, 120)); process.exit(1); });   /* #702 · que las IA gratis estén saturadas no es un fallo: sin alarma */   // v1.0 · G6-M4 · un fallo sale en rojo (y avisa)

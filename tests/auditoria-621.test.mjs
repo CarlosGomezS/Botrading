@@ -66,7 +66,7 @@ test("seguridad · «Copiar claves» y la hora de «Parar» solo con tu contrase
 });
 
 test("seguridad · la app ya no entra con cualquier contraseña si GitHub no responde, y pdf.js y los gráficos van desde la propia web", () => {
-  const app = leer("index.html"); assert.match(app, /else if\(!\(window\.__CLOUD&&__CLOUD\.hasEnc&&__CLOUD\.hasEnc\(\)\)\)red=true\}catch\(e\)\{globalThis\.__errC&&__errC\(e,"login"\)\}/);
+  const app = leer("index.html"); assert.match(app, /else if\(!\(window\.__CLOUD&&__CLOUD\.hasEnc&&__CLOUD\.hasEnc\(\)\)&&NUEVA\)red=true\}catch\(e\)\{globalThis\.__errC&&__errC\(e,"login"\)\}/);
   assert.doesNotMatch(app, /cdnjs\.cloudflare\.com\/ajax\/libs\/pdf\.js|unpkg\.com\/lightweight/); assert.match(app, /vendor\/pdfjs-3\.11\.174\/pdf\.min\.js/); assert.ok(leer("vendor/pdfjs-3.11.174/pdf.worker.min.js").length > 1e6);
 });
 

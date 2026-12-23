@@ -17,7 +17,7 @@ import path from "node:path";
 import { datos, cartera, caidaHoraria, tDias, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
 import { decrypt } from "./real-cfg.mjs";
 import { leeFuentes, leeFuentesCripto, LEE_INTERNET } from "./fuentes-ideas.mjs";
-import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
+import { privatiza, desprivatiza, PRIV_INVESTIGADOR, LISTAS_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
 import { practicaIA } from "./agente-mas.mjs"; import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
@@ -331,7 +331,7 @@ export function redactaPublico(t) { return String(t == null ? "" : t)
 export function limpiaAportes(j) { if (!j || typeof j !== "object") return j; const R = redactaPublico;
   return { ...j, ideas: (Array.isArray(j.ideas) ? j.ideas : []).map((x) => ({ ...x, titulo: R(x && x.titulo), idea: R(x && x.idea) })), saber: (Array.isArray(j.saber) ? j.saber : []).map((x) => ({ ...x, txt: R(x && x.txt) })) }; }
 export async function leeAportes(f = (...a) => globalThis.fetch(...a)) {
-  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/aportes/aportes-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = (await desprivatiza(await r.json(), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")])).obj; return j && typeof j === "object" ? limpiaAportes(j) : null; } catch (e) { return null; } }
+  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/aportes/aportes-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const dp = await desprivatiza(await r.json(), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]), j = dp.ok ? dp.obj : null; /* #748 */ return j && typeof j === "object" ? limpiaAportes(j) : null; } catch (e) { return null; } }
 // ---------- 🤖 la IA investigadora (las IA gratuitas que haya; si no hay ninguna, sigue sin ella) ----------
 const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
 async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
@@ -858,7 +858,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
 const sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
 async function guarda(mem) {
   if (!TOKEN) { writeFileSync(ARCH, JSON.stringify(mem)); log("Ejecución local: guardado en " + ARCH); return; }
-  const pub = path.join(process.cwd(), ".pubinv"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, ARCH), JSON.stringify(await privatiza(mem, env("REAL_VIEW_PASS"), { campos: PRIV_INVESTIGADOR })));   // #596 · MEDIO-01 · el texto libre, CIFRADO
+  const pub = path.join(process.cwd(), ".pubinv"); rmSync(pub, { recursive: true, force: true }); mkdirSync(pub); writeFileSync(path.join(pub, ARCH), JSON.stringify(await privatiza(mem, env("REAL_VIEW_PASS"), { campos: PRIV_INVESTIGADOR, listas: LISTAS_INVESTIGADOR })));   // #596 · MEDIO-01 · el texto libre, CIFRADO
   const g = (c) => sh(`git -C "${pub}" ${c}`); g(`init -q -b ${RAMA}`); g('config user.name "bot-trading"'); g('config user.email "bot-trading@users.noreply.github.com"'); g("add " + ARCH); g(`commit -q -m "investigador ${mem.t}"`);
   for (let i = 0; i < 4; i++) { try { g(`push -q -f https://x-access-token:${TOKEN}@github.com/${REPO}.git ${RAMA}`); log("🧠 Memoria del investigador guardada."); return; } catch (e) { await new Promise((r) => setTimeout(r, 4000)); } }
   throw new Error("No he podido guardar la memoria del investigador");

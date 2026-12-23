@@ -226,14 +226,19 @@ export async function arregla(res, KEY = env("GEMINI_KEY")) { const malas = res.
   const P = promptArregla(malas);
   let J = null; if (KEY) { const g = await gemini(KEY, [{ text: P }], true, Date.now() + 2 * 60e3); if (g) J = g.json; }
   if (!J) { let Rs = []; try { Rs = await consultaIA(P, { reserva: true, vale: (x) => Array.isArray(x.json.recetas) }); } catch (e) {} const b = Rs.find((x) => x.json && Array.isArray(x.json.recetas)); if (b) J = b.json; }
-  let ok = 0; for (const z of (J && Array.isArray(J.recetas) ? J.recetas : [])) { const x = malas[+z.n]; if (!x || x.r) continue; const r = F.valida(F.normaliza(z.receta)); if (!r) continue; x.r = r; x.k = F.clave(r); x.nom = F.describe(r); x.recetaMal = false; x.arreglada = true; ok++; }
+  let ok = 0; for (const z of (J && Array.isArray(J.recetas) ? J.recetas : [])) { const x = malas[+z.n]; if (!x || x.r) continue; let r = null; try { r = F.ajustaSiNo(F.valida(F.normaliza(z.receta))); } catch (e) {} if (!r) continue; x.r = r; x.k = F.clave(r); x.nom = F.describe(r); x.recetaMal = false; x.arreglada = true; ok++; }
   log(`🔧 recetas arregladas: ${ok} de ${malas.length}`); }
 // ---------- analizar un mensaje completo ----------
+const hondo = (x) => { let d = 0, L = [x]; while (L.length && d < 80) { d++; L = L.flatMap((y) => (y && typeof y === "object" ? Object.values(y) : [])); } return d; };
+// #748 · 🔒 un trozo de mensaje cifrado no lleva espacios ni texto suelto: lo que no lo parezca NO se guarda (la rama es pública)
+export const trozoCifrado = (t, k) => /^[A-Za-z0-9+/=_{}":,.-]+$/.test(String(t)) && (k !== 0 || /^\{"/.test(String(t)));
+// #748 · 🧹 envíos a medias de hace más de 2 h (o de antes de llevar fecha) fuera, y uno que se quedó «en proceso» más de 25 min se puede repetir
+export function limpiaEntrada(dir, id = "", ahora = Date.now()) { const E = path.join(dir, "entrada"); if (!existsSync(E)) return 0; let n = 0; for (const x of readdirSync(E)) { const d = path.join(E, x), lee = (f) => { try { return Date.parse(readFileSync(path.join(d, f), "utf8")) || 0; } catch (e) { return 0; } }; if (x === id) { const p = existsSync(path.join(d, "proceso")) ? lee("proceso") : ahora; if (ahora - p > 25 * 60e3) { rmSync(d, { recursive: true, force: true }); n++; } continue; } if (ahora - lee("nace") > 2 * 3600e3) { rmSync(d, { recursive: true, force: true }); n++; } } return n; }
 // v1.0 · #544 · 🔧 por qué una receta NO vale (para pedirle a la IA que la arregle en vez de perder la idea)
-export function porQueMal(r0) { const r = F.normaliza(r0), e = []; if (!r || typeof r !== "object") return ["no es un objeto JSON"];
+export function porQueMal(r0) { if (!r0 || typeof r0 !== "object") return ["no es un objeto JSON"]; if (hondo(r0) > 60) return ["demasiados niveles, uno dentro de otro"]; const r = F.normaliza(r0), e = []; if (!r || typeof r !== "object") return ["no es un objeto JSON"];
   if (!(r.dir === 1 || r.dir === -1)) e.push(`"dir" tiene que ser 1 o -1`); if (!(Number.isInteger(r.q) && r.q >= 0 && r.q < F.QS.length)) e.push(`"q" tiene que ser un índice de 0 a ${F.QS.length - 1}`);
   if (!(Number.isInteger(r.h) && r.h >= 0 && r.h < F.HS.length)) e.push(`"h" tiene que ser un índice de 0 a ${F.HS.length - 1}`); if (!(Number.isInteger(r.s) && r.s >= 0 && r.s < F.SLS.length)) e.push(`"s" tiene que ser un índice de 0 a ${F.SLS.length - 1}`);
-  const mira = (x, d) => { if (e.length > 8) return; if (typeof x === "number") return; if (!Array.isArray(x)) return e.push(`no entiendo ${JSON.stringify(x).slice(0, 40)}`); const op = x[0];
+  const mira = (x, d) => { if (e.length > 8) return; if (d > 40) return e.push("demasiados niveles, uno dentro de otro"); if (typeof x === "number") return; if (!Array.isArray(x)) return e.push(`no entiendo ${String(JSON.stringify(x)).slice(0, 40)}`); const op = x[0];
     if (op === "s") { if (!F.SERIES.includes(x[1])) e.push(`serie desconocida «${x[1]}» (valen: ${F.SERIES.join(", ")})`); return; }
     if (F.OP1W.includes(op)) { if (!F.VENT.includes(x[2])) e.push(`ventana ${x[2]} no permitida en «${op}» (valen: ${F.VENT.join(", ")})`); return mira(x[1], d + 1); }
     if (F.OP1.includes(op)) { if (x.length !== 2) e.push(`«${op}» lleva 1 cosa`); return mira(x[1], d + 1); }
@@ -252,7 +257,7 @@ export function mezclaVotos(votos) { const R = votos.map((v) => limpiaRes(v.json
   for (const x of [...R.flatMap((r) => r.ideas.filter((i) => i.r)), ...R.flatMap((r) => r.ideas.filter((i) => !i.r))]) { const k = x.k || x.titulo.toLowerCase(); if (vistas.has(k)) continue; vistas.add(k); ideas.push(x); }
   const une = (arr, n) => { const out = []; for (const t of arr) if (!out.some((y) => y.slice(0, 50).toLowerCase() === t.slice(0, 50).toLowerCase())) out.push(t); return out.slice(0, n); };
   return { ...base, valido: R.some((r) => r.valido), ideas: ideas.slice(0, 6), aprendido: une(R.flatMap((r) => r.aprendido), 8), descartado: une(R.flatMap((r) => r.descartado), 6), modelo: `🧠 consejo de ${R.length} IAs (${R.map((r) => corto(r.modelo)).join(", ")})` }; }
-export function promptJuez(votos, txt, ctxLab) { const V = votos.map((v, n) => ({ ia: n + 1, analisis: { ...v.json, ideas: (v.json.ideas || []).slice(0, 6) } }));
+export function promptJuez(votos, txt, ctxLab) { const V = votos.map((v, n) => ({ ia: n + 1, analisis: { ...v.json, ideas: (Array.isArray(v.json.ideas) ? v.json.ideas : []).slice(0, 6) } }));
   return promptAporte(String(txt || "").slice(0, 12000), [], ctxLab) + `
 
 ERES EL JUEZ DEL CONSEJO: ${votos.length} IAs distintas ya han analizado este mismo material (algunas vieron además webs, imágenes o vídeos). Sus análisis:
@@ -352,7 +357,7 @@ async function contexto() { try { const { leeLab } = await import("./investigado
 // v2.0 · #568 · 🧠 memoria del chat: lee lo ya probado (datos públicos del repositorio, sin nada del examen oculto) y se lo enseña a la IA;
 //   después compara cada receta con todo lo probado (por código) y deja constancia de qué recibió y qué decidió (auditoría cifrada)
 export async function cargaMemoria(f = deps.fetch, consulta = "") { const get = async (rama, arch) => { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${arch}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
-  const [apl0, inv0, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]), apl = (await desprivatiza(apl0, PASS())).obj, inv = (await desprivatiza(inv0, PASS())).obj;
+  const [apl0, inv0, lab] = await Promise.all([get(RAMA, LAB), get("investigador", "investigador.json"), get("caza-lab", "caza-lab.json")]), abreP = async (x) => { const d = await desprivatiza(x, PASS()); return d.ok ? d.obj : null; } /* #748 · si no se puede abrir, no se usa a medias */, apl = await abreP(apl0), inv = await abreP(inv0);
   if (!apl && !inv && !lab) { log("🧠 memoria: no he podido leer el historial (sigo sin él)"); return null; }   // #596 · #619 · se había quedado dentro del comentario
   const cat = MEM.catalogo(apl, inv, lab), memo = MEM.bloqueMemoria(cat, apl && apl.saber, consulta); log(`🧠 memoria: ${cat.C.length} recetas en el historial · ${memo.dados.length} enseñadas al chat (${memo.relacionados.length} relacionadas con el mensaje) · clásico: ${cat.cl ? cat.cl.M.length : 0} métodos`); return { cat, memo }; }
 export async function piensa(m, ctxLab, opciones = {}, memF = cargaMemoria) { const M = await memF(undefined, String((m && m.txt) || "").slice(0, 20000)).catch(() => null), ctx = String(ctxLab || "") + MEMSEP + (M ? M.memo.txt : "HISTORIAL DE EXPERIMENTOS: (no disponible ahora mismo; si te preguntan por él, di que no lo tienes)");
@@ -371,9 +376,10 @@ export async function reintentos() { let L = [];
 export async function main() {
   const id = env("INPUT_ID"), k = +env("INPUT_K"), n = +env("INPUT_N"), trozo = process.env.INPUT_TROZO || "";
   if (id === "reintentos") { if (!PASS().length) throw new Error("falta REAL_VIEW_PASS"); return reintentos(); }
-  if (!idOk(id) || !(n >= 1 && n <= TROZOS_MAX) || !(k >= 0 && k < n) || !trozo || trozo.length > TROZO_MAX + 100) throw new Error("mensaje mal formado");
+  if (!idOk(id) || !Number.isInteger(n) || !Number.isInteger(k) || !(n >= 1 && n <= TROZOS_MAX) || !(k >= 0 && k < n) || !trozoCifrado(trozo, k) || !trozo || trozo.length > TROZO_MAX + 100) throw new Error("mensaje mal formado");
   if (!PASS().length) throw new Error("falta REAL_VIEW_PASS (la clave de la app) en los secretos");
-  await conRepo((dir) => { const d = path.join(dir, "entrada", id); mkdirSync(d, { recursive: true }); writeFileSync(path.join(d, String(k).padStart(3, "0")), trozo); return true; });
+  if (n === 1) await abre(JSON.parse(trozo));   /* #748 · si cabe entero, se comprueba que es tuyo ANTES de guardarlo en la rama pública */
+  await conRepo((dir) => { limpiaEntrada(dir, id); const d = path.join(dir, "entrada", id); mkdirSync(d, { recursive: true }); if (!existsSync(path.join(d, "nace"))) writeFileSync(path.join(d, "nace"), new Date().toISOString()); writeFileSync(path.join(d, String(k).padStart(3, "0")), trozo); return true; });
   log(`trozo ${k + 1} de ${n} guardado`);
   // ¿está completo? solo UNO lo procesa: el que consigue poner la marca «proceso»
   let partes = null; const yo = await conRepo((dir) => { const d = path.join(dir, "entrada", id); if (!existsSync(d)) return false; const fs = readdirSync(d).filter((f) => /^\d{3}$/.test(f)).sort();

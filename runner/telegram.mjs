@@ -23,10 +23,11 @@ const say = (chat, text) => api("sendMessage", { chat_id: chat, text, disable_we
 //   Hyperliquid se reanuda desde la app (así un /seguir no rearma por sorpresa su freno).
 // #619 · 🔐 el «parado» va CIFRADO con tu contraseña (REAL_VIEW_PASS), como los de la app: el flujo de ajustes ya no acepta nada en claro.
 //   Sin la contraseña no se puede mandar: se responde que no se ha podido (nunca un «parado» que no lo es).
+const CON_HL = new URL("./hl-real.mjs", import.meta.url);
 export async function hlParar(o, F = fetch, pw = env("REAL_VIEW_PASS")) { if (o.accion !== "parar") return true;
   if (!pw) return false; const { encrypt } = await import("./real-cfg.mjs");
   for (let i = 0; i < 3; i++) { try { const cambio = JSON.stringify({ enc: 1, v: 1, ...(await encrypt(JSON.stringify({ tipo: "ajustes", cambio: { estado: "parado" }, t: new Date().toISOString() }), pw)) });
-    const r = await F(`https://api.github.com/repos/${REPO}/actions/workflows/hl-ctl.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ ref: "main", inputs: { cambio } }) }); if (r.status === 204) return true; if (r.status === 404) return true;   /* esta copia de la app no tiene Hyperliquid: nada que parar */ } catch (e) {} await new Promise((r) => setTimeout(r, 1500 * (i + 1))); }
+    const r = await F(`https://api.github.com/repos/${REPO}/actions/workflows/hl-ctl.yml/dispatches`, { method: "POST", headers: { Authorization: "Bearer " + GH, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ ref: "main", inputs: { cambio } }) }); if (r.status === 204) return true; if (r.status === 404) return !existsSync(CON_HL);   /* #748 · si esta app SÍ lleva Hyperliquid, un 404 es que NO se ha parado (permiso o fallo de GitHub): nunca se dice «PARADO» */   /* esta copia de la app no tiene Hyperliquid: nada que parar */ } catch (e) {} await new Promise((r) => setTimeout(r, 1500 * (i + 1))); }
   return false; }
 // v1.0 · G4-1.3 · la orden solo se da por hecha si se ha guardado en TODOS los sitios que toca (antes bastaba con uno: «PARADO» sin estarlo)
 // #587 · auditoría #586 (M-05): solo opera Hyperliquid. «/parar» está hecho si Hyperliquid ha guardado «parado» (Bitvavo y memes ya no llevan dinero:

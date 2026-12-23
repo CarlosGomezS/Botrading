@@ -50,7 +50,7 @@ export function descubre(D, ctx, { rnd = Math.random, P = {}, ms = 240e3, tr = n
   const L = medidas(O, BC.ctx, rnd, P, { ms, max: maxMedidas, out: BC.L, vistos: BC.vistos }), nB = Math.ceil((V0 - I0) / BLOQ) + 1, bl = Int32Array.from(O.i, (i) => Math.floor((i - I0) / BLOQ)), ter = Uint8Array.from(O.i, (i) => Math.min(2, Math.floor(((i - I0) / (V0 - I0)) * 3)));
   const busca = (O) => {
   // «lo normal»: la media de su trimestre. Así no se inventa «comprar» solo porque ese trimestre subió todo
-  const tri = Int32Array.from(O.i, (i) => Math.floor((i - I0) / 2160)), nT = Math.max(...tri) + 1, base = [0, 1].map((d) => { const s = new Float64Array(nT), c = new Float64Array(nT); for (let q = 0; q < O.N; q++) { s[tri[q]] += O.Y[d][q]; c[tri[q]]++; } return Float32Array.from(tri, (t) => s[t] / c[t]); });
+  const tri = Int32Array.from(O.i, (i) => Math.floor((i - I0) / 2160)), nT = tri.reduce((a, b) => (b > a ? b : a), 0) + 1, base = [0, 1].map((d) => { const s = new Float64Array(nT), c = new Float64Array(nT); for (let q = 0; q < O.N; q++) { s[tri[q]] += O.Y[d][q]; c[tri[q]]++; } return Float32Array.from(tri, (t) => s[t] / c[t]); });
   const normal = [0, 1].map((d) => O.Y[d].reduce((a, b) => a + b, 0) / O.N), A = { nB, bl, ter, base, min: Math.max(250, Math.floor(O.N * 0.006)) }, todos = Array.from({ length: O.N }, (_, q) => q), R = [];
   const mejores = (S, dir, usa, cuantas) => L.map((m) => (usa.includes(m) ? null : { m, c: cortes(m, S, O, dir, A) })).filter((x) => x && x.c).sort((a, b) => b.c.t - a.c.t).slice(0, cuantas);
   for (let g = 0; g < REGIMENES.length; g++) { const S0 = g ? todos.filter((q) => O.reg[q] === g) : todos; if (S0.length < A.min * 4) continue;

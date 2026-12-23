@@ -11,7 +11,7 @@ test("#664 · viewer-shim NUNCA borra la base IndexedDB rl-dev (llave de la huel
 });
 
 test("#664 · devKey y gkey cierran su conexión IndexedDB en finally y remUnlock marca rlidbko solo en bóvedas v>=2", () => {
-  assert.match(h, /async function devKey\(create,ms\)\{const db=await devDb\(ms\);try\{[^]*?finally\{try\{db\.close\(\)\}catch\(e\)\{globalThis\.__errC&&__errC\(e\)\}\}\}/);
+  assert.match(h, /async function devKey\(create,ms,id="k"\)\{const db=await devDb\(ms\);try\{[^]*?finally\{try\{db\.close\(\)\}catch\(e\)\{globalThis\.__errC&&__errC\(e\)\}\}\}/);
   assert.match(h, /async function gkey\(create\)\{var db=await gdb\(\);try\{[^]*?finally\{try\{db\.close\(\)\}catch\(e\)\{globalThis\.__errC&&__errC\(e\)\}\}\}/);
   assert.match(h, /localStorage\.setItem\("rlpw2",JSON\.stringify\(\{i:b64e\(iv\),c:b64e\(c\),v:2\}\)\)/);
   assert.match(h, /if\(o\.v>=2\)try\{localStorage\.setItem\("rlidbko","1"\)\}catch\(e\)\{globalThis\.__errC&&__errC\(e\)\}/);

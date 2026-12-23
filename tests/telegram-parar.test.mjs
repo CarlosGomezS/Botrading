@@ -29,6 +29,6 @@ test("G4-3 · candado de Telegram: si otro proceso ya está leyendo (etiqueta cr
   assert.ok(vistas.some(([m, u]) => m === "POST" && /refs$/.test(u)));
 });
 
-test("G4-1.3 · en una copia de la app SIN Hyperliquid, /parar no se queda esperando por él", async () => {
-  assert.equal(await TG.hlParar({ accion: "parar" }, async () => ({ status: 404 })), true);
+test("#748 · si esta app lleva Hyperliquid y GitHub contesta 404, /parar NO se da por hecho (antes decía «PARADO» sin parar nada)", async () => {
+  assert.equal(await TG.hlParar({ accion: "parar" }, async () => ({ status: 404 })), false);
 });
