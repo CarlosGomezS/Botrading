@@ -4,7 +4,7 @@
 // precio medio por volumen (VWAP), ruptura de volatilidad (Larry Williams), picos de volumen, efecto de la hora del día (sesiones),
 // Supertrend, arbitraje estadístico contra BTC y financiación extrema.
 // Validación igual de dura que la caza anterior: entreno (60 % antiguo) + prueba (40 % reciente) + vecinos + mitades de la prueba.
-import { datos, cartera } from "./caza-hl.mjs";
+import { datos, cartera } from "./caza-hl.mjs"; import { secreta } from "./examen-duro.mjs";   /* #749 */
 export const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */
 const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0; for (let i = 0; i < C.length; i++) { s += C[i] || 0; if (i >= n) s -= C[i - n] || 0; o[i] = i >= n - 1 ? s / n : NaN; } return o; };
 const sd = (C, n, m) => { const o = new Float64Array(C.length); for (let i = n - 1; i < C.length; i++) { let s = 0; for (let k = i - n + 1; k <= i; k++) s += (C[k] - m[i]) ** 2; o[i] = Math.sqrt(s / n); } return o; };
@@ -208,7 +208,9 @@ export const FILTROS = {
   "solo cortos en mercado bajista (BTC < 100 d)": (dir, i, X) => dir < 0 && (!X.btcUp100 || !X.btcUp100[i]),
 };
 // #670 · amplitud: en cada hora, la fracción de criptos cuyo último cierre DIARIO ya cerrado está sobre su media de 20 días
-export function amplitud(M, T, U) { const n = T.length, si = new Float64Array(n), tot = new Float64Array(n);
+// #749 · 🔒 las criptos secretas del examen no cuentan en los filtros globales (con menos de 3 visibles, todas). Igual en el laboratorio y en el bot
+const visibles = (U) => { const V = U.filter((c) => !secreta(c)); return V.length >= 3 ? V : U; };
+export function amplitud(M, T, U0) { const U = visibles(U0), n = T.length, si = new Float64Array(n), tot = new Float64Array(n);
   for (const c of U) { const d = M[c]; if (!d) continue; const D = diarias(d, T), m = smaD(D.c, 20); for (let k = 20; k < D.i.length; k++) { const a = D.i[k], b = k + 1 < D.i.length ? D.i[k + 1] : n, up = D.c[k] > m[k] ? 1 : 0; for (let i = a; i < b && i < n; i++) { tot[i]++; si[i] += up; } } }
   return Float64Array.from(tot, (t, i) => (t >= 5 ? si[i] / t : NaN)); }
 // v1.0 · G5-1.5 · la volatilidad «normal» de cada momento = mediana de las 1.200 horas ANTERIORES (se recalcula cada 24 h). La misma cuenta en el
@@ -223,10 +225,10 @@ export function contextoFiltros(M, U, T = null) {
   const X = { btcUp: Uint8Array.from(B.C, (c, i) => (c > e200[i] ? 1 : 0)), btcUp100: Uint8Array.from(B.C, (c, i) => (c > e100[i] ? 1 : 0)), up: {}, vol: {}, volMed: {}, amp: T ? amplitud(M, T, U) : new Float64Array(n).fill(NaN), dispOk: new Uint8Array(n).fill(1) };
   for (const c of U) { const e = ema(M[c].C, 100); X.up[c] = Uint8Array.from(M[c].C, (x, i) => (x > e[i] ? 1 : 0)); X.vol[c] = atr(M[c], 24); X.volMed[c] = medianaMovil(X.vol[c]); }
   if (U.length >= 3) {
-    const disp = new Float64Array(n).fill(NaN);
+    const disp = new Float64Array(n).fill(NaN), UV = visibles(U);
     for (let i = 1; i < n; i++) {
       let up = 0, cu = 0, rs = 0, rs2 = 0, rc = 0;
-      for (const c of U) {
+      for (const c of UV) {
         const C = M[c].C;
         if (C[i] > 0) { if (!T && i >= 100) { cu++; if (X.up[c][i]) up++; } if (C[i - 1] > 0) { const r = Math.log(C[i] / C[i - 1]); rs += r; rs2 += r * r; rc++; } }
       }

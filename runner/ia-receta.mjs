@@ -37,8 +37,8 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */
 /* #712 · si en la ventana falta algún dato (una cripto que aún no existía), no hay media: antes las horas sin datos contaban como precio 0 */
 const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0, k = 0; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) { s += C[i]; k++; } if (i >= n && Number.isFinite(C[i - n])) { s -= C[i - n]; k--; } o[i] = i >= n - 1 && k === n ? s / n : NaN; } return o; };
-const sdv = (C, n, m) => { const o = new Float64Array(C.length).fill(NaN); let s = 0, s2 = 0, k = 0; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) { const x = C[i]; s += x; s2 += x * x; k++; } if (i >= n && Number.isFinite(C[i - n])) { const y = C[i - n]; s -= y; s2 -= y * y; k--; } if (i >= n - 1 && k === n) o[i] = Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); } return o; };
-const rsi = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };
+const sdv = (C, n, m) => { const o = new Float64Array(C.length).fill(NaN); let s = 0, s2 = 0, k = 0; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) { const x = C[i]; s += x; s2 += x * x; k++; } if (i >= n && Number.isFinite(C[i - n])) { const y = C[i - n]; s -= y; s2 -= y * y; k--; } if (i % 256 === 0 && i >= n) { s = 0; s2 = 0; for (let j = i - n + 1; j <= i; j++) if (Number.isFinite(C[j])) { s += C[j]; s2 += C[j] * C[j]; } } /* #749 · se rehace cada 256 h: tras un pico enorme arrastraba el error */ if (i >= n - 1 && k === n) o[i] = Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)); } return o; };
+const rsi = (C, n) => { const o = new Float64Array(C.length).fill(NaN); /* #749 · sin datos no hay RSI (antes 100 = «sobrecomprada»), y plano es 50 */ let a = 0; while (a < C.length && !(C[a] > 0)) a++; for (let i = a; i < C.length && i < a + 1; i++) o[i] = 50; let g = 0, l = 0; for (let i = a + 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i - a <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? (g > 0 ? 100 : 50) : 100 - 100 / (1 + g / l); } return o; };
 function serie(e, d, T, B) {
   const N = d.C.length, C = d.C, n = e.n;
   switch (e.ind) {
@@ -46,11 +46,11 @@ function serie(e, d, T, B) {
     case "ema": return ema(C, n);
     case "sma": return sma(C, n);
     case "rsi": return rsi(C, n);
-    case "atr_pct": { const tr = new Float64Array(N); for (let i = 1; i < N; i++) tr[i] = Math.max(d.Hi[i] - d.Lo[i], Math.abs(d.Hi[i] - C[i - 1]), Math.abs(d.Lo[i] - C[i - 1])) / C[i]; return sma(tr, n); }
+    case "atr_pct": { const tr = new Float64Array(N).fill(NaN); for (let i = 1; i < N; i++) if (C[i] > 0) tr[i] = Math.max(d.Hi[i] - d.Lo[i], Math.abs(d.Hi[i] - C[i - 1]), Math.abs(d.Lo[i] - C[i - 1])) / C[i]; return sma(tr, n); }
     case "bb_sup": case "bb_inf": { const m = sma(C, n), s = sdv(C, n, m), sg = e.ind === "bb_sup" ? 1 : -1; return Float64Array.from(m, (x, i) => x + sg * e.k * s[i]); }
     case "maximo": case "minimo": { const o = new Float64Array(N).fill(NaN), A = e.ind === "maximo" ? d.Hi : d.Lo, mx = e.ind === "maximo";
       for (let i = n; i < N; i++) { let v = mx ? -Infinity : Infinity; for (let k = i - n; k < i; k++) { const z = A[k]; if (mx ? z > v : z < v) v = z; } o[i] = v; } return o; }
-    case "ret": return Float64Array.from(C, (c, i) => (i >= n && C[i - n] > 0 ? c / C[i - n] - 1 : NaN));
+    case "ret": return Float64Array.from(C, (c, i) => (i >= n && C[i - n] > 0 && c > 0 ? c / C[i - n] - 1 : NaN));
     case "vol_rel": { const m = sma(d.V, n); return Float64Array.from(d.V, (v, i) => (i && m[i - 1] > 0 ? v / m[i - 1] : NaN)); }
     case "zscore": { const m = sma(C, n), s = sdv(C, n, m); return Float64Array.from(C, (c, i) => (s[i] > 0 ? (c - m[i]) / s[i] : NaN)); }
     case "financiacion": { const F = d.F || new Float64Array(N), o = new Float64Array(N).fill(NaN); let s = 0; for (let i = 0; i < N; i++) { s += F[i] || 0; if (i >= n) s -= F[i - n] || 0; if (i >= n - 1) o[i] = s / n; } return o; }

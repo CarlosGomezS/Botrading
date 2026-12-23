@@ -443,7 +443,7 @@ function serieMercado(tipo, ctx, cache) {
     s = vacio(n); const vis = visiblesDe(U);
     for (let i = 0; i < n; i++) {
       let sum = 0, cnt = 0;
-      for (const u of vis) { const F0 = M[U[u]].F; if (F0) { const v = F0[i]; if (v === v) { sum += v; cnt++; } } }
+      for (const u of vis) { const F0 = M[U[u]].F; if (F0 && M[U[u]].C[i] > 0 /* #749 · solo las que ya existían */) { const v = F0[i]; if (v === v) { sum += v; cnt++; } } }
       if (cnt >= 3) s[i] = sum / cnt;
     }
   } else if (tipo === "fng") {
@@ -651,7 +651,7 @@ export function eligeRotacion(r, V, U, i, valido = null, ctx = null) {
 // #658 · umbral causal de giro (salida contraria en trailing) derivado solo del umbral ya entrenado
 export function umbralGiro(r, t) {
   if (!Number.isFinite(t)) return NaN;
-  if (r.u !== undefined) { const g = r.u === 0.5 ? (r.lado ? 0 : 1) : -r.u; if (r.lado ? g < r.u : g > r.u) return g; t = r.u; }
+  if (r.u !== undefined) { if (esSiNo(r.f)) { const g = r.lado ? 0 : 1; if (r.lado ? g < r.u : g > r.u) return g; } t = r.u; }   /* #749 · el atajo sí/no, solo para fórmulas de sí/no: en un percentil 0,9 daba −0,9 y el giro no llegaba nunca */
   // #712 · (auditoría externa, punto 9) según de qué tipo sea la fórmula, el «lado contrario» está en otro sitio. Antes, con fórmulas siempre positivas
   //   (precio ÷ media, volatilidad…) la salida por giro no llegaba nunca o saltaba a la hora de entrar. Regla de oro: el giro SIEMPRE cae al otro lado de la entrada.
   const c = centroDe(r.f), L = !!r.lado, a = Math.abs(t);

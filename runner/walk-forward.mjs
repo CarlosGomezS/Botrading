@@ -7,7 +7,7 @@
 //    separación, para que ninguna operación del periodo de búsqueda se cuele en la medida.
 //  · UNA VENTANA POR EJECUCIÓN (cada una es una ronda entera del laboratorio). Solo informa: no aprueba ni toca dinero real.
 import * as EX from "./examen.mjs";
-export const PASO_DIAS = 60, CORTES = 5, PURGA_H = 168 + 24, H = 3600e3, DIA = 864e5;
+export const PASO_DIAS = 60, CORTES = 5, PURGA_H = 720 + 24 /* #749 · lo máximo que dura una operación con trailing, más un día */, H = 3600e3, DIA = 864e5;
 export const SERIE_RUTA = (id) => `walkforward/${id}/serie.json`, CORTE_RUTA = (id, k) => `walkforward/${id}/corte-${k}.json`, MEDIDA_RUTA = (id, k) => `walkforward/${id}/medida-${k}.json`;
 // los cortes de una serie nueva: el último es «hoy» (solo mide), y los anteriores, cada PASO_DIAS hacia atrás
 export function cortesDe(ahora, n = CORTES, paso = PASO_DIAS) { const hoy = Math.floor(ahora / DIA) * DIA; return Array.from({ length: n }, (_, k) => new Date(hoy - (n - 1 - k) * paso * DIA).toISOString()); }

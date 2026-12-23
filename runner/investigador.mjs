@@ -10,6 +10,7 @@
 //    Lo que decide la búsqueda (evolución e IA) solo ve datos ANTERIORES al examen oculto (entrenamiento).
 // Solo datos: nunca toca dinero ni claves de exchanges. Publica investigador.json en su rama pública (sin importes ni posiciones).
 // ============================================================================================
+import { azarJusto } from "./azar-justo.mjs";   /* #749 */
 import { retrasa } from "./caza-hl2.mjs"; import { ramaExiste } from "./rama-viva.mjs";   /* #747 */
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
@@ -485,8 +486,8 @@ export function examen(rx, ctx, R0, w, rnd) {
   const is = cp(I0, CUT, 1, vis), oc = cp(CUT, n - 1, 1, o, muyLento), c2 = cp(CUT, n - 1, 2), L = Math.floor((CUT - I0) / 4), tramos = [0, 1, 2, 3].filter((k) => cp(I0 + k * L, I0 + (k + 1) * L, 1, vis).ret > 0).length, zs = cp(I0, CUT, 1, sec, muyLento), secz = { n: zs.n, ret: +(+zs.ret).toFixed(4), pf: +(+zs.pf).toFixed(2) };
   // #653 · igual que caza-lab (#648): en métodos muy lentos/trailing/rotación, el contraste de n y t del examen junta las dos mitades ocultas (90 d + secretas)
   if (muyLento) { const rsJ = [...(oc.trades || []), ...(zs.trades || [])].map((t) => +t[3]).filter(Number.isFinite), kJ = rsJ.length, mJ = kJ ? rsJ.reduce((a, b) => a + b, 0) / kJ : 0, sdJ = kJ > 1 ? Math.sqrt(rsJ.reduce((a, b) => a + (b - mJ) ** 2, 0) / (kJ - 1)) : 0; oc.n = kJ; { const dJ = [...(oc.dias || []), ...(zs.dias || [])]; oc.t = sdJ > 0 ? +Math.min((mJ / sdJ) * Math.sqrt(kJ), tDias(dJ, dJ.length)).toFixed(3) : 0; } }   /* #713 · por operación y por DÍA: la más baja */
-  const ev = o.filter((x) => x[0] >= CUT), az = []; for (let k = 0; k < 200; k++) { const z = ev.map((x) => { const i = CUT + Math.floor(rnd() * (n - 2 - CUT)); return [i, U[Math.floor(rnd() * U.length)], x[2], i + (x[3] - x[0]), x[4], ...(x.length > 5 ? [x[5]] : [])]; }).sort((a, b) => a[0] - b[0]); az.push(cartera(z, M, CUT, n - 1, pl, 0, 1, { esc }).ret); }
-  const pct = az.filter((x) => x < oc.ret).length / az.length;
+  // #749 · 🎲 la prueba JUSTA contra el azar, la misma del laboratorio (antes: monedas al azar, sin su stop de verdad y cada operación por su lado)
+  const ev = o.filter((x) => x[0] >= CUT), aj = azarJusto({ M, T: ctx.T, n, corte: CUT, X: {}, FILTROS: {}, separa }, rs.length > 1 ? { eq: rs.map((x) => ({ tr: x.tr })) } : { tr: r.tr }, { ops0: o }, { N: 400, semilla: Math.floor(rnd() * 1e6) }), pct = aj ? aj.gana : 0;
   // vecinos: TODOS los miembros con el cuantil, duración, trailing o rotación de al lado tienen que seguir ganando en el examen
   const vList = rs.length === 1 ? vecinosDe(rs[0]).map((v) => [v]) : [0, 1, 2, 3].map((k) => rs.map((x) => vecinosDe(x)[k] || null)).filter((vv) => vv.every(Boolean));
   const vs = vList.map((vv) => { const ov = opsDe(vv, Vs, ctx, I0, w.V0), plV = Math.max(P, ...vv.map(F.plazasDe)); return { ex: cartera(ov.map((x) => x.slice()), M, CUT, n - 1, plV, 0, 1, { esc }).ret > 0, is: cartera(partes(vv, ov).vis.map((x) => x.slice()), M, I0, CUT, plV, 0, 2, { esc }).ret }; });
