@@ -159,3 +159,8 @@ export function carteraInforme(series) { const S = series.filter((x) => x && x.d
   const junta = Array.from({ length: n }, (_, i) => media(X.map((a) => a[i]))), e = estadisticos(junta), solos = X.map((a) => estadisticos(a));
   return { metodos: S.map((x) => x.id), correlacion: M, corrMedia: +media(pares).toFixed(2), corrMax: +Math.max(...pares).toFixed(2), juntos: { ret: e.ret, maxDD: e.maxDD, sharpe: e.sharpe }, solos: solos.map((z) => ({ ret: z.ret, maxDD: z.maxDD, sharpe: z.sharpe })),
     nota: "solo informe: una correlación alta significa que en realidad es casi la misma apuesta; juntar métodos poco correlacionados reduce la caída, pero no crea ventaja donde no la hay" }; }
+// ---------- #743 · 🎲 ¿SUERTE? de los métodos del podio (solo informa: no aprueba, no suspende y no ordena) ----------
+//   dsr = probabilidad de que su ventaja sea de verdad después de descontar cuántas ideas distintas se han probado (Deflated Sharpe). ac = % de operaciones
+//   que ganan. clima = cómo le va según lo que hace Bitcoin esa semana. Todo con datos de ANTES del examen.
+export function suerteDe({ dias, trades, T, reg, nPruebas, varSR }) { const e = estadisticos(dias), tr = Array.isArray(trades) ? trades : []; if (!e || !tr.length) return null; const d = deflatedSharpe({ sr: e.sharpeDia, n: e.dias, asim: e.asimetria, curt: e.curtosis, nPruebas, varSR }), R = porRegimen(tr, reg, T);
+  return { dsr: d ? d.dsr : null, n: tr.length, ac: +(tr.filter((x) => x[3] > 0).length / tr.length).toFixed(3), pruebas: nPruebas, clima: R && Array.isArray(R.tend) ? R.tend.map((x) => ({ r: x.regimen, n: x.n, m: x.media })) : [] }; }
