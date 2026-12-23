@@ -60,3 +60,49 @@ export async function leeFuentes(fetchFn = (...a) => globalThis.fetch(...a), { f
   const orden = new Map(fuentes.map(([f], i) => [f, i])); todas.sort((a, b) => orden.get(a.fuente) - orden.get(b.fuente));
   return { items: mezcla(todas, n), porFuente };
 }
+
+// ============================================================================================
+// #737 · 🪙 LO QUE LEE LA DIRECTORA: solo cripto y Hyperliquid (decisión del usuario). Los laboratorios siguen sin leer internet.
+//   OJO: las noticias de precios («sube un 11 %», «cae a 80.000 $») le contarían lo que ha pasado en los meses que tiene prohibido mirar.
+//   Por eso se eligen fuentes que explican CÓMO FUNCIONA el mercado y se borra cada frase que hable de precios o de fechas recientes.
+// ============================================================================================
+const DOCS = "https://hyperliquid.gitbook.io/hyperliquid-docs/trading/";
+export const FUENTES_CRIPTO = [
+  ["Unravel (estudios de perpetuos)", "https://blog.unravel.finance/feed", "rss"],
+  ["Estudios universitarios de cripto", "https://api.openalex.org/works?filter=title_and_abstract.search:%22perpetual%20futures%22%20cryptocurrency,has_abstract:true&sort=publication_date:desc&per-page=40&select=title,abstract_inverted_index,publication_date,doi", "openalex"],
+  ["arXiv (cripto)", "https://export.arxiv.org/api/query?search_query=all:hyperliquid+OR+abs:%22perpetual+futures%22+OR+%28cat:q-fin.TR+AND+%28abs:cryptocurrency+OR+abs:bitcoin%29%29&sortBy=submittedDate&sortOrder=descending&max_results=40", "rss"],
+  ...["funding", "liquidations", "order-types", "margining", "robust-price-indices", "auto-deleveraging", "contract-specifications", "hyperps", "order-book", "fees"].map((p) => ["Hyperliquid (documentos oficiales)", DOCS + p + ".md", "doc"]),
+  ["Hyperliquid (canal oficial)", "https://t.me/s/hyperliquid_announcements", "telegram"],
+  ["Hyperliquid (blog oficial)", "https://medium.com/feed/@hyperliquid", "rss"],
+  ["Coinalyze (financiación e interés abierto)", "https://coinalyze.net/blog/feed/", "rss"],
+];
+export const ES_CRIPTO = /crypto|bitcoin|\bBTC\b|ethereum|perpetual|\bperps?\b|hyperliquid|altcoin|stablecoin|\bDEX\b|on-?chain/i;
+const TEMA_CRIPTO = /funding|open.?interest|liquidat|leverage|delist|listing|margin|oracle|order.?(book|flow)|imbalance|microstructure|market.?mak|\bHLP\b|mark.?price|slippage|latency|volume.?delta/i;
+const VETO_TXT = /validaci|examen|oculto|aprob|cuarentena|suspend|podio/i;   // las mismas palabras que no pueden llegar a ninguna IA (investigador.mjs)
+const DE_PRECIO = /\$\s?\d|\d\s?(dollars|USD)\b|all.?time.?high|\bATH\b|record (high|low)|\b(surg|soar|rall(y|ied|ies)|plung|tumbl|slump|skyrocket|bull run|bear market|sell-?off|melt-?up)|\b(jump|drop|fell|falls?|rises?|rose|gain|climb|lost|loses?|crash|up|down)\w*\b[^.]{0,40}\d+([.,]\d+)?\s?%/i;
+const DE_AHORA = /\b(today|yesterday|this|last|past|recent)\s+(week|month|quarter|year)s?\b|\btoday\b|\byesterday\b|year.to.date|so far this year/i;
+// ¿habla de precios o de lo que acaba de pasar? (el año en curso y el anterior cuentan como reciente)
+export function chivatazo(t, hoy = Date.now()) { const s = String(t || ""), a = new Date(hoy).getUTCFullYear(); return VETO_TXT.test(s) || DE_PRECIO.test(s) || DE_AHORA.test(s) || new RegExp(`\\b(${a}|${a - 1})\\b`).test(s); }
+export const sinChivatazos = (t, hoy) => String(t || "").split(/(?<=[.!?;])\s+|\s\+\s/).filter((f) => f && !chivatazo(f, hoy)).join(" ").trim();
+function lee1(tipo, t, fuente) {
+  if (tipo === "rss") return parsea(t, fuente, 40);
+  if (tipo === "openalex") return ((JSON.parse(t) || {}).results || []).map((x) => { const p = []; for (const [w, L] of Object.entries(x.abstract_inverted_index || {})) for (const i of L) if (i < 400) p[i] = w; return { fuente, titulo: limpia(x.title).slice(0, 200), resumen: limpia(p.filter(Boolean).join(" ")).slice(0, 1500), link: enlaceOk(x.doi), fecha: x.publication_date || null }; }).filter((x) => x.titulo);
+  if (tipo === "telegram") return [...t.matchAll(/tgme_widget_message_text[^>]*>([\s\S]*?)<\/div>/g)].map((m) => limpia(m[1]).replace(/https?:\S+/g, "")).filter((x) => x.length > 40).reverse().slice(0, 12).map((x) => ({ fuente, titulo: "Aviso de Hyperliquid", resumen: x.slice(0, 900), link: "", fecha: null }));
+  // documentos: el título y el texto sin adornos
+  const L = t.split("\n").filter((x) => !/^\s*(>|---|\||```|\{%)/.test(x)), i = L.findIndex((x) => /^#\s/.test(x)); if (i < 0) return [];
+  return [{ fuente, titulo: "Cómo funciona Hyperliquid: " + limpia(L[i].replace(/^#+/, "")).slice(0, 100), resumen: limpia(L.slice(i + 1).join(" ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*`$\\]/g, " ")).slice(0, 900), link: "", fecha: null }];
+}
+export async function leeFuentesCripto(fetchFn = (...a) => globalThis.fetch(...a), { fuentes = FUENTES_CRIPTO, timeout = 20000, n = 60, hoy = Date.now() } = {}) {
+  const porFuente = {}, res = await Promise.all(fuentes.map(async ([f, u, tipo]) => { const c = (porFuente[f] = porFuente[f] || { leidas: 0, utiles: 0 });
+    try { const r = await fetchFn(u, { signal: AbortSignal.timeout(timeout), headers: { "User-Agent": "Mozilla/5.0 (compatible; bot-trading-lab/1.0; lector RSS)", Accept: "application/rss+xml, application/atom+xml, application/json, text/markdown, text/xml, */*" } });
+      if (!r.ok) { c.error = "HTTP " + r.status; return []; }
+      const it = lee1(tipo, await r.text(), f); c.leidas += it.length; const ok = [];
+      for (const x of it) { const todo = x.titulo + " " + x.resumen; if (tipo !== "doc" && (!(ES_CRIPTO.test(todo) || /Hyperliquid|Unravel|Coinalyze/.test(f)) || !(RELEVANTE.test(todo) || TEMA_CRIPTO.test(todo)) || RUIDO.test(x.titulo))) continue;
+        if (chivatazo(x.titulo, hoy)) continue; const resumen = sinChivatazos(x.resumen, hoy).slice(0, 600); if (tipo === "telegram" && !(resumen.length > 40 && TEMA_CRIPTO.test(resumen))) continue; ok.push({ ...x, resumen }); }
+      c.utiles += ok.length; return ok;
+    } catch (e) { c.error = String((e && e.name) || "error").slice(0, 40); return []; } }));
+  // cada hora empieza por un sitio distinto de cada fuente: así no lee siempre los mismos documentos
+  const por = new Map(); for (const L of res) for (const x of L) { if (!por.has(x.fuente)) por.set(x.fuente, []); por.get(x.fuente).push(x); }
+  const h = Math.floor(hoy / 36e5), todas = []; for (const L of por.values()) { const k = (h * 2) % L.length; todas.push(...L.slice(k), ...L.slice(0, k)); }
+  return { items: mezcla(todas, n), porFuente };
+}
