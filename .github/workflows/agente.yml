@@ -2,6 +2,11 @@ name: Agente · 🕵️ inspector (solo mira y avisa)
 # #738 · una vuelta cada hora, justo después de la ronda del bot (lo lanza el reloj) o desde la app. NO lleva la clave de operar: no puede tocar tu dinero.
 on:
   workflow_dispatch:
+    inputs:
+      orden:
+        description: "pregunta cifrada con tu contraseña (la pone la app)"
+        required: false
+        default: ""
 permissions:
   contents: write   # solo para guardar su memoria cifrada en la rama «agente»
   actions: read     # para ver qué tareas han fallado
@@ -23,6 +28,7 @@ jobs:
       - name: Vuelta del agente
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORDEN: ${{ inputs.orden }}   # #742 · 💬 llega cifrada; nunca se escribe en el registro
           REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
           REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
