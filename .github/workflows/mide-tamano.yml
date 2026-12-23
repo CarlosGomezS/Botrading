@@ -27,4 +27,4 @@ jobs:
           LAB_NUEVAS: "0"
           SOLO_TRAILING: "1"
           LAB_PARCIALES: "1"
-        run: timeout 5000 node --max-old-space-size=12000 runner/mide-tamano.mjs
+        run: timeout 5000 node --max-old-space-size=12000 runner/mide-cesta.mjs
