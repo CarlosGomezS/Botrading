@@ -1,0 +1,34 @@
+name: Agente · 🕵️ inspector (solo mira y avisa)
+# #738 · una vuelta cada hora, justo después de la ronda del bot (lo lanza el reloj) o desde la app. NO lleva la clave de operar: no puede tocar tu dinero.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write   # solo para guardar su memoria cifrada en la rama «agente»
+  actions: read     # para ver qué tareas han fallado
+concurrency:
+  group: agente
+  cancel-in-progress: false
+jobs:
+  vuelta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: runner
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Vuelta del agente
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+        run: timeout 600 node runner/agente.mjs

@@ -8,6 +8,8 @@ lanza() { if vivo "$1"; then echo "$1 ya está en marcha."; else gh api -X POST 
 if [ $((M % 15)) -lt 5 ]; then lanza meme.yml; fi
 # #728 · 📡 foto del mercado (datos públicos), una por hora
 if [ "$M" -ge 20 ] && [ "$M" -lt 25 ]; then lanza datos-mercado.yml; fi
+# #738 · 🕵️ el agente: una vuelta por hora, cuando el bot ya ha hecho su ronda. Solo mira y avisa
+if [ "$M" -ge 25 ] && [ "$M" -lt 30 ]; then lanza agente.yml; fi
 # 2) vigilante: cada hora (lanza los laboratorios y lo que lleve demasiado sin hacerse)
 # v1.0 · #491 · 🧪 más rondas del laboratorio de Hyperliquid: cada 4 h (y la del ayudante IA cada 6 h), si no están ya en marcha
 H=$((10#$(date -u +%H)))
