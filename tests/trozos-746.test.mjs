@@ -1,0 +1,10 @@
+// #746 · 🧩 una orden en trozos del mismo milisegundo: no se pierde ninguna ganancia, venga el historial del derecho o del revés
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
+const HL = await import("../runner/hl-real.mjs"), I = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8"), a = I.indexOf(" function operaciones(fills,fund){"), b = I.indexOf(" /* #619 · 🏷️ cada operación con SU método", a), app = new Function(I.slice(a, b) + "\nreturn operaciones")();
+const T = 1766000000000, f = (t, side, sz, st, pnl, fee = 0.01) => ({ coin: "GMX", px: "10", sz: String(sz), side, time: t, closedPnl: String(pnl), fee: String(fee), startPosition: String(st) });
+// abre un corto de 5 en dos trozos y lo cierra en tres, todos en el mismo instante; luego otro corto que da la vuelta a largo
+const F = [f(T, "A", 2, 0, 0), f(T, "A", 3, -2, 0), f(T + 9e6, "B", 1, -5, 1), f(T + 9e6, "B", 2.5, -4, 2.5), f(T + 9e6, "B", 1.5, -1.5, 1.5), f(T + 2e7, "A", 1, 0, 0), f(T + 3e7, "B", 3, -1, 0.5), f(T + 4e7, "A", 0.5, 2, -0.2), f(T + 4e7, "A", 1.5, 1.5, -0.6)], suma = (L) => +L.reduce((x, y) => x + y.pnl, 0).toFixed(6), bruto = 4.7;
+const mez = (L, s) => { const o = L.slice(); let r = s; for (let i = o.length - 1; i > 0; i--) { r = (r * 16807) % 2147483647; const j = r % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+test("🧩 del derecho, del revés o revuelto: mismas operaciones y toda la ganancia (bot y app)", () => { const ref = HL.opsReales(F); assert.equal(ref.length, 3); assert.equal(suma(ref), bruto); for (const L of [F, F.slice().reverse(), ...[3, 7, 11, 19].map((s) => mez(F, s))]) for (const ops of [HL.opsReales(L), app(L, [])]) { assert.equal(ops.length, 3); assert.equal(suma(ops), bruto); } });
+test("💸 las comisiones tampoco se pierden", () => { const s = HL.opsReales(F.slice().reverse()).reduce((x, y) => x + y.fee, 0); assert.ok(Math.abs(s - 0.09) < 1e-9, String(s)); });
+test("🔒 si el historial empieza a mitad de una operación, no se inventa la que falta", () => { const r = HL.opsReales(F.slice(3).reverse()); assert.equal(r.length, 2); });
