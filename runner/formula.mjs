@@ -68,6 +68,7 @@ const OPS = {
   pct: "percentil", percentile: "percentil", corr: "corr_btc", correlation: "corr_btc",
   skew: "asimetria", skewness: "asimetria", asimetría: "asimetria", ir: "sharpe", sharpe_rod: "sharpe",
   z_mkt: "z_mercado", cs_z: "z_mercado", zscore_market: "z_mercado", if: "si", gate: "si", when: "si",
+  ">": "mayor", "<": "menor", ">=": "mayor", "<=": "menor", "&&": "y", "&": "y", mayor_que: "mayor", menor_que: "menor", greater: "mayor", less: "menor",   /* #745 · las IA escriben los signos: antes se perdía la idea entera por eso */
 };
 const cerca = (arr, v) => arr.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(arr[b] - v) ? i : b), 0);
 function normNodo(x) {
@@ -76,7 +77,9 @@ function normNodo(x) {
   const op = OPS[x[0]] || OPS[String(x[0]).toLowerCase()] || x[0];
   if (op === "s") return ["s", SIN[x[1]] || SIN[String(x[1]).toLowerCase()] || String(x[1]).toLowerCase()];
   if (OP1W.includes(op)) return [op, normNodo(x[1]), typeof x[2] === "number" ? VENT[cerca(VENT, x[2])] : x[2]];
-  return [op, ...x.slice(1).map(normNodo)];
+  const L = x.slice(1).map(normNodo); if (["y", "+", "*"].includes(op) && L.length > 2 && L.length <= 5) return L.reduceRight((b, a) => [op, a, b]);   /* #745 · «y» con 3 o más condiciones: se encadenan de dos en dos */
+  if (["or", "||", "|", "o"].includes(String(op).toLowerCase()) && L.length >= 2 && L.length <= 4) return ["mayor", L.reduceRight((b, a) => ["+", a, b]), 0];   /* «uno u otro»: con condiciones de sí/no (1 o 0), su suma es mayor que 0 */
+  return [op, ...L];
 }
 export function normaliza(r) {
   if (!r || typeof r !== "object") return r;
