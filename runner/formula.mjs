@@ -7,7 +7,7 @@
 // Las fórmulas son DATOS (JSON), nunca código: aquí solo se validan (lista blanca, tamaño máximo, análisis dimensional) y se calculan.
 // Todo mira SOLO al pasado (estrictamente causal, sin mirar el futuro).
 // ============================================================================================
-import { salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, atrDiario, finDia } from "./caza-hl2.mjs";
+import { salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, rehace, atrDiario, finDia } from "./caza-hl2.mjs";
 import { salidaStop, stopReal } from "./caza-hl.mjs";
 import { secreta } from "./examen-duro.mjs";
 
@@ -779,13 +779,13 @@ export function operaciones(r, V, th, U, i0, i1, ctx = null) {
         sigGiro = new Int8Array(i1);
         for (let k = i0; k < i1; k++) { const x = s[k]; if (x === x && (r.lado ? x <= tOp : x >= tOp)) sigGiro[k] = -r.dir; }
       }
-      let lib = 0;
+      let lib = 0; const re = PARIDAD.stop ? rehace(d, T, r.tr, sigGiro, i1, MAX_DUR, sl) : null;
       for (let i = i0; i < i1; i++) {
         if (i < lib) continue;
         const x = s[i]; if (x !== x) continue;
         if (r.lado ? x >= t : x <= t) {
           if (PARIDAD.sem && r.dir < 0 && corteProhibido(M.BTC, i)) continue;   /* #731 · ⚖️ como el bot real */
-          if (PARIDAD.stop) { const z = salidaReal(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR)); if (!z) continue; z.w = pesoVol(atrDiario(d, T, i)); if (!(z.w > 0)) continue; out.push([i, U[u], r.dir, z.fin, 0, 1, z]); lib = z.fin; continue; }
+          if (PARIDAD.stop) { const z = salidaReal(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR), sl); if (!z) continue; z.re = re; z.w = pesoVol(atrDiario(d, T, i)); if (!(z.w > 0)) continue; out.push([i, U[u], r.dir, z.fin, 0, 1, z]); lib = z.fin; continue; }
           const fin = salidaTr(d, T, i, r.dir, r.tr, sigGiro, Math.min(i1, i + MAX_DUR));
           out.push([i, U[u], r.dir, fin, sl]);
           lib = fin;
@@ -833,9 +833,10 @@ const VENT_LARGAS = [24, 48, 72, 168, 336, 720, 1440, 2400];
 
 // #704 · 🧠→📚 una fórmula inventada por el investigador como FAMILIA del laboratorio clásico (y en el bot real, con la misma receta guardada en el método).
 //   El umbral se fija con un número (u) calculado SOLO con la parte de entrenamiento, así el bot real decide igual que el laboratorio.
-export function fijaUmbral(r, M, U, T, i1) {
+export function fijaUmbral(r, M, U, T, i1, ve = null) {   /* #747 · ve: qué criptos puede mirar para fijar el número (las secretas, no) */
   if (!r || r.rot) return null; if (r.u !== undefined) return r;
   const ctx = { M, U, n: T.length, T, _pre: new Map() }; let V; try { V = calcula(r.f, ctx); } catch (e) { return null; }
+  if (ve) V = V.filter((x, j) => ve(U[j]));
   const th = umbrales(V, r.q, 0, Math.max(200, Math.min(T.length, i1))).filter((x) => Number.isFinite(x)).sort((a, b) => a - b); if (!th.length) return null;
   const u = +th[Math.floor(th.length / 2)].toPrecision(6); return valida({ ...r, u }) || null; }
 export function senalFormula(r, M, U, T) {

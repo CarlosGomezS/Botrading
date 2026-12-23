@@ -10,6 +10,7 @@
 //    Lo que decide la búsqueda (evolución e IA) solo ve datos ANTERIORES al examen oculto (entrenamiento).
 // Solo datos: nunca toca dinero ni claves de exchanges. Publica investigador.json en su rama pública (sin importes ni posiciones).
 // ============================================================================================
+import { retrasa } from "./caza-hl2.mjs"; import { ramaExiste } from "./rama-viva.mjs";   /* #747 */
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -56,7 +57,7 @@ const NH = F.HS.length, NS = F.SLS.length;
 // ---------- memoria (si no se puede leer, PARA: nunca empieza de cero sin querer; un 404 = primera vez) ----------
 export async function memoria(f = (...a) => globalThis.fetch(...a)) { let err = "";
   for (let i = 0; i < 3; i++) { try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${RAMA}/${ARCH}?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) });
-      if (r.status === 404) return nuevaMemoria(); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); if (!j || typeof j !== "object" || !j.pesos) throw new Error("memoria dañada");
+      if (r.status === 404) { if ((await ramaExiste(RAMA, { f, repo: REPO, token: TOKEN })) === false) return nuevaMemoria(); throw new Error("GitHub dice que la memoria no existe, pero su rama sí (o no lo puedo comprobar)"); }   /* #747 */ if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); if (!j || typeof j !== "object" || !j.pesos) throw new Error("memoria dañada");
       const d = await desprivatiza(j, [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!d.ok) throw new Error("no puedo abrir su texto cifrado (falta la contraseña)"); return d.obj; }   // #596 · sin poder abrirlo, no sigue (no se pisa nada)
     catch (e) { err = String(e.message).slice(0, 100); await new Promise((z) => setTimeout(z, 3000 * (i + 1))); } }
   throw new Error("No puedo leer la memoria del investigador: " + err + ". Paro sin tocar nada."); }
@@ -440,7 +441,6 @@ export function distintas(L, opsFn, max = 60, lim = 0.5) { const out = [], usada
     if (usadas.some((U2) => { let c = 0; for (const x of S) if (U2.has(x)) c++; return c > lim * Math.min(S.size, U2.size); })) continue; usadas.push(S); out.push(it); }
   return out; }
 export const INV_IS_T = 2.5, INV_OOS_T = 1.5, INV_DD = 0.3;   /* #653 · los mismos que el laboratorio clásico (IS_T, OOS_T y la caída del 30 %) */
-const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });   /* igual que en caza-lab.mjs */
 const vecinosDe = (x) => {
   if (x.rot) {
     const ic = F.ROTS.indexOf(x.rot.cada), ik = F.ROT_KS.indexOf(x.rot.k), out = [];
@@ -796,8 +796,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     { const G = gruposCasi(mem.casi.map((c) => ({ k: c.k, dias: c._dias })), 0.7); for (const c of mem.casi) { c.grupo = G[c.k] || undefined; delete c._dias; } const ng = new Set(Object.values(G)).size; if (mem.casi.length) log(`🧬 ${mem.casi.length} inventos del podio = ${ng} ideas distintas (ganan y pierden los mismos días si su correlación diaria ≥ 0,7)`); }   // #597
     if (mem.casi[0]) log(`🎲 ${mem.casi.length} inventos compiten en el podio único · el mejor: ${(mem.casi[0].b.ret * 100).toFixed(1)} % en 6 meses (${mem.casi[0].origen})`); }
   // #735 · 🏟️ LIGA FICTICIA: también las familias inventadas que ganan en su primera prueba (las de la directora incluidas), y siguen aunque salgan de la lista
-  try { const TL = Date.now() + 4 * 60e3, nv = [...(mem.aprobadas || []).map((x) => ({ k: x.k, n: x.titulo || F.describe(x.r), de: "podio", x: { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.casi || []).map((x) => ({ k: x.k, n: x.titulo || x.nom, de: "invento", x: { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.familias || []).filter((x) => x.gana).map((x) => ({ k: x.k, n: x.nom, de: "familia", x: { r: x.r }, t0: x.t })), ...((mem.directora && mem.directora.segui) || []).map((x) => ({ k: x.k, n: F.describe(x.r), de: "familia", x: { r: x.r }, t0: x.t }))];
-    const G = actualizaLiga(mem.liga, nv.map((x) => ({ ...x, n: String(x.n || "").slice(0, 220) })), (x, t0) => { const r = F.valida(x.r), i0 = T.findIndex((t) => t >= t0); if (!r || i0 < 0 || i0 >= n - 2) return null; const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0), o = F.operaciones(r, V, th, U, i0, n - 1, ctx), z = cartera(o.map((q) => q.slice()), M, i0, n - 1, F.plazasDe(r), 0, 1, { detalle: true }); return { ret: z.ret, n: z.n, dd: z.dd, t: z.t, gan: (z.trades || []).filter((q) => q[3] > 0).length }; }, { queda: () => TL - Date.now(), max: 160 });
+  try { const TL = Date.now() + 4 * 60e3, nv = [...(mem.aprobadas || []).map((x) => ({ k: x.k, n: x.titulo || (x.r ? F.describe(x.r) : x.nom), de: "podio", x: Array.isArray(x.rs) ? { rs: x.rs } : { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.casi || []).map((x) => ({ k: x.k, n: x.titulo || x.nom, de: "invento", x: { r: x.r }, t0: x.papel && x.papel.t0 })), ...(mem.familias || []).filter((x) => x.gana).map((x) => ({ k: x.k, n: x.nom, de: "familia", x: { r: x.r }, t0: x.t })), ...((mem.directora && mem.directora.segui) || []).map((x) => ({ k: x.k, n: F.describe(x.r), de: "familia", x: { r: x.r }, t0: x.t }))];
+    const G = actualizaLiga(mem.liga, nv.map((x) => ({ ...x, n: String(x.n || "").slice(0, 220) })), (x, t0) => { const rs = (Array.isArray(x.rs) ? x.rs : [x.r]).map((q) => F.valida(q)), i0 = T.findIndex((t) => t >= t0); if (!rs.length || rs.some((r) => !r) || i0 < 0 || i0 >= n - 2) return null; /* #747 · también los equipos */ const o = rs.flatMap((r) => { const V = F.calcula(r.f, ctx); return F.operaciones(r, V, F.umbralesR(V, r, I0, V0), U, i0, n - 1, ctx); }).sort((a, b) => a[0] - b[0]), z = cartera(o.map((q) => q.slice()), M, i0, n - 1, Math.max(...rs.map(F.plazasDe)), 0, 1, { detalle: true }); return { ret: z.ret, n: z.n, dd: z.dd, t: z.t, gan: (z.trades || []).filter((q) => q[3] > 0).length }; }, { queda: () => TL - Date.now(), max: 160 });
     mem.liga = G.L; mem.ligaRes = G.res; log(`🏟️ Liga ficticia de inventos: ${G.res.n} carteras · ${G.res.activas} han operado · ${G.res.ganan} ganan · ${G.res.despuntan} despuntan`); } catch (e) { log("🏟️ liga: " + String(e.message).slice(0, 80)); }
   // 🧊 CUARENTENA: un invento aprobado solo puede usarse con dinero real si, 30/60 días DESPUÉS de aprobarse, también ha ganado con esos datos nuevos
   for (const a of mem.aprobadas) a.cuar = cuarentena(a, ctx);

@@ -8,7 +8,7 @@
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
 import { datos, cartera, caidaHoraria, tDias, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
-import { senales, FILTROS, salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, OBJ_VOL, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
+import { senales, FILTROS, salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, retrasa, rehace, OBJ_VOL, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -16,7 +16,7 @@ import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
-import { duro, separa, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0, soloTrailing, esTodoTr } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
+import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0, soloTrailing, esTodoTr } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
 import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
@@ -142,7 +142,10 @@ export function azarJusto({ M, T, n, corte, X, FILTROS: FI, separa: sep }, g, r,
   const GR = []; for (const z of G.values()) { if (z.lim - z.ini < 48) continue; const H = []; for (let i = z.ini; i < z.lim; i++) if (z.L.every(([c, dir]) => f(dir, i, X, c) && !(PARIDAD.sem && dir < 0 && corteProhibido(M.BTC, i)))) H.push(i); if (H.length < 24) continue; GR.push({ H, L: z.L }); for (const x of z.L) real.push(x[3]); } if (real.length < 10) return null;
   const tr = +ms[0].tr || 0, med = (Q) => Q.reduce((p, q) => p + q, 0) / Q.length, m = med(real), A = []; for (let q = 0; q < N; q++) { let s = 0, k = 0; for (const z of GR) { const i = z.H[Math.floor(rz() * z.H.length)]; for (const [c, dir, dur] of z.L) { const d = M[c], fin = Math.min(n - 1, i + dur), w = tr && PARIDAD.stop ? salidaReal(d, T, i, dir, tr, null, fin) : null, px = w ? w.px : d.C[fin]; if (px > 0 && d.C[i] > 0) { s += dir * (px / d.C[i] - 1); k++; } } } A.push(k ? s / k : 0); }
   return { gana: A.filter((x) => m > x).length / N, real: m, azar: med(A), n: real.length, grupos: GR.length }; }
-export const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
+// #747 · 🔒 del investigador solo entran inventos elegidos con ENTRENAMIENTO y VALIDACIÓN (las familias que ganan en las dos y su salón). «aprobadas» y «casi» se eligen
+//   mirando meses que incluyen el examen oculto: si se usaran como piezas, el examen ya no sería una prueba a ciegas. (Lo bueno de «casi» también está en el salón.)
+export const inventosLimpios = (j) => [...(Array.isArray(j && j.familias) ? j.familias.filter((z) => z && z.gana && z.vale) : []), ...(Array.isArray(j && j.salon) ? j.salon : [])];
+export { retrasa };   /* #747 · la de caza-hl2.mjs, la misma en los tres sitios */
 // #685/#686 · orden estable: se parte del orden anterior (los nuevos detrás) y uno solo adelanta al de delante si su valor es ≥ «adelanta» veces el suyo.
 //   #686 · «probados en vivo» primero (tier 0): los que llevan su cuarentena GANANDO con su cartera de 1.000 € suben por delante del resto.
 export function ordenEstable(L, prevIdx, adelanta = 1.2, val = (x) => +x.calmar || 0, tier = () => 1) { const pos = (x) => (prevIdx && prevIdx.has(claveOE(x)) ? prevIdx.get(claveOE(x)) : 1e6);
@@ -230,11 +233,11 @@ export async function lab(log = console.log) {
   if (IA.length) log(`🤖 Recetas del ayudante IA: ${IA.length}`);
   // #704 · 🧠→📚 FAMILIAS INVENTADAS: las mejores fórmulas que ha inventado el investigador entran aquí como familias nuevas; el laboratorio las combina
   //   con filtros, confirmaciones, duraciones y trailing como las demás. Su receta (con el umbral fijado en entrenamiento) viaja dentro del método.
-  { const FX = await import("./formula.mjs"); const add = (r0) => { const r = FX.fijaUmbral(FX.valida(r0) || null, M, U, T, corte); if (!r) return null; const id = "fx_" + FX.hshTxt(JSON.stringify([r.f, r.u, r.lado, r.dir]));
+  { const FX = await import("./formula.mjs"); const add = (r0) => { const r = FX.fijaUmbral(FX.valida(r0) || null, M, U, T, corte, (c) => !secreta(c)); if (!r) return null; const id = "fx_" + FX.hshTxt(JSON.stringify([r.f, r.u, r.lado, r.dir]));
       if (S.some((x) => x.fx && x.fx.id === id)) return id; S.push({ fam: "🧠 Invento", p: { fx: id }, fx: { id, r, n: FX.nombreInvento(r) }, fn: FX.senalFormula(r, M, U, T) }); return id; };
     let nInv = 0; for (const x of [...((M0 && M0.aprobadas) || []), ...((M0 && M0.casi) || []), ...((M0 && M0.podio) || []), ...((M0 && M0.podioTr) || [])]) for (const y of [x && x.g, ...((x && x.g && Array.isArray(x.g.eq)) ? x.g.eq : [])]) { if (y && y.fx && y.fx.r) add(y.fx.r); if (y && y.fxb && y.fxb.r) add(y.fxb.r); }
     try { const j = await (await fetch(`https://raw.githubusercontent.com/${REPO}/investigador/investigador.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) })).json(); const vistos = new Set();
-      for (const x of [...(j.aprobadas || []), ...(Array.isArray(j.familias) ? j.familias.filter((z) => z && z.gana && z.vale) : []) /* #716 · 🔭 las leídas en el mercado, delante */, ...(j.casi || []), ...(Array.isArray(j.salon) ? j.salon : [])]) { const r = x && x.r; if (!r || r.rot || nInv >= (soloTrailing() ? 60 : 30)) continue; const k = JSON.stringify(r.f); if (vistos.has(k)) continue; vistos.add(k); if (add(r)) nInv++; } } catch (e) { log("  (no he podido leer los inventos del investigador esta ronda)"); }
+      for (const x of inventosLimpios(j)) { const r = x && x.r; if (!r || r.rot || nInv >= (soloTrailing() ? 60 : 30)) continue; const k = JSON.stringify(r.f); if (vistos.has(k)) continue; vistos.add(k); if (add(r)) nInv++; } } catch (e) { log("  (no he podido leer los inventos del investigador esta ronda)"); }
     const nF = S.filter((x) => x.fx).length; if (nF) log(`🧠 Familias inventadas por el investigador: ${nF} (pruebo sus combinaciones como las clásicas)`); }
   const iaIdx = new Map(S.map((x, j) => [x.ia ? x.ia.id : null, j]).filter(([k]) => k));
   const fxIdx = new Map(S.map((x, j) => [x.fx ? x.fx.id : null, j]).filter(([k]) => k));   /* #704 */
@@ -271,7 +274,7 @@ export async function lab(log = console.log) {
   //   El examen oculto sigue decidiendo solo APROBAR o SUSPENDER; ya no decide cuál de las aprobadas va primera.
   const calidad = (x) => calidadIS(x, CORTE_OCULTO);   /* v457 · 0,8 */
   const opsDe = (g) => { const A = sig(g.a), B = g.b != null ? sig(g.b) : null, f = FILTROS[g.f], ops = [];
-    for (const c of U) { const a = A[c], b = B && B[c]; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; if (PARIDAD.sem && a[i] < 0 && corteProhibido(M.BTC, i)) continue; if (g.tr && (PARIDAD.stop || (PARIDAD.atr && !(atrDiario(M[c], T, i) > 0)))) { const z = salidaReal(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)); if (!z) continue; if (PARIDAD.stop) { z.w = pesoVol(atrDiario(M[c], T, i)); if (!(z.w > 0)) continue; }   /* #734 · ⚖️ */ ops.push([i, c, a[i], z.fin, 0, 1, z]); lib = z.fin; continue; }   /* #731 · ⚖️ como el bot real (apagado por defecto) */ const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)) : i + g.h;   /* #648 · el trailing, como mucho 30 días */ ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
+    for (const c of U) { const a = A[c], b = B && B[c], re = g.tr && PARIDAD.stop ? rehace(M[c], T, g.tr, a, n - 1, MAX_DUR, g.sl) : null; let lib = 0; for (let i = 260 + ((M[c] && M[c].i0) || 0); i < n - 1; i++) {   /* #634 · una cripto de historia corta, solo desde su principio */ if (i < lib || !a[i]) continue; if (b) { let ok = false; for (let k = 0; k < 6 && !ok; k++) if (b[i - k] === a[i]) ok = true; if (!ok) continue; } if (!f(a[i], i, X, c)) continue; if (PARIDAD.sem && a[i] < 0 && corteProhibido(M.BTC, i)) continue; if (g.tr && (PARIDAD.stop || (PARIDAD.atr && !(atrDiario(M[c], T, i) > 0)))) { const z = salidaReal(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR), g.sl); if (!z) continue; if (re) z.re = re; if (PARIDAD.stop) { z.w = pesoVol(atrDiario(M[c], T, i)); if (!(z.w > 0)) continue; }   /* #734 · ⚖️ */ ops.push([i, c, a[i], z.fin, 0, 1, z]); lib = z.fin; continue; }   /* #731 · ⚖️ como el bot real (apagado por defecto) */ const fin = g.tr ? salidaTr(M[c], T, i, a[i], g.tr, a, Math.min(n - 1, i + MAX_DUR)) : i + g.h;   /* #648 · el trailing, como mucho 30 días */ ops.push([i, c, a[i], fin]); lib = fin; } }   /* #627 · las lentas: trailing o giro */
     return ops; };
   // v1.0 · #496 · 👥 EQUIPOS: varios «casi» de ideas distintas operando juntos en la MISMA cartera de 5 plazas (cada operación con el stop de su
   //   método). Un método lento solo da ~20 operaciones en los 90 días ocultos y nunca llega al mínimo contra la suerte (30 y t ≥ 2); juntos sí

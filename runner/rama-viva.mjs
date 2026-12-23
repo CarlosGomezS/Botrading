@@ -1,0 +1,4 @@
+// #747 · 🧯 ¿una descarga que responde «no existe» (404) es verdad? GitHub a veces contesta 404 por un fallo suyo. Si la rama SÍ existe, no es la primera vez:
+//   quien pregunta debe parar y no guardar nada encima (guardar reemplaza la rama entera). true = existe · false = no existe · null = no se ha podido saber
+export async function ramaExiste(rama, { f = (...a) => globalThis.fetch(...a), repo = process.env.GITHUB_REPOSITORY || "CarlosGomezS/Botrading", token = process.env.GITHUB_TOKEN || "" } = {}) {
+  try { const r = await f(`https://api.github.com/repos/${repo}/git/ref/heads/${rama}`, { headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: "Bearer " + token } : {}) }, signal: AbortSignal.timeout(15000) }); return r.status === 404 ? false : r.ok ? true : null; } catch (e) { return null; } }

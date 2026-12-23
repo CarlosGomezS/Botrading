@@ -8,6 +8,7 @@
 //     Ese tamaño sale del entrenamiento y se guarda con el método: examen oculto, cuarentena y dinero real usan el mismo. Orden por Calmar.
 //   Filtro 4 · criptos secretas (1 de cada 4, nunca BTC ni ETH) además de los 90 días; cupo de 3 métodos por semana; listón que sube con los intentos.
 //   Filtro 5 · cuarentena según su ritmo: rápidos 30 días y ≥ 25 operaciones; lentos o con trailing 60 días y ≥ 12.
+import { retrasa } from "./caza-hl2.mjs";   /* #747 · la hora tarde de verdad */
 export const ESCS = [1, 0.75, 0.5], DD_MAX = 0.3, F1_PIERDE = 0.2, F1_PIERDE_TR = 0.2, CONC_MAX = 1,   /* #673 · sin límite de concentración (decisión del usuario): ya está «sin sus mejores operaciones» y «sin sus 2 mejores criptos» */ VEC_MIN = 0.7, CUPO_SEMANA = Infinity;   /* #674 · sin cupo semanal (decisión del usuario): se examinan TODOS los listos; a cambio el listón del examen llega hasta base + 1 */
 export const CUAR_RAPIDO = { dias: 30, n: 25 }, CUAR_LENTO = { dias: 60, n: 12 };
 export const SIN_FIABILIDAD = true, OOS_FIJO = 1.5;   /* #677 · decisión del usuario: sin listón que sube con los intentos. Antes del examen, sin mínimo;
@@ -31,7 +32,6 @@ export const tramos3 = (i0, i1) => { const L = Math.floor((i1 - i0) / 3); return
 // #653 · listón: sube con los intentos √(2·ln N) (nunca por debajo de base), con tope por defecto coherente (OOS < 2 → +0,5 = 2,0 · IS ≥ 2 → +0,7 = 3,2)
 export const liston = (base, N, tope = base + (base < 2 ? LISTON_MARGEN_OOS : LISTON_MARGEN_IS)) => +Math.min(tope, Math.max(base, Math.sqrt(2 * Math.log(Math.max(1, +N || 1))))).toFixed(3);
 export const calmar = (ret, dd, dias) => { const an = Math.pow(Math.max(0.0001, 1 + (+ret || 0)), 365 / Math.max(30, +dias || 30)) - 1; return +(an / Math.max(0.05, Math.abs(+dd || 0))).toFixed(4); };
-const retrasa = (ops, h = 1) => ops.map((o) => { const x = o.slice(); x[0] = o[0] + h; x[3] = o[3] + h; return x; });
 // tamaño: el mayor de 100/75/50 % con el que la caída hora a hora del entrenamiento no pasa del 30 % (null = ni con la mitad)
 export function tamano(dd) { for (const e of ESCS) { const d = dd(e); if (d <= DD_MAX) return { esc: e, dd: +d.toFixed(4) }; } return { esc: null, dd: +dd(ESCS[ESCS.length - 1]).toFixed(4) }; }
 // el examen duro del entrenamiento (filtros 1-3). f = { cartera, caidaHoraria }; plazas y sl como en el resto del laboratorio

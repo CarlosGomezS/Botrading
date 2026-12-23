@@ -5,6 +5,7 @@
 // Todo se comprueba aquí y otra vez en el laboratorio; lo que no cumple el formato se descarta. La IA NO cambia el examen, la memoria,
 // los pesos ni el código: sus ideas son unas candidatas más (como mucho ~15 % de cada ronda) y tienen que aprobar como todas.
 // Sin clave (secreto GEMINI_KEY) o si la IA falla, no pasa nada: los laboratorios siguen exactamente igual.
+import { ramaExiste } from "./rama-viva.mjs";   /* #747 */
 import { execSync } from "node:child_process";
 import { writeFileSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -15,7 +16,7 @@ const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY"
 const RAMA = "ia-lab", sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
 export async function rawSeguro(rama, f, F = (...a) => globalThis.fetch(...a)) { let motivo = "";
   for (let i = 0; i < 3; i++) { try { const r = await F(`https://raw.githubusercontent.com/${REPO}/${rama}/${f}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) });
-      if (r.status === 404) return { ok: true, j: null }; if (r.ok) return { ok: true, j: await r.json() }; motivo = "HTTP " + r.status; } catch (e) { motivo = String((e && e.name) || "error"); }
+      if (r.status === 404) { if ((await ramaExiste(rama, { f: F, repo: REPO, token: TOKEN })) === false) return { ok: true, j: null }; throw new Error("404 falso"); }   /* #747 */ if (r.ok) return { ok: true, j: await r.json() }; motivo = "HTTP " + r.status; } catch (e) { motivo = String((e && e.name) || "error"); }
     await new Promise((z) => setTimeout(z, 3000 * (i + 1))); }
   return { ok: false, motivo }; }
 const raw = async (rama, f) => { try { const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${rama}/${f}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) }); if (r.ok) return await r.json(); } catch (e) {} return null; };
