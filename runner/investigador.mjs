@@ -19,7 +19,7 @@ import { leeFuentes, leeFuentesCripto, LEE_INTERNET } from "./fuentes-ideas.mjs"
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
-import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
+import { practicaIA } from "./agente-mas.mjs"; import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
 import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
 import { dirige, aprende, sigueFamilias, abiertoAnonimo, saludAnonima } from "./director.mjs";   /* #725 · 🧭 */
 import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
@@ -521,8 +521,8 @@ export function cuarentena(a, ctx) { const { M, U, n, T } = ctx, rs = (a.rs || [
 // #597 · 💵 APRENDER DE TU DINERO REAL (con tu permiso): el investigador lee el estado CIFRADO del bot (con tu contraseña), y a la IA solo le pasa un
 //   RESUMEN de porcentajes y recuentos: ni criptos, ni importes, ni fechas. También mide tus costes reales (comisión + deslizamiento): si son mayores
 //   que los del laboratorio, el laboratorio se endurece solo (nunca al revés).
-export async function leeReal(f = (...a) => globalThis.fetch(...a)) { const ps = [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")].filter(Boolean); if (!ps.length) return null;
-  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/hl-real/hl-real.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = await r.json(); if (!j || !j.enc) return null;
+export async function leeReal(f = (...a) => globalThis.fetch(...a), rama = "hl-real") { const ps = [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")].filter(Boolean); if (!ps.length) return null;
+  try { const r = await f(`https://raw.githubusercontent.com/${REPO}/${rama}/${rama}.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = await r.json(); if (!j || !j.enc) return null;
     for (const p of ps) { try { return JSON.parse(await decrypt(j, p)); } catch (e) {} } } catch (e) {} return null; }
 export function resumenAnonimo(S) { const A = (S && Array.isArray(S.aprende) ? S.aprende : []).filter((a) => a && a.ret != null), n = A.length, P = (x) => (x >= 0 ? "+" : "") + (x * 100).toFixed(2) + " %", pc = (a, b) => (b ? Math.round((a / b) * 100) + " %" : "—");
   const est = (L) => { const g = L.filter((a) => a.ret > 0).length, m = L.length ? L.reduce((s, a) => s + a.ret, 0) / L.length : 0; return `${L.length} op., aciertan ${pc(g, L.length)}, media ${P(m)}`; }, txt = [];
@@ -540,7 +540,7 @@ export function resumenAnonimo(S) { const A = (S && Array.isArray(S.aprende) ? S
   if (mS != null) txt.push(`Deslizamiento real medio entre la señal y tu precio: ${mS.toFixed(3)} % (${sl.length} medidas).`);
   const costeLado = mS != null && sl.length >= 5 ? +(0.00045 + Math.max(0, mS) / 100).toFixed(6) : null; return { n, txt, costeLado }; }
 const defDatos = () => datos(() => {});
-export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random, webIA = geminiWeb, hablaIA = true, leeFn = leeFuentesCripto, esperaMs = 62000 } = {}) {
+export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random, webIA = geminiWeb, hablaIA = true, leeFn = leeFuentesCripto, agenteFn = async () => (TOKEN ? leeReal(undefined, "agente") : null), esperaMs = 62000 } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
   limpiaMemoriaIA(mem, log);   /* #571 · 2A */
   // #713 · 🐢 solo trailing: fuera de la memoria los inventos que cierran por reloj o por rotación (las lecciones y su libro se quedan)
@@ -675,13 +675,14 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
     lee(Date.now() + minutos * 60e3 * 0.16, 0);
     // #725 · 🧭 LA DIRECTORA: ve el expediente entero, decide ella qué preguntar y a quién, lo comprueba con datos y crea familias. Nada de preguntas escritas de antemano
     if (conDirectora) { try { const w = await leeFn(); items = (w && w.items) || []; leido = lecturas(items); log(`📚 Leo cripto y Hyperliquid para la directora: ${items.length} lecturas útiles${w && w.porFuente ? " · " + Object.entries(w.porFuente).map(([f, c]) => `${f}: ${c.error && !c.utiles ? c.error : c.utiles}`).join(" · ") : ""}`); } catch (e) { log("📚 no he podido leer internet esta vez"); }
-      const topeH = Date.now() + minutos * 60e3 * 0.36, w = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).slice(0, 7).map((x) => x[0]).join(", "), previas = (Array.isArray(mem.dialogos) ? mem.dialogos : []).filter((x) => x && x.libre).slice(0, 8);
+      const topeH = Date.now() + minutos * 60e3 * 0.36, w = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).slice(0, 7).map((x) => x[0]).join(", "), pracA = practicaIA(await agenteFn().catch(() => null), FRASE_PROHIBIDA_IA), previas = (Array.isArray(mem.dialogos) ? mem.dialogos : []).filter((x) => x && x.libre).slice(0, 8);
       const exp = [`MERCADO: ${mercadoTxt}`, radioTxt ? `RADIOGRAFÍA DE LA HISTORIA: ${radioTxt}` : "", `DINERO REAL (sin importes ni nombres): ${((mem.realAnon && mem.realAnon.txt) || ["sin datos"]).join(" ")}`, `LO QUE ESTÁ ABIERTO: ${abiertoAnonimo(realS).join(" ")}`, `ESTADO DE LA APP: ${saludAnonima(realS).join(" ")}`,
         `LABORATORIO CLÁSICO (lo que gana en su historia de entrenamiento): ${mem.lab ? corta(JSON.stringify(mem.lab), 1500) : "sin datos"}`,
         `TU EQUIPO INVENTOR: ${mem.rondas || 0} rondas y ${(+mem.probadas || 0).toLocaleString("es-ES")} fórmulas probadas. ${resumenArchivo(mem.archivo)} ${dicho} Piezas que más aparecen en lo que gana: ${w(Pz.serie)}; operaciones: ${w(Pz.op)}.`,
         `LO MEJOR QUE TIENE EN ENTRENAMIENTO: ${corta(JSON.stringify(entrenoParaIA(mem.entreno).slice(0, 5).map((x) => ({ en_palabras: corta(x.en_palabras, 160), entrenamiento: x.entrenamiento }))), 1600)}`,
         `FAMILIAS YA INVENTADAS: ${(mem.familias || []).slice(0, 8).map((x) => `${x.nombre || corta(x.nom, 110)} (${x.gana ? "gana" : "no gana"} en entrenamiento)`).join(" | ") || "ninguna"}`,
         `LECCIONES: ${(mem.lecciones || []).slice(0, 10).map((x) => corta(x, 140)).join(" | ") || "ninguna"}`, `LO QUE EL USUARIO HA ENSEÑADO (sin comprobar): ${mem.aportes ? corta(JSON.stringify(mem.aportes), 900) : "nada"}`,
+        pracA.length ? `LO QUE EL AGENTE VE AL OPERAR DE VERDAD (problemas prácticos, medidos): ${pracA.join(" ")}` : "",   /* #740 · 🎓 solo ejecución: ni resultados de métodos, ni monedas, ni importes */
         `TUS INVESTIGACIONES ANTERIORES (no las repitas; continúalas solo si tienes algo nuevo): ${previas.map((x) => `${x.tema}: ${corta(x.conclusion, 220)}`).join(" | ") || "ninguna"}`].filter(Boolean).join("\n");
       const espera = async () => { if (Date.now() + esperaMs + 90e3 > topeH) return false; await new Promise((ok) => setTimeout(ok, esperaMs)); return true; };
       const yaVistas = new Map(); try { const D1 = await dirige({ vecina: (r) => { try { const V = F.calcula(r.f, ctx), th = F.umbralesR(V, r, I0, V0); const z = notaInteligente(r, V, th, ctx, R, I0, V0); return z.n >= 15 ? z.ret : NaN; } catch (e) { return NaN; } }, memo: mem.directora || null, exp, gram, leido: leido.slice(0, 2600), items, iaFn, webFn, log, espera, queda: () => topeH - Date.now(), medir: (q) => { try { return mide(DD, ctx, q, banco, rnd); } catch (e) { return null; } },
