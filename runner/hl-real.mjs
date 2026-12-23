@@ -385,8 +385,13 @@ export const confianza = (x) => { const m = mitades(x), n = +((x && x.o && x.o.n
 //   · si GANA en real → sube: su confianza se multiplica por 1 + t/4 (t = lo seguro que es que gane de verdad; como mucho ×1,5).
 //   Con menos operaciones no cuenta (una semana de suerte no puede mover el podio). Si no se puede leer el historial, se ignora.
 export const REAL_MIN_N = 20, REAL_MIN_DIAS = 5;
+// #746 · 🧩 los trozos de una orden que se ejecutan en el MISMO milisegundo: Hyperliquid («userFills») los da del último al primero, y al ordenar solo por hora
+//   quedaban al revés: el último trozo cerraba la operación y los demás (con su ganancia) se perdían. Se encadenan: cada trozo empieza donde acabó el anterior.
+export function encadena(fs) { const ini = (f) => +f.startPosition || 0, fin = (f) => ini(f) + (+f.sz || 0) * (f.side === "B" ? 1 : -1), eq = (a, b) => Math.abs(a - b) <= 1e-9 + 1e-6 * Math.max(Math.abs(a), Math.abs(b)), L = fs.slice().sort((a, b) => a.time - b.time), out = []; let pos = null;
+  for (let i = 0; i < L.length;) { let j = i; while (j < L.length && +L[j].time === +L[i].time) j++; const R = L.slice(i, j); i = j; while (R.length) { let k = pos == null ? -1 : R.findIndex((f) => eq(ini(f), pos)); if (k < 0) k = R.findIndex((f) => !R.some((h) => h !== f && eq(fin(h), ini(f)))); if (k < 0) k = 0; const f = R.splice(k, 1)[0]; pos = fin(f); out.push(f); } }
+  return out; }
 export function opsReales(fills, abiertas = null) { const by = {}, out = [];   /* #621 · «abiertas»: si se pasa una lista, ahí quedan las que siguen abiertas (para repartir bien la financiación) */ for (const f of [...(Array.isArray(fills) ? fills : [])].sort((a, b) => a.time - b.time)) (by[f.coin] = by[f.coin] || []).push(f);
-  for (const [c, fs] of Object.entries(by)) { let cur = null; for (const f of fs) { const st = +f.startPosition || 0, sz = (+f.sz || 0) * (f.side === "B" ? 1 : -1), aft = st + sz, tol = Math.max(1e-9, Math.abs(sz) * 1e-6);
+  for (const [c, fs] of Object.entries(by)) { let cur = null; for (const f of encadena(fs)) { const st = +f.startPosition || 0, sz = (+f.sz || 0) * (f.side === "B" ? 1 : -1), aft = st + sz, tol = Math.max(1e-9, Math.abs(sz) * 1e-6);
       const vuelta = Math.abs(st) > tol && Math.abs(aft) > tol && Math.sign(st) !== Math.sign(aft);   // #588 · N-05 · un fill que da la VUELTA (de largo a corto o al revés)
       if (vuelta) { const fr = Math.min(1, Math.abs(st) / Math.abs(sz)), fee = +f.fee || 0;   // se parte: la parte que cierra termina la operación vieja; el resto abre otra
         if (cur) { cur.pnl += +f.closedPnl || 0; cur.fee += fee * fr; cur.vs += Math.abs(st) * (+f.px || 0); cur.qs += Math.abs(st); cur.t1 = +f.time; cur.neto = cur.pnl - cur.fee; out.push(cur); }
