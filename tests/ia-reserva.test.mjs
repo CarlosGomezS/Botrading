@@ -158,7 +158,7 @@ test("#556b el ranking enseña los porcentajes aunque la idea se examinara antes
 
 test("#559 · #634 la versión se llama v3.0 «Tortuga» en la cabecera y al pie (y ya no «Ancla» ni «Brújula»)", () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8"), vb = h.match(/VB="(\d+)"/)[1];
-  assert.ok(h.includes(`✦ v3.0 «Tortuga» <small>#${vb}</small>`)); assert.ok(h.includes(`v3.0 «Tortuga» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla|«Brújula»/);
+  assert.ok(h.includes(`✦ v3.0 <span class="vnom">«Tortuga» </span><small>#${vb}</small>`)); assert.ok(h.includes(`v3.0 «Tortuga» #${vb}</div>`)); assert.doesNotMatch(h, /Ancla|«Brújula»/);
 });
 
 test("#561 la pestaña Real tiene «📤 Exportar mis datos reales» con todo (cuenta, ajustes, método, posiciones, operaciones, diario) y oculta direcciones y claves", () => {
