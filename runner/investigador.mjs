@@ -15,7 +15,7 @@ import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { datos, cartera, caidaHoraria, tDias, salidaStop, stopReal, setCosteX, costeX } from "./caza-hl.mjs";
 import { decrypt } from "./real-cfg.mjs";
-import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
+import { leeFuentes, leeFuentesCripto, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { privatiza, desprivatiza, PRIV_INVESTIGADOR } from "./privado-pub.mjs";   /* #596 · MEDIO-01 */
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
@@ -540,7 +540,7 @@ export function resumenAnonimo(S) { const A = (S && Array.isArray(S.aprende) ? S
   if (mS != null) txt.push(`Deslizamiento real medio entre la señal y tu precio: ${mS.toFixed(3)} % (${sl.length} medidas).`);
   const costeLado = mS != null && sl.length >= 5 ? +(0.00045 + Math.max(0, mS) / 100).toFixed(6) : null; return { n, txt, costeLado }; }
 const defDatos = () => datos(() => {});
-export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random, webIA = geminiWeb, hablaIA = true, leeFn = leeFuentes, esperaMs = 62000 } = {}) {
+export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random, webIA = geminiWeb, hablaIA = true, leeFn = leeFuentesCripto, esperaMs = 62000 } = {}) {
   const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
   limpiaMemoriaIA(mem, log);   /* #571 · 2A */
   // #713 · 🐢 solo trailing: fuera de la memoria los inventos que cierran por reloj o por rotación (las lecciones y su libro se quedan)
@@ -674,7 +674,7 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
       log(`🔭 Leo el mercado (${v + 1}): ${z.momentos} momentos × ${z.medidas} medidas inventadas${medIA.length ? ` (${medIA.length} propuestas por la IA)` : ""} · trailing ${z.tr} ATR · ${z.vistas || 0} situaciones prometedoras, ${z.reglas.length} por encima de la suerte (${z.liston}) · ${pasan} ganan operando`); } catch (e) { log("🔭 " + String(e.message).slice(0, 80)); break; } } };
     lee(Date.now() + minutos * 60e3 * 0.16, 0);
     // #725 · 🧭 LA DIRECTORA: ve el expediente entero, decide ella qué preguntar y a quién, lo comprueba con datos y crea familias. Nada de preguntas escritas de antemano
-    if (conDirectora) { try { const w = await leeFn(); items = (w && w.items) || []; leido = lecturas(items); log(`📚 Leo internet para la directora: ${items.length} lecturas útiles`); } catch (e) { log("📚 no he podido leer internet esta vez"); }
+    if (conDirectora) { try { const w = await leeFn(); items = (w && w.items) || []; leido = lecturas(items); log(`📚 Leo cripto y Hyperliquid para la directora: ${items.length} lecturas útiles${w && w.porFuente ? " · " + Object.entries(w.porFuente).map(([f, c]) => `${f}: ${c.error && !c.utiles ? c.error : c.utiles}`).join(" · ") : ""}`); } catch (e) { log("📚 no he podido leer internet esta vez"); }
       const topeH = Date.now() + minutos * 60e3 * 0.36, w = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).slice(0, 7).map((x) => x[0]).join(", "), previas = (Array.isArray(mem.dialogos) ? mem.dialogos : []).filter((x) => x && x.libre).slice(0, 8);
       const exp = [`MERCADO: ${mercadoTxt}`, radioTxt ? `RADIOGRAFÍA DE LA HISTORIA: ${radioTxt}` : "", `DINERO REAL (sin importes ni nombres): ${((mem.realAnon && mem.realAnon.txt) || ["sin datos"]).join(" ")}`, `LO QUE ESTÁ ABIERTO: ${abiertoAnonimo(realS).join(" ")}`, `ESTADO DE LA APP: ${saludAnonima(realS).join(" ")}`,
         `LABORATORIO CLÁSICO (lo que gana en su historia de entrenamiento): ${mem.lab ? corta(JSON.stringify(mem.lab), 1500) : "sin datos"}`,
