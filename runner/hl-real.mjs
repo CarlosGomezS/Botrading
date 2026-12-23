@@ -15,6 +15,7 @@ import { createHmac } from "node:crypto";
 import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL } from "./caza-hl2.mjs";
 import { pesoDe, desdeCache, aCache, cacheValida } from "./caza-hl.mjs";
 import * as FX from "./formula.mjs";
+import { vetadasPorVoto } from "./canal-hl.mjs";   /* #744 */
 import { validaAprobaciones, CRITERIOS as CRITERIOS_EXAMEN, PROTOCOLO as PROTOCOLO_EXAMEN } from "./examen.mjs";   /* #571 · 2A · decisión 1A · #653 */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
 const INFO = "https://api.hyperliquid.xyz/info", EXCH = "https://api.hyperliquid.xyz/exchange", H = 3600e3, VELAS = 1200, VELAS_LARGO = 2640, MIN_ORDEN = 11, SLIP = 0.02, SLIP_ABRE = 0.005;   // v459 · al ABRIR solo se acepta un 0,5 % peor que el precio (si se ha disparado, no entra); al CERRAR, 2 % para asegurar el cierre
@@ -882,6 +883,8 @@ let MANUAL = false;
 export async function revisaAhora() { const O = await leeOrden(env("ORDEN"), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]);
   if (!O.ok || O.tipo !== "revisa") { log("Revisión a mano: " + (O.err || "orden no válida")); process.exitCode = 1; return { ok: false }; }
   MANUAL = true; try { privado("🖐️ Revisión a mano: la has pedido tú desde la app"); await ronda(); return { ok: true }; } finally { MANUAL = false; } }
+// #744 · quita de las señales las monedas retiradas o en votación (y apunta el motivo, para que se vea en la app). Nunca añade ni toca lo abierto
+export function quitaVotadas(quiere, V, idx, pos, estado) { let n = 0; for (let z = quiere.length - 1; z >= 0; z--) { const q = quiere[z], I = idx.get(q.c), fuera = !!(I && I.fuera), voto = !!(V && V.has(q.c)); if ((!fuera && !voto) || (pos || []).some((p) => p.coin === q.c)) continue; quiere.splice(z, 1); n++; apunta(estado.hist, { c: q.c, l: q.dir, e: "no", m: fuera ? "Hyperliquid ha retirado esta moneda" : "Hyperliquid está votando si retira esta moneda" }); privado(`🗳️ ${q.c}: ${fuera ? "retirada" : "en votación para retirarse"}: no la abro`); } return n; }
 export async function ronda() { CAND_ACT = null; ENVIADO = false; MX_ACT = false; try { return await ronda0(); } catch (e) { if (CAND_ACT && !ENVIADO) await sueltaCandado(CAND_ACT); throw e; } finally { if (MX_ACT) { MX_ACT = false; await sueltaCerrojo(); } } }
 async function ronda0() { PUESTOS.length = 0;
   const forzar = env("FORZAR") === "1" || MANUAL;
@@ -903,7 +906,7 @@ async function ronda0() { PUESTOS.length = 0;
   if (!/^(0x)?[0-9a-fA-F]{64}$/.test(pk)) { log("Hyperliquid real: la clave de agente no tiene el formato correcto (64 caracteres hexadecimales). No opero."); return; }
   const PK = pk.startsWith("0x") ? pk : "0x" + pk, dirDe = deps.direccion || (async (k) => { await libs(); return new ETH.Wallet(k).address.toLowerCase(); }), mia = await dirDe(PK);
   if (mia === yo) { log("⚠️ Has puesto la clave privada de tu cartera principal, no la de un agente. Por seguridad no opero: crea una clave de agente en app.hyperliquid.xyz/API."); await aviso("⚠️ Hyperliquid: la clave que has puesto es la de tu cartera principal (puede retirar dinero). Bórrala de Ajustes y crea una clave de agente en app.hyperliquid.xyz/API."); return; }
-  const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals }]));
+  const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals, ...(u.isDelisted ? { fuera: 1 } : {}) }]));
   const st = await info({ type: "clearinghouseState", user: yo }), eq = saldoValido(st), mids = await info({ type: "allMids" });
   const pos = posDe(st).map((x) => x.position).filter((p) => +p.szi !== 0);
   let ledOk = true; const led = await leeLedger(yo).then((r) => { if (!r) { ledOk = false; return []; } return r; }, () => { ledOk = false; return []; });   /* #614 · completo */   // v461 · sin el historial de ingresos no se puede calcular el freno → esta hora no se abre nada
@@ -1118,6 +1121,9 @@ async function ronda0() { PUESTOS.length = 0;
         const escQ = (q) => escReal(q && q.esc != null ? q : M0.x);   /* #712 · el tamaño del método que dio ESA señal */
         const uso = eq * CTL.uso / 100, plazasObj = M0.tend ? TEND.plazas : (g && g.inv && g.inv.rot ? Math.max(CTL.plazas || 5, FX.plazasDe(g.inv)) : CTL.plazas || 5), plazas = Math.max(0, Math.min(plazasObj, Math.floor((uso * (M0.tend ? TEND.tam : 1)) / MIN_ORDEN))), tamQ = (q) => (M0.tend ? Math.min((uso * TEND.tam) / plazas * (TEND.objATR > 0 ? Math.min(1, TEND.objATR / (+q.atr || Infinity)) : 1), eq) : +q.peso > 0 ? Math.min((uso / plazas) * +q.peso * escQ(q), eq) : Math.min((uso / plazas) * escQ(q), eq) * volQ(q)) * 0.98, libres = plazas - pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra")).length - enEspera.length;   /* v1.0 · G5-1.2 · las plazas en espera tras un stop siguen ocupadas */
         for (let z = quiere.length - 1; z >= 0; z--) if (enfria[quiere[z].c]) quiere.splice(z, 1);   // ni se vuelve a entrar en esa cripto hasta su hora
+        // #744 · 🗳️ (permiso del usuario, 23/12/2026) una moneda retirada o que se está votando retirar no se ABRE. Lo ya abierto no se toca.
+        if (quiere.some((q) => !pos.some((p) => p.coin === q.c))) { const V = await (deps.votan || ((U) => vetadasPorVoto(U, { f: F })))([...idx.keys()]).catch(() => null), nF = quitaVotadas(quiere, V, idx, pos, estado); if (nF) log(`🗳️ ${nF} señal(es) en monedas que Hyperliquid retira o vota retirar: no las abro.`);
+          if (nF && g && g.inv && g.inv.rot && ["vs_btc", "neutral"].includes(g.inv.rot.modo)) quiere.length = 0;   /* una cesta compensada no se abre a medias */ if (V === null) log("🗳️ No he podido leer el canal de avisos de Hyperliquid: esta hora sigo sin esa comprobación."); }
         // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
         //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los
         //   que se cierran esta hora. Las señales cortas que no caben se quitan ANTES de apuntar intenciones, para que no le quiten el sitio a una larga.
@@ -1375,7 +1381,7 @@ export async function cierraManual() { const pk = env("HL_AGENT_KEY"), yo = env(
   const mx = await cerrojo(6 * 60e3);   // #596 · espera más a la ronda (antes 3 min) antes de cerrar sin cerrojo
   if (!mx.ok) log("Cierre manual: no he podido coger el cerrojo (" + (mx.err || "la ronda está trabajando") + "); cierro, pero no quito stops.");   // #619 · se había quedado dentro del comentario
   try {
-  const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals }]));
+  const meta = await info({ type: "meta" }), idx = new Map(meta.universe.map((u, i) => [u.name, { a: i, szd: u.szDecimals, ...(u.isDelisted ? { fuera: 1 } : {}) }]));
   const abiertas = async () => posDe(await info({ type: "clearinghouseState", user: yo })).map((x) => x.position).filter((p) => +p.szi !== 0 && O.cs.includes(p.coin));
   let ab = await abiertas(); const hechos = [], quiso = ab.map((p) => p.coin), noEstaba = O.cs.filter((c) => !quiso.includes(c));
   for (let v = 0; v < 3 && ab.length; v++) { const mids = await info({ type: "allMids" }); for (const p of ab) { const I = idx.get(p.coin); if (!I) continue; const r = await cierraUna(p, I, mids, PK, v ? 0.05 : SLIP);
