@@ -335,7 +335,12 @@ export async function leeAportes(f = (...a) => globalThis.fetch(...a)) {
   try { const r = await f(`https://raw.githubusercontent.com/${REPO}/aportes/aportes-lab.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const dp = await desprivatiza(await r.json(), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]), j = dp.ok ? dp.obj : null; /* #748 */ return j && typeof j === "object" ? limpiaAportes(j) : null; } catch (e) { return null; } }
 // ---------- 🤖 la IA investigadora (las IA gratuitas que haya; si no hay ninguna, sigue sin ella) ----------
 const PREF = [/deepseek.*(v3|chat|r1)/i, /qwen3.*(235|480|max|plus)/i, /kimi-k2/i, /gpt-oss-120b/i, /llama-4.*maverick/i, /glm-4\.[5-9]/i, /nemotron.*(ultra|super)/i, /llama-3\.(1|3).*(405|70)/i, /qwen3/i, /gpt-oss-20b/i];
-async function vivos(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
+// #751 · ⛔ no se insiste con una IA que no existe (404) ni con una sin cupo (429: descansa lo que pida, entre 20 s y 10 min). La lista de modelos vale 10 minutos
+export const IAS_MAL = new Map(); const LISTAS = new Map(), kIA = (u, m) => u.split("/")[2] + "|" + m;
+export const iaDescansa = (u, m, ahora = Date.now()) => (IAS_MAL.get(kIA(u, m)) || 0) > ahora;
+export function apuntaMal(u, m, estado, espera = null, ahora = Date.now()) { if ([404, 410].includes(estado)) IAS_MAL.set(kIA(u, m), Infinity); else if (estado === 429) IAS_MAL.set(kIA(u, m), ahora + 1000 * Math.max(20, Math.min(600, Number.isFinite(+espera) && +espera > 0 ? +espera : 60))); }
+async function vivos(url, key, filtro = () => true) { const c = LISTAS.get(url); if (c && Date.now() - c.t < 6e5) return c.L.slice(); const L = await vivos0(url, key, filtro); if (L.length) LISTAS.set(url, { t: Date.now(), L }); return L.slice(); }
+async function vivos0(url, key, filtro = () => true) { try { const r = await fetch(url, { headers: key ? { Authorization: "Bearer " + key } : {}, signal: AbortSignal.timeout(15000) }); const j = await r.json();
     const sc = (id) => { const i = PREF.findIndex((p) => p.test(id)); return i < 0 ? 99 : i; }; return (j.data || []).map((x) => x.id).filter((id) => id && filtro(id) && sc(id) < 99 && !/vision|audio|guard|embed|tts|whisper/i.test(id)).sort((a, b) => sc(a) - sc(b)).slice(0, 4); } catch (e) { return []; } }
 // v1.0 · #512 · las IA a veces devuelven el JSON cortado o con fallos: se repara y, si no, se rescatan las hipótesis una a una
 export function jsonSuelto(t) { t = String(t || "").replace(/```(json)?/g, ""); const a = t.indexOf("{"), b = t.lastIndexOf("}"); let s = a >= 0 && b > a ? t.slice(a, b + 1) : "";
@@ -347,9 +352,9 @@ export function jsonSuelto(t) { t = String(t || "").replace(/```(json)?/g, ""); 
   const l = t.match(/"lecciones"\s*:\s*(\[[^\]]*\])/); if (l) try { out.lecciones = JSON.parse(l[1]); } catch (e) {}
   return out.hipotesis.length || out.saber ? out : null; }
 async function pregunta(url, key, modelos, prompt, extra = {}, mt = 7000, corta = null) {
-  for (const m of modelos) { if (corta && corta.aborted) return null; try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: corta ? AbortSignal.any([AbortSignal.timeout(150000), corta]) : AbortSignal.timeout(150000),
+  for (const m of modelos) { if (corta && corta.aborted) return null; if (iaDescansa(url, m)) continue; try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...extra }, signal: corta ? AbortSignal.any([AbortSignal.timeout(150000), corta]) : AbortSignal.timeout(150000),
         body: JSON.stringify({ model: m, temperature: 0.9, max_tokens: mt, messages: [{ role: "system", content: "Eres un investigador cuantitativo excepcional. Responde SOLO con un objeto JSON válido." }, { role: "user", content: prompt }] }) });
-      if (!r.ok) { log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+      if (!r.ok) { apuntaMal(url, m, r.status, r.headers && r.headers.get ? r.headers.get("retry-after") : null); log(`IA ${m}: HTTP ${r.status}`); continue; } const j = await r.json(), t = ((((j.choices || [])[0] || {}).message || {}).content || "").replace(/<think>[\s\S]*?<\/think>/g, "");
       const js = jsonSuelto(t); if (!js) { log(`IA ${m}: respuesta sin JSON aprovechable`); continue; } return { modelo: m, json: js }; } catch (e) { log(`IA ${m}: ${String(e.message).slice(0, 60)}`); } }
   return null; }
 // v1.0 · #545 · Groq gratis cuenta la pregunta Y la respuesta máxima pedida en su límite de ~8.000 tokens por minuto: antes se pedían
