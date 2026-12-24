@@ -58,7 +58,7 @@ export function fusiona(nuevas, viejas, cl) {
   const todas = [...(nuevas || []).map((r) => (r && r.id && vj.has(r.id) ? vj.get(r.id) : r)), ...(viejas || [])].filter((r, i, A) => r && r.id && A.findIndex((z) => z.id === r.id) === i);
   // v1.0 · G4-2.3 · sin el estado del laboratorio (descarga fallida) no se sabe cuáles están en uso: no se recorta NINGUNA (podría ser la que opera con dinero real)
   if (!cl) return todas;
-  const usadas = idsDe([cl.aprobadas, cl.casi, cl.podio, cl.podioTr, cl.mejoresCasi, cl.retirados, cl.liga]), fija = (r) => usadas.has(r.id);   /* #748 · identificador exacto, y también el podio de trailing */
+  const usadas = idsDe([cl.aprobadas, cl.esperaNota, cl.casi, cl.podio, cl.podioTr, cl.mejoresCasi, cl.retirados, cl.liga]), fija = (r) => usadas.has(r.id);   /* #748 · identificador exacto, y también el podio de trailing */
   const fijas = todas.filter(fija), resto = todas.filter((r) => !fija(r));
   return [...resto.slice(0, Math.max(0, LIM_RECETAS - fijas.length)), ...fijas];
 }
