@@ -40,5 +40,5 @@ test("#571 · 2A · AUDITORÍA 1 · cambiar los precios de la ventana del examen
   const corre = async (toca) => { OFF = 0; const W = mundo("tendencia_regimenes", 2)   /* #643 · una ventaja que aguanta el súper-examen (ver r6-lab-hl-ventaja) */; if (toca) { const fin = Math.floor(RealDate.now() / 3600e3) * 3600e3, cut = fin - 89 * DIA; for (const c of Object.keys(W.K)) for (const x of W.K[c]) if (x.t > cut) { const f = 1 + 0.3 * Math.sin(x.t / 7e6); x.o *= f; x.h *= f; x.l *= f; x.c *= f; } } return ronda(W); };
   const a = await corre(false), b = await corre(true);
   assert.equal(busqueda(a), busqueda(b), "lo que se busca, se puntúa y se muta es idéntico");
-  assert.notEqual(JSON.stringify(a.aprobadas.map((x) => x.o)), JSON.stringify(b.aprobadas.map((x) => x.o)), "control: los precios cambiados SÍ se notan en la ventana");
+  assert.notEqual(JSON.stringify([...a.aprobadas, ...a.esperaNota].map((x) => x.o)), JSON.stringify([...b.aprobadas, ...b.esperaNota].map((x) => x.o)), "control: los precios cambiados SÍ se notan en la ventana");
 });
