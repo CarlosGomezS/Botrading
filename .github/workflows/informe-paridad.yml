@@ -8,10 +8,14 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: informe-paridad
+  group: mide-suerte
   cancel-in-progress: false
 jobs:
   informe:
+    strategy:
+      fail-fast: false
+      matrix:
+        sem: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -23,8 +27,9 @@ jobs:
           node-version: 22
       - name: Informe
         env:
-          LAB_DIAS: "1100"
-          LAB_NUEVAS: "0"
+          PARIDAD: "1"
+          CAZA_N: "4000"
+          CAZA_MIN: "14"
+          SEM: "${{ matrix.sem }}"
           SOLO_TRAILING: "1"
-          LAB_PARCIALES: "1"
-        run: timeout 5000 node --max-old-space-size=12000 runner/informe-paridad.mjs
+        run: timeout 5200 node --max-old-space-size=8000 runner/mide-suerte.mjs
