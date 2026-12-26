@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "23 1,7,13,19 * * *"
   workflow_dispatch:
+  push:
+    branches: [prueba-763]
 permissions:
   contents: write
 concurrency:
