@@ -11,7 +11,7 @@
 // Solo datos: nunca toca dinero ni claves de exchanges. Publica investigador.json en su rama pública (sin importes ni posiciones).
 // ============================================================================================
 import { azarJusto } from "./azar-justo.mjs";   /* #749 */
-import { retrasa } from "./caza-hl2.mjs"; import { ramaExiste } from "./rama-viva.mjs";   /* #747 */
+import { retrasa } from "./caza-hl2.mjs"; import { ramaExiste } from "./rama-viva.mjs"; import { AVERIA, SANA, urlCopia, faltanCriptos } from "./sano.mjs"; /* #752 */   /* #747 */
 import { execSync } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -62,6 +62,11 @@ export async function memoria(f = (...a) => globalThis.fetch(...a)) { let err = 
       const d = await desprivatiza(j, [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!d.ok) throw new Error("no puedo abrir su texto cifrado (falta la contraseña)"); return d.obj; }   // #596 · sin poder abrirlo, no sigue (no se pisa nada)
     catch (e) { err = String(e.message).slice(0, 100); await new Promise((z) => setTimeout(z, 3000 * (i + 1))); } }
   throw new Error("No puedo leer la memoria del investigador: " + err + ". Paro sin tocar nada."); }
+// #752 · ♻️ una sola vez: lo aprendido el 25 y 26 de diciembre salió de unas pocas criptos (a veces 1 o 9); se vuelve a la memoria del último día sano
+export async function memoriaSana(mem, f = (...a) => globalThis.fetch(...a), espera = (ms) => new Promise((z) => setTimeout(z, ms))) { if (!mem || mem.sano752 || !(Date.parse(mem.t) >= AVERIA)) return mem; let err = "";
+  for (let i = 0; i < 4; i++) { try { const r = await f(urlCopia(REPO, SANA, RAMA, ARCH), { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error("HTTP " + r.status); const d = await desprivatiza(await r.json(), [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")]); if (!d.ok) throw new Error("no puedo abrir su texto cifrado"); if (!d.obj || !d.obj.pesos) throw new Error("copia dañada");
+      log("♻️ Memoria del investigador recuperada del último día sano"); return { ...d.obj, rondas: Math.max(+d.obj.rondas || 0, +mem.rondas || 0), sano752: new Date().toISOString() }; } catch (e) { err = String(e.message).slice(0, 80); await espera(3000 * (i + 1)); } }
+  throw new Error("No puedo recuperar la memoria sana del investigador: " + err + ". Paro sin tocar nada."); }
 export const nuevaMemoria = () => ({ v: 1, nace: new Date().toISOString(), rondas: 0, probadas: 0, pesos: { serie: {}, op: {}, vent: {} }, salon: [], hipotesis: [], lecciones: [], cuaderno: [], mercado: [], fuentes: [], descartes: [], aprobadas: [], examinadas: 0, archivo: [], saber: "", bloques: [], oiHist: [] });
 
 // #597 · 🧠 por cada invento: cómo le va en cada tipo de mercado (Bitcoin en 30 días al entrar: alcista > +10 %, bajista < −10 %, lateral) y si
@@ -547,7 +552,8 @@ export function resumenAnonimo(S) { const A = (S && Array.isArray(S.aprende) ? S
   const costeLado = mS != null && sl.length >= 5 ? +(0.00045 + Math.max(0, mS) / 100).toFixed(6) : null; return { n, txt, costeLado }; }
 const defDatos = () => datos(() => {});
 export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), datosFn = defDatos, iaFn = consultaIA, fuentesFn = leeFuentes, mercadoFn = estudiaMercado, fngFn = null, labFn = leeLab, aportesFn = leeAportes, minutos = +env("INV_MIN") || 40, mem0 = null, rnd = Math.random, webIA = geminiWeb, hablaIA = true, leeFn = leeFuentesCripto, agenteFn = async () => (TOKEN ? leeReal(undefined, "agente") : null), esperaMs = 62000 } = {}) {
-  const t0 = Date.now(), mem = mem0 || (await memoria()), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
+  const t0 = Date.now(), mem = mem0 || (await memoriaSana(await memoria())), D = await datosFn(), { M, U } = D, T = D.T, n = T.length;
+  if (faltanCriptos(D.resumen)) { log(`🩺 Faltan criptos (${D.resumen.dentro} de ${D.resumen.total}): esta ronda no investigo (aprendería de muy pocas). Espero a que el laboratorio las baje.`); return { mem: null, pocas: 1 }; }   /* #752 */
   limpiaMemoriaIA(mem, log);   /* #571 · 2A */
   // #713 · 🐢 solo trailing: fuera de la memoria los inventos que cierran por reloj o por rotación (las lecciones y su libro se quedan)
   if (soloTrailing()) { const tr1 = (x) => x && (Array.isArray(x.rs) ? x.rs.length > 0 && x.rs.every((r) => r && r.tr > 0) : !!(x.r && x.r.tr > 0)); let q = 0; for (const k of ["aprobadas", "casi", "salon", "familias"]) if (Array.isArray(mem[k])) { const L = mem[k].filter(tr1); q += mem[k].length - L.length; mem[k] = L; } if (q) log(`🐢 Solo trailing: quito ${q} inventos de otro tipo`); }
@@ -888,6 +894,6 @@ export function textoSalidaPodioInv(salen) {
   const esTr = (x) => !!(x && ((x.r && +x.r.tr > 0) || (Array.isArray(x.eq) && x.eq.some((y) => y && y.r && +y.r.tr > 0))));
   return `🧠 Sale del podio del investigador:\n${salen.map((x) => `• [${esTr(x) ? "🐢 Podio trailing" : "🏆 Podio clásico"}] ${x.eq ? `👥 equipo de ${x.eq.length} inventos` : x.nom || (x.r ? F.describe(x.r) : "invento")}`).join("\n")}\nYa no aprueba con los datos de hoy.`;
 }
-if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, salenAprobadas, registro }) => { await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
+if (process.argv[1] && process.argv[1].endsWith("investigador.mjs")) investiga().then(async ({ mem, nuevasAprobadas, salenAprobadas, registro }) => { if (!mem) return;   /* #752 */ await guarda(mem); if (registro) { try { await (await import("./registro.mjs")).guardaRegistro("investigador", registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); } }
   const msg = [textoAvisoPodioInv(nuevasAprobadas), textoSalidaPodioInv(salenAprobadas)].filter(Boolean).join("\n\n"); if (msg) {   /* #678 · entradas y salidas */ try { const { tg } = await import("./avisos.mjs"); await tg(msg); } catch (e) {} } })
   .catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });

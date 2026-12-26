@@ -7,7 +7,7 @@
 //    peso de las familias de las que más se publica.
 // Examen (v365): ≥ 4 operaciones al día (v455: o ~2 por semana si es un método LENTO, de 2 a 7 días por operación); gana en la historia completa hasta hoy, en los últimos 6 meses y en ≥60 % de 16 tramos al azar (la mitad acaban hoy), con
 // comisión + deslizamiento + financiación reales de Hyperliquid, caída < 30 % y factor de beneficio ≥ 1,15 / 1,10. v458: y al menos una de 2 variantes vecinas también gana.
-import { azarJusto } from "./azar-justo.mjs";   /* #749 */
+import { azarJusto } from "./azar-justo.mjs";   /* #749 */ import { faltanCriptos, averiado, recuperaLab } from "./sano.mjs";   /* #752 */
 import { datos, cartera, caidaHoraria, tDias, CACHE_RAMA, CACHE_ARCH } from "./caza-hl.mjs";
 import { senales, FILTROS, salidaTr, salidaReal, corteProhibido, PARIDAD, pesoVol, retrasa, rehace, OBJ_VOL, atrDiario, TRS, contextoFiltros } from "./caza-hl2.mjs";
 import { execSync } from "node:child_process";
@@ -200,7 +200,9 @@ export async function lab(log = console.log) {
   // v2.0 · #562 · 🎲 azar CON SEMILLA (auditoría externa, punto 6): qué combinaciones se prueban ya no depende de Math.random. Cada ronda usa
   //   la semilla de su hora (sigue explorando cosas distintas cada vez) y se puede fijar con CAZA_SEMILLA para repetir exactamente una ronda.
   const rndL = azarFijo(+env("CAZA_SEMILLA") || Math.floor(RONDA0 / 36e5));   // v1.0 · ⏱️ hasta cuándo se examinan combinaciones nuevas (luego: reexamen del podio y guardar)
-  const M0 = (await memoria()) || {};
+  let M0 = (await memoria()) || {}, VISTAS_SANAS = null;
+  // #752 · ♻️ una sola vez: la memoria del 25 y 26 de diciembre salió de unas pocas criptos; se vuelve a la del último día sano y todo se examina otra vez con todas
+  if (averiado(M0)) { const z = await recuperaLab(M0, { f: deps.fetch, repo: REPO, rama: RAMA, arch: ARCH, vistasArch: VIS_ARCH, bytes: BITS / 8, espera: deps.espera }); M0 = z.M; VISTAS_SANAS = z.B; log(`♻️ Memoria recuperada del último día sano: ${M0.aprobadas.length} métodos aprobados vuelven a examinarse con todas las criptos`); }
   // v456 · 🧊 CUARENTENA: un método que aprueba pasa 21 días en ficticio (precios reales, sin dinero) antes de poder usarse con dinero real.
   //   Exento: el que ya estaba operando con dinero real cuando se creó la cuarentena (el n.º 1 del podio en ese momento).
   const exentos = Array.isArray(M0.exentos) ? M0.exentos : ["q411nb"];
@@ -222,6 +224,8 @@ export async function lab(log = console.log) {
   const D = await datos((m) => { if (!/velas de 1 h/.test(m)) log(m); }), { T, M, U } = D, n = T.length, corte = Math.floor(n * 0.6), mitad = Math.floor((corte + n) / 2);
   // v466 · 🔒 los tramos al azar acaban como muy tarde en el CORTE (antes de los 90 días ocultos): así nada de la nota que guía la búsqueda los ve
   log(`🌐 Criptos de Hyperliquid examinadas: ${U.length}`);
+  // #752 · 🩺 con pocas criptos no se examina ni se aprueba nada (el podio lleva dinero real): solo se guarda lo descargado y se avisa
+  if (!deps.informe && faltanCriptos(D.resumen)) { log(`🩺 Faltan criptos (${D.resumen.dentro} de ${D.resumen.total}): esta ronda solo guarda los precios. El podio no se toca.`); return { soloDatos: 1, resumen: D.resumen, __cache: D.cache }; }
   const CORTE_OCULTO = Math.max(300, n - 1 - 90 * 24);
   const TRAMOS = tramosAlAzar(CORTE_OCULTO, +env("CAZA_SEMILLA") ? azarFijo(+env("CAZA_SEMILLA") * 7919 + 1) : undefined);   /* v2.0 · #563 · con CAZA_SEMILLA también los tramos son fijos (antes seguían la semana) */   // v1.0 · G5-1.4 · los de esta SEMANA (antes, nuevos en cada ronda)
   const X = contextoFiltros(M, U, T);   /* #670/#671 · mismo contexto causal que hl-real.mjs (BTC 200h/100d, volatilidad, amplitud 20d y dispersión p80) */
@@ -336,7 +340,7 @@ export async function lab(log = console.log) {
   const vecinosOk = (g) => { const res = vecinos(g).map((v) => { const r = evalua(v); return { h: v.h, sl: v.sl, tr: v.tr, ok: vecinoOk(r), ret: +(r.a.ret * 100).toFixed(1), isC2: r.isC2 }; }); return { ok: res.some((x) => x.ok) && vecinosDuro(res.map((x) => x.isC2)), res }; };   /* #643 · y ≥ 70 % de vecinos ganan antes del examen con costes ×2 */
   if (deps.informe) return deps.informe({ X, FILTROS, separa, D, M, U, T, n, corte: CORTE_OCULTO, M0, fixG, evalua, vecinosOk, ganaAlAzar, nombre, LIS, AZAR_MIN, cartera });   /* #731 · 📋 solo informe: sale aquí, sin buscar, guardar ni publicar nada */
   // candidatos: 30 % mutaciones de las «casi», 70 % nuevas (con los pesos aprendidos); nunca se repite una ya probada
-  const VB = await memoriaVistas(M0.totalVistas == null); for (const k of Object.keys(mem.probadas)) marca(VB, k);
+  const VB = VISTAS_SANAS || (await memoriaVistas(M0.totalVistas == null)); for (const k of Object.keys(mem.probadas)) marca(VB, k);
   // #732 · ⚖️ la PRIMERA ronda con las reglas reales: (1) el podio repite el examen completo sin excepciones (ni margen ni permanencia) y con la prueba del azar; (2) los
   //   candidatos vuelven a examinarse (la prueba del azar de antes pudo tirar alguno bueno). Después, todo como siempre.
   const ESTRENO = PARIDAD.stop && !M0.paridad732;
@@ -521,7 +525,7 @@ export async function lab(log = console.log) {
     const T0h = mem.papelT0 || {}, sal = RETIRADOS.map((x) => ({ k: x.k, n: x.n, de: "podio", x: { g: x.g, esc: +x.esc > 0 ? +x.esc : 1 }, t0: T0h[x.k] || (M0.papelT0 || {})[x.k] || new Date().toISOString() }));   /* los que acaban de salir del podio también compiten */
     LIGA = actualizaLiga([...sal, ...(Array.isArray(M0.liga) ? M0.liga : [])], nv, (x, t0) => { const g = fixG(x.g), i0 = T.findIndex((t) => t >= t0); if (!g || i0 < 0 || i0 >= n - 2) return null; const z = cartera(Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g), M, i0, n - 1, 5, g.sl, 1, { detalle: true, esc: x.esc || 1 }); return { ret: z.ret, n: z.n, dd: z.dd, t: z.t, gan: (z.trades || []).filter((o) => o[3] > 0).length }; }, { queda: () => TL - Date.now() });
     log(`🏟️ Liga ficticia: ${LIGA.res.n} carteras (${LIGA.res.fuera} de métodos que ya salieron) · ${LIGA.res.activas} han operado · ${LIGA.res.ganan} ganan · ${LIGA.res.despuntan} despuntan de verdad (nota ≥ ${LIGA.res.liston})`); } catch (e) { log("🏟️ liga: " + String(e.message).slice(0, 80)); }
-  const out = { v: 1, limpio466: 1, ...(soloTrailing() ? { soloTr: 1 } : {}), universo: D.resumen || null,   /* #696 */ motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, liga: LIGA.L, ligaRes: LIGA.res, retirados: RETIRADOS, ...(PARIDAD.stop ? { tamVol: OBJ_VOL, equipos736: M0.equipos736 || new Date().toISOString() } : {}), ...(PARIDAD.stop || M0.paridad732 ? { paridad732: M0.paridad732 || new Date().toISOString() } : {}), ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
+  const out = { v: 1, limpio466: 1, ...(M0.sano752 ? { sano752: M0.sano752 } : {}), ...(soloTrailing() ? { soloTr: 1 } : {}), universo: D.resumen || null,   /* #696 */ motivos: MOTIVOS, totalVistas, exentos, provisional, provFallidos, primero: provInfo.top || null, t: new Date().toISOString(), ia: iaRes, iaVista: { recetas: IA.length, probadas: iaN, casi: iaCasi, aprobadas: iaOk }, dias: Math.round(n / 24), criptos: U, ...mem, liga: LIGA.L, ligaRes: LIGA.res, retirados: RETIRADOS, ...(PARIDAD.stop ? { tamVol: OBJ_VOL, equipos736: M0.equipos736 || new Date().toISOString() } : {}), ...(PARIDAD.stop || M0.paridad732 ? { paridad732: M0.paridad732 || new Date().toISOString() } : {}), ideas: ID, fuentesIdeas: globalThis.__CAZA_FUENTES || null, podio: podioDiverso(mem.aprobadas.filter((x) => !esTr(x.g)), 3), podioTr: podioDiverso(mem.aprobadas.filter((x) => esTr(x.g)), 3)   /* #636 · dos podios: clásico (cierra por reloj) y con trailing */, ideasAprobadas: resumenIdeas(mem.aprobadas), mejoresCasi: mem.casi.slice(0, 5).map((x) => ({ v: x.v, n: x.n, is: x.is, a: x.a, b: x.b, t: x.t, tb: x.tb })), pesosVista: Object.fromEntries(FAM.map((f) => [f, +peso(f).toFixed(2)])) };
   log(`🧠 Probadas ahora ${cand.length} (en total ${totalVistas}) · aprueban ${nOk} · en el podio clásico ${out.podio.length} · en el podio trailing ${out.podioTr.length} · familias con más peso: ${Object.entries(out.pesosVista).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f, w]) => f + " " + w).join(", ")}`);
   // v364/#654 · 🔔 Telegram cuando un método nuevo ENTRA en cualquiera de los dos podios (clásico o trailing)
   if (REPES.length) out.repetidos = REPES;
@@ -579,5 +583,6 @@ export async function rondaDeExamenes(o, { almacen, publica, log = console.log, 
   const okP = await (publica || RG.publicaAprobaciones)({ ...r.aprobaciones, t: new Date(ahora).toISOString(), resumen: r.resumen }, { log });
   if (okP === false) throw new Error("no he podido publicar las aprobaciones (siguen valiendo las anteriores; el bot comprueba su vigencia)");   /* #578 · auditoría (hallazgo 18) */
   return r; }
-if (process.argv[1] && process.argv[1].endsWith("caza-lab.mjs")) lab().then(async (o) => { await guarda(o); await guardaCache(o.__cache); try { const RG = await import("./registro.mjs"); await RG.guardaRegistro("laboratorio", o.__registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); }
+if (process.argv[1] && process.argv[1].endsWith("caza-lab.mjs")) lab().then(async (o) => { if (o.soloDatos) { await guardaCache(o.__cache); try { await (await import("./avisos.mjs")).tg(`🩺 Al laboratorio le faltan criptos: tiene ${o.resumen.dentro} de ${o.resumen.total}. No toco el podio hasta que estén casi todas; mientras, voy bajando las que faltan.`); } catch (e) {} return; }
+  await guarda(o); await guardaCache(o.__cache); try { const RG = await import("./registro.mjs"); await RG.guardaRegistro("laboratorio", o.__registro); } catch (e) { console.log("🗃️ registro: " + String(e.message).slice(0, 80)); }
   try { await rondaDeExamenes(o); } catch (e) { console.log("🎓 Examen nuevo: " + String(e.message).slice(0, 120)); process.exitCode = 1; } })   /* #578 · auditoría (hallazgo 18): la ronda sale como FALLIDA y el paso «🚨 Avisar por Telegram» lo avisa */.catch((e) => { console.log("Error: " + String(e.message).split("\n")[0].slice(0, 160)); process.exit(1); });

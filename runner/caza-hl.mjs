@@ -4,6 +4,7 @@
 // Costes: 0,045 % de comisión a mercado + 0,05 % de deslizamiento en cada orden (entrar y salir) + financiación por hora.
 // Validación: se elige con el 60 % más antiguo de los datos (entreno) y solo vale si también gana en el 40 % más reciente (prueba), con
 // ≥ 3 operaciones al día, factor de beneficio ≥ 1,15, caída < 30 % y si sus vecinos (parámetros parecidos) también ganan.
+import { ramaExiste } from "./rama-viva.mjs"; import { copiaPrecios, MIN_UNIVERSO, UNIVERSO_GRANDE } from "./sano.mjs";   /* #752 */
 const INFO = "https://api.hyperliquid.xyz/info";
 export const COST_EXP = 0.00095;
 const COST = 0.00045 + 0.0005, H = 3600e3;
@@ -56,10 +57,17 @@ export function aCache(s, k, f, ini, fin) { const t0 = ini, n = Math.max(0, Math
   for (const [t, r] of f) { const i = Math.round((t - t0) / H); if (i >= 0 && i < n && Number.isFinite(r)) Fz[i] = r; }
   let a = 0; while (a < n && !K[a] && Fz[a] == null) a++; return { s, t0: t0 + a * H, p: ini, k: K.slice(a), f: Fz.slice(a) }; }   /* #634 · p = desde cuándo se pidió (para saber si cubre una ventana más larga) */
 export const deps = { fetch: (...a) => globalThis.fetch(...a), espera: (ms) => sleep(ms), repo: () => process.env.GITHUB_REPOSITORY || "CarlosGomezS/Botrading" };
-export async function leeCache(log = () => {}) { try { const r = await deps.fetch(`https://raw.githubusercontent.com/${deps.repo()}/${CACHE_RAMA}/${CACHE_ARCH}?t=${Date.now()}`, { signal: AbortSignal.timeout(60000) });
-    if (r.status === 404) return { v: 1, c: {} }; if (!r.ok) throw new Error("HTTP " + r.status); const { gunzipSync } = await import("node:zlib");
-    const j = cacheValida(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8"))); if (!j) throw new Error("caché con formato raro"); return j; }
-  catch (e) { log(`  Caché de datos no disponible (${String(e.message).slice(0, 60)}): esta ronda descarga desde cero (con el límite de criptos nuevas)`); return { v: 1, c: {} }; } }
+const abreCache = async (r) => { const { gunzipSync } = await import("node:zlib"), j = cacheValida(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8"))); if (!j) throw new Error("caché con formato raro"); return j; };
+// #752 · 🧯 un fallo de GitHub (503, corte, archivo a medias…) NO es «no hay copia»: se reintenta y, si sigue, se devuelve null y quien pregunta para o usa la copia de
+//   seguridad. Antes devolvía una copia vacía: la ronda empezaba de cero con 10 criptos y lo guardaba encima de las 179 buenas.
+export async function leeCache(log = () => {}) { let err = ""; for (let i = 0; i < 4; i++) { try { const r = await deps.fetch(`https://raw.githubusercontent.com/${deps.repo()}/${CACHE_RAMA}/${CACHE_ARCH}?t=${Date.now()}`, { signal: AbortSignal.timeout(90000) });
+      if (r.status === 404) { if ((await ramaExiste(CACHE_RAMA, { f: deps.fetch, repo: deps.repo() })) === false) return { v: 1, c: {} }; throw new Error("404 falso"); } if (!r.ok) throw new Error("HTTP " + r.status); return await abreCache(r); }
+    catch (e) { err = String(e.message).slice(0, 60); await deps.espera(4000 * (i + 1)); } }
+  log(`  Copia de precios no disponible (${err}): no empiezo de cero`); return null; }
+// con muchas criptos en Hyperliquid y muy pocas en la copia (o sin poder leerla), se recupera la copia de seguridad diaria más reciente que esté bien
+export async function cacheSana(U0, log = () => {}) { const CA = await leeCache(log), bastan = (j) => U0.filter((c) => j.c[c]).length >= MIN_UNIVERSO * U0.length; if (CA && (U0.length < UNIVERSO_GRANDE || bastan(CA))) return CA;
+  const S = await copiaPrecios({ f: deps.fetch, repo: deps.repo(), rama: CACHE_RAMA, arch: CACHE_ARCH, abre: abreCache, vale: bastan, log }); if (S) { for (const [c, e] of Object.entries((CA && CA.c) || {})) if (!S.c[c] || +e.t0 + e.k.length * H > +S.c[c].t0 + S.c[c].k.length * H && +e.t0 <= +S.c[c].t0 + 48 * H) S.c[c] = e; return S; }
+  if (!CA) throw new Error("no puedo leer la copia de precios (fallo de GitHub): paro sin tocar nada"); return CA; }
 const instOkx = (c) => (c === "kPEPE" ? "PEPE" : c === "kBONK" ? "BONK" : c === "kSHIB" ? "SHIB" : c) + "-USDT-SWAP";
 async function velasOkx(c, desde, k) { let after = "", esp429 = 0; for (let p = 0, pMax = +process.env.ESTUDIO_PAG > 0 ? +process.env.ESTUDIO_PAG : paginasVelas(desde); p < pMax; p++) {   /* #603 · las páginas que hagan falta para TODO el periodo (antes, 200 fijas = 833 días: los 3 años salían con hueco) */ const r = await deps.fetch(`https://www.okx.com/api/v5/market/history-candles?instId=${instOkx(c)}&bar=1H&limit=100${after ? "&after=" + after : ""}`, { signal: AbortSignal.timeout(20000) }); if (r.status === 429) { if (++esp429 > 20) break; await deps.espera(3000); p--; continue; }   /* v1.0 · G5-1.5 · como mucho 20 esperas (antes, sin fin) */ const j = await r.json(), d = (j && j.data) || []; if (!d.length) break; const xk = escalaK(c); for (const y of d) k.set(+y[0], [+y[4] * xk, (+y[6] || 0) / xk, +y[2] * xk, +y[3] * xk, +y[1] * xk]);   /* v1.0 · G6-I5 · kPEPE/kBONK/kSHIB son 1000 monedas: precio ×1000 y volumen ÷1000 (antes, precios 1000 veces más bajos que en Hyperliquid) */   /* v1.0 · G5-1.5 · volumen en MONEDAS (volCcy), igual que el de Hyperliquid (antes, en dólares) */ after = Math.min(...d.map((y) => +y[0])); if (after < desde) break; await deps.espera(110); } }
 async function velasHl(c, desde, fin, k) { for (let t = desde; t < fin; t += 4000 * H) { const r = await post({ type: "candleSnapshot", req: { coin: c, interval: "1h", startTime: t, endTime: Math.min(fin, t + 4000 * H) } }); for (const x of r || []) k.set(+x.t, [+x.c, +x.v || 0, +x.h, +x.l, +x.o]); await deps.espera(250); } }
@@ -70,7 +78,7 @@ export const paginasFin = (desde, fin) => Math.max(40, Math.ceil((fin - desde) /
 export async function financiacion(c, desde, fin, f) { let t = desde; for (let g = 0, gMax = paginasFin(desde, fin); g < gMax && t < fin; g++) { const r = await post({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) f.set(Math.floor(+x.time / H) * H, +x.fundingRate); const last = +r[r.length - 1].time; if (last <= t) break; t = last + 1; await deps.espera(250); } }
 export async function datos(log) {
   const [meta, ctxs] = await post({ type: "metaAndAssetCtxs" });
-  const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - diasLab() * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await leeCache(log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
+  const U0 = universo(meta, ctxs), elegibles = process.env.ESTUDIO === "1" ? ((meta && meta.universe) || []).filter((u, i) => u && !u.isDelisted && +((ctxs || [])[i] || {}).dayNtlVlm >= VOL_MIN).length : undefined,   /* #596 · el estudio dice cuántas hay en total */ fin = Math.floor(Date.now() / H) * H, ini = fin - diasLab() * 864e5,   /* #573 · 2B: el walk-forward pide menos historia (para empezar donde empieza la caché) */ D = {}, CA = process.env.ESTUDIO === "1" ? { v: 1, c: {} } : await cacheSana(U0, log)   /* #592 · el estudio (estudio.mjs) descarga todo desde cero y NO toca la caché del laboratorio */, nueva = { v: 1, t: new Date(fin).toISOString(), c: {} };
   const U = [], T_DESC0 = Date.now(); let nuevas = 0, esperan = 0;
   for (const c of U0) {
     let e = CA.c[c]; let k, f, s;

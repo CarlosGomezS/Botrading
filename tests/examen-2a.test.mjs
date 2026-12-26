@@ -197,7 +197,7 @@ test("#571 · 2A · AUDITORÍA DE FUGAS (código): nada que alimente la búsqued
     const s = lee(f); assert.doesNotMatch(s, /examenes\/|aprobaciones\.json|examen\.mjs|rondaExamenes|validaAprobaciones/, f); }
   const lab = lee("caza-lab.mjs"), cuerpo = lab.slice(lab.indexOf("export async function lab("), lab.indexOf("export async function rondaDeExamenes"));
   assert.doesNotMatch(cuerpo, /examenes\/|aprobaciones|rondaExamenes|almacen/, "la función del laboratorio no lee el registro de exámenes");
-  assert.match(lab, /lab\(\)\.then\(async \(o\) => \{ await guarda\(o\);[^]*rondaDeExamenes\(o\)/, "el examen se hace DESPUÉS de guardar el laboratorio");
+  assert.match(lab, /lab\(\)\.then\(async \(o\) => \{ if \(o\.soloDatos\)[^\n]*return; \}\s+await guarda\(o\);[^]*rondaDeExamenes\(o\)/, "el examen se hace DESPUÉS de guardar el laboratorio");
   const bot = lee("hl-real.mjs"); assert.match(bot, /validaAprobaciones\(await get\("aprobaciones", "aprobaciones\.json"\)/);
 });
 

@@ -23,7 +23,7 @@ test("el laboratorio no cambia: los ajustes del estudio solo valen con ESTUDIO=1
   delete process.env.ESTUDIO; delete process.env.ESTUDIO_SOLO;
   const meta = { universe: ["BTC", "ETH", "SOL"].map((name) => ({ name })) }, ctxs = [{ dayNtlVlm: "9e9" }, { dayNtlVlm: "9e9" }, { dayNtlVlm: "9e9" }];
   process.env.ESTUDIO_SOLO = "ETH"; assert.deepEqual(HLm.universo(meta, ctxs), ["BTC", "ETH", "SOL"], "sin ESTUDIO=1 no filtra"); delete process.env.ESTUDIO_SOLO;
-  const s = leer("runner/caza-hl.mjs"); assert.match(s, /process\.env\.ESTUDIO === "1" \? \{ v: 1, c: \{\} \} : await leeCache\(log\)/);
+  const s = leer("runner/caza-hl.mjs"); assert.match(s, /process\.env\.ESTUDIO === "1" \? \{ v: 1, c: \{\} \} : await cacheSana\(U0, log\)/);
   const e = leer("runner/estudio.mjs"); assert.doesNotMatch(e, /guardaCache|exchange|HL_AGENT_KEY|aCache\(/); assert.match(leer(".github/workflows/estudio.yml"), /HL_WALLET/); assert.doesNotMatch(leer(".github/workflows/estudio.yml"), /HL_AGENT_KEY/);
 });
 
