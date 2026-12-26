@@ -6,6 +6,7 @@ process.env.LAB_INICIAR = "1"; process.env.CAZA_SEMILLA = "7"; delete process.en
 const { mundo } = await import("./r6/hl-mercados.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
 const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
+const HORA0 = Date.now(), T_MONO = performance.now(); Date.now = () => Math.floor(HORA0 / 3600e3) * 3600e3 + 600e3 + ((performance.now() - T_MONO) % 2400e3);   /* #766 · los dos laboratorios en la misma hora: si cambiaba a mitad de la prueba, salían datos distintos */
 const corre = async (tocaExamen) => { const W = mundo("tendencia_regimenes", 3); if (tocaExamen) { const fin = Math.floor(Date.now() / 3600e3) * 3600e3, cut = fin - 89 * 864e5; /* solo DENTRO de los 90 días del examen */ for (const c of Object.keys(W.K)) for (const x of W.K[c]) if (x.t > cut) { const f = 1 + 0.3 * Math.sin(x.t / 7e6); x.o *= f; x.h *= f; x.l *= f; x.c *= f; } }
   globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; const l = console.log; console.log = () => {}; try { return await LAB.lab(() => {}); } finally { console.log = l; } };
 const limpia = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === "t" || k === "segundos" || k === "desde" && typeof v === "string" && v.length > 20 && false ? undefined : v)));
