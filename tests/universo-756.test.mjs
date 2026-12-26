@@ -1,0 +1,4 @@
+// #756 · 🩺 con 110 de 153 criptos tampoco se aprueba ni se abre nada
+import test from "node:test"; import assert from "node:assert/strict"; import { faltanCriptos, labIncompleto } from "../runner/sano.mjs";
+test("hacen falta 9 de cada 10 de las que ya tienen historia", () => { assert.equal(faltanCriptos({ total: 177, dentro: 110, esperan: 43, sinHistoria: 24 }), true); assert.equal(labIncompleto({ t: "2026-12-26T13:27:47Z", sano752: "x", universo: { total: 177, dentro: 110, esperan: 43, sinHistoria: 24 } }), true);
+  assert.equal(faltanCriptos({ total: 177, dentro: 151, esperan: 0, sinHistoria: 26 }), false); assert.equal(faltanCriptos({ total: 177, dentro: 145, esperan: 8, sinHistoria: 24 }), false); assert.equal(faltanCriptos({ total: 177, dentro: 151 }), false); assert.equal(faltanCriptos({ total: 177, dentro: 18, esperan: 0 }), true); });

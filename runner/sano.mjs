@@ -4,7 +4,9 @@
 //   Desde ahora: sin copia fiable no se guarda nada; con pocas criptos no se toca el podio; y el bot no abre con un laboratorio incompleto.
 // ============================================================================================
 export const MIN_UNIVERSO = 0.6, UNIVERSO_GRANDE = 50;   // lo normal es examinar un 85 % de las criptos de Hyperliquid
-export const faltanCriptos = (u) => !!(u && +u.total >= UNIVERSO_GRANDE && !(+u.dentro >= MIN_UNIVERSO * +u.total));
+// #756 · el 60 % dejaba pasar 110 de 153: ahora se piden 9 de cada 10 de las que YA tienen historia suficiente (las muy nuevas no cuentan)
+export const MIN_CON_HISTORIA = 0.9;
+export const faltanCriptos = (u) => { if (!(u && +u.total >= UNIVERSO_GRANDE)) return false; if (!(+u.dentro >= MIN_UNIVERSO * +u.total)) return true; return Number.isFinite(+u.esperan) && +u.esperan > (1 - MIN_CON_HISTORIA) * (+u.dentro + +u.esperan); };
 // la avería: lo guardado entre estas horas y hasta la recuperación (marca «sano752») salió de unas pocas criptos
 export const AVERIA = Date.parse("2026-12-25T03:00:00Z"), SANA = "2026-12-24";
 export const averiado = (j) => !!(j && !j.sano752 && Date.parse(j.t) >= AVERIA && j.universo && +j.universo.total >= UNIVERSO_GRANDE);
