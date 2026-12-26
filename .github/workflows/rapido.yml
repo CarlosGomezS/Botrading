@@ -1,0 +1,43 @@
+name: Motor rápido · ⚡ recoge lo que apunta el servidor (fantasma, sin dinero)
+# #760 · el servidor de Tokio no tiene claves: esta tarea le pregunta y guarda el resultado en la rama «rapido». Con «prueba» arranca el motor 3 minutos aquí para ver que escucha bien.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: rapido
+  cancel-in-progress: false
+jobs:
+  recoge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            runner
+            rapido
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Prueba del motor (sin claves)
+        if: ${{ inputs.prueba }}
+        env:
+          PRUEBA_S: "200"
+          PUERTO: "8099"
+        run: timeout 330 node rapido/motor.mjs
+      - name: Recoger
+        if: ${{ !inputs.prueba }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RAPIDO_IP: ${{ secrets.RAPIDO_IP }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: timeout 120 node runner/rapido-recoge.mjs
