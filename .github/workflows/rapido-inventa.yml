@@ -1,0 +1,33 @@
+name: Motor rápido · 🧠 inventor de métodos (solo datos públicos, sin dinero)
+# #763 · la IA inventa recetas, se prueban con un año de velas de 1 minuto y las que aguantan compiten en ficticio en Tokio. Sin claves de operar.
+on:
+  schedule:
+    - cron: "23 1,7,13,19 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rapido-inventa
+  cancel-in-progress: false
+jobs:
+  inventa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            runner
+            rapido
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Inventar y probar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+        run: timeout 3300 node --max-old-space-size=8000 runner/rapido-inventa.mjs
