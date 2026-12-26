@@ -16,7 +16,7 @@ concurrency:
 jobs:
   recoge:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -41,3 +41,14 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
         run: timeout 120 node runner/rapido-recoge.mjs
+      # #762 · 🧭 la IA mira el mercado y dice hacia dónde espera cada cripto. Va después y por separado: si falla, lo recogido ya está guardado
+      - name: Guía de la IA (una vez por hora)
+        if: ${{ !inputs.prueba && always() }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+        run: timeout 480 node runner/rapido-guia.mjs
