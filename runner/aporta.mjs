@@ -343,7 +343,7 @@ export function mezclaLab(lab, id, res) { const L = lab && typeof lab === "objec
 export const REINT_MAX = 6;
 export const AUDIT = "memoria-auditoria.json";
 async function guardaRespuesta(id, m, res, extra, memTxt) { const entrada = { id, t: new Date().toISOString(), tm: +m.t || null, yo: { txt: String(m.txt || "").slice(0, 60000), adj: (m.adj || []).map((a) => ({ nombre: String(a.nombre || "").slice(0, 80), tipo: String(a.tipo || "").slice(0, 40), kb: Math.round(String(a.b64 || "").length * 0.75 / 1024) })) }, ia: res };
-  await conRepo(async (dir) => { const f = path.join(dir, HILO); apartaRoto(f); const o = leeJ(f); let H = [];
+  await conRepo(async (dir) => { const f = path.join(dir, HILO); apartaRoto(f); const o = leeJ(f); let H = []; if (o && !o.enc) writeFileSync(f + ".roto-" + new Date().toISOString().replace(/\D/g, "").slice(0, 14), readFileSync(f));   /* #753 · un historial sin cifrar no es «vacío»: se guarda aparte antes de empezar otro */
     if (o && o.enc) H = (await abre(o)).hilo || []; H = H.filter((x) => x.id !== id); H.push(entrada); H.sort((a, b) => Date.parse(a.t) - Date.parse(b.t)); H = H.slice(-200);
     for (let i = 0; i < H.length - 20 && JSON.stringify(H).length > 4e6; i++) if (H[i].yo && H[i].yo.txt && H[i].yo.txt.length > 3000) H[i].yo.txt = H[i].yo.txt.slice(0, 3000) + " […]";
     writeFileSync(f, JSON.stringify({ enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify({ hilo: H }), PASS()[0])) }));

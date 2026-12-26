@@ -50,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for w in caza-lab.yml investigador.yml ia-lab.yml estudio.yml walk-forward.yml; do for id in $(gh api "repos/${{ github.repository }}/actions/workflows/$w/runs?status=in_progress" -q '.workflow_runs[].id'); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true; done; done
+          for w in caza-lab.yml investigador.yml ia-lab.yml estudio.yml walk-forward.yml; do for id in $(for s in in_progress queued pending waiting; do gh api "repos/${{ github.repository }}/actions/workflows/$w/runs?status=$s" -q '.workflow_runs[].id'; done); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true; done; done
           sleep 60
       - name: Restaurar
         env:
@@ -68,7 +68,7 @@ jobs:
           echo "$solo" | grep -Eq '^[A-Za-z0-9._ /-]*$' || { echo "❌ ramas no válidas"; exit 1; }
           ts=$(git tag -l "copia/$d/*"); [ -z "$ts" ] && { echo "❌ No hay copia del $d. Copias: $(git tag -l 'copia/*' | cut -d/ -f2 | sort -u | tail -15 | tr '\n' ' ')"; exit 1; }
           for t in $ts; do b=${t#copia/$d/}
-            [ -n "$solo" ] && ! echo " $solo " | grep -q " $b " && continue
+            [ -n "$solo" ] && ! echo " $solo " | grep -Fq " $b " && continue
             [ "$b" = "main" ] && continue
             # #619 · nada que lleve flujos de GitHub (código) se restaura nunca: solo datos
             git cat-file -e "$t:.github" 2>/dev/null && { echo "🔒 $b lleva código: no se restaura"; continue; }
@@ -76,7 +76,7 @@ jobs:
             #   (bitvavo-ctl, hl-ctl…) y devolvía al bot unas posiciones y una caja que ya no son las de verdad. Solo si las escribes tú en «ramas».
             # #619 · y el dinero real (estados, ajustes, marcas, claves) NUNCA, ni aunque se escriba en «ramas»: un token que solo lanza flujos
             #   podría devolver «hl-ctl» a un «activo» viejo y deshacer un «Parar»
-            if echo "$b" | grep -Eq '^(real|bitvavo-real|okx-real|hl-real|hl-datos|hl-vivo|claves-tmp|aprobaciones|registro|aportes|terminal-.*|[a-z0-9-]+-ctl)$'; then echo "🔒 $b no se restaura (dinero real, exámenes o tus mensajes)"; continue; fi   # #621 · + registro, aportes, terminales
+            if echo "$b" | grep -Eq '^(real|bitvavo-real|okx-real|hl-real|hl-datos|hl-vivo|claves-tmp|claves-estado|agente|aprobaciones|registro|aportes|terminal-.*|[a-z0-9-]+-ctl)$'; then echo "🔒 $b no se restaura (dinero real, exámenes o tus mensajes)"; continue; fi   # #621 · + registro, aportes, terminales
             if ! git show-ref -q "refs/remotes/origin/$b"; then git push -q origin "$t^{commit}:refs/heads/$b"; echo "♻️ $b recreada desde la copia"; continue; fi
             git checkout -q -B "r-$b" "refs/remotes/origin/$b"
             git read-tree -u --reset "$t"
@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # lo que arrancó durante la restauración cargó los datos viejos: se cancela y se arranca limpio
-          for w in caza-lab.yml investigador.yml ia-lab.yml estudio.yml walk-forward.yml; do for id in $(gh api "repos/${{ github.repository }}/actions/workflows/$w/runs?status=in_progress" -q '.workflow_runs[].id'); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true; done; done
+          for w in caza-lab.yml investigador.yml ia-lab.yml estudio.yml walk-forward.yml; do for id in $(for s in in_progress queued pending waiting; do gh api "repos/${{ github.repository }}/actions/workflows/$w/runs?status=$s" -q '.workflow_runs[].id'; done); do gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true; done; done
           sleep 45
           # v1.0 · G6-C8 · al terminar solo se vuelve a encender lo de siempre: los bots de dinero real (Trading 212, Hyperliquid) y los laboratorios arrancan
           #   solos en su siguiente turno, nunca lanzados a la fuerza sobre datos recién restaurados

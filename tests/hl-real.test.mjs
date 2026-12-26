@@ -567,14 +567,16 @@ test("G-4.4 · el USDC que pasas a Spot cuenta para el freno: mover dinero de fu
   assert.deepEqual(abiertas(W2), [], "sin nada en Spot, 40 de 100 sí es una caída: salta como siempre");
 });
 
-test("G-4.4 · el freno por deslizamiento se rearma al guardar los ajustes y solo mira los últimos 14 días", async () => {
+test("G-4.4 · el freno por deslizamiento se rearma al pulsar Activo y solo mira los últimos 14 días", async () => {
   const viejo = new Date(Date.now() - 20 * 864e5).toISOString(), malos = Array.from({ length: 25 }, () => ({ t: viejo, x: "señal", d: 1 }));
   const W = mundo({ quiere: [{ c: "ETH", dir: 1 }] }); conecta(W); W.estadoIni = { pm: {}, slip: malos }; await silencio(() => HL.ronda());
   assert.equal(aperturas(W).length, 1, "deslizamientos de hace 20 días ya no frenan");
   const reciente = new Date(Date.now() - 864e5).toISOString(), W2 = mundo({ quiere: [{ c: "ETH", dir: 1 }] }); conecta(W2); W2.estadoIni = { pm: {}, slip: malos.map((x) => ({ ...x, t: reciente })) }; await silencio(() => HL.ronda());
   assert.equal(aperturas(W2).length, 0, "recientes y malos: frena");
   const W3 = mundo({ quiere: [{ c: "ETH", dir: 1 }], ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date().toISOString() } }); conecta(W3); W3.estadoIni = { pm: {}, slip: malos.map((x) => ({ ...x, t: reciente })) }; await silencio(() => HL.ronda());
-  assert.equal(aperturas(W3).length, 1, "al volver a guardar los ajustes, se rearma");
+  assert.equal(aperturas(W3).length, 0, "#753 · guardar otro ajuste (p. ej. las plazas) no lo quita");
+  const W4 = mundo({ quiere: [{ c: "ETH", dir: 1 }], ctl: { estado: "on", uso: 100, plazas: 5, freno: 0.35, puesto: 1, t: new Date().toISOString(), vs: { estado: Date.now() } } }); conecta(W4); W4.estadoIni = { pm: {}, slip: malos.map((x) => ({ ...x, t: reciente })) }; await silencio(() => HL.ronda());
+  assert.equal(aperturas(W4).length, 1, "al pulsar otra vez Activo, se rearma");
 });
 
 test("G-4.2 · #568 · no persigue una señal que ya se ha movido más de un 0,3 % desde el cierre de la vela", async () => {

@@ -23,6 +23,7 @@ const say = (chat, text) => api("sendMessage", { chat_id: chat, text, disable_we
 //   Hyperliquid se reanuda desde la app (así un /seguir no rearma por sorpresa su freno).
 // #619 · 🔐 el «parado» va CIFRADO con tu contraseña (REAL_VIEW_PASS), como los de la app: el flujo de ajustes ya no acepta nada en claro.
 //   Sin la contraseña no se puede mandar: se responde que no se ha podido (nunca un «parado» que no lo es).
+import { existsSync } from "node:fs";   /* #753 · faltaba: con un 404 de GitHub daba error y tardaba 9 s de más */
 const CON_HL = new URL("./hl-real.mjs", import.meta.url);
 export async function hlParar(o, F = fetch, pw = env("REAL_VIEW_PASS")) { if (o.accion !== "parar") return true;
   if (!pw) return false; const { encrypt } = await import("./real-cfg.mjs");
