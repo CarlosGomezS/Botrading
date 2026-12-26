@@ -2,7 +2,7 @@ name: Motor rápido · 🧠 inventor de métodos (solo datos públicos, sin dine
 # #763 · la IA inventa recetas, se prueban con un año de velas de 1 minuto y las que aguantan compiten en ficticio en Tokio. Sin claves de operar.
 on:
   schedule:
-    - cron: "23 1,7,13,19 * * *"
+    - cron: "23 1,4,7,10,13,16,19,22 * * *"
   workflow_dispatch:
 permissions:
   contents: write
