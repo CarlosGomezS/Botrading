@@ -13,7 +13,7 @@ export function mundo(seed = 1) {
     K[c] = a; });
   const st = { lab: null, vistas: null };
   const j = (x, s = 200) => ({ ok: s < 400, status: s, json: async () => x, text: async () => JSON.stringify(x), arrayBuffer: async () => x });
-  const fetch = async (url, init = {}) => { const u = String(url), body = init.body ? JSON.parse(init.body) : null;
+  const fetch = async (url, init = {}) => { const u = String(url), body = init.body ? JSON.parse(init.body) : null; if (/hl-datos/.test(u)) return { ok: false, status: 404, json: async () => ({}) };   /* #752 */
     if (u.includes("/caza-lab/caza-lab.json")) return st.lab ? j(JSON.parse(JSON.stringify(st.lab))) : j({}, 404);
     if (u.includes("/caza-lab/caza-vistas.bin")) return st.vistas ? j(st.vistas.buffer.slice(st.vistas.byteOffset, st.vistas.byteOffset + st.vistas.length)) : j({}, 404);
     if (u.includes("/ia-lab/ia-lab.json")) return j({});

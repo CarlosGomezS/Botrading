@@ -28,7 +28,7 @@ jobs:
           set -e
           git fetch --prune origin "+refs/heads/*:refs/remotes/origin/*" --tags
           d=$(TZ=Europe/Madrid date +%F); n=0
-          for b in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -v '^HEAD$'); do
+          for b in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin | grep -Ev '^(HEAD|claves-tmp)$'); do   # #754 · «claves-tmp» es de paso: no se archiva
             # #619 · 🔐 el CÓDIGO (lo que lleva flujos de GitHub) ya no se copia: GitHub deja lanzar un flujo desde CUALQUIER rama o etiqueta,
             #   y una copia vieja del código permitiría usar una versión con los agujeros ya cerrados. El código ya está en la historia de git.
             git cat-file -e "refs/remotes/origin/$b:.github" 2>/dev/null && continue

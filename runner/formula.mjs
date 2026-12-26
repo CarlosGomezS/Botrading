@@ -328,23 +328,23 @@ function asimetriaRodante(a, w) {
   const recalc = (i) => {
     const ini = Math.max(0, i - w + 1);
     let m0 = 0, cnt = 0;
-    for (let k = ini; k <= i; k++) { const v = a[k]; if (v === v) { m0 += v; cnt++; } }
+    for (let k = ini; k <= i; k++) { const v = a[k]; if (Number.isFinite(v)) { m0 += v; cnt++; } }
     c = cnt; s1 = 0; s2 = 0; s3 = 0;
     if (!cnt) { x0 = NaN; return; }
     x0 = m0 / cnt;
-    for (let k = ini; k <= i; k++) { const v = a[k]; if (v === v) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; } }
+    for (let k = ini; k <= i; k++) { const v = a[k]; if (Number.isFinite(v)) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; } }
   };
   for (let i = 0; i < n; i++) {
     if (x0 !== x0) {
-      if (a[i] === a[i]) recalc(i);
+      if (Number.isFinite(a[i])) recalc(i);
     } else if (i >= w && i % w === 0) {
       recalc(i);
     } else {
       const v = a[i];
-      if (v === v) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; c++; }
+      if (Number.isFinite(v)) { const d = v - x0, d2 = d * d; s1 += d; s2 += d2; s3 += d2 * d; c++; }
       if (i >= w) {
         const u = a[i - w];
-        if (u === u) { const d = u - x0, d2 = d * d; s1 -= d; s2 -= d2; s3 -= d2 * d; c--; }
+        if (Number.isFinite(u)) { const d = u - x0, d2 = d * d; s1 -= d; s2 -= d2; s3 -= d2 * d; c--; }
       }
     }
     if (i >= w - 1 && c >= minC) {
@@ -371,7 +371,7 @@ function percentilRodante(a, w) {
       }
     }
     const v = a[i];
-    if (v === v) {
+    if (Number.isFinite(v)) {
       let lo = 0, hi = len;
       while (lo < hi) { const m = (lo + hi) >> 1; if (buf[m] < v) lo = m + 1; else hi = m; }
       buf.copyWithin(lo + 1, lo, len); buf[lo] = v; len++;
@@ -387,7 +387,7 @@ function corrRodante(a, b, w) {
   for (let i = 0; i < n; i++) {
     if (i % w === 0 && i >= w) { sx = 0; sy = 0; sxx = 0; syy = 0; sxy = 0; c = 0; let m = 0, k = 0; for (let j = i - w; j < i; j++) if (xOk[j]) { m += a[j]; k++; } if (k) x0 = m / k; for (let j = i - w; j < i; j++) if (xOk[j]) { const x = a[j] - x0, y = b[j]; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; c++; } }   /* #712 · recálculo cada w velas */
     const av = a[i], bv = b[i];
-    if (av === av && bv === bv) {
+    if (Number.isFinite(av) && Number.isFinite(bv)) {   /* #754 · un infinito envenenaba la ventana entera */
       if (x0 !== x0) x0 = av;
       const x = av - x0, y = bv;
       sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; c++; xOk[i] = 1;

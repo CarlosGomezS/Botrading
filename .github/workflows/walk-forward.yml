@@ -1,6 +1,6 @@
 name: Cripto · walk-forward del laboratorio (solo informe)
 # v2.0 · #573 · FASE 2B · PROCESO APARTE: ejecuta el laboratorio REAL con el reloj puesto en un corte del pasado (memoria vacía, sin IA ni ideas
-# de hoy) y mide lo que eligió en los 60 días siguientes (con 168 h + 1 día de purga). UNA ventana por ejecución. Nunca toca dinero ni el
+# de hoy) y mide lo que eligió en los 60 días siguientes (con 31 días de purga). UNA ventana por ejecución. Nunca toca dinero ni el
 # laboratorio de verdad: solo escribe en el registro inmutable (rama «registro», carpeta walkforward/).
 on:
   schedule:
@@ -30,4 +30,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CAZA_N: "6000"
           CAZA_MIN: "45"
+          # #754 · serie nueva con las MISMAS reglas que el laboratorio de verdad (la anterior ya estaba completa y era de antes de la #732)
+          WF_SERIE: "reglas-reales-1"
+          PARIDAD: "1"
+          SOLO_TRAILING: "1"
+          LAB_PARCIALES: "1"
         run: timeout 4800 node --max-old-space-size=8000 runner/walk-forward.mjs

@@ -8,7 +8,7 @@ import { datos, cartera } from "./caza-hl.mjs"; import { secreta } from "./exame
 export const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */
 const sma = (C, n) => { const o = new Float64Array(C.length); let s = 0; for (let i = 0; i < C.length; i++) { s += C[i] || 0; if (i >= n) s -= C[i - n] || 0; o[i] = i >= n - 1 ? s / n : NaN; } return o; };
 const sd = (C, n, m) => { const o = new Float64Array(C.length); for (let i = n - 1; i < C.length; i++) { let s = 0; for (let k = i - n + 1; k <= i; k++) s += (C[k] - m[i]) ** 2; o[i] = Math.sqrt(s / n); } return o; };
-const rsi = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };
+const rsi = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const d = C[i] - C[i - 1] || 0, up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } o[i] = l === 0 ? (g > 0 ? 100 : 50) /* #754 · sin moverse es 50, no «sobrecomprada» */ : 100 - 100 / (1 + g / l); } return o; };
 export const atr = (d, n) => { const tr = new Float64Array(d.C.length); for (let i = 1; i < d.C.length; i++) tr[i] = Math.max(d.Hi[i] - d.Lo[i], Math.abs(d.Hi[i] - d.C[i - 1]), Math.abs(d.Lo[i] - d.C[i - 1])) / d.C[i]; return sma(tr, n); };
 
 // cada señal devuelve, para una cripto, un Int8Array con +1 (comprar), −1 (corto) o 0 en cada hora
@@ -60,7 +60,7 @@ export function senales(D) {
   //   Las demás salen por tiempo (de 1 día a 1 mes) y, como todas, el laboratorio puede probarlas también con trailing.
   const finD = (d, i, h = 72) => { let f = 0, n = 0; for (let k = Math.max(0, i - h + 1); k <= i; k++) if (d.F && Number.isFinite(d.F[k])) { f += d.F[k]; n++; } return n ? f / n : 0; };
   const rsiD = (C, n) => { const o = new Float64Array(C.length).fill(50); let g = 0, l = 0; for (let i = 1; i < C.length; i++) { const x = C[i] - C[i - 1], up = Math.max(0, x), dn = Math.max(0, -x);
-    if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } if (i >= n) o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; };
+    if (i <= n) { g += up / n; l += dn / n; } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; } if (i >= n) o[i] = l === 0 ? (g > 0 ? 100 : 50) /* #754 · sin moverse es 50, no «sobrecomprada» */ : 100 - 100 / (1 + g / l); } return o; };
   const addD = (fam, p, fn) => S.push({ fam, p, diaria: true, fn });
   for (const [n, k] of [[10, 3], [14, 4]]) S.push({ fam: "Supertrend lento (diario)", p: { n, k }, lenta: true, diaria: true, fn: (d, T) => { const o = new Int8Array(d.C.length), Dd = diarias(d, T), L = Dd.c.length; let up = NaN, dn = NaN, dir = 0;
     for (let j = n; j < L; j++) { let a = 0; for (let z = j - n + 1; z <= j; z++) a += Math.max(Dd.h[z] - Dd.l[z], Math.abs(Dd.h[z] - Dd.c[z - 1]), Math.abs(Dd.l[z] - Dd.c[z - 1])); a /= n; const m = (Dd.h[j] + Dd.l[j]) / 2, u = m + k * a, b = m - k * a;
