@@ -3,7 +3,7 @@ name: Cripto · 📏 medición con las criptos retiradas (solo informe)
 on:
   workflow_dispatch:
   push:
-    branches: [main, prueba-767]
+    branches: [prueba-767]
     paths: ["runner/mide-muertas.mjs"]
 permissions:
   contents: read
