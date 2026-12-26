@@ -5,7 +5,7 @@
 // ============================================================================================
 export const MIN_UNIVERSO = 0.6, UNIVERSO_GRANDE = 50;   // lo normal es examinar un 85 % de las criptos de Hyperliquid
 // #756 · el 60 % dejaba pasar 110 de 153: ahora se piden 9 de cada 10 de las que YA tienen historia suficiente (las muy nuevas no cuentan)
-export const MIN_CON_HISTORIA = 0.9;
+export const MIN_CON_HISTORIA = 0.9, MIN_COPIA = 0.95;
 export const faltanCriptos = (u) => { if (!(u && +u.total >= UNIVERSO_GRANDE)) return false; if (!(+u.dentro >= MIN_UNIVERSO * +u.total)) return true; return Number.isFinite(+u.esperan) && +u.esperan > (1 - MIN_CON_HISTORIA) * (+u.dentro + +u.esperan); };
 // la avería: lo guardado entre estas horas y hasta la recuperación (marca «sano752») salió de unas pocas criptos
 export const AVERIA = Date.parse("2026-12-25T03:00:00Z"), SANA = "2026-12-24";
@@ -26,6 +26,7 @@ export async function recuperaLab(mala, { f, repo, rama, arch, vistasArch, bytes
   throw new Error("No puedo recuperar la memoria sana del laboratorio: " + err + ". Paro sin tocar nada."); }
 // #755 · 🔁 los 3 métodos que aprobaron con muy pocas criptos se examinan UNA vez más, ya con todas (lo pidió el usuario, 26/12/2026). Entran como candidatos nuevos: sin antigüedad
 //   ni margen de permanencia (marca «estricto»), así que tienen que pasar el examen entero, ganar al azar y llegar a la nota mínima
-export const OTRA_VEZ = ["ts7nse", "1nw4j0v", "1k6mhda"];
-export function otraOportunidad(M0, ahora = Date.now()) { if (!M0 || M0.otra755 || !M0.t) return { M: M0, n: 0 }; const ya = new Set((M0.aprobadas || []).map((x) => x && x.k)), espera = (M0.esperaNota || []).filter((x) => x && !OTRA_VEZ.includes(x.k)), L = OTRA_VEZ.filter((k) => !ya.has(k)).map((k) => (M0.retirados || []).find((x) => x && x.k === k && x.g)).filter(Boolean).map((x) => ({ k: x.k, n: x.n, g: x.g, desde: new Date(ahora).toISOString(), estricto: 1 }));
-  return L.length ? { M: { ...M0, esperaNota: [...L, ...espera], otra755: new Date(ahora).toISOString() }, n: L.length } : { M: M0, n: 0 }; }
+// #757 · y también los que entraron o salieron la tarde del 26 con 110 criptos (entre ellos «Sesión», 2o5cjp, que era el n.º 1): la ronda de las 13:30 los juzgó sin todas
+export const OTRA_VEZ = ["ts7nse", "1nw4j0v", "1k6mhda", "2o5cjp", "1si3slb", "42vmv0", "10rxqbz"];
+export function otraOportunidad(M0, ahora = Date.now()) { if (!M0 || M0.otra757 || !M0.t) return { M: M0, n: 0 }; const mal = faltanCriptos(M0.universo), aprobadas = (M0.aprobadas || []).filter(Boolean).map((x) => (mal || OTRA_VEZ.includes(x.k) ? { ...x, estricto: 1 } : x)), ya = new Set(aprobadas.map((x) => x.k)), espera = (M0.esperaNota || []).filter((x) => x && !OTRA_VEZ.includes(x.k)).map((x) => (mal ? { ...x, estricto: 1 } : x)), L = OTRA_VEZ.filter((k) => !ya.has(k)).map((k) => [...(M0.esperaNota || []), ...(M0.retirados || [])].find((x) => x && x.k === k && x.g)).filter(Boolean).map((x) => ({ k: x.k, n: x.n, g: x.g, desde: new Date(ahora).toISOString(), estricto: 1 }));
+  const n = L.length + aprobadas.filter((x) => x.estricto).length; return n ? { M: { ...M0, aprobadas, esperaNota: [...L, ...espera], otra757: new Date(ahora).toISOString() }, n } : { M: M0, n: 0 }; }

@@ -4,7 +4,7 @@
 // Costes: 0,045 % de comisión a mercado + 0,05 % de deslizamiento en cada orden (entrar y salir) + financiación por hora.
 // Validación: se elige con el 60 % más antiguo de los datos (entreno) y solo vale si también gana en el 40 % más reciente (prueba), con
 // ≥ 3 operaciones al día, factor de beneficio ≥ 1,15, caída < 30 % y si sus vecinos (parámetros parecidos) también ganan.
-import { ramaExiste } from "./rama-viva.mjs"; import { copiaPrecios, MIN_UNIVERSO, UNIVERSO_GRANDE } from "./sano.mjs";   /* #752 */
+import { ramaExiste } from "./rama-viva.mjs"; import { copiaPrecios, MIN_COPIA, UNIVERSO_GRANDE } from "./sano.mjs";   /* #752 */
 const INFO = "https://api.hyperliquid.xyz/info";
 export const COST_EXP = 0.00095;
 const COST = 0.00045 + 0.0005, H = 3600e3;
@@ -65,7 +65,7 @@ export async function leeCache(log = () => {}) { let err = ""; for (let i = 0; i
     catch (e) { err = String(e.message).slice(0, 60); await deps.espera(4000 * (i + 1)); } }
   log(`  Copia de precios no disponible (${err}): no empiezo de cero`); return null; }
 // con muchas criptos en Hyperliquid y muy pocas en la copia (o sin poder leerla), se recupera la copia de seguridad diaria más reciente que esté bien
-export async function cacheSana(U0, log = () => {}) { const CA = await leeCache(log), bastan = (j) => U0.filter((c) => j.c[c]).length >= MIN_UNIVERSO * U0.length; if (CA && (U0.length < UNIVERSO_GRANDE || bastan(CA))) return CA;
+export async function cacheSana(U0, log = () => {}) { const CA = await leeCache(log), bastan = (j) => U0.filter((c) => j.c[c]).length >= MIN_COPIA * U0.length; if (CA && (U0.length < UNIVERSO_GRANDE || bastan(CA))) return CA;   /* #757 · con un 60 % se daba por buena una copia a la que le faltaban 51 criptos */
   const S = await copiaPrecios({ f: deps.fetch, repo: deps.repo(), rama: CACHE_RAMA, arch: CACHE_ARCH, abre: abreCache, vale: bastan, log }); if (S) { for (const [c, e] of Object.entries((CA && CA.c) || {})) if (!S.c[c] || +e.t0 + e.k.length * H > +S.c[c].t0 + S.c[c].k.length * H && +e.t0 <= +S.c[c].t0 + 48 * H) S.c[c] = e; return S; }
   if (!CA) throw new Error("no puedo leer la copia de precios (fallo de GitHub): paro sin tocar nada"); return CA; }
 const instOkx = (c) => (c === "kPEPE" ? "PEPE" : c === "kBONK" ? "BONK" : c === "kSHIB" ? "SHIB" : c) + "-USDT-SWAP";
