@@ -22,3 +22,8 @@ export async function recuperaLab(mala, { f, repo, rama, arch, vistasArch, bytes
       const b = await f(urlCopia(repo, SANA, rama, vistasArch), { signal: AbortSignal.timeout(60000) }); if (!b.ok) throw new Error("HTTP " + b.status); const B = Buffer.from(await b.arrayBuffer()); if (B.length !== bytes) throw new Error("copia de lo ya probado dañada");
       return { M: juntaLab(j, mala, ahora), B }; } catch (e) { err = String(e.message).slice(0, 80); await espera(3000 * (i + 1)); } }
   throw new Error("No puedo recuperar la memoria sana del laboratorio: " + err + ". Paro sin tocar nada."); }
+// #755 · 🔁 los 3 métodos que aprobaron con muy pocas criptos se examinan UNA vez más, ya con todas (lo pidió el usuario, 26/12/2026). Entran como candidatos nuevos: sin antigüedad
+//   ni margen de permanencia (marca «estricto»), así que tienen que pasar el examen entero, ganar al azar y llegar a la nota mínima
+export const OTRA_VEZ = ["ts7nse", "1nw4j0v", "1k6mhda"];
+export function otraOportunidad(M0, ahora = Date.now()) { if (!M0 || M0.otra755 || !M0.t) return { M: M0, n: 0 }; const ya = new Set((M0.aprobadas || []).map((x) => x && x.k)), espera = (M0.esperaNota || []).filter((x) => x && !OTRA_VEZ.includes(x.k)), L = OTRA_VEZ.filter((k) => !ya.has(k)).map((k) => (M0.retirados || []).find((x) => x && x.k === k && x.g)).filter(Boolean).map((x) => ({ k: x.k, n: x.n, g: x.g, desde: new Date(ahora).toISOString(), estricto: 1 }));
+  return L.length ? { M: { ...M0, esperaNota: [...L, ...espera], otra755: new Date(ahora).toISOString() }, n: L.length } : { M: M0, n: 0 }; }
