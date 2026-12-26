@@ -10,7 +10,8 @@ export const faltanCriptos = (u) => { if (!(u && +u.total >= UNIVERSO_GRANDE)) r
 // la avería: lo guardado entre estas horas y hasta la recuperación (marca «sano752») salió de unas pocas criptos
 export const AVERIA = Date.parse("2026-12-25T03:00:00Z"), SANA = "2026-12-24";
 export const averiado = (j) => !!(j && !j.sano752 && Date.parse(j.t) >= AVERIA && j.universo && +j.universo.total >= UNIVERSO_GRANDE);
-export const labIncompleto = (L) => faltanCriptos(L && L.universo) || averiado(L);
+// #758 · y hasta que los juzgados con pocas criptos pasen el examen estricto (marca «otra757»), el bot tampoco abre con ese podio
+export const labIncompleto = (L) => faltanCriptos(L && L.universo) || averiado(L) || !!(L && L.sano752 && !L.otra757 && L.universo && +L.universo.total >= UNIVERSO_GRANDE);
 export const urlCopia = (repo, dia, rama, arch) => `https://raw.githubusercontent.com/${repo}/refs/tags/copia/${dia}/${rama}/${arch}`;
 // 📦 la copia de precios sana más reciente de las que se guardan cada día (hasta 10 días atrás). «vale(copia)» decide si tiene bastantes criptos
 export async function copiaPrecios({ f, repo, rama, arch, abre, vale, ahora = Date.now(), log = () => {} }) { for (let d = 0; d < 10; d++) { const dia = new Date(ahora - d * 864e5).toISOString().slice(0, 10);
@@ -29,4 +30,4 @@ export async function recuperaLab(mala, { f, repo, rama, arch, vistasArch, bytes
 // #757 · y también los que entraron o salieron la tarde del 26 con 110 criptos (entre ellos «Sesión», 2o5cjp, que era el n.º 1): la ronda de las 13:30 los juzgó sin todas
 export const OTRA_VEZ = ["ts7nse", "1nw4j0v", "1k6mhda", "2o5cjp", "1si3slb", "42vmv0", "10rxqbz"];
 export function otraOportunidad(M0, ahora = Date.now()) { if (!M0 || M0.otra757 || !M0.t) return { M: M0, n: 0 }; const mal = faltanCriptos(M0.universo), aprobadas = (M0.aprobadas || []).filter(Boolean).map((x) => (mal || OTRA_VEZ.includes(x.k) ? { ...x, estricto: 1 } : x)), ya = new Set(aprobadas.map((x) => x.k)), espera = (M0.esperaNota || []).filter((x) => x && !OTRA_VEZ.includes(x.k)).map((x) => (mal ? { ...x, estricto: 1 } : x)), L = OTRA_VEZ.filter((k) => !ya.has(k)).map((k) => [...(M0.esperaNota || []), ...(M0.retirados || [])].find((x) => x && x.k === k && x.g)).filter(Boolean).map((x) => ({ k: x.k, n: x.n, g: x.g, desde: new Date(ahora).toISOString(), estricto: 1 }));
-  const n = L.length + aprobadas.filter((x) => x.estricto).length; return n ? { M: { ...M0, aprobadas, esperaNota: [...L, ...espera], otra757: new Date(ahora).toISOString() }, n } : { M: M0, n: 0 }; }
+  const n = L.length + aprobadas.filter((x) => x.estricto).length; return { M: { ...M0, aprobadas, esperaNota: [...L, ...espera], otra757: new Date(ahora).toISOString() }, n }; }
