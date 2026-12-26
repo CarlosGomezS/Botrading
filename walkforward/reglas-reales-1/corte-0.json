@@ -1,0 +1,57 @@
+{
+ "F": "2026-04-30T00:00:00.000Z",
+ "datosHasta": "2026-04-29T23:00:00.000Z",
+ "elegidos": [
+  {
+   "esc": 1,
+   "g": {
+    "a": 110,
+    "b": null,
+    "f": "a favor de la propia cripto (media 100 h)",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|3b0ed8e33516188136caf619bddf52b0a298d1542b76173bbdc4bf519069db63",
+   "k": "casi:Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 110,
+    "b": null,
+    "f": "solo con mucha volatilidad",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|8381639a7cc85a6621cbe23259e0123a7e53573fc5c88dfdb899f295d3889cdc",
+   "k": "casi:Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · solo con mucha volatilidad · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · solo con mucha volatilidad · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 104,
+    "b": 110,
+    "f": "a favor de la amplitud del mercado (% sobre su media de 20 días)",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|a9746c403e1c21f451ac7a941efef2ef53d329192e7067887da067c7dac0f1e5",
+   "k": "casi:Tendencia cobrando financiación (carry) {\"L\":30} + confirma Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "Tendencia cobrando financiación (carry) {\"L\":30} + confirma Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  }
+ ],
+ "k": 0,
+ "serie": "reglas-reales-1",
+ "t": "2026-12-26T19:42:43.526Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "4f52ab0e4bf78be30d41eecad8b561eff59c4936e521dc7d1daadee51b663b26"
+}
