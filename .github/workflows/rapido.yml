@@ -16,7 +16,7 @@ concurrency:
 jobs:
   recoge:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -30,9 +30,10 @@ jobs:
       - name: Prueba del motor (sin claves)
         if: ${{ inputs.prueba }}
         env:
-          PRUEBA_S: "200"
+          PRUEBA_S: "640"
+          TODAS: "1"
           PUERTO: "8099"
-        run: timeout 330 node rapido/motor.mjs
+        run: timeout 720 node rapido/motor.mjs
       - name: Recoger
         if: ${{ !inputs.prueba }}
         env:
