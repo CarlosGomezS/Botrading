@@ -1,0 +1,20 @@
+name: Estudio rápido (velas de 1 minuto, solo datos públicos)
+on: { push: { branches: [estudio-rapido] } }
+permissions: { contents: read }
+jobs:
+  estudio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with: { node-version: 22 }
+      - run: cd estudio && node adelanto.mjs
+      - run: cd estudio && node --max-old-space-size=8000 baja.mjs
+      - run: |
+          cd estudio && gcc -O3 -march=native r.c -o r -lm && ./r > r.txt; wc -l r.txt
+          for g in impulso compradores rezagada "limite compra" "limite venta"; do echo "== $g"; grep "^$g" r.txt | awk -F'|' '$2>200' | sort -t'|' -k5 -gr | head -14; grep "^$g" r.txt | awk -F'|' '{c++;if($4>0)p++;if($4>0&&$13>0)q++;if($5>3)t++;if($5>3&&$14>1)u++}END{print c,"variantes · ganan",p+0,"· ganan tambien en el examen",q+0,"· t>3",t+0,"· t>3 y examen t>1",u+0}'; done
+          echo "== las que ganan en las dos partes, por t del examen"; awk -F'|' '$4>0&&$13>0&&$5>1.5' r.txt | sort -t'|' -k14 -gr | head -30
+          echo "== mas operaciones al dia con bruto alto"; awk -F'|' '$9>10' r.txt | sort -t'|' -k3 -gr | head -10
+          echo "== control azar"; AZAR=1 ./r | grep ^azar | awk -F'|' '{c++;b+=$3;if($5>3)t++}END{print c,"bruto medio pb",b/c,"t>3",t+0}'
