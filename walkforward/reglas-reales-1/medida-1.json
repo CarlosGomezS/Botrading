@@ -1,0 +1,40 @@
+{
+ "corte": 1,
+ "desde": "2026-07-30T00:00:00.000Z",
+ "hasta": "2026-08-28T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": -0.1285,
+   "dd": 0.1674,
+   "n": "Tendencia cobrando financiación (carry) {\"L\":14} + confirma Bollinger rebote {\"n\":20,\"k\":2} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 3 ATR o por giro · stop no",
+   "n_ops": 7,
+   "ret": -0.1228,
+   "t": -4.5,
+   "tardeRet": -0.0849,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.0872,
+   "dd": 0.0972,
+   "n": "VWAP rebote {\"n\":24,\"k\":2} + confirma Supertrend {\"n\":10,\"k\":3} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 13,
+   "ret": -0.0798,
+   "t": -1.8,
+   "tardeRet": -0.0948,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.1478,
+   "dd": 0.2306,
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} · a favor de BTC (media 200 h) · sale por trailing de 4 ATR o por giro · stop no",
+   "n_ops": 6,
+   "ret": -0.142,
+   "t": -4.01,
+   "tardeRet": -0.1433,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "reglas-reales-1",
+ "tipo": "medida",
+ "sello": "b0c0465012a61b2147a6f58bd9c5adc320359a21694ac5e7f1c85f061a989035"
+}
