@@ -1,0 +1,35 @@
+name: Motor rápido · 🧠 el trader que piensa (dinero ficticio)
+# #771 · una vez por hora (la lanza reloj.sh). Su diario va cifrado con la contraseña de la app. Sin claves de operar y sin tocar dinero.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rapido-trader
+  cancel-in-progress: false
+jobs:
+  trader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            runner
+            rapido
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Pensar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          ZAI_KEY: ${{ secrets.ZAI_KEY }}
+        run: timeout 960 node runner/trader.mjs
