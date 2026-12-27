@@ -1,0 +1,57 @@
+{
+ "codigo": "b842a96f5e62d71870db6b1192837fdf2c21177c",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-27T17:00:00.000Z",
+ "esc": 1,
+ "examen": {
+  "desde": "2026-12-28T20:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-28T20:00:00.000Z"
+ },
+ "g": {
+  "eq": [
+   {
+    "a": 271,
+    "b": 265,
+    "f": "a favor de BTC (media de 100 días)",
+    "h": 0,
+    "ia": "ia_nw3l1m",
+    "iab": "ia_pwxiet",
+    "sl": 0,
+    "tr": 4
+   },
+   {
+    "a": 272,
+    "b": 305,
+    "f": "solo con poca volatilidad",
+    "h": 0,
+    "ia": "ia_1tn2gc2",
+    "iab": "ia_9luvg9",
+    "sl": 0,
+    "tr": 3
+   }
+  ],
+  "h": 0,
+  "sl": 0
+ },
+ "huella": "v2|ff0d83187be39d6750b68a690637c04e90c17bbc75eb005b340ad2184c8b99ae",
+ "id": "4db381a41737af3d929c",
+ "intento": 1,
+ "k": "42vmv0",
+ "n": "👥 Equipo de 2: 🤖 IA «Micro-Ruptura de Consolidación Corta» + confirma 🤖 IA «Ruptura al alza con hora pico» ‖ 🤖 IA «Impulso Z-Score Lateral MEJORADO» + confirma 🤖 IA «Extremos RSI Sobrecomprados»",
+ "nota": 0.9711,
+ "ns": [
+  "🤖 IA «Micro-Ruptura de Consolidación Corta» + confirma 🤖 IA «Ruptura al alza con hora pico» · a favor de BTC (media de 100 días) · sale por trailing de 4 ATR o por giro · stop no",
+  "🤖 IA «Impulso Z-Score Lateral MEJORADO» + confirma 🤖 IA «Extremos RSI Sobrecomprados» · solo con poca volatilidad · sale por trailing de 3 ATR o por giro · stop no"
+ ],
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-27T19:44:46.817Z",
+ "tipo": "congelado",
+ "sello": "e75b79ccb20847892f7e175957d6a4af0faa92f3a40b012509c89363782f285d"
+}
