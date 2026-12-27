@@ -1,0 +1,40 @@
+{
+ "corte": 0,
+ "desde": "2026-05-31T00:00:00.000Z",
+ "hasta": "2026-06-29T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": 0.0516,
+   "dd": 0.1126,
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 11,
+   "ret": 0.0572,
+   "t": 0.65,
+   "tardeRet": 0.0526,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.1206,
+   "dd": 0.1213,
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · solo con mucha volatilidad · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 12,
+   "ret": 0.1273,
+   "t": 0.84,
+   "tardeRet": 0.1146,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.0223,
+   "dd": 0.1468,
+   "n": "Tendencia cobrando financiación (carry) {\"L\":30} + confirma Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 12,
+   "ret": 0.0284,
+   "t": 0.24,
+   "tardeRet": -0.0093,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "reglas-reales-1",
+ "tipo": "medida",
+ "sello": "bf43aab441e00d85691594d0ce82eca830c277403c96d0ef0eb4a41a6ad2fb15"
+}
