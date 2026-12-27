@@ -1,0 +1,36 @@
+// #770 · 📚 EL MOTOR APRENDE DE LO QUE GANA Y PIERDE, con cuentas y no con opiniones. Cada operación ficticia se apunta con cómo estaba el mercado al entrar.
+//   Con eso sabe en qué situaciones gana cada familia de ideas y en cuáles pierde. Lo usan: (1) las ideas «_ap», que solo entran donde lo aprendido HASTA ESE MOMENTO dice que se gana;
+//   (2) la guía de la IA y el inventor, que reciben las lecciones. Para saber si aprender sirve, las «_ap» compiten con las mismas ideas sin filtro y con un filtro al azar igual de estricto («_ax»).
+//   Una subida de una cripto la pillan muchas ideas a la vez: por familia, cripto, lado y hora solo cuenta UNA. Y ninguna operación pesa más de un 5 %, para no aprender de un golpe de suerte.
+export const DIAS_AP = 21, MIN_FAM = 200, FRENO = 60, TOPE = 0.05, H = 3600e3;
+// lo que mira: todo visto desde el lado de la operación (a favor o en contra). «v» son los cortes entre cajones
+export const PISTAS = [
+  { k: "mov60", v: [-1.5, 0, 1.5], t: ["muy en contra de la última hora", "algo en contra de la última hora", "algo a favor de la última hora", "muy a favor de la última hora"] },
+  { k: "mov240", v: [-1.5, 0, 1.5], t: ["muy en contra de las últimas 4 h", "algo en contra de las últimas 4 h", "algo a favor de las últimas 4 h", "muy a favor de las últimas 4 h"] },
+  { k: "btc60", v: [-1, 0, 1], t: ["con Bitcoin claramente en contra", "con Bitcoin algo en contra", "con Bitcoin algo a favor", "con Bitcoin claramente a favor"] },
+  { k: "vol15", v: [1, 2, 5], t: ["con poco volumen", "con volumen normal", "con volumen alto", "con volumen muy alto"] },
+  { k: "rango", v: [0.2, 0.5, 0.8], t: ["contra el extremo del día", "en la mitad mala del rango del día", "en la mitad buena del rango del día", "pegado al extremo del día a su favor"] },
+  { k: "hora", v: [6, 12, 18], t: ["de 0 a 6 h UTC", "de 6 a 12 h UTC", "de 12 a 18 h UTC", "de 18 a 24 h UTC"] },
+  { k: "fin", v: [-0.2, 0, 0.2], t: ["cobrando bastante financiación", "cobrando algo de financiación", "pagando algo de financiación", "pagando bastante financiación"] },
+  { k: "sep", v: [1, 3, 6], t: ["con compra y venta pegadas", "con poca separación", "con separación media", "con mucha separación"] } ];
+export const FAMILIAS = { "mecha+": "Cazar caídas bruscas (compra)", "mecha-": "Cazar subidas bruscas (vende)", "impulso+": "Seguir un salto brusco", "impulso-": "Ir contra un salto brusco", "compradores+": "Seguir a los que entran de golpe", "compradores-": "Ir contra los que entran de golpe", "retraso+": "Seguir a Bitcoin con retraso" };
+export const familia = (i) => (i.g || !["mecha", "impulso", "compradores", "retraso"].includes(i.tipo) ? null : i.tipo + ((i.tipo === "mecha" ? i.lado : i.sg ?? 1) > 0 ? "+" : "-"));
+const cajon = (x, v) => { let k = 0; while (k < v.length && x >= v[k]) k++; return k; };
+// las 8 pistas en 8 cifras; «-» = no se sabe. val(pieza, ventana) es el lector del motor; sep = separación compra/venta en pb
+export function contexto(val, d, sep) { const X = { mov60: d * val("mov", 60), mov240: d * val("mov", 240), btc60: d * val("btc", 60), vol15: val("vol", 15), rango: d > 0 ? val("rango", 1440) : 1 - val("rango", 1440), hora: val("hora", 0), fin: d * val("fin", 0), sep }; return PISTAS.map((p) => (Number.isFinite(X[p.k]) ? cajon(X[p.k], p.v) : "-")).join(""); }
+export const valeCtx = (k) => typeof k === "string" && /^[0-3-]{8}$/.test(k);
+export function creaAprende() { let D = {}, vistas = new Map(), C = null; const dia = (t) => Math.floor(t / 864e5);
+  const mete = (q, r) => { q[0]++; q[1] += r; q[2] += r * r; };
+  const junta = () => { if (C) return C; C = {}; for (const F of Object.values(D)) for (const [f, z] of Object.entries(F)) { const y = (C[f] = C[f] || { a: [0, 0, 0], p: PISTAS.map(() => [0, 1, 2, 3].map(() => [0, 0, 0])) }); for (let i = 0; i < 3; i++) y.a[i] += z.a[i]; z.p.forEach((P, j) => P.forEach((q, b) => { for (let i = 0; i < 3; i++) y.p[j][b][i] += q[i]; })); } return C; };
+  return {
+    apunta(f, c, d, k, r, t, te) { if (!FAMILIAS[f] || !valeCtx(k) || !Number.isFinite(r)) return false; const h = Math.floor(te / H), id = `${f}|${c}|${d}|${h}`; if (vistas.has(id)) return false; vistas.set(id, h); if (vistas.size > 20000) for (const [q, w] of vistas) if (w < h - 48) vistas.delete(q); const x = Math.max(-TOPE, Math.min(TOPE, r)), n = dia(t), F = (D[n] = D[n] || {}), z = (F[f] = F[f] || { a: [0, 0, 0], p: PISTAS.map(() => [0, 1, 2, 3].map(() => [0, 0, 0])) }); mete(z.a, x); PISTAS.forEach((p, j) => { if (k[j] !== "-") mete(z.p[j][+k[j]], x); }); for (const q of Object.keys(D)) if (+q < n - DIAS_AP) delete D[q]; C = null; return true; },
+    // lo que se espera ganar entrando ahora: la media de la familia más lo que suma o resta cada pista (frenado: con pocos casos casi no cuenta). null = aún no sabe bastante
+    espera(f, k) { const z = junta()[f]; if (!z || z.a[0] < MIN_FAM || !valeCtx(k)) return null; const m = z.a[1] / z.a[0]; let s = m; PISTAS.forEach((p, j) => { if (k[j] === "-") return; const q = z.p[j][+k[j]]; s += q[0] ? ((q[1] / q[0] - m) * q[0]) / (q[0] + FRENO) : 0; }); return s; },
+    // lecciones: situaciones con bastantes casos, con cuánto ganan de media y si la diferencia es fiable
+    lecciones(min = 60) { const L = []; for (const [f, z] of Object.entries(junta())) z.p.forEach((P, j) => P.forEach((q, b) => { if (q[0] < min) return; const m = q[1] / q[0], sd = Math.sqrt(Math.max(1e-12, q[2] / q[0] - m * m)); L.push([f, j, b, q[0], +m.toFixed(6), +((m / sd) * Math.sqrt(q[0])).toFixed(2)]); })); return L.sort((a, b) => Math.abs(b[5]) - Math.abs(a[5])).slice(0, 80); },
+    casos: () => Object.fromEntries(Object.entries(junta()).map(([f, z]) => [f, [z.a[0], +(z.a[1] / z.a[0]).toFixed(6)]])),
+    guarda: () => ({ v: 1, D, vistas: [...vistas].slice(-8000) }), carga(j) { if (!j || j.v !== 1 || !j.D) return; D = j.D; vistas = new Map(j.vistas || []); C = null; } }; }
+// para las IA y la app: lo mejor y lo peor, en palabras
+export function limpiaAp(j) { if (!j || !Array.isArray(j.L)) return null; const n = (x, a, b) => typeof x === "number" && Number.isFinite(x) && x >= a && x <= b; const L = j.L.filter((x) => Array.isArray(x) && Object.hasOwn(FAMILIAS, x[0]) && Number.isInteger(x[1]) && PISTAS[x[1]] && Number.isInteger(x[2]) && x[2] >= 0 && x[2] < 4 && n(x[3], 1, 1e9) && n(x[4], -1, 1) && n(x[5], -1e4, 1e4)).slice(0, 80).map((x) => x.slice(0, 6)), c = {}; for (const f of Object.keys(FAMILIAS)) { const q = j.c && j.c[f]; if (Array.isArray(q) && n(q[0], 0, 1e9) && n(q[1], -1, 1)) c[f] = [q[0], q[1]]; } return { L, c }; }
+export const enPalabras = (x) => `${FAMILIAS[x[0]]}, ${PISTAS[x[1]].t[x[2]]}`;
+export function leccionesTxt(ap, k = 8) { const z = limpiaAp(ap); if (!z || !z.L.length) return ""; const f = (x) => `${enPalabras(x)}: ${x[4] >= 0 ? "+" : ""}${(x[4] * 1e4).toFixed(1)} pb netos (${x[3]} casos, fiabilidad ${x[5]})`, S = z.L.slice().sort((a, b) => b[5] - a[5]), g = S.filter((x) => x[4] > 0).slice(0, k), p = S.filter((x) => x[4] < 0).slice(-k).reverse(); return `${g.length ? `Dónde se GANA en directo:\n${g.map(f).join("\n")}\n` : "En directo, de momento, ninguna situación gana después de costes.\n"}Dónde se PIERDE en directo:\n${p.map(f).join("\n")}`; }
