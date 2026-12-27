@@ -1,0 +1,40 @@
+{
+ "corte": 2,
+ "desde": "2026-09-28T00:00:00.000Z",
+ "hasta": "2026-10-27T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": 0.1778,
+   "dd": 0.0654,
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} + confirma Tendencia en tres plazos {\"H\":\"24/72/168\"} · solo con poca volatilidad · sale por trailing de 4 ATR o por giro · stop no",
+   "n_ops": 5,
+   "ret": 0.1793,
+   "t": 1,
+   "tardeRet": 0.2348,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.1923,
+   "dd": 0.0749,
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} · solo con poca volatilidad · sale por trailing de 4 ATR o por giro · stop no",
+   "n_ops": 5,
+   "ret": 0.1938,
+   "t": 1,
+   "tardeRet": 0.25,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.1458,
+   "dd": 0.081,
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} + confirma RSI rebote {\"n\":7,\"lo\":30,\"hi\":70} · solo con poca volatilidad · sale por trailing de 4 ATR o por giro · stop no",
+   "n_ops": 5,
+   "ret": 0.1472,
+   "t": 1,
+   "tardeRet": 0.1458,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "reglas-reales-1",
+ "tipo": "medida",
+ "sello": "816ed41482ed5c4c83da07b2e930ac7ce4374e1c8f094acc95273d32b4397bef"
+}
