@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["runner/mide-tamano.mjs"]
+    paths: ["runner/mide-repaso.mjs"]
 permissions:
   contents: read
 concurrency:
@@ -27,4 +27,4 @@ jobs:
           LAB_NUEVAS: "0"
           SOLO_TRAILING: "1"
           LAB_PARCIALES: "1"
-        run: timeout 5000 node --max-old-space-size=12000 runner/mide-tamano.mjs
+        run: timeout 5000 node --max-old-space-size=12000 runner/mide-repaso.mjs
