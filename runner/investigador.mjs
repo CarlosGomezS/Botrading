@@ -22,7 +22,7 @@ import { privatiza, desprivatiza, PRIV_INVESTIGADOR, LISTAS_INVESTIGADOR } from 
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
 import { practicaIA } from "./agente-mas.mjs"; import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
-import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
+import { encargoTxt, seHunde } from "./autopsia.mjs"; /* #775 */ import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
 import { dirige, aprende, sigueFamilias, abiertoAnonimo, saludAnonima } from "./director.mjs";   /* #725 · 🧭 */
 import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
@@ -324,7 +324,8 @@ export async function leeLab(f = (...a) => globalThis.fetch(...a)) {
 export function resumenLab(j) { if (!j || typeof j !== "object") return null; const fam = Object.entries(j.pesos || {}).sort((a, b) => b[1] - a[1]);
   const casi = (j.casi || []).filter((x) => x && x.is && x.n).sort((a, b) => (+b.is.ret || 0) - (+a.is.ret || 0)).slice(0, 10)
     .map((x) => ({ metodo: String(x.n).split(" · ")[0].slice(0, 120), antes_del_examen: { ret: +((+x.is.ret || 0) * 100).toFixed(1), pf: +(+x.is.pf || 0).toFixed(2), op_dia: +(+x.is.opsDia || 0).toFixed(2) }, dura_h: x.g && x.g.h, stop: x.g && x.g.sl }));
-  return { probadas: j.totalVistas || 0, familias_que_mejor_funcionan: fam.slice(0, 8).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), familias_que_peor: fam.slice(-5).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), mejores_candidatos: casi }; }
+  const enc = encargoTxt(j.encargo);   /* #775 · 🗺️ solo con datos de entrenamiento */
+  return { ...(enc ? { encargo_de_hoy: enc } : {}), probadas: j.totalVistas || 0, familias_que_mejor_funcionan: fam.slice(0, 8).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), familias_que_peor: fam.slice(-5).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), mejores_candidatos: casi }; }
 // ---------- 📥 v1.0 · #521 · lo que el usuario le ha enseñado (chat «Enseña al laboratorio»): solo ideas y conocimiento, nunca el mensaje ----------
 // v2.0 · #562 · 🔒 (auditoría externa, punto 4) el texto que sale del chat se publica en ramas PÚBLICAS (aportes-lab.json, investigador.json):
 //   antes de guardarlo se borran direcciones de carteras, correos, cuentas (IBAN), tarjetas/números largos, teléfonos y cantidades de dinero.
@@ -415,7 +416,7 @@ export function promptIA(mem, fuentes, mercadoTxt, vuelta = null, sinWeb = false
   const top = entrenoParaIA(mem.entreno);
   const hip = (mem.archivo || []).slice(0, 30).map((h) => ({ idea: h.idea, resultado: soloEntreno(h.res), diagnostico: h.dg }));
   return `Investigas estrategias autónomas para futuros perpetuos de Hyperliquid (velas de 1 hora). Cartera de 5 plazas (rotación neutral o vs_btc escala a 2·k); costes reales 0,19 % por operación (ida y vuelta) más financiación.
-Tu trabajo: inventar hipótesis NUEVAS y originales desde cero (sin depender de familias predefinidas) que sobrevivan con datos futuros y costes dobles. Piensa como un trader cuantitativo profesional: liquidez y flujos de perpetuos, carry/financiación asimétrico en Hyperliquid, squeezes, amplitud y dispersión del mercado, rotaciones altcoins vs BTC, momentum normalizado por volatilidad (sharpe), asimetría de retornos, compresión/expansión de volatilidad, regímenes bajistas y laterales…
+${mem.lab && mem.lab.encargo_de_hoy ? "🎯 ENCARGO DE HOY: " + mem.lab.encargo_de_hoy + " Dedica a esto al menos la mitad de tus hipótesis.\n" : ""}Tu trabajo: inventar hipótesis NUEVAS y originales desde cero (sin depender de familias predefinidas) que sobrevivan con datos futuros y costes dobles. Piensa como un trader cuantitativo profesional: liquidez y flujos de perpetuos, carry/financiación asimétrico en Hyperliquid, squeezes, amplitud y dispersión del mercado, rotaciones altcoins vs BTC, momentum normalizado por volatilidad (sharpe), asimetría de retornos, compresión/expansión de volatilidad, regímenes bajistas y laterales…
 ${gramaticaIA()}
 3 TIPOS DE RECETA QUE PUEDES INVENTAR:
   1) CLÁSICA (reloj rápido o swing): {"f": fórmula, "lado": 1 o 0, "q": índice en ${JSON.stringify(F.QS)}, "dir": 1 o -1, "h": índice en ${JSON.stringify(F.HS)} (horas), "s": índice de stop ${JSON.stringify(F.SLS)}}
@@ -756,6 +757,8 @@ export async function investiga({ realFn = () => (TOKEN ? leeReal() : null), dat
   w.lis = { is: liston(INV_IS_T, ((+mem.probadas || 0) + probadas.size) / (F.HS.length * F.SLS.length), INV_IS_T + LISTON_MARGEN_IS), oos: liston(INV_OOS_T, (+mem.examinadas || 0) + 1, INV_OOS_T + LISTON_MARGEN_OOS) }; const SEM = Math.floor(Date.now() / (7 * 864e5)); let esperan = 0;
   if (SIN_FIABILIDAD) { w.lis.is = 0; w.lis.oos = INV_OOS_FIJO; }   /* #677 · sin listón de fiabilidad */
   // 🎓 examen oculto: las 5 mejores de validación (de ideas distintas), una sola vez cada fórmula
+  // #775 · 🗺️ fuera las que ganan en un mercado y se hunden en otro (entrenamiento + 3 meses de validación; nunca lo oculto)
+  { let q = 0; for (let j = val.length - 1; j >= 0; j--) { const it = val[j]; try { const V = F.calcula(it.r.f, ctx), th = F.umbralesR(V, it.r, I0, V0), o = F.operaciones(it.r, V, th, U, I0, n - 1, ctx), z = seHunde(cartera(o.map((x) => x.slice()), M, I0, CUT, F.plazasDe(it.r), 0, 1, { detalle: true }).trades, M.BTC && M.BTC.C); if (z) { val.splice(j, 1); q++; } } catch (e) {} } if (q) log(`🗺️ ${q} ideas fuera: ganaban en un mercado y se hundían en otro`); }
   const desc = new Set(mem.descartes), apr = new Set(mem.aprobadas.map((x) => x.k)), exams = [];
   // #713 · 🌈 tampoco variantes de una idea que YA está aprobada: si acertó por suerte, acertarían todas y llenarían el podio de lo mismo
   const usadas = []; for (const a of mem.aprobadas) for (const r0 of (a.rs || [a.r])) { try { const r = F.valida(r0); if (!r) continue; const V = F.calcula(r.f, ctx); usadas.push(new Set(ovDe(F.operaciones(r, V, F.umbralesR(V, r, I0, V0), U, I0, n - 1, ctx)))); } catch (e) {} }
