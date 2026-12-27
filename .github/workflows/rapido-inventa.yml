@@ -31,4 +31,4 @@ jobs:
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
-        run: for i in 1 2 3; do timeout 700 node runner/trader.mjs; done
+        run: for i in 1 2; do timeout 700 node runner/trader.mjs; done
