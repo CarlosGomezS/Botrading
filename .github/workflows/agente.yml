@@ -1,4 +1,4 @@
-name: Agente · 🕵️ inspector (solo mira y avisa)
+name: Agente · 🕵️ inspector (mira, avisa y arregla lo seguro)
 # #738 · una vuelta cada hora, justo después de la ronda del bot (lo lanza el reloj) o desde la app. NO lleva la clave de operar: no puede tocar tu dinero.
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         default: ""
 permissions:
   contents: write   # solo para guardar su memoria cifrada en la rama «agente»
-  actions: read     # para ver qué tareas han fallado
+  actions: write    # #772 · ver qué tareas han fallado y volver a lanzarlas (lista cerrada en agente-repara.mjs)
 concurrency:
   group: agente
   cancel-in-progress: false
