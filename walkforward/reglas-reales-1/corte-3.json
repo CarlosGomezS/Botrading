@@ -1,0 +1,57 @@
+{
+ "F": "2026-10-27T00:00:00.000Z",
+ "datosHasta": "2026-10-26T23:00:00.000Z",
+ "elegidos": [
+  {
+   "esc": 1,
+   "g": {
+    "a": 110,
+    "b": null,
+    "f": "a favor de la propia cripto (media 100 h)",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|3b0ed8e33516188136caf619bddf52b0a298d1542b76173bbdc4bf519069db63",
+   "k": "casi:Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 116,
+    "b": 54,
+    "f": "a favor de la amplitud del mercado (% sobre su media de 20 días)",
+    "h": 0,
+    "sl": 0,
+    "tr": 3
+   },
+   "huella": "v2|356fa80e94bdcef929d0c1423b222405afb87a67b64d94cf142ebc271998fffa",
+   "k": "casi:Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} + confirma Sesión (hora UTC), a favor {\"h\":20} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 3 ATR o por giro · stop no",
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} + confirma Sesión (hora UTC), a favor {\"h\":20} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 3 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 110,
+    "b": null,
+    "f": "sin dispersión extrema (p80)",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|f7f046ebc755b5e02c139da4f3e026132f9d554d9eb2ca6f4c211b8fe8584cc7",
+   "k": "casi:Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · sin dispersión extrema (p80) · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · sin dispersión extrema (p80) · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  }
+ ],
+ "k": 3,
+ "serie": "reglas-reales-1",
+ "t": "2026-12-27T20:00:35.327Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "45cb89ea721ceae89398bc2776f322ed4684997e4445b95d8651212088334011"
+}
