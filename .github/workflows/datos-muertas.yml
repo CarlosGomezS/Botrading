@@ -1,0 +1,40 @@
+name: Datos · 💀 criptos retiradas de Hyperliquid (públicos, una vez por semana)
+# #769 · para que el laboratorio examine también con las que ya no existen. Solo precios públicos: ni claves ni dinero.
+on:
+  workflow_dispatch:
+    inputs:
+      nueva:
+        description: "1 = bajarlo todo desde cero"
+        default: ""
+  push:
+    branches: [prueba-769]
+    paths: [.github/workflows/datos-muertas.yml]
+permissions:
+  contents: write
+concurrency:
+  group: datos-muertas
+  cancel-in-progress: false
+jobs:
+  baja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: runner
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Bajar
+        env:
+          LAB_DIAS: "1100"
+          MU_NUEVA: ${{ (github.event_name == 'push' || inputs.nueva == '1') && '1' || '' }}
+        run: timeout 6900 node runner/baja-muertas.mjs
+      - name: Guardar en su rama (una sola versión, sin historial)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd /tmp/mu && git init -q -b hl-muertas && git config user.name "bot" && git config user.email "bot@users.noreply.github.com"
+          git add hl-muertas.json.gz && git commit -qm "💀 precios de criptos retiradas [skip ci]"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" hl-muertas
