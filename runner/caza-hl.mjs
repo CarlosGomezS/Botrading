@@ -161,8 +161,13 @@ export function salidaStop(d, i, p0, dir, sl, cm = 1) {   /* #568 · cm: con cos
   return r; }
 // v465 · 📉 CAÍDA MÁXIMA HORA A HORA: la cuenta se valora cada hora con las posiciones abiertas a precio de mercado (más financiación y comisión de
 //   entrada), no solo al cerrar operaciones. Así una posición que cae un 30 % y se recupera SÍ cuenta como caída. Mismas reglas que cartera().
+// #774 · 🎟️ QUIÉN ENTRA cuando a la misma hora hay más señales que huecos: la cripto con más dinero movido en los 7 días ANTERIORES a esa señal (sí del usuario, 27/12/2026).
+//   Antes mandaba el orden de la lista, que va por el volumen de HOY: al probar 2024 daba preferencia a las que luego se hicieron grandes, y eso entonces no se sabía. El bot real usa esta misma regla.
+const VOLAC = new WeakMap();
+export function volSemana(d, i) { if (!d || !d.V || !d.C) return 0; let a = VOLAC.get(d.V); if (!a) { const n = d.V.length; a = new Float64Array(n + 1); for (let k = 0; k < n; k++) { const x = d.V[k] * d.C[k]; a[k + 1] = a[k] + (x > 0 && Number.isFinite(x) ? x : 0); } VOLAC.set(d.V, a); } const f = Math.min(i + 1, a.length - 1); return Math.max(0, a[f] - a[Math.max(0, f - 168)]); }
+export const turno = (M) => (a, b) => a[0] - b[0] || (a[1] === b[1] ? 0 : volSemana(M[b[1]], b[0]) - volSemana(M[a[1]], a[0]));
 export function caidaHoraria(ops, M, i0, i1, plazas, sl = 0, cm = 1, esc = 1) {   /* #643 · esc: parte del tamaño normal (0,5 = media posición) */
-  const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]); let k = 0, eq = 1, pico = 1, dd = 0, ocup = 0; const ab = [];
+  const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort(turno(M)); let k = 0, eq = 1, pico = 1, dd = 0, ocup = 0; const ab = [];
   const fin = Math.min(i1, ...[...new Set(ev.map((o) => o[1]))].map((c) => M[c].C.length - 1)), finOps = ev.reduce((a, o) => Math.max(a, o[3]), i1);
   for (let h = i0; h <= Math.min(fin, finOps, i1 - 1); h++) {   // v1.0 · G6-I5 · nunca mira más allá de i1 (antes, una posición abierta antes del corte seguía mirando los días del examen oculto)
     for (let j = ab.length - 1; j >= 0; j--) { const a = ab[j], d = M[a.c];
@@ -180,7 +185,7 @@ export const PF_MAX = 5;
 // v2.0 · #563 · t de los resultados DIARIOS de la cartera (los días sin operaciones cuentan como 0)
 export function tDias(vals, nb) { let sB = 0, qB = 0; for (const v of vals) { sB += v; qB += v * v; } const mu = sB / nb, sd = nb > 1 ? Math.sqrt(Math.max(0, (qB - nb * mu * mu) / (nb - 1))) : 0; return sd > 0 ? (mu / sd) * Math.sqrt(nb) : 0; }
 export function cartera(ops, M, i0, i1, plazas, sl = 0, cm = 1, opt = null) {   /* #570 · opt.detalle: además, la serie diaria de la cartera y cada operación (solo para medir; no cambia nada) */   /* v453 · cm: multiplicador de costes (2 = comisiones y deslizamiento al doble) */
-  const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort((a, b) => a[0] - b[0]), ES = opt && +opt.esc > 0 ? +opt.esc : 1;   /* #643 · opt.esc: tamaño de cada posición (1 = normal) */
+  const ev = ops.filter((o) => o[0] >= i0 && o[0] < i1).sort(turno(M)), ES = opt && +opt.esc > 0 ? +opt.esc : 1;   /* #643 · opt.esc: tamaño de cada posición (1 = normal) */
   let eq = 1, pico = 1, dd = 0, n = 0, gan = 0, per = 0, libres = plazas; const abiertas = [], rs = [], TR = opt && opt.detalle ? [] : null, EQIN = new Map(), FINR = new Map();
   const pesoDe = (o) => (+o[5] > 0 ? +o[5] : 1);
   const cierra = (o) => { const d = M[o[1]], p0 = d.C[o[0]]; let fin = Math.min(o[3], i1 - 1, d.C.length - 1), r = null, porS = false;   /* v1.0 · G5-1.3 · nunca más allá del final del tramo (antes, una abierta antes del corte veía hasta 7 días del examen oculto) */ if (!(p0 > 0)) return 0; const so = stopReal(o[4] != null ? o[4] : sl);   /* v1.0 · #496 · 👥 en un EQUIPO cada operación lleva el stop de su método (o[4]) */ if (o[6]) { if (fin === o[3]) { r = o[2] * (o[6].px / p0 - 1) - (o[6].st ? STOP_SLIP * (cm - 1) : 0); porS = !!o[6].st; } else for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], STOP_EMERG_LAB, cm); if (z != null) { r = z; fin = i; porS = true; break; } } }   /* #731 · la salida ya viene decidida como en el bot (px); si el tramo se corta antes, solo la emergencia */ else if (so > 0) for (let i = o[0] + 1; i <= fin; i++) { const z = salidaStop(d, i, p0, o[2], so, cm); if (z != null) { r = z; fin = i; porS = true; break; } } FINR.set(o, fin);   /* #619 · apuntado aparte (antes se escribía DENTRO de la operación, que otras pruebas reutilizan) */   /* #568 · el día REAL en que cierra (antes, el previsto) */ if (r == null) { const p1 = d.C[fin]; if (!(p1 > 0)) return 0; r = o[2] * (p1 / p0 - 1); } const ultF = Math.min(porS ? fin : fin + 1, i1 - 1, d.F.length - 1);

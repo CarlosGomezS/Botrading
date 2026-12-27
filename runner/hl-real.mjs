@@ -13,7 +13,7 @@ import { writeFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
 import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL } from "./caza-hl2.mjs";
-import { pesoDe, desdeCache, aCache, cacheValida } from "./caza-hl.mjs";
+import { pesoDe, desdeCache, aCache, cacheValida, volSemana } from "./caza-hl.mjs";
 import * as FX from "./formula.mjs";
 import { ramaExiste } from "./rama-viva.mjs"; import { labIncompleto } from "./sano.mjs"; /* #752 */ import { vetadasPorVoto } from "./canal-hl.mjs";   /* #744 */
 import { validaAprobaciones, CRITERIOS as CRITERIOS_EXAMEN, PROTOCOLO as PROTOCOLO_EXAMEN } from "./examen.mjs";   /* #571 · 2A · decisión 1A · #653 */
@@ -855,6 +855,8 @@ async function cargaMacroSiHaceFalta(M0, D) {
   if (!xs.some((x) => x && x.g && x.g.inv && JSON.stringify(x.g.inv.f).includes('"fng"'))) return;
   try { const { leeFearGreed } = await import("./investigador.mjs"); const fng = await leeFearGreed(F); if (fng) D.macro = { fng }; } catch (e) {}
 }
+// #774 · 🎟️ si hay más señales que huecos, primero la cripto con más dinero movido en los últimos 7 días (la misma regla que el laboratorio). Las cestas (rotación) conservan su orden
+export function porTurno(quiere, D) { if (!quiere.length || quiere.some((q) => q.peso != null)) return quiere; const i = D.T.length - 1; return quiere.map((q) => [volSemana(D.M[q.c], i), q]).sort((a, b) => b[0] - a[0]).map((z) => z[1]); }
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
@@ -862,8 +864,8 @@ async function senalesVivas(M0, idx) {
   if (M0.xs && M0.xs.length) { const D = await datosVivos(M0.U.filter((c) => idx.has(c)), vel), quiere = [], vistos = new Set(), giros = []; let err = null, ok = 0;
     await cargaMacroSiHaceFalta(M0, D);
     const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; giros.push(...(r.giros || [])); if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k, n: x.n, esc: escReal(x) }); } }
-    return ok ? { quiere, stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
-  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, sem: semaforoSeguro(D1) } : r1; }
+    return ok ? { quiere: porTurno(quiere, D), stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
+  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, quiere: M0.x && M0.x.g && M0.x.g.inv && M0.x.g.inv.rot ? r1.quiere : porTurno(r1.quiere || [], D1), sem: semaforoSeguro(D1) } : r1; }
 // #732 · 🧭 SEÑAL DE SALIDA de las posiciones cuyo método YA NO es el que sigue el bot (salió del podio, cambió el n.º 1 o no hay ninguno). La mayoría de las operaciones
 //   se cierran por señal contraria: sin esto, al cambiar de método lo abierto se quedaba solo con el stop. El método se saca de la propia posición (gm) o, en las abiertas
 //   antes de este arreglo, de los aprobados o retirados del laboratorio. Solo puede CERRAR; nunca abre. Si no se puede mirar, se dice (y sigue el stop).
@@ -1020,7 +1022,7 @@ async function ronda0() { PUESTOS.length = 0;
   //   sigue ocupada hasta su hora de fin) y no vuelve a entrar enseguida en una cripto que se está desplomando.
   const enfria = {}, enfriaT0 = {}, eT0p = (prev && prev.enfriaT0) || {}; for (const [c, t] of Object.entries((prev && prev.enfria) || {})) if (+t > ahoraR) { enfria[c] = +t; enfriaT0[c] = +eT0p[c] || 0; }
   const idas = [];   /* #715 · las que ya no están y no cerró el bot */
-  for (const c of Object.keys(pm)) if (!pos.some((p) => p.coin === c)) { const z = pm[c]; idas.push({ c, l: z && z.lado, k0: +(z && z.t0) || undefined, ...porQueNoEsta(c, z, fills) }); if (z && z.t0 && z.h && z.t0 + z.h * H > ahoraR) { enfria[c] = Math.max(enfria[c] || 0, z.t0 + z.h * H); enfriaT0[c] = Math.max(enfriaT0[c] || 0, +z.t0); } delete pm[c]; }
+  for (const c of Object.keys(pm)) if (!pos.some((p) => p.coin === c)) { const z = pm[c]; idas.push({ c, l: z && z.lado, k0: +(z && z.t0) || undefined, ...porQueNoEsta(c, z, fills) }); if (z && z.t0 && z.h && !(+z.tr > 0) /* #774 · con trailing no hay hora de fin: su hueco queda libre al salir, como en el laboratorio. Una apertura recuperada sin confirmar heredaba «168 h» y bloqueaba el hueco hasta 7 días */ && z.t0 + z.h * H > ahoraR) { enfria[c] = Math.max(enfria[c] || 0, z.t0 + z.h * H); enfriaT0[c] = Math.max(enfriaT0[c] || 0, +z.t0); } delete pm[c]; }
   // #600 · la espera se quita si TÚ la cerraste con «Cerrar y seguir» (o pulsaste «Quitar bloqueos») DESPUÉS de que se abriera. Tras un stop, se mantiene.
   if (Object.keys(enfria).length) { const SG = await (deps.leeSigue || leeSigue)(); if (SG) { const ps = [env("REAL_VIEW_PASS"), env("REAL_VIEW_PASS_OLD")].filter(Boolean); let n = 0;
     for (const c of Object.keys(enfria)) { const tL = Math.max(SG.todas || 0, ...ps.map((p) => SG[vetoId(c, p)] || 0)); if (tL && tL >= Math.floor((enfriaT0[c] || 0) / 1000) * 1000) {   /* las marcas van al segundo */ delete enfria[c]; delete enfriaT0[c]; n++; } }
