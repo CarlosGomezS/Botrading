@@ -112,6 +112,9 @@ export async function datos(log) {
   for (const c of [...U]) { let s0 = 0; if (D[c].k.size < T.length * 0.8) { s0 = T.findIndex((t) => { const x = D[c].k.get(t); return x && x[0] > 0; });
       if (!PARC || c === "BTC" || s0 < 0 || T.length - s0 < PARC_DIAS * 24 || D[c].k.size < (T.length - s0) * 0.95) { U.splice(U.indexOf(c), 1); log(`  ${c}: sin historia suficiente, fuera`); continue; } }
     I0[c] = s0; }
+  // #773 · 🐛 una cripto que salió a cotizar (o empezó a tener financiación) DESPUÉS del principio de la ventana no tiene «huecos»: empieza más tarde. Antes, si tenía ≥ 80 % de
+  //   las velas, sus primeros meses vacíos contaban como un hueco y se tiraba ENTERA (29 criptos: WIF, JUP, XLM, HBAR, ICP…). Ahora se examina desde su primer día sano.
+  if (PARC) for (const c of U) { if (c === "BTC") continue; const q = huecos(T, D[c], I0[c] || 0); if (!(q.velas > huecoMax() || q.fund > huecoMax() || q.sinFund)) continue; const s1 = principioSano(T, D[c], I0[c] || 0); if (s1 > (I0[c] || 0) && T.length - s1 >= PARC_DIAS * 24) I0[c] = s1; }
   { const np = Object.values(I0).filter((x) => x > 0).length; if (np) log(`  📜 ${np} criptos con historia más corta que la ventana: se examinan solo desde su principio`); }
   // v466 · 🕳️ HUECOS: dentro del periodo que se examina (desde la hora EVAL0) no puede faltar más de HUECO_MAX (24) h seguidas de velas ni de financiación,
   //   ni puede empezar sin financiación conocida. Si falta, la cripto queda FUERA (no se rellena con precios planos ni con financiación inventada).
@@ -141,6 +144,8 @@ export function huecos(T, d, s0 = 0) { let hv = 0, hf = 0, mv = 0, mf = 0, visto
     if (x && x[0] > 0) hv = 0; else hv++;
     if (i >= s0 + EVAL0) { if (!vistoF) sinFund = true; const k = i < viejo ? huecoMax() / Math.max(1, HUECO_VIEJO) : 1; mv = Math.max(mv, hv * k); mf = Math.max(mf, hf * k); } }
   return { velas: mv, fund: mf, sinFund }; }
+// #773 · primera hora a partir de la cual ya no hay ningún hueco largo de velas ni de financiación (con la misma vara que «huecos»). Si el hueco llega hasta hoy, no hay ninguna
+export function principioSano(T, d, s0 = 0) { let hv = 0, hf = 0, ult = s0 - 1; const viejo = T.length - 540 * 24; for (let i = s0; i < T.length; i++) { const x = d.k.get(T[i]), f = d.f.get(T[i]), k = i < viejo ? huecoMax() / Math.max(1, HUECO_VIEJO) : 1; hf = f != null && Number.isFinite(f) ? 0 : hf + 1; hv = x && x[0] > 0 ? 0 : hv + 1; if (hv * k > huecoMax() || hf * k > huecoMax()) ult = i; } return ult + 1; }
 // v466 · 🧨 SALIDA POR STOP REALISTA: si la hora ya EMPIEZA pasada del stop (hueco), se sale al precio de apertura, no al del stop; y el deslizamiento
 //   es al menos un 0,3 % y crece con lo que la vela atraviesa el stop (una cuarta parte del recorrido). Nunca mejor que el stop ni peor que el extremo de la vela.
 //   Devuelve la rentabilidad de la operación (sin costes ni financiación) o null si el stop no salta en esa hora.
