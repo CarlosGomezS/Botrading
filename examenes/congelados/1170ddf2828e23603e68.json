@@ -1,0 +1,57 @@
+{
+ "codigo": "b842a96f5e62d71870db6b1192837fdf2c21177c",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-27T17:00:00.000Z",
+ "esc": 0.75,
+ "examen": {
+  "desde": "2026-12-28T20:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-28T20:00:00.000Z"
+ },
+ "g": {
+  "eq": [
+   {
+    "a": 288,
+    "b": 265,
+    "f": "a favor de BTC (media de 100 días)",
+    "h": 0,
+    "ia": "ia_1gntug5",
+    "iab": "ia_pwxiet",
+    "sl": 0,
+    "tr": 4
+   },
+   {
+    "a": 295,
+    "b": 305,
+    "f": "a favor de BTC (media 200 h)",
+    "h": 0,
+    "ia": "ia_127o6u2",
+    "iab": "ia_9luvg9",
+    "sl": 0,
+    "tr": 2
+   }
+  ],
+  "h": 0,
+  "sl": 0
+ },
+ "huella": "v2|6fc2200e633c724e720d7f0ae83667b7284d7286b6518b895d81dcbdf8a08252",
+ "id": "1170ddf2828e23603e68",
+ "intento": 1,
+ "k": "10rxqbz",
+ "n": "👥 Equipo de 2: 🤖 IA «Ruptura de Rango Comprimido Bilateral» + confirma 🤖 IA «Ruptura al alza con hora pico» ‖ 🤖 IA «NUEVA: Impulso Z-Score de Rango Estrecho» + confirma 🤖 IA «Extremos RSI Sobrecomprados»",
+ "nota": 0.6056,
+ "ns": [
+  "🤖 IA «Ruptura de Rango Comprimido Bilateral» + confirma 🤖 IA «Ruptura al alza con hora pico» · a favor de BTC (media de 100 días) · sale por trailing de 4 ATR o por giro · stop no",
+  "🤖 IA «NUEVA: Impulso Z-Score de Rango Estrecho» + confirma 🤖 IA «Extremos RSI Sobrecomprados» · a favor de BTC (media 200 h) · sale por trailing de 2 ATR o por giro · stop no"
+ ],
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-27T19:44:46.817Z",
+ "tipo": "congelado",
+ "sello": "aa7796f6bb6331035188f61fb16d033d5915460263d00a64affc66151218b8b3"
+}
