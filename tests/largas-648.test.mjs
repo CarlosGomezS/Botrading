@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const L = await import("../runner/caza-lab.mjs"), src = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8");
 test("duraciones nuevas: de 24 h a 720 h, nada de horas sueltas", () => {
   assert.deepEqual(L.SAL_LAB, [24, 48, 72, 120, 168, 336, 720]); assert.equal(L.MAX_DUR, 720); assert.match(src, /SAL = SAL_LAB, STP/);
-  assert.match(src, /salidaTr\(M\[c\], T, i, a\[i\], g\.tr, a, Math\.min\(n - 1, i \+ MAX_DUR\)\)/);
+  assert.match(src, /salidaTr\(M\[c\], T, i, a\[i\], g\.tr, a, Math\.min\(fc, i \+ MAX_DUR\)\)/);
 });
 test("examen de los largos: junta las dos partes ocultas, mismo listón (30 operaciones y t ≥ 1,5)", () => {
   assert.match(src, /if \(muyLento\(g\) \|\| esTr\(g\)\) \{ const zA = C\(ops0, cut, n - 1, 1, true\), zB = C\(sec, 260, cut, 1, true\)/); assert.match(src, /r\.okS = significativo\(ais, oosS, (?:LIS|\{ \.\.\.LIS, is: SIN_LISTON_IS \? 0 : LIS\.is \})\)/);

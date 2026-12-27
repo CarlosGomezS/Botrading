@@ -10,7 +10,7 @@ const { mundo } = await import("./r6/hl-mercados.mjs");
 const LAB = await import("../runner/caza-lab.mjs"), EX = await import("../runner/examen.mjs");
 const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
 const DIA = 864e5;
-const ronda = async (W) => { globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
+const ronda = async (W) => { globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; LAB.deps.muertas = async () => ({ v: 1, c: {} }); const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
 // la búsqueda: lo que se probó y con qué nota, las «casi» (madres de las mutaciones), los pesos de las familias y las filas del registro
 const busqueda = (o) => JSON.stringify({ probadas: o.probadas, pesos: o.pesos, casi: o.casi.map((x) => ({ n: x.n, is: x.is, nota: x.nota })), filas: o.__registro.filas, analisis: o.analisis && o.analisis.metodos.map((a) => [a.n, a.est]) });
 

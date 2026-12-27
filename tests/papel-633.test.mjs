@@ -8,7 +8,7 @@ globalThis.Date = FDate;
 const { mundo } = await import("./r6/hl-mercados.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
 test("#633 · cartera ficticia de 1.000 €: empieza al entrar, solo opera después, con gráfica, y los que pierden van al final", { timeout: 1800000 }, async () => {
-  const W = mundo("tendencia_regimenes", 3); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
+  const W = mundo("tendencia_regimenes", 3); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; LAB.deps.muertas = async () => ({ v: 1, c: {} });
   const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
   const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
   OFF = -12 * 864e5; const o1 = await ronda(); const k1 = Object.keys(o1.papel || {});

@@ -8,7 +8,7 @@ const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(
 const { senales, TRS } = await import("../runner/caza-hl2.mjs");
 test("#628 · en la primera ronda se examinan las semillas lentas (familias lentas × trailing 2/3/4) y primero", { timeout: 1800000 }, async () => {
   const nSem = senales({}).filter((x) => x.lenta).length * TRS.length;
-  const W = mundo("tendencia_regimenes", 3); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
+  const W = mundo("tendencia_regimenes", 3); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; LAB.deps.muertas = async () => ({ v: 1, c: {} });
   const l = console.log, logs = []; console.log = (...a) => logs.push(a.join(" ")); let A; try { A = await LAB.lab((...a) => logs.push(a.join(" "))); } finally { console.log = l; }
   const F = A.__registro.filas, sem = F.slice(0, nSem);
   assert.ok(sem.every((x) => /sale por trailing de [234] ATR o por giro/.test(x.n) && x.f === "sin filtro"), "las primeras son las semillas lentas");

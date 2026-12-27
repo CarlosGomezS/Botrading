@@ -13,7 +13,7 @@ const { mundo } = await import("./r6/hl-azar.mjs");
 const LAB = await import("../runner/caza-lab.mjs");
 
 test("R6-5 · con precios de PURO AZAR el laboratorio de Hyperliquid no aprueba nada ni manda nada a real", { timeout: 1800000 }, async () => {
-  const W = mundo(+process.env.SEMILLA || 7); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
+  const W = mundo(+process.env.SEMILLA || 7); globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; LAB.deps.muertas = async () => ({ v: 1, c: {} });   /* #769 */
   const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
   const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
   OFF = -22 * 864e5; let out; for (let k = 0; k < 3; k++) out = await ronda();

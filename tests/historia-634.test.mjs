@@ -41,5 +41,5 @@ test("#634 · huecos: en la parte vieja (> 540 días) se admiten hasta 72 h; en 
 
 test("#634 · el laboratorio pide 3 años y criptos de historia corta; las operaciones empiezan en el principio de cada cripto", () => {
   const y = readFileSync(new URL("../.github/workflows/caza-lab.yml", import.meta.url), "utf8"); assert.match(y, /LAB_DIAS: "1100"/); assert.match(y, /LAB_PARCIALES: "1"/);
-  const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"); assert.match(s, /for \(let i = 260 \+ \(\(M\[c\] && M\[c\]\.i0\) \|\| 0\); i < n - 1; i\+\+\)/);
+  const s = readFileSync(new URL("../runner/caza-lab.mjs", import.meta.url), "utf8"); assert.match(s, /for \(let i = 260 \+ \(\(M\[c\] && M\[c\]\.i0\) \|\| 0\); i < fc; i\+\+\)/); assert.match(s, /opsDe = \(g\) => opsCon\(g, \{ U, M, X, sig, tope: \(\) => n - 1 \}\)/);   /* #769 · las vivas, hasta n - 1 */
 });

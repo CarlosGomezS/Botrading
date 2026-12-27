@@ -9,7 +9,7 @@ const { mundo, SIN_VENTAJA, grupoDe, semillaLab, GEN } = await import("./hl-merc
 process.env.CAZA_SEMILLA = process.env.CAZA_SEMILLA || String(semillaLab(process.env.TIPO || "normal", +process.env.SEMILLA || 1));   /* #571: v2 → una búsqueda distinta por (tipo, semilla) */
 const LAB = await import("../../runner/caza-lab.mjs");
 const tipo = process.env.TIPO || "normal", seed = +process.env.SEMILLA || 1, W = mundo(tipo, seed);
-globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {};
+globalThis.fetch = W.fetch; LAB.deps.fetch = W.fetch; LAB.deps.espera = async () => {}; LAB.deps.muertas = async () => ({ v: 1, c: {} });   /* #769 */
 const _st = globalThis.setTimeout; globalThis.setTimeout = (f, ms, ...a) => _st(f, Math.min(ms || 0, 5), ...a);
 const ronda = async () => { const l = console.log; console.log = () => {}; try { const out = await LAB.lab(() => {}); W.st.lab = JSON.parse(JSON.stringify(out)); W.st.vistas = out.__vistas; return out; } finally { console.log = l; } };
 const t0 = RealDate.now(); OFF = -22 * 864e5; let out; for (let k = 0; k < 3; k++) out = await ronda(); const ap1 = out.aprobadas.length, out22 = out; OFF = 0; out = await ronda();
