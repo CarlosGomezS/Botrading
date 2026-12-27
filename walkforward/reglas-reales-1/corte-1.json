@@ -1,0 +1,57 @@
+{
+ "F": "2026-06-29T00:00:00.000Z",
+ "datosHasta": "2026-06-28T23:00:00.000Z",
+ "elegidos": [
+  {
+   "esc": 1,
+   "g": {
+    "a": 103,
+    "b": 9,
+    "f": "solo cortos en mercado bajista (BTC < 100 d)",
+    "h": 0,
+    "sl": 0,
+    "tr": 3
+   },
+   "huella": "v2|983c35d44aed20ee1c39d9b4883a3f846500f746c25aba23aea55dd2595666e4",
+   "k": "casi:Tendencia cobrando financiación (carry) {\"L\":14} + confirma Bollinger rebote {\"n\":20,\"k\":2} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 3 ATR o por giro · stop no",
+   "n": "Tendencia cobrando financiación (carry) {\"L\":14} + confirma Bollinger rebote {\"n\":20,\"k\":2} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 3 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 31,
+    "b": 57,
+    "f": "solo cortos en mercado bajista (BTC < 100 d)",
+    "h": 0,
+    "sl": 0,
+    "tr": 2
+   },
+   "huella": "v2|2bb3efda4d8020c4fecbace2dda3fc913d577f78032ec974f39c391cb4979bed",
+   "k": "casi:VWAP rebote {\"n\":24,\"k\":2} + confirma Supertrend {\"n\":10,\"k\":3} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 2 ATR o por giro · stop no",
+   "n": "VWAP rebote {\"n\":24,\"k\":2} + confirma Supertrend {\"n\":10,\"k\":3} · solo cortos en mercado bajista (BTC < 100 d) · sale por trailing de 2 ATR o por giro · stop no",
+   "tipo": "casi"
+  },
+  {
+   "esc": 1,
+   "g": {
+    "a": 116,
+    "b": null,
+    "f": "a favor de BTC (media 200 h)",
+    "h": 0,
+    "sl": 0,
+    "tr": 4
+   },
+   "huella": "v2|6b545619eadd238cb9a119fcf3bba42316c6de1ca923b19462e8062757cb5987",
+   "k": "casi:Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} · a favor de BTC (media 200 h) · sale por trailing de 4 ATR o por giro · stop no",
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} · a favor de BTC (media 200 h) · sale por trailing de 4 ATR o por giro · stop no",
+   "tipo": "casi"
+  }
+ ],
+ "k": 1,
+ "serie": "reglas-reales-1",
+ "t": "2026-12-27T01:01:44.786Z",
+ "tipo": "corte",
+ "ultimo": false,
+ "sello": "f8580e90f91e48542a4c63540c2cc6c00b294378269ca2d7ceb70fa4b8dd9df4"
+}
