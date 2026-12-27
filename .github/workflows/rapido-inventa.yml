@@ -26,8 +26,11 @@ jobs:
       - name: Inventar y probar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
           GROQ_KEY: ${{ secrets.GROQ_KEY }}
           OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           ZAI_KEY: ${{ secrets.ZAI_KEY }}
-        run: timeout 3300 node --max-old-space-size=8000 runner/rapido-inventa.mjs
+        run: |
+          node --max-old-space-size=8000 -e 'import("./runner/rapido-prueba.mjs").then(async(P)=>{const X=await import("./runner/experiencia.mjs");const D=await P.descarga({log:console.log});const t=Date.now();const e={...X.estudia(D),t:new Date().toISOString()};console.log("s",(Date.now()-t)/1000,JSON.stringify(e.valida),e.probadas,e.buenas.length);for(const x of e.buenas)console.log(X.jugadaTxt(x));console.log("--");for(const x of e.malas)console.log(X.jugadaTxt(x));const u="https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/contents/experiencia.json";const w=await fetch(u,{method:"PUT",headers:{Authorization:"Bearer "+process.env.GITHUB_TOKEN},body:JSON.stringify({message:"exp [skip ci]",branch:"ensayo-trader",content:Buffer.from(JSON.stringify(e)).toString("base64")})});console.log("guarda",w.status);process.exit(0)}).catch(e=>{console.log(e);process.exit(1)})'
+          timeout 960 node runner/trader.mjs

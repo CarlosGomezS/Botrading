@@ -3,7 +3,7 @@
 //   4) OTRA IA intenta tumbarlas (si nadie las revisa, no se abre nada) · 5) el código comprueba los números y manda las órdenes a Tokio.
 //   Sus reglas se miden solas: cada operación dice qué reglas usó, y la que pierde se jubila sin preguntarle. Los textos van cifrados; en abierto solo hay recuentos. Sin claves de operar.
 import { elige } from "../rapido/motor.mjs"; import { consultaIA } from "./investigador.mjs"; import { velas } from "./ia-mercado.mjs"; import { leccionesTxt } from "../rapido/aprende.mjs"; import { filas } from "./rapido-guia.mjs"; import { situacion, espera, valeExp, jugadaTxt, HZ } from "./experiencia.mjs"; import { privatiza, desprivatiza } from "./privado-pub.mjs";
-export const RAMA = "rapido", ARCH = "trader.json", ORD = "trader-ordenes.json", CADA = 45 * 60e3, PIENSA = ["nvidia", "openrouter", "groq", "zai"], MAXR = 12, PRIV = ["reglas", "jub", "ops", "vista", "vetos"], PLAZAS = 5, NUEVAS = 3, FRENO = -0.06;
+export const RAMA = process.env.RAMA_T || "ensayo-trader", ARCH = "trader.json", ORD = "trader-ordenes.json", CADA = 45 * 60e3, PIENSA = ["nvidia", "openrouter", "groq", "zai"], MAXR = 12, PRIV = ["reglas", "jub", "ops", "vista", "vetos"], PLAZAS = 5, NUEVAS = 3, FRENO = -0.06;
 const H = 36e5, pc = (x, n = 2) => (Number.isFinite(x) ? (x >= 0 ? "+" : "") + (x * 100).toFixed(n) + "%" : "?"), num = (x) => typeof x === "number" && Number.isFinite(x), media = (L) => (L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0);
 export const txt = (x, n = 300) => (typeof x === "string" ? x.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "");
 export const nueva = () => ({ v: 1, n: 0, reglas: [], jub: [], ops: [], vetos: [], vista: "", nr: 0 });
