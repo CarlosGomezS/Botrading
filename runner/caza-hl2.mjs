@@ -182,11 +182,12 @@ export function corteProhibido(btc, i) { const C = btc && btc.C; if (!C || i < 7
 export const OBJ_VOL = 0.08; export const pesoVol = (atr, obj = OBJ_VOL) => (+atr > 0 && Number.isFinite(+atr) ? Math.min(1, obj / +atr) : 0);
 // salida como la del bot: { fin, px, st: 1 si salió por stop } · null = el bot no la abriría. En la misma vela, siempre lo peor: primero el stop
 // #747 · sl: el stop fijo del método (como el bot: el suyo si lo tiene; si no, el de emergencia −25 %)
+export const BE = { x: 0, atr: 0 };
 export function salidaReal(d, T, i0, dir, k, sig, tope, sl0 = 0) { const p0 = d.C[i0], a = atrDiario(d, T, i0); if (!(p0 > 0)) return null; if (!(a > 0)) { if (PARIDAD.atr) return null; const f = Math.min(tope, i0 + 168); return { fin: f, px: d.C[f] > 0 ? d.C[f] : p0, st: 0 }; }
   const D = k * a * p0, em = p0 * (1 - dir * (sl0 > 0 ? sl0 : EMERG)); let ext = p0, sp = em; const mueve = () => { const L = ext - dir * D; if (dir > 0 ? L > sp * (1 + MEJORA) : L < sp * (1 - MEJORA)) sp = L; }; mueve();
   for (let j = i0 + 1; j <= tope; j++) { const px = d.C[j], peor = (dir > 0 ? d.Lo && d.Lo[j] : d.Hi && d.Hi[j]) || px;
     if (peor > 0 && (dir > 0 ? peor <= sp : peor >= sp)) { const ab = d.O && d.O[j] > 0 ? d.O[j] : d.C[j - 1] > 0 ? d.C[j - 1] : sp, base = dir > 0 ? Math.min(sp, ab) : Math.max(sp, ab), sl = Math.max(SL, 0.25 * Math.abs(peor - base) / base); let x = base * (1 - dir * sl); x = dir > 0 ? Math.min(base * (1 - SL), Math.max(x, peor)) : Math.max(base * (1 + SL), Math.min(x, peor)); if (dir > 0 ? ab < sp * (1 - TOPE) : ab > sp * (1 + TOPE)) { const c = (px > 0 ? px : ab) * (1 - dir * SL); x = dir > 0 ? Math.min(x, c) : Math.max(x, c); } return { fin: j, px: x, st: 1 }; }
-    if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px); if (dir > 0 ? px < ext - D : px > ext + D) return { fin: j, px, st: 0 }; if (sig && sig[j] === -dir) return { fin: j, px, st: 0 }; mueve(); }
+    if (!(px > 0)) continue; ext = dir > 0 ? Math.max(ext, px) : Math.min(ext, px); if (dir > 0 ? px < ext - D : px > ext + D) return { fin: j, px, st: 0 }; if (sig && sig[j] === -dir) return { fin: j, px, st: 0 }; mueve(); if (BE.x > 0 && dir * (ext / p0 - 1) >= BE.x * (BE.atr ? a : 1) && dir * (px / p0 - 1) > 0.004) { const b = p0 * (1 + dir * 0.001); if (dir > 0 ? b > sp : b < sp) sp = b; } }
   return { fin: tope, px: d.C[tope] > 0 ? d.C[tope] : p0, st: 0 }; }
 // #747 · ⏱️ LAS MISMAS SEÑALES ENTRANDO h HORAS TARDE, de verdad: se vuelve a calcular la salida desde la hora tardía (con su stop, su trailing y su tamaño).
 //   Antes solo se corrían las horas y la operación cobraba el precio de salida de la original. z.re = datos para rehacerla (los pone quien crea la operación).
