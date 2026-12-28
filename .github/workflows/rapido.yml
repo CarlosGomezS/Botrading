@@ -11,12 +11,12 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: rapido
+  group: rapido-prueba
   cancel-in-progress: false
 jobs:
   recoge:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -30,9 +30,13 @@ jobs:
       - name: Prueba del motor (sin claves)
         if: ${{ inputs.prueba }}
         env:
-          PRUEBA_S: "200"
+          PRUEBA_S: "960"
+          TODAS: "1"
+          STATE_DIRECTORY: /tmp/est
           PUERTO: "8099"
-        run: timeout 330 node rapido/motor.mjs
+        run: |
+          mkdir -p /tmp/est; timeout 1100 node --max-old-space-size=300 rapido/motor.mjs
+          ls -la /tmp/est; zcat /tmp/est/mercado-*.csv.gz > /tmp/m.csv; wc /tmp/m.csv; head -3 /tmp/m.csv; tail -90 /tmp/m.csv; cut -d, -f1 /tmp/m.csv | sort | uniq -c
       - name: Recoger
         if: ${{ !inputs.prueba }}
         env:
