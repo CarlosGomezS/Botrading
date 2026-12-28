@@ -1,0 +1,40 @@
+{
+ "corte": 3,
+ "desde": "2026-11-27T00:00:00.000Z",
+ "hasta": "2026-12-26T00:00:00.000Z",
+ "metodos": [
+  {
+   "c2ret": 0.1152,
+   "dd": 0.1201,
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · a favor de la propia cripto (media 100 h) · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 11,
+   "ret": 0.1221,
+   "t": 1.45,
+   "tardeRet": 0.1106,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": -0.0351,
+   "dd": 0.1837,
+   "n": "Short Carry Hyperliquid (asimétrico) {\"t\":0.0000125,\"emaD\":50} + confirma Sesión (hora UTC), a favor {\"h\":20} · a favor de la amplitud del mercado (% sobre su media de 20 días) · sale por trailing de 3 ATR o por giro · stop no",
+   "n_ops": 10,
+   "ret": -0.0293,
+   "t": -0.64,
+   "tardeRet": 0.0116,
+   "tipo": "casi"
+  },
+  {
+   "c2ret": 0.1851,
+   "dd": 0.0773,
+   "n": "Corto cobrando financiación (media de 10 días, bajo su media de 50) {\"t\":0.0000125} · sin dispersión extrema (p80) · sale por trailing de 2 ATR o por giro · stop no",
+   "n_ops": 10,
+   "ret": 0.191,
+   "t": 1.37,
+   "tardeRet": 0.2173,
+   "tipo": "casi"
+  }
+ ],
+ "serie": "reglas-reales-1",
+ "tipo": "medida",
+ "sello": "32910535b8d850ebab02ee6a9abf67538e84a1a5f5929cf6123511fd089d50bb"
+}
