@@ -30,5 +30,4 @@ jobs:
           SOLO_TRAILING: "1"
           LAB_PARCIALES: "1"
         run: |
-          timeout 1500 node --max-old-space-size=8000 runner/inv-ops.mjs
           timeout 4000 node --max-old-space-size=12000 runner/mide-tamano.mjs
