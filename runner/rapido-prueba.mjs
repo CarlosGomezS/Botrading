@@ -1,6 +1,6 @@
 // #763 · 🧪 prueba de recetas del motor rápido con velas de 1 minuto (Binance, datos públicos, 12 meses). Mismas reglas que el motor: comisiones, retraso y órdenes que hay que ATRAVESAR.
 //   La IA solo ve lo que sale de los primeros 9 meses. Los 3 últimos (parte B) deciden si entra en Tokio y nunca se le enseñan.
-import { execFileSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { PIEZAS, distancia } from "../rapido/receta.mjs";
+import { execFileSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { PIEZAS, distancia, nervio } from "../rapido/receta.mjs";
 export const DIA = 1440, INICIO = 3000, TK = 0.00065, MK = 0.00015;
 // #766 · 💀 sin trampa de supervivencia: z.act dice qué días contaba cada cripto (cada trimestre, las 30 que más se movían el mes ANTERIOR, sigan vivas hoy o no); z.fr = financiación por hora en pb
 // de velas sueltas a columnas con todo lo que hace falta ya calculado
@@ -9,7 +9,7 @@ export function prepara(L, t0, btc = "BTC") { const M = L.map(({ nom, o, h, l, c
       if (x) { while (a1 > a0 && c[A[a1 - 1]] <= c[i]) a1--; A[a1++] = i; while (b1 > b0 && c[B[b1 - 1]] >= c[i]) b1--; B[b1++] = i; } while (a0 < a1 && A[a0] <= i - DIA) a0++; while (b0 < b1 && B[b0] <= i - DIA) b0++; if (a1 > a0) hi[i] = c[A[a0]]; if (b1 > b0) lo[i] = c[B[b0]]; }
     return { nom, n, o, h, l, c, sd, cv, cb, hi, lo, act: act || new Uint8Array(Math.ceil(n / DIA) + 1).fill(1), fr: fr || new Float32Array(n).fill(0.125) }; }); const n = M[0].n; return { M, n, t0, btc: M.findIndex((z) => z.nom === btc), corte: n - 91 * DIA }; }
 const mov = (z, i, w) => (z.c[i] / z.c[i - w] - 1) / (z.sd[i] * Math.sqrt(w));
-export function lector(D, z) { const B = D.M[D.btc]; return { mov: (i, w) => mov(z, i, w), vol: (i, w) => (z.cv[i + 1] - z.cv[i + 1 - w]) / w / ((z.cv[i + 1] - z.cv[i + 1 - DIA]) / DIA), comp: (i, w) => (2 * (z.cb[i + 1] - z.cb[i + 1 - w])) / (z.cv[i + 1] - z.cv[i + 1 - w]) - 1, btc: (i, w) => mov(B, i, w), rel: (i, w) => mov(z, i, w) - mov(B, i, w), rango: (i) => (z.hi[i] > z.lo[i] ? (z.c[i] - z.lo[i]) / (z.hi[i] - z.lo[i]) : NaN), fin: (i) => z.fr[i], hora: (i) => Math.floor((D.t0 / 60000 + i) / 60) % 24 }; }
+export function lector(D, z) { const B = D.M[D.btc]; return { mov: (i, w) => mov(z, i, w), vol: (i, w) => (z.cv[i + 1] - z.cv[i + 1 - w]) / w / ((z.cv[i + 1] - z.cv[i + 1 - DIA]) / DIA), comp: (i, w) => (2 * (z.cb[i + 1] - z.cb[i + 1 - w])) / (z.cv[i + 1] - z.cv[i + 1 - w]) - 1, btc: (i, w) => mov(B, i, w), rel: (i, w) => mov(z, i, w) - mov(B, i, w), rango: (i) => (z.hi[i] > z.lo[i] ? (z.c[i] - z.lo[i]) / (z.hi[i] - z.lo[i]) : NaN), fin: (i) => z.fr[i], nerv: (i) => nervio(z.sd[i]), hora: (i) => Math.floor((D.t0 / 60000 + i) / 60) % 24 }; }
 const viva = (z, i) => z.act[Math.floor(i / DIA)] === 1;
 // precio de salida: el de ese minuto o, si la cripto dejó de cotizar mientras tanto, el último que hubo (antes esas operaciones no se contaban: justo las peores)
 const salida = (z, e, u) => { if (z.o[u] > 0) return z.o[u]; for (let y = u - 1; y >= e; y--) if (z.c[y] > 0) return z.c[y]; return NaN; };
