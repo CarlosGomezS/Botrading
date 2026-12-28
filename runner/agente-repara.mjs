@@ -17,6 +17,9 @@ export function decide({ I = [], rep = [], runs = null, ctl = null, ahora = Date
   const sigue = g(stop) && rep.some((x) => x.que === "ronda" && x.t >= stop.t0 && ahora - x.t >= 20 * MIN) ? "stop" : g(liq) && liq.n >= 2 ? "liquidacion" : null; if (sigue && ctl && ctl.estado === "on") pon(sigue, AJUSTES, "pausa", 1);
   // 🧪 lo demás
   if (ab.has("criptos") || (ab.get("lab") || {}).n >= 2) pon(ab.has("criptos") ? "criptos" : "lab", "caza-lab.yml", "relanza"); if ((ab.get("investigador") || {}).n >= 2) pon("investigador", "investigador.yml", "relanza"); if ((ab.get("datos") || {}).n >= 2) pon("datos", "datos-mercado.yml", "relanza");
+  // #778 · lo que se ha quedado atrás (en dos vueltas seguidas) se vuelve a lanzar; y si el bot no usa tus ajustes, o un trailing va con retraso, se adelanta su ronda
+  for (const [id, w] of [["rapido", "rapido.yml"], ["trader", "rapido-trader.yml"], ["rapinv", "rapido-inventa.yml"], ["ialab", "ia-lab.yml"], ["copia", "copia.yml"]]) if ((ab.get(id) || {}).n >= 2) pon(id, w, "relanza");
+  for (const id of ["ajustes", "trailing"]) if ((ab.get(id) || {}).n >= 2) pon(id, RONDA, "ronda", 1);
   for (const r of falladas(runs, ahora)) if (SEGURAS[wf(r)] && ahora - Date.parse(r.updated_at || r.created_at) > 5 * MIN) pon("fallos", wf(r), "relanza"); return P; }
 // ¿funcionó? se mira lo que pasó DESPUÉS del intento, nunca se da por hecho
 export function repasa({ rep = [], I = [], runs = null, ctl = null, ahora = Date.now() }) { const ok = []; const L = rep.filter((x) => ahora - x.t < 30 * D).map((x) => { const y = { ...x }; if (y.r != null) return y; if (ahora - y.t > D) { y.r = 0; return y; } if (y.que === "pausa") { if (ctl) { y.r = ctl.estado !== "on" ? 1 : ahora - y.t > 10 * MIN ? 0 : undefined; } }

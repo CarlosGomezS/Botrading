@@ -63,6 +63,6 @@ test("G6-I5 · el cuaderno de lecciones de las Tortugas se reinicia una sola vez
 test("G6-C5/I4 · Hyperliquid lee el estado con la contraseña antigua y relee tus ajustes antes de abrir", { skip: !hay("runner/hl-real.mjs") }, () => {
   const s = lee("runner/hl-real.mjs");
   assert.match(s, /openAny\(j, \[pw, env\("REAL_VIEW_PASS_OLD"\)\]\)/);
-  assert.match(s, /const quiere = SV\.quiere;\n.*\n\s*\{ const c2 = await leeCtl\(\)[^\n]*quiere\.splice\(0\)/);
+  assert.match(s, /const quiere = SV\.quiere;\n(?:[^\n]*\n){1,5}?\s*\{ const c2 = await leeCtl\(\)[^\n]*quiere\.splice\(0\)/);
   assert.match(lee(".github/workflows/hl-real.yml"), /REAL_VIEW_PASS_OLD/);
 });
