@@ -55,7 +55,7 @@ test("#687 · la cartera ficticia se enseña también con el saldo real, calcula
 });
 test("#701 · la app dice por qué no aprobó el examen quien llegó a él", () => {
   assert.match(L, /FALLA\.set\(k, "frágil: con parámetros parecidos/);
-  assert.match(L, /if \(kx && FALLA\.has\(kx\)\) x\.examen = FALLA\.get\(kx\)/);
+  assert.match(L, /if \(kx && FALLA\.has\(kx\)\) \{ x\.examen = FALLA\.get\(kx\)/);
   assert.match(H, /Llegó al examen y no aprobó/);
 });
 test("#702 · IA de recetas: un fallo de una IA ya no tumba el trabajo y que todas estén saturadas no es una avería", () => {
