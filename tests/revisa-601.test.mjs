@@ -44,6 +44,6 @@ test("la app: botón «Mirar señales ahora» al lado de «Quitar bloqueos», or
   assert.match(h, /data-hllevanta[^>]*>🔓 Quitar bloqueos y esperas<\/button><button data-nobusy data-hlrevisa/);
   assert.match(h, /hlOrdenSimple\("revisa","revisa"\)/); assert.match(h, /encrypt\(JSON\.stringify\(\{(\.\.\.\(extra\|\|\{\}\),)?tipo,t:/);
   assert.match(h, /MAN=V\.filter\(z=>\/\^🖐️ Revisión a mano\//);
-  assert.match(y, /ronda\|cierra\|levanta\|revisa\) ;;/); assert.match(y, /node runner\/diario\.mjs terminal-cripto-tg/); assert.match(y, /DIARIO_LOG: \/tmp\/diario\.jsonl/);
+  assert.match(y, /ronda\|cierra\|levanta\|revisa\|stop\) ;;/); assert.match(y, /node runner\/diario\.mjs terminal-cripto-tg/); assert.match(y, /DIARIO_LOG: \/tmp\/diario\.jsonl/);
   assert.doesNotMatch(y, /concurrency:/);
 });

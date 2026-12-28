@@ -24,7 +24,8 @@ export function mundo(o = {}) {
     if (u.includes("/caza-lab/caza-lab.json")) return W.lab ? j(W.lab) : j({}, 404);
     if (u.includes("/aprobaciones/aprobaciones.json")) { if (W.aprobFallo === "red") throw new Error("fetch failed"); if (W.aprobFallo) return j({}, W.aprobFallo); return W.aprob ? j(W.aprob) : j({}, 404); }   /* #571 · 2A */
     if (u.includes("/ia-lab/ia-lab.json")) return j({});
-    if (u.includes("/contents/hl-real.json")) return W.guardado ? j({ t: W.guardado.t }) : j({}, 404);
+    if (u.includes("/git/ref/heads/hl-real")) return W.leerFalla ? j({}, 500) : !W.guardado && !W.estadoIni ? j({}, 404) : j({ object: { sha: "e".repeat(40) } });   /* #777 */
+    if (u.includes("/contents/hl-real.json")) { if (u.includes("ref=" + "e".repeat(40)) && !W.guardado && W.estadoIni) W.guardado = { enc: 1, t: new Date(Date.now() - 2 * H).toISOString(), ...(await encrypt(JSON.stringify(W.estadoIni), process.env.REAL_VIEW_PASS)) }; return W.guardado ? j(u.includes("ref=" + "e".repeat(40)) ? W.guardado : { t: W.guardado.t }) : j({}, 404); }
     if (u.endsWith("/git/refs") && init.method === "POST" && body.ref === "refs/tags/hl-mx") { W.mxPedido = (W.mxPedido || 0) + 1; if (W.refsFallo) return j({}, 500); if (W.refs.has(body.ref)) return j({ message: "Reference already exists" }, 422); W.refs.add(body.ref); W.mxSha = body.sha; W.mxVeces = (W.mxVeces || 0) + 1; return j({ ref: body.ref }, 201); }
     if (u.endsWith("/git/refs") && init.method === "POST") { if (W.refsFallo) return j({}, 500); if (W.refs.has(body.ref)) return j({ message: "Reference already exists" }, 422); W.refs.add(body.ref); return j({ ref: body.ref }, 201); }
     if (u.includes("/git/matching-refs/")) { if (W.marcasFallo && u.includes("hl-freno")) return j({}, 500); if (W.vetoFallo && u.includes("hl-veto")) return j({}, 500);   /* #590 */ const q = u.split("/git/matching-refs/")[1], pre = "refs/" + q.split("?")[0], pg = +((q.match(/[?&]page=(\d+)/) || [])[1] || 1), pp = +((q.match(/per_page=(\d+)/) || [])[1] || 1e9); if (W.pagFallo && pg === W.pagFallo) return j({ message: "error interno" }, 500); if (W.pagRed && pg === W.pagRed) throw new Error("fetch failed");
@@ -88,7 +89,7 @@ export function mundo(o = {}) {
 }
 export function conecta(W) {
   Object.assign(HL.deps, { fetch: W.fetch, firma: async () => ({ r: "0x1", s: "0x2", v: 27 }), direccion: async () => "0x" + "c".repeat(40), espera: async () => {},
-    aviso: async (t) => { W.avisos.push(t); }, guardar: async (estado) => { if (W.guardarFalla) return false; W.guardado = { enc: 1, t: new Date().toISOString(), ...(await encrypt(JSON.stringify(estado), process.env.REAL_VIEW_PASS)) }; },
+    aviso: async (t) => { W.avisos.push(t); }, guardar: async (estado, op) => { W.pasos = (W.pasos || []).concat("guarda:" + W.ordenes.length); if (W.guardarFalla) return false; W.guardado = { enc: 1, t: (op && op.t) || new Date().toISOString(), ...(await encrypt(JSON.stringify(estado), process.env.REAL_VIEW_PASS)) }; },
     metodo: async () => ({ x: { g: { h: 168, sl: 0.08 }, n: "método de prueba", k: "m1" }, IA: [], U: Object.keys(W.px), autorizado: true }),   /* #572 · como si lo hubiera elegido metodo() */ senales: async () => ({ quiere: W.quiere, ...(W.sem ? { sem: W.sem } : {}), ...(W.giros ? { giros: W.giros } : {}) }) });   /* #593 · W.sem = semáforo · #627 · W.giros */
 }
 export const abiertas = (W) => Object.entries(W.pos).filter(([, p]) => p.szi).map(([c, p]) => ({ c, szi: +p.szi.toFixed(6) }));

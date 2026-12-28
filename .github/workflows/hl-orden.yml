@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) levanta (quitar bloqueos) o revisa (mirar señales ahora)"
+        description: "ronda (tras «Cerrar todo»), cierra (una o varias posiciones) levanta (quitar bloqueos), revisa (mirar señales ahora) o stop (mover el stop de una posición)"
         default: "cierra"
       orden:
-        description: "orden cifrada con tu contraseña (cierra, levanta, revisa y la ronda tras «Parar»)"
+        description: "orden cifrada con tu contraseña (cierra, levanta, revisa, stop y la ronda tras «Parar»)"
         required: false
         default: ""
       ctl_t:
@@ -50,7 +50,7 @@ jobs:
           NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
           DIARIO_SOLO_TG: "0"
         run: |
-          case "${ACCION}" in ronda|cierra|levanta|revisa) ;; *) echo "acción no válida"; exit 1;; esac
+          case "${ACCION}" in ronda|cierra|levanta|revisa|stop) ;; *) echo "acción no válida"; exit 1;; esac
           node runner/hl-real.mjs "${ACCION}"
       - name: Diario para los Informes (cifrado)
         if: always()
