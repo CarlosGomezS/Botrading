@@ -34,9 +34,9 @@ test("cada posición abierta guarda la duración y el stop del método que dio S
   assert.equal(S.pm.BTC.h, 12); assert.equal(S.pm.BTC.sl, 0.03); assert.equal(S.pm.BTC.k, "esp:a");
   assert.equal(S.pm.ETH.h, 72); assert.equal(S.pm.ETH.k, "esp:b");
 });
-test("app: botón del modo especulativo y se guarda como sí/no", async () => {
+test("app: #780 · sin botón del modo especulativo (no hacía nada con trailing); el sí/no se sigue leyendo bien", async () => {
   const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(H, /ch\("esp","true","🎲 Sí"/); assert.match(H, /key==="esp"\|\|key==="recarga"\?v==="true"/);
+  assert.doesNotMatch(H, /ch\("esp",/); assert.match(H, /key==="esp"\|\|key==="recarga"\?v==="true"/);
 });
 test("app: el laboratorio enseña los 3 del modo especulativo (Hyperliquid) con la misma elección que el bot", async () => {
   const H = (await import("node:fs")).readFileSync(new URL("../index.html", import.meta.url), "utf8");
