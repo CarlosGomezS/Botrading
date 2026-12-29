@@ -1,0 +1,57 @@
+{
+ "codigo": "62abd03ddaa0df0c29b4af8aa6c57133c6860b8a",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-29T19:00:00.000Z",
+ "esc": 1,
+ "examen": {
+  "desde": "2026-12-30T22:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-30T22:00:00.000Z"
+ },
+ "g": {
+  "eq": [
+   {
+    "a": 265,
+    "b": 320,
+    "f": "sin dispersión extrema (p80)",
+    "h": 0,
+    "ia": "ia_t1l8d5",
+    "iab": "ia_1gzt5iq",
+    "sl": 0,
+    "tr": 3
+   },
+   {
+    "a": 268,
+    "b": 305,
+    "f": "régimen amplitud (< 35 % cortos, > 55 % largos)",
+    "h": 0,
+    "ia": "ia_1lfojtp",
+    "iab": "ia_9luvg9",
+    "sl": 0,
+    "tr": 4
+   }
+  ],
+  "h": 0,
+  "sl": 0
+ },
+ "huella": "v2|fc89edd2518272979d52cd2918f663200338ee2a60a4059a20ededeb6f1f97de",
+ "id": "8ecde5f255cf7759aeed",
+ "intento": 1,
+ "k": "1hnif0o",
+ "n": "👥 Equipo de 2: 🤖 IA «Momentum Intradía Sesión Norteamérica» + confirma 🤖 IA «Ruptura de volatilidad con trailing ATR» ‖ 🤖 IA «Aceleración de Retorno con Z-Score Limpio» + confirma 🤖 IA «Extremos RSI Sobrecomprados»",
+ "nota": 1.3562,
+ "ns": [
+  "🤖 IA «Momentum Intradía Sesión Norteamérica» + confirma 🤖 IA «Ruptura de volatilidad con trailing ATR» · sin dispersión extrema (p80) · sale por trailing de 3 ATR o por giro · stop no",
+  "🤖 IA «Aceleración de Retorno con Z-Score Limpio» + confirma 🤖 IA «Extremos RSI Sobrecomprados» · régimen amplitud (< 35 % cortos, > 55 % largos) · sale por trailing de 4 ATR o por giro · stop no"
+ ],
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-29T21:52:15.397Z",
+ "tipo": "congelado",
+ "sello": "0da768c55daa157727faf3d56899a8e1c83bc2b736fd3d04af2e09fa37ee4533"
+}
