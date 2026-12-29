@@ -18,7 +18,7 @@ import * as QN from "./investigacion.mjs";
 import { versiones, huellaDatos } from "./registro.mjs";
 import * as EXS from "./examen.mjs";
 import { leeMuertas, montaMuertas, examenMuertas } from "./muertas.mjs";   /* #769 · 💀 */
-import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0, soloTrailing, esTodoTr } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
+import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, eligeExamen, EX_RONDA, cuarDe, calmar, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0, soloTrailing, esTodoTr } from "./examen-duro.mjs";   /* #643/#653 · 🎓 súper-examen */
 import { mira, autopsiaLiga, ponMapa, mapa, mercadoEn, encargo } from "./autopsia.mjs"; import { actualizaLiga } from "./liga.mjs"; import * as TRIO from "./trio.mjs";   /* #735 · 🏟️ */
 import * as HIP from "./hipotesis.mjs";   /* #576 · hipótesis formales preregistradas */   /* #571 · 2A: solo para la huella de las estrategias que se congelan */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN");
@@ -75,6 +75,7 @@ export const familiaCasi = (x) => { const g = (x && x.g) || {}; return Array.isA
 export function variadas(L, max = 60, porFam = CASI_POR_FAMILIA) { const c = {}, out = []; for (const x of L) { if (out.length >= max) break; const f = familiaCasi(x); if ((c[f] = (c[f] || 0) + 1) > porFam) continue; out.push(x); } return out; }
 // #613 · 🔎 por qué no aprueba una «casi» (solo para el registro y la app; ninguna decisión lo usa)
 // #782 · 🎓 el motivo que se enseña: el de hoy; si hoy no se sabe, el último que se supo mientras siga pasando lo de antes del examen. No decide nada
+export const ESPERA_TXT = `espera su turno: cada ronda se examinan los ${EX_RONDA} más fiables`;   /* #793 */
 export const motivoExamen = (x, hoy) => hoy || (x && x.antes && x.antes.listo && x.examen) || null;
 export const soloParecido = (x) => /^aprueba, pero/.test(String((x && x.examen) || ""));   /* #784 · aprobó y solo se quedó fuera por parecerse a otro: no ha gastado su examen, se vuelve a mirar */
 export const motivosNoAprueba = (r, vecOk = true) => [[!r.okA, "no gana con fuerza en toda la historia"], [!r.okB, "inestable o floja en los últimos 6 meses"], [!(r.o && r.o.ret > 0), "pierde en el examen oculto"],
@@ -433,13 +434,14 @@ export async function lab(log = console.log) {
       if (!mejor || (r.o.n || 0) > (mejor.o.n || 0)) mejor = r;
       if (listo(r) && !mem.aprobadas.some((x) => x.k === k)) { oe++; LISTOS.push({ k, g, r }); } }
     if (pe) log(`👥 Equipos de métodos: ${pe} probados · ${oe} listos para el examen${mejor ? ` · el que más opera hizo ${mejor.o.n} operaciones en el examen oculto (t ${(+mejor.o.t || 0).toFixed(2)})` : ""}`); }
+  // #793 · hoy el límite es por ronda (eligeExamen); lo de abajo es el texto original.
   // #643 · 🎟️ CUPO: de los que han pasado todo lo de antes del examen, solo los 3 mejores por Calmar de la SEMANA hacen el examen oculto
   //   (cripto secretas + 90 días). El resto espera a la semana siguiente sin que nadie mire su examen. Así el examen no se «gasta» probando miles.
   const FALLA = new Map();   /* #701 · por qué no aprobó cada uno que llegó al examen (se enseña en la app) */
   const HUELLAS = new Map(), huellaK = (k, g) => { if (!HUELLAS.has(k)) HUELLAS.set(k, huellaOps(Array.isArray(g.eq) ? opsEquipo(g) : opsDe(g))); return HUELLAS.get(k); };
-  { const vis = new Set(), PODIO0 = new Set((M0.aprobadas || []).map((x) => x && x.k)); let entran = 0, esperan = 0; LISTOS.sort((p, q) => q.r.duro.calmar - p.r.duro.calmar || (p.k < q.k ? -1 : 1));
+  { const vis = new Set(), PODIO0 = new Set((M0.aprobadas || []).map((x) => x && x.k)); let entran = 0, esperan = 0; const EL = eligeExamen(LISTOS.filter((x) => !mem.aprobadas.some((y) => y.k === x.k)), (k) => !!(mem.cupo && mem.cupo.sem === semanaDe() && mem.cupo.ks.includes(k))), TURNO = new Set(EL.van.map((x) => x.k)), ESPERA = new Set(EL.esperan.map((x) => x.k));   /* #793 */ LISTOS.sort((p, q) => q.r.duro.calmar - p.r.duro.calmar || (p.k < q.k ? -1 : 1));
     for (const { k, g, r } of LISTOS) { if (vis.has(k) || mem.aprobadas.some((x) => x.k === k)) continue; vis.add(k);
-      if (!cupo(mem, k, semanaDe())) { esperan++; MOTIVOS["espera su turno para el examen (3 por semana)"] = (MOTIVOS["espera su turno para el examen (3 por semana)"] || 0) + 1; continue; }
+      if (!TURNO.has(k) || !cupo(mem, k, semanaDe())) { esperan++; MOTIVOS["espera su turno para el examen"] = (MOTIVOS["espera su turno para el examen"] || 0) + 1; continue; }
       if (!MU) { MOTIVOS["sin datos de las criptos retiradas"] = (MOTIVOS["sin datos de las criptos retiradas"] || 0) + 1; FALLA.set(k, "aún sin examinar con las criptos retiradas"); continue; }   /* #769 · nada nuevo sin ese examen */
       if (!(r.okA && r.okB && r.okC)) { const mm = motivosNoAprueba(r); for (const m of mm) MOTIVOS[m] = (MOTIVOS[m] || 0) + 1; FALLA.set(k, mm.slice(0, 3).join(" · ") || "no aprueba"); continue; }
       { const lisAhora = SIN_FIABILIDAD ? OOS_FIJO : liston(OOS_T, (+mem.examinados || 0) + 1, OOS_T + LISTON_MARGEN_OOS); if (!((+r.o.t || 0) >= lisAhora)) { MOTIVOS["no llega a la nota del examen oculto"] = (MOTIVOS["no llega a la nota del examen oculto"] || 0) + 1; FALLA.set(k, "no llega a la nota del examen oculto"); continue; } }   /* #675 · sin cupo, el listón se calcula con los examinados HASTA ESTE (antes: con los de al empezar la ronda, y 115 se examinaron con 1,67) */
@@ -450,8 +452,8 @@ export async function lab(log = console.log) {
       if (soloTrailing()) { const hu = huellaOps(r.ops0), y = mem.aprobadas.find((x) => { if (!cierraPaso(x, PODIO0, calmarNuevo(r))) return false; const gx = fixG(x.g); return gx && solape(hu, huellaK(x.k, gx)) >= PARECIDO_MAX; }); if (y) { MOTIVOS["da casi las mismas señales que uno del podio"] = (MOTIVOS["da casi las mismas señales que uno del podio"] || 0) + 1; FALLA.set(k, "aprueba, pero da casi las mismas señales que otro que ya está en el podio y no gana un 20 % más"); continue; } }   /* #745 */
       if (soloTrailing() && esTodoTr(g)) { const pa = ganaAlAzar(g, r); if (!(pa >= AZAR_MIN)) { MOTIVOS["no gana al azar"] = (MOTIVOS["no gana al azar"] || 0) + 1; FALLA.set(k, `no gana al azar: entrando a horas cualesquiera con su mismo trailing se gana igual o más el ${Math.round((1 - pa) * 100)} % de las veces`); continue; } r.azar = pa; }
       entran++; nOk++; mem.aprobadas.push({ k, g, n: nombre(g), ...(r.azar != null ? { azar: +r.azar.toFixed(3) } : {}), ...(Array.isArray(g.eq) ? { ns: g.eq.map(nombre) } : {}), a: r.a, b: r.b, t: r.t, o: r.o, c2: r.c2, is: { ret: r.is.ret, dd: r.is.dd, pf: r.is.pf, opsDia: r.is.opsDia, t: r.is.t, n: r.is.n }, esc: r.esc, duro: r.duro, sec: r.sec, mu: muDe(r), desde: new Date().toISOString() }); }
-    for (const x of mem.casi) { const gx = fixG(x.g); const kx = gx ? hs(clave(gx)) : null; if (kx && FALLA.has(kx)) { x.examen = FALLA.get(kx); if (soloParecido(x)) delete x.exT; else if (MU) x.exT = x.exT || new Date().toISOString(); } else x.examen = motivoExamen(x, EXRE.get(x)); if (!x.examen) delete x.examen; }   /* #701 · #782: el motivo ya no se borra en cada ronda */
-    log(`🎓 Súper-examen: ${LISTOS.length} pasan todo lo de antes del examen · ${entran} aprueban el examen · ${esperan} esperan turno · examinados esta semana ${mem.cupo ? mem.cupo.ks.length : 0} (sin cupo) · listón t ${LIS.is} antes / ${LIS.oos} en el examen`); }
+    for (const x of mem.casi) { const gx = fixG(x.g); const kx = gx ? hs(clave(gx)) : null; if (kx && ESPERA.has(kx)) { x.examen = ESPERA_TXT; delete x.exT; } else if (kx && FALLA.has(kx)) { x.examen = FALLA.get(kx); if (soloParecido(x)) delete x.exT; else if (MU) x.exT = x.exT || new Date().toISOString(); } else x.examen = motivoExamen(x, EXRE.get(x)); if (!x.examen) delete x.examen; }   /* #701 · #782: el motivo ya no se borra en cada ronda */
+    log(`🎓 Súper-examen: ${LISTOS.length} pasan todo lo de antes del examen · ${entran} aprueban el examen · ${esperan} esperan turno (como mucho ${EX_RONDA} nuevos por ronda, los más fiables antes del examen) · examinados esta semana ${mem.cupo ? mem.cupo.ks.length : 0} · listón t ${LIS.is} antes / ${LIS.oos} en el examen`); }
   // las aprobadas se vuelven a examinar cada ronda con los datos nuevos: si dejan de aprobar, salen del podio
   // #685 · 🧲 PODIO ESTABLE (pedido del usuario: «están continuamente cambiando»):
   //   1) margen para salir: entra con fiabilidad ≥ 1,5 en el examen, pero solo sale si baja de SALIDA_T (1,2) o deja de ganar;

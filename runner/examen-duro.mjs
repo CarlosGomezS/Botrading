@@ -61,4 +61,8 @@ export const secretasOk = (z) => !!z && ((+z.n || 0) >= 10 ? z.ret > 0 && +z.pf 
 // cupo semanal: { sem, ks }. Devuelve true si este método ya tiene plaza o la consigue (y la apunta)
 export function cupo(mem, k, sem) { if (!mem.cupo || mem.cupo.sem !== sem) mem.cupo = { sem, ks: [] }; if (mem.cupo.ks.includes(k)) return true; if (mem.cupo.ks.length >= CUPO_SEMANA) return false;
   mem.cupo.ks.push(k); mem.examinados = (+mem.examinados || 0) + 1; return true; }
+// #793 · 🎯 EXAMINAR MENOS Y MEJOR (permiso del usuario, 29/12): cada ronda van al examen oculto como mucho EX_RONDA métodos nuevos, los de más fiabilidad (t) ANTES del examen.
+//   Examinar miles a la semana dejaba pasar a muchos por suerte. El resto espera sin gastar su examen. Nunca mira r.o ni nada del examen. Los ya examinados no gastan plaza.
+export const EX_RONDA = 12;
+export function eligeExamen(L, ya = () => false, max = EX_RONDA) { const vis = new Set(), U = (L || []).filter((x) => x && !vis.has(x.k) && vis.add(x.k)), t = (x) => +(x.r && x.r.is && x.r.is.t) || 0, viejos = U.filter((x) => ya(x.k)), S = U.filter((x) => !ya(x.k)).sort((p, q) => t(q) - t(p) || (p.k < q.k ? -1 : 1)); return { van: [...viejos, ...S.slice(0, max)], esperan: S.slice(max) }; }
 export const cuarDe = (lento) => (lento ? CUAR_LENTO : CUAR_RAPIDO);

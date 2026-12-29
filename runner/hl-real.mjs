@@ -36,17 +36,19 @@ async function info(body) { await ritmo(pesoInfo(body)); for (let i = 0; i < 5; 
 // ---------- firma de órdenes (igual que el SDK oficial de Python: msgpack + keccak + EIP-712 «Agent») ----------
 let ETH = null, MP = null;
 async function libs() { if (!ETH) { ETH = await import("ethers"); MP = await import("@msgpack/msgpack"); } }
-export async function firma(accion, nonce, pk) {
+export async function firma(accion, nonce, pk, vence) {   // #793 · vence: hora límite de la orden (igual que «expires_after» del SDK oficial); sin ella, la firma es la de siempre
   await libs(); const { keccak256, Wallet, getBytes } = ETH;
-  const m = MP.encode(accion), b = new Uint8Array(m.length + 9); b.set(m, 0); new DataView(b.buffer).setBigUint64(m.length, BigInt(nonce)); b[m.length + 8] = 0;
+  const m = MP.encode(accion), b = new Uint8Array(m.length + (vence ? 18 : 9)); b.set(m, 0); new DataView(b.buffer).setBigUint64(m.length, BigInt(nonce)); b[m.length + 8] = 0; if (vence) { b[m.length + 9] = 0; new DataView(b.buffer).setBigUint64(m.length + 10, BigInt(vence)); }
   const w = new Wallet(pk), sig = await w.signTypedData({ chainId: 1337, name: "Exchange", verifyingContract: "0x0000000000000000000000000000000000000000", version: "1" }, { Agent: [{ name: "source", type: "string" }, { name: "connectionId", type: "bytes32" }] }, { source: "a", connectionId: keccak256(b) });
   const s = ETH.Signature.from(sig); return { r: s.r, s: s.s, v: s.v };
 }
 let CAND_ACT = null, ENVIADO = false, MX_ACT = false;   // v1.0 · G-4.3 · candado de esta ronda y si ya se ha mandado algo a Hyperliquid
 // v1.0 · G8-1 · número de orden (nonce) SIEMPRE creciente: aunque dos firmas cayeran en el mismo milisegundo (o el reloj retrocediera), nunca se repite
 let ULT_NONCE = 0; export const siguienteNonce = (ahora = Date.now()) => (ULT_NONCE = Math.max(ahora, ULT_NONCE + 1));
-async function exchange(accion, pk) { ENVIADO = true; const nonce = siguienteNonce(), signature = await (deps.firma || firma)(accion, nonce, pk);
-  const r = await F(EXCH, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: accion, nonce, signature, vaultAddress: null }), signal: AbortSignal.timeout(20000) });
+// #793 · ⌛ una orden que ABRE (o añade) caduca a los 30 s: si se queda atascada por el camino, Hyperliquid la rechaza en vez de abrirla tarde a otro precio. Cierres y stops NUNCA caducan
+export const VENCE_MS = 30e3;
+async function exchange(accion, pk, caduca = false) { ENVIADO = true; const nonce = siguienteNonce(), vence = caduca ? Date.now() + VENCE_MS : 0, signature = await (deps.firma || firma)(accion, nonce, pk, vence || undefined);
+  const r = await F(EXCH, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: accion, nonce, signature, vaultAddress: null, ...(vence ? { expiresAfter: vence } : {}) }), signal: AbortSignal.timeout(20000) });
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { http: r.status, j, t }; }
 // precio y tamaño en el formato que acepta Hyperliquid (perpetuos: 5 cifras significativas y como mucho 6 − szDecimals decimales)
 export const aTexto = (x) => { let s = Number(x).toFixed(8); if (s.includes(".")) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s === "-0" ? "0" : s; };
@@ -145,7 +147,7 @@ async function ponStop(a, lado, entrada, sz, szd, pk, dist = STOP_EMERG) { const
 //   vuelve al sistema de siempre (stop aparte, al momento). El stop conjunto solo cuenta si luego se VE puesto con el tamaño exacto.
 export const TPSL_JUNTOS = true;
 export const REINTENTOS = 2, REINTENTO_MS = 12e3, SIN_PAREJA = /could not immediately match/i;   /* #712 */
-async function mandar(o, pk, hijo = null) { const res = await exchange({ type: "order", orders: hijo ? [o, hijo] : [o], grouping: hijo ? "normalTpsl" : "na" }, pk);
+async function mandar(o, pk, hijo = null) { const res = await exchange({ type: "order", orders: hijo ? [o, hijo] : [o], grouping: hijo ? "normalTpsl" : "na" }, pk, !o.r);
   const SS = http2xx(res) && res.j && res.j.status === "ok" && res.j.response && res.j.response.data && res.j.response.data.statuses, st = SS && SS[0], s1 = hijo && SS ? SS[1] : null;
   const hijoOk = !!(s1 && !s1.error && (s1 === "waitingForTrigger" || s1.resting || s1.waitingForTrigger)), tpslMal = !!(hijo && http2xx(res) && ((res.j && res.j.status === "err" && /tpsl|group/i.test(String(res.j.response))) || (st && st.error && /tpsl|group/i.test(String(st.error)))));
   if (st && st.filled) return { ok: true, px: +st.filled.avgPx, sz: +st.filled.totalSz, hijoOk };
