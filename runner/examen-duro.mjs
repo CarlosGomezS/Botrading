@@ -63,6 +63,9 @@ export function cupo(mem, k, sem) { if (!mem.cupo || mem.cupo.sem !== sem) mem.c
   mem.cupo.ks.push(k); mem.examinados = (+mem.examinados || 0) + 1; return true; }
 // #793 · 🎯 EXAMINAR MENOS Y MEJOR (permiso del usuario, 29/12): cada ronda van al examen oculto como mucho EX_RONDA métodos nuevos, los de más fiabilidad (t) ANTES del examen.
 //   Examinar miles a la semana dejaba pasar a muchos por suerte. El resto espera sin gastar su examen. Nunca mira r.o ni nada del examen. Los ya examinados no gastan plaza.
-export const EX_RONDA = 12;
-export function eligeExamen(L, ya = () => false, max = EX_RONDA) { const vis = new Set(), U = (L || []).filter((x) => x && !vis.has(x.k) && vis.add(x.k)), t = (x) => +(x.r && x.r.is && x.r.is.t) || 0, viejos = U.filter((x) => ya(x.k)), S = U.filter((x) => !ya(x.k)).sort((p, q) => t(q) - t(p) || (p.k < q.k ? -1 : 1)); return { van: [...viejos, ...S.slice(0, max)], esperan: S.slice(max) }; }
+export const EX_RONDA = 25;   // #794 · de 12 a 25 (decisión del usuario, 29/12)
+// #794 · 👥 de esas plazas, EX_EQUIPOS se guardan para equipos (los que no se usen pasan a los sueltos, y al revés): se reparten mejor los exámenes, no se hacen más
+export const EX_EQUIPOS = 10;
+export function eligeExamen(L, ya = () => false, max = EX_RONDA, eqs = EX_EQUIPOS) { const vis = new Set(), U = (L || []).filter((x) => x && !vis.has(x.k) && vis.add(x.k)), t = (x) => +(x.r && x.r.is && x.r.is.t) || 0, viejos = U.filter((x) => ya(x.k)), S = U.filter((x) => !ya(x.k)).sort((p, q) => t(q) - t(p) || (p.k < q.k ? -1 : 1)); const esEq = (x) => !!(x.g && Array.isArray(x.g.eq)), van = new Set([...S.filter(esEq).slice(0, Math.min(eqs, max)), ...S.filter((x) => !esEq(x)).slice(0, Math.max(0, max - eqs))]); for (const x of S) { if (van.size >= max) break; van.add(x); }
+  return { van: [...viejos, ...S.filter((x) => van.has(x))], esperan: S.filter((x) => !van.has(x)) }; }
 export const cuarDe = (lento) => (lento ? CUAR_LENTO : CUAR_RAPIDO);
