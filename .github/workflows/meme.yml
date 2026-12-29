@@ -56,6 +56,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           HL_AGENT_KEY: ${{ secrets.HL_AGENT_KEY }}
           HL_WALLET: ${{ secrets.HL_WALLET }}
+          REPASA_VELAS: "1"   # #788 · en la preparación vuelve a pedir enteras 1 de cada 6 criptos
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # v1.0 · 🪶 CONSUMO MÍNIMO (24/11/2026): GitHub bloqueó la copia por usar Actions como un servidor encendido todo el día.

@@ -579,13 +579,14 @@ test("G-4.4 · el freno por deslizamiento se rearma al pulsar Activo y solo mira
   assert.equal(aperturas(W4).length, 1, "al pulsar otra vez Activo, se rearma");
 });
 
-test("G-4.2 · #568 · no persigue una señal que ya se ha movido más de un 0,3 % desde el cierre de la vela", async () => {
+test("G-4.2 · #568 · no persigue una señal que ya se ha movido más de un 1 % desde el cierre de la vela (#788)", async () => {
   const W = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.03 }] }); conecta(W); await silencio(() => HL.ronda());
   assert.equal(aperturas(W).length, 0, "ya subió un 3 %: no entra");
   const W3 = mundo({ quiere: [{ c: "ETH", dir: -1, px0: 10 * 1.03 }] }); conecta(W3); await silencio(() => HL.ronda()); assert.equal(aperturas(W3).length, 0, "corto: ya bajó un 3 %");
   const W2 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.002 }] }); conecta(W2); await silencio(() => HL.ronda());
   assert.equal(aperturas(W2).length, 1, "un 0,2 %: entra");
-  const W4 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.005 }] }); conecta(W4); await silencio(() => HL.ronda()); assert.equal(aperturas(W4).length, 0, "#568 · un 0,5 %: ya no entra");
+  const W4 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.012 }] }); conecta(W4); await silencio(() => HL.ronda()); assert.equal(aperturas(W4).length, 0, "un 1,2 %: ya no entra");
+  const W5 = mundo({ quiere: [{ c: "ETH", dir: 1, px0: 10 / 1.007 }] }); conecta(W5); await silencio(() => HL.ronda()); assert.equal(aperturas(W5).length, 1, "#788 · un 0,7 %: entra");
 });
 
 test("G-4.3 · si la ronda falla ANTES de mandar nada, suelta el candado de la hora (el respaldo puede reintentarla)", async () => {

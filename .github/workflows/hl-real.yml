@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       accion:
-        description: "ronda (opera ahora) o firma (prueba de firma, sin dinero)"
+        description: "ronda (opera ahora), firma (prueba de firma, sin dinero) o directo (escucha las velas y hace la ronda de la hora)"
         default: "ronda"
 permissions:
   contents: write
@@ -35,8 +35,13 @@ jobs:
           m=$(date -u +%-M); s=$(date -u +%-S)
           # v441 · la ronda normal la hace el bot de cada minuto al empezar la hora; este horario es el RESPALDO (a las y 4, si no se ha hecho)
           if [ "$m" -ge 40 ]; then w=$(( (60-m)*60 - s + 240 )); echo "Espero ${w}s (respaldo a las y 4)"; sleep $w; fi
+      - name: 👂 Escucha las velas en directo hasta la hora (sin claves)   # #788
+        if: github.event.inputs.accion == 'directo'
+        continue-on-error: true
+        run: timeout 780 node runner/vivo.mjs /tmp/velas-vivo.json || true
       - name: Ronda
         env:
+          VELAS_VIVO: ${{ github.event.inputs.accion == 'directo' && '/tmp/velas-vivo.json' || '' }}   # #788
           DIARIO_LOG: /tmp/diario.jsonl   # #619 · lo que hace el respaldo también llega al terminal de la app (cifrado)
           NODE_OPTIONS: --import ${{ github.workspace }}/runner/diario-captura.mjs
           DIARIO_SOLO_TG: "0"
@@ -48,9 +53,10 @@ jobs:
           REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}   # v1.0 · G6-C5
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACCION: ${{ github.event.inputs.accion }}
-          FORZAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          FORZAR: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.accion != 'directo' && '1' || '0' }}   # #788 · «directo» es la ronda normal de la hora: respeta el candado
         run: |
-          case "${ACCION:-ronda}" in ronda|firma|stops) ;; *) echo "acción no válida"; exit 1;; esac
+          case "${ACCION:-ronda}" in ronda|firma|stops|directo) ;; *) echo "acción no válida"; exit 1;; esac
+          [ "$ACCION" = directo ] && ACCION=ronda
           node runner/hl-real.mjs "${ACCION:-ronda}"
       - name: Diario para el terminal (cifrado)
         if: always()

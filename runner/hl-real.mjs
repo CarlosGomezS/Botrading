@@ -9,7 +9,7 @@
 //  · los registros son públicos: nunca escriben importes, criptos ni direcciones (eso va por Telegram y al estado cifrado).
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { writeFileSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
 import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL } from "./caza-hl2.mjs";
@@ -172,6 +172,12 @@ async function guardaVivo(c) { if (deps.guardaVivo) return deps.guardaVivo(c); i
 //   ha hecho, la hora en punto la pide como siempre. La copia guarda siempre la historia larga que ya tenga (cambiar de método no obliga a bajar todo).
 //   finF = hasta dónde se GUARDA la financiación (una hora más que las velas); las señales solo miran horas anteriores a «fin».
 const cacheAlDia = (e, fin) => { if (!e || !Array.isArray(e.k)) return 0; for (let i = e.k.length - 1; i >= 0; i--) if (Array.isArray(e.k[i]) && +e.k[i][0] > 0) { const u = +e.t0 + i * H; return u >= fin - 48 * H ? u : 0; } return 0; };
+// #788 · 👂 velas en directo: las deja runner/vivo.mjs en un archivo de esta misma máquina. Solo valen si son de la hora que se acaba de cerrar; si no, se piden como siempre
+let VD = null; export function velasDirecto(fin) { if (!VD) { VD = { fin: 0, velas: {}, n: 0 }; const a = env("VELAS_VIVO"); if (a) try { const j = JSON.parse(readFileSync(a, "utf8")); if (j && Number.isFinite(+j.fin) && j.velas && typeof j.velas === "object") VD = { fin: +j.fin, velas: j.velas, n: 0 }; } catch (e) {} } return VD.fin === fin ? VD.velas : null; }
+export const _olvidaDirecto = () => { VD = null; };
+export function velaDirecta(c, fin) { const v = velasDirecto(fin), x = v && Object.hasOwn(v, c) ? v[c] : null; return Array.isArray(x) && x.length === 6 && +x[0] === fin - H && x.every(Number.isFinite) && x[1] > 0 && x[2] >= 0 && x[5] > 0 && x[4] > 0 && x[3] >= Math.max(x[1], x[5]) && x[4] <= Math.min(x[1], x[5]) ? x : null; }
+// cada cripto se vuelve a pedir entera a Hyperliquid una vez cada 6 h (en la preparación), por si alguna vela se hubiera corregido después
+const tocaRepaso = (c, fin) => env("REPASA_VELAS") === "1" && ([...c].reduce((a, x) => (a * 31 + x.charCodeAt(0)) % 997, 7) + fin / H) % 6 === 0;
 async function velasDe(c, dk, ini, fin, k) { const v = await info({ type: "candleSnapshot", req: { coin: c, interval: "1h", startTime: dk, endTime: fin - 1 } }); for (const x of v || []) if (+x.t < fin && +x.t >= ini) k.set(+x.t, [+x.c, +x.v || 0, +x.h, +x.l, +x.o || 0]); }
 async function serie(c, fin, e, vel = VELAS, prep = false) {
   const ini = fin - vel * H, iniG = fin - VELAS_LARGO * H, finF = fin + H, tope = prep ? finF : fin;
@@ -181,7 +187,9 @@ async function serie(c, fin, e, vel = VELAS, prep = false) {
   const k = z ? z.k : new Map(), f = z ? z.f : e && e.semF ? desdeCache({ ...e, k: [] }).f : new Map();
   for (const t of [...f.keys()]) if (t < iniG || t >= finF) f.delete(t);
   const uf = z ? z.uf : f.size && Math.max(...f.keys()) >= fin - 48 * H && Math.min(...f.keys()) <= ini + 48 * H ? Math.max(...f.keys()) : 0;
-  if (!(prep && z)) await velasDe(c, z ? Math.max(ini, z.uk - VIVO_REFRESCO * H) : ini, ini, fin, k);   /* en la preparación, las que ya están guardadas no piden velas: la última aún no ha cerrado */
+  const dv = !prep && z && z.uk >= fin - 2 * H ? velaDirecta(c, fin) : null; if (dv) { k.set(fin - H, [dv[1], dv[2], dv[3], dv[4], dv[5]]); VD.n++; }   /* #788 · solo si no falta ninguna hora de en medio */
+  else if (prep && z && tocaRepaso(c, fin)) await velasDe(c, Math.max(ini, Math.min(z.uk, fin - 8 * H)), ini, fin, k).catch(() => {});
+  else if (!(prep && z)) await velasDe(c, z ? Math.max(ini, z.uk - VIVO_REFRESCO * H) : ini, ini, fin, k);   /* en la preparación, las que ya están guardadas no piden velas: la última aún no ha cerrado */
   if (uf < tope - H) { let t = uf ? Math.max(ini, uf - VIVO_REFRESCO * H) : ini; /* v475 · la financiación de TODA la ventana (antes solo las últimas 500 h; lo anterior contaba como 0) */ for (let g = 0; g < Math.max(4, Math.ceil(vel / 500) + 1) && t < tope; g++) { const r = await info({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) { const h = Math.floor(+x.time / H) * H; if (h < finF) f.set(h, +x.fundingRate); } const last = +r[r.length - 1].time; if (last <= t || last >= tope - H) break;   /* ya está la última hora: no se pide otra página vacía */ t = last + 1; } }
   return { k, f };
 }
@@ -211,7 +219,7 @@ export async function prepara(ahora = Date.now(), t0 = T_PROCESO) { const m = ne
   let U = []; try { const r = await F(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${ahora}`, { signal: AbortSignal.timeout(20000) }); if (r.ok) { const j = await r.json(); U = Array.isArray(j.criptos) ? j.criptos.filter((c) => typeof c === "string") : []; } } catch (e) {}
   if (!U.length) return null; const CA0 = (await leeVivo()) || {}, sinCopia = U.filter((c) => !cacheAlDia(CA0[c], fin) || +CA0[c].t0 > fin - VELAS_LARGO * H + 48 * H), CA = await siembra(CA0, sinCopia), nueva = { ...CA0 }, sc = new Set(sinCopia);
   let ok = 0, cambia = false; for (const c of [...U].sort((a, b) => (a === "BTC" ? -1 : b === "BTC" ? 1 : sc.has(a) - sc.has(b)))) { if (Date.now() > limite) break;
-    const e = CA[c]; if (!sc.has(c) && e.f && e.f[(fin - +e.t0) / H] != null) { ok++; continue; }   /* ya preparada */
+    const e = CA[c]; if (!sc.has(c) && e.f && e.f[(fin - +e.t0) / H] != null && !tocaRepaso(c, fin)) { ok++; continue; }   /* ya preparada */
     try { const d = await serie(c, fin, e, VELAS_LARGO, true); if (!d.k.size) continue; nueva[c] = guardaSerie(d, fin); cambia = true; ok++; } catch (er) {} }
   if (cambia) await guardaVivo(nueva).catch(() => false); log(`🌙 Datos preparados para la hora en punto: ${ok} de ${U.length} criptos`); return { ok, de: U.length }; }
 async function datosVivos(U, vel = VELAS, { parcial = false } = {}) {   /* #748 · parcial: solo unas pocas monedas; conserva la copia de las demás y no cuenta como «criptos miradas» */
@@ -230,7 +238,7 @@ async function datosVivos(U, vel = VELAS, { parcial = false } = {}) {   /* #748 
   let qS = 1; if (cola.length) await una(0); await Promise.all([1, 2, 3].map(async () => { while (qS < cola.length) await una(qS++); }));   /* #596 · R = 1 en las horas con vela DE VERDAD (no rellenada) */
   if (fuera.length) log(`Datos en vivo incompletos, sin señal esta hora: ${fuera.length} cripto${fuera.length === 1 ? "" : "s"}`);   /* v478 · registro público: solo cuántas */
   if (sinTiempo) log(`Datos en vivo: ${sinTiempo} cripto${sinTiempo === 1 ? "" : "s"} sin tiempo para descargarse esta hora (sin señal)`);
-  if (!parcial) VIVAS = { n: U.filter((c) => M[c]).length, de: U.length, t: Date.now(), h: fin, sin: U.filter((c) => !M[c]) };   /* #778 · cuáles faltan (solo va en el estado cifrado) */ if (!parcial) log(`Criptos miradas esta hora: ${VIVAS.n} de ${VIVAS.de} (en ${Math.round((Date.now() - t0) / 1000)} s)`);   /* #708 · solo cuántas */
+  if (!parcial) VIVAS = { n: U.filter((c) => M[c]).length, de: U.length, t: Date.now(), h: fin, sin: U.filter((c) => !M[c]) };   /* #778 · cuáles faltan (solo va en el estado cifrado) */ if (!parcial) log(`Criptos miradas esta hora: ${VIVAS.n} de ${VIVAS.de} (en ${Math.round((Date.now() - t0) / 1000)} s${VD && VD.n ? ` · ${VD.n} en directo` : ""})`);   /* #708 · solo cuántas */
   await guardaVivo(nueva).catch(() => false);
   return { T, M, U: U.filter((c) => M[c]), fin };
 }
@@ -825,7 +833,7 @@ export async function limpiaMarcasFreno(hasta) { if (!TOKEN) return false;   /* 
 // v476 · 📏 DESLIZAMIENTO REAL: en cada orden ejecutada se apunta cuánto peor (o mejor) salió el precio que el precio medio del mercado en ese momento.
 //   Positivo = peor. Se guarda (solo porcentajes y fecha) en el estado cifrado para comparar con lo que supone el laboratorio (0,05 % por lado).
 let SLIPS = null;
-export const SLIP_LAB_PCT = 0.05, SLIP_FRENO_N = 20, PERSIGUE_MAX = 0.003;   /* #568 · antes 1 %: el laboratorio entra al cierre de la vela; si el precio ya se ha ido más de un 0,3 % en contra, no se persigue */   // v479 · lo que supone el laboratorio por orden (caza-hl: 0,0005) y mínimo de órdenes para el freno
+export const SLIP_LAB_PCT = 0.05, SLIP_FRENO_N = 20, PERSIGUE_MAX = 0.01;   /* #788 · 1 % (medido en 3 años con precios al minuto y 15 métodos: con 0,3 % se tiraban las rupturas buenas; el tope de 1 % evita comprar en pleno pico) · #568: el laboratorio entra al cierre de la vela; si el precio ya se ha ido más de un 0,3 % en contra, no se persigue */   // v479 · lo que supone el laboratorio por orden (caza-hl: 0,0005) y mínimo de órdenes para el freno
 export function deslizamiento(compra, mid, px) { if (!(mid > 0) || !(px > 0)) return null; return +((compra ? px / mid - 1 : 1 - px / mid) * 100).toFixed(4); }
 const anotaSlip = (x, compra, mid, px) => { const d = deslizamiento(compra, mid, px); if (d != null && SLIPS) { SLIPS.push({ t: new Date().toISOString(), x, d }); if (SLIPS.length > 300) SLIPS.splice(0, SLIPS.length - 300); } };
 async function cierraUna(p, I, mids, PK, holgura = SLIP) { try { const lado = +p.szi > 0, mid = +mids[p.coin] || +p.entryPx; const pide = Math.abs(+p.szi), r = await mandar(orden(I.a, !lado, precioOk(mid * (lado ? 1 - holgura : 1 + holgura), I.szd), pide, true), PK); if (r.ok && +mids[p.coin] > 0) anotaSlip("cierra", !lado, +mids[p.coin], r.px);
@@ -869,6 +877,11 @@ async function cargaMacroSiHaceFalta(M0, D) {
 }
 // #774 · 🎟️ si hay más señales que huecos, primero la cripto con más dinero movido en los últimos 7 días (la misma regla que el laboratorio). Las cestas (rotación) conservan su orden
 export function porTurno(quiere, D) { if (!quiere.length || quiere.some((q) => q.peso != null)) return quiere; const i = D.T.length - 1; return quiere.map((q) => [volSemana(D.M[q.c], i), q]).sort((a, b) => b[0] - a[0]).map((z) => z[1]); }
+// #788 · 💧 una moneda casi sin movimiento sale cara al entrar y al salir, y una financiación muy en contra se come la ganancia. Se mide con las mismas velas de la señal:
+//   dinero movido en las últimas 24 velas y lo que pagarías al día según las últimas 8 horas (positivo = pagas). Las cestas no se filtran (llevan su propio reparto)
+export const VOL24_MIN = 1e6, FIN_DIA_MAX = 0.0015;
+export function mideEntrada(quiere, D) { const i = D.T.length - 1; for (const q of quiere) { const d = D.M[q.c]; if (!d || q.peso != null) continue; let v = 0, f = 0; for (let k = Math.max(0, i - 23); k <= i; k++) v += d.V[k] * d.C[k] || 0; for (let k = Math.max(0, i - 7); k <= i; k++) f += +d.F[k] || 0; q.v24 = Math.round(v); q.finD = +(q.dir * f / 8 * 24).toFixed(6); } return quiere; }
+export function quitaCaras(quiere, pos, estado) { let n = 0; for (let z = quiere.length - 1; z >= 0; z--) { const q = quiere[z], poco = q.v24 != null && !(q.v24 >= VOL24_MIN), cara = q.finD != null && q.finD > FIN_DIA_MAX; if ((!poco && !cara) || (pos || []).some((p) => p.coin === q.c)) continue; quiere.splice(z, 1); n++; const m = poco ? `mueve poco dinero al día (${(q.v24 / 1e6).toFixed(2).replace(".", ",")} M$; pido 1 M$)` : `pagarías un ${(q.finD * 100).toFixed(2).replace(".", ",")} % al día de financiación (máximo ${String(FIN_DIA_MAX * 100).replace(".", ",")} %)`; apunta(estado.hist, { c: q.c, l: q.dir, e: "no", m }); privado(`💧 ${q.c}: ${m}: no la abro`); } return n; }
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto
   //   la piden dos métodos, manda el primero. Un método que no se reconoce se salta (sin aviso) mientras otro sí funcione.
@@ -876,8 +889,8 @@ async function senalesVivas(M0, idx) {
   if (M0.xs && M0.xs.length) { const D = await datosVivos(M0.U.filter((c) => idx.has(c)), vel), quiere = [], vistos = new Set(), giros = []; let err = null, ok = 0;
     await cargaMacroSiHaceFalta(M0, D);
     const stats = []; for (const x of M0.xs) { const r = await senalesUno({ ...M0, x }, D); if (r.err) { err = err || r; continue; } ok++; giros.push(...(r.giros || [])); if (r.st) stats.push({ ...r.st, k: x.k, n0: x.n, q: r.quiere.length }); for (const q of r.quiere) if (!vistos.has(q.c)) { vistos.add(q.c); quiere.push({ ...q, g: x.g, k: x.k, n: x.n, esc: escReal(x) }); } }
-    return ok ? { quiere: porTurno(quiere, D), stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
-  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, quiere: M0.x && M0.x.g && M0.x.g.inv && M0.x.g.inv.rot ? r1.quiere : porTurno(r1.quiere || [], D1), sem: semaforoSeguro(D1) } : r1; }
+    return ok ? { quiere: mideEntrada(porTurno(quiere, D), D), stats, giros, sem: semaforoSeguro(D) } : err || { err: "Ningún método especulativo disponible." }; }
+  const D1 = await datosVivos(M0.U.filter((c) => idx.has(c)), vel); await cargaMacroSiHaceFalta(M0, D1); const r1 = await senalesUno(M0, D1); return r1 && !r1.err ? { ...r1, quiere: M0.x && M0.x.g && M0.x.g.inv && M0.x.g.inv.rot ? r1.quiere : mideEntrada(porTurno(r1.quiere || [], D1), D1), sem: semaforoSeguro(D1) } : r1; }
 // #732 · 🧭 SEÑAL DE SALIDA de las posiciones cuyo método YA NO es el que sigue el bot (salió del podio, cambió el n.º 1 o no hay ninguno). La mayoría de las operaciones
 //   se cierran por señal contraria: sin esto, al cambiar de método lo abierto se quedaba solo con el stop. El método se saca de la propia posición (gm) o, en las abiertas
 //   antes de este arreglo, de los aprobados o retirados del laboratorio. Solo puede CERRAR; nunca abre. Si no se puede mirar, se dice (y sigue el stop).
@@ -1159,6 +1172,7 @@ async function ronda0() { PUESTOS.length = 0;
         // #744 · 🗳️ (permiso del usuario, 23/12/2026) una moneda retirada o que se está votando retirar no se ABRE. Lo ya abierto no se toca.
         const posQ = pos.filter((p) => !estado.ops.some((o) => o.c === p.coin && o.x === "cierra"));   /* #747 · la que se acaba de cerrar esta hora tampoco se reabre si se vota o se retira */
         if (quiere.some((q) => !posQ.some((p) => p.coin === q.c))) { const V = await (deps.votan || ((U) => vetadasPorVoto(U, { f: F })))([...idx.keys()]).catch(() => null), nF = quitaVotadas(quiere, V, idx, posQ, estado); if (nF) log(`🗳️ ${nF} señal(es) en monedas que Hyperliquid retira o vota retirar: no las abro.`);
+          { const nC = quitaCaras(quiere, posQ, estado); if (nC) log(`💧 ${nC} señal(es) en monedas con muy poco movimiento o con la financiación muy en contra: no las abro.`); }   /* #788 */
           if (nF && g && g.inv && g.inv.rot && ["vs_btc", "neutral"].includes(g.inv.rot.modo)) quiere.length = 0;   /* una cesta compensada no se abre a medias */ if (V === null) log("🗳️ No he podido leer el canal de avisos de Hyperliquid: esta hora sigo sin esa comprobación."); }
         // #623 · 🛡️ COMO MUCHO 3 CORTOS A LA VEZ (lo decidió el usuario el 16/12/2026 tras la prueba de 3 años: con el semáforo, mejora el resultado
         //   y baja la peor caída del −54 % al −34 %, también con costes dobles). Cuentan TODOS los cortos abiertos (también los tuyos a mano) salvo los

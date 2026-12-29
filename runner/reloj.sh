@@ -6,6 +6,8 @@ vivo() { for s in in_progress queued pending waiting requested; do n=$(gh api "$
 lanza() { if vivo "$1"; then echo "$1 ya está en marcha."; else gh api -X POST "$R/actions/workflows/$1/dispatches" -f ref=main >/dev/null && echo "Lanzado: $1"; fi; }
 # 1) bot de cripto (Bitvavo, OKX y la ronda de la hora de Hyperliquid): cada 15 min
 if [ $((M % 15)) -lt 5 ]; then lanza meme.yml; fi
+# #788 · 👂 a menos cinco se enciende la escucha de velas: hace la ronda unos segundos después de la hora. Si no arranca o falla, la vuelta de y uno la hace como siempre
+if [ "$M" -ge 55 ]; then if vivo hl-real.yml; then echo "hl-real.yml ya está en marcha."; else gh api -X POST "$R/actions/workflows/hl-real.yml/dispatches" -f ref=main -f 'inputs[accion]=directo' >/dev/null && echo "Lanzado: hl-real.yml (directo)"; fi; fi
 # #728 · 📡 foto del mercado (datos públicos), una por hora
 if [ "$M" -ge 20 ] && [ "$M" -lt 25 ]; then lanza datos-mercado.yml; fi
 # #738 · 🕵️ el agente: dos vueltas por hora, cuando el bot ya ha hecho su ronda. Solo mira y avisa
