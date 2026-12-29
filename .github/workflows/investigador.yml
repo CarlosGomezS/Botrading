@@ -39,7 +39,7 @@ jobs:
           PARIDAD: "1"   # #732 · ⚖️ decisión del usuario (22/12): mismas reglas que el bot real (stop que salta con las mechas, semáforo de cortos y 14 días de historia)
           LAB_PARCIALES: "1"
           INV_MIN: "55"
-        run: timeout 5700 node --max-old-space-size=12000 runner/ensayo-dir.mjs 2>&1 | grep -E 'ENSAYO|🧭|🎓|rror'
+        run: timeout 5700 node --max-old-space-size=12000 runner/ensayo-dir.mjs 2>&1 | grep -E 'ENSAYO|🧭|🎓|🧮|rror'
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: false
         env:
