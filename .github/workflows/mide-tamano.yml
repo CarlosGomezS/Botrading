@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mide-795
+  group: mide-796
   cancel-in-progress: false
 jobs:
   informe:
