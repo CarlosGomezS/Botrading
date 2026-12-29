@@ -6,9 +6,9 @@ on:
     branches: [main]
     paths: ["runner/investigador.mjs", "runner/formula.mjs", "runner/descubre.mjs", "runner/dialogo.mjs", "runner/director.mjs"]
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: investigador
+  group: ensayo-investigador
   cancel-in-progress: false
 jobs:
   investiga:
@@ -39,9 +39,9 @@ jobs:
           PARIDAD: "1"   # #732 · ⚖️ decisión del usuario (22/12): mismas reglas que el bot real (stop que salta con las mechas, semáforo de cortos y 14 días de historia)
           LAB_PARCIALES: "1"
           INV_MIN: "55"
-        run: timeout 5700 node --max-old-space-size=12000 runner/investigador.mjs
+        run: timeout 5700 node --max-old-space-size=12000 runner/ensayo-dir.mjs 2>&1 | grep -E 'ENSAYO|🧭|🎓|rror'
       - name: 🚨 Avisar por Telegram si algo ha fallado
-        if: failure()
+        if: false
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
