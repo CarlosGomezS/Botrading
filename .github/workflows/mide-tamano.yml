@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mide-tamano
+  group: mide-797
   cancel-in-progress: false
 jobs:
   informe:

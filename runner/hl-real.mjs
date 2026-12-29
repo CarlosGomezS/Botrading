@@ -9,7 +9,7 @@
 //  · los registros son públicos: nunca escriben importes, criptos ni direcciones (eso va por Telegram y al estado cifrado).
 import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { writeFileSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
 import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL } from "./caza-hl2.mjs";
@@ -172,6 +172,12 @@ async function guardaVivo(c) { if (deps.guardaVivo) return deps.guardaVivo(c); i
 //   ha hecho, la hora en punto la pide como siempre. La copia guarda siempre la historia larga que ya tenga (cambiar de método no obliga a bajar todo).
 //   finF = hasta dónde se GUARDA la financiación (una hora más que las velas); las señales solo miran horas anteriores a «fin».
 const cacheAlDia = (e, fin) => { if (!e || !Array.isArray(e.k)) return 0; for (let i = e.k.length - 1; i >= 0; i--) if (Array.isArray(e.k[i]) && +e.k[i][0] > 0) { const u = +e.t0 + i * H; return u >= fin - 48 * H ? u : 0; } return 0; };
+// #788 · 👂 velas en directo: las deja runner/vivo.mjs en un archivo de esta misma máquina. Solo valen si son de la hora que se acaba de cerrar; si no, se piden como siempre
+let VD = null; export function velasDirecto(fin) { if (!VD) { VD = { fin: 0, velas: {}, n: 0 }; const a = env("VELAS_VIVO"); if (a) try { const j = JSON.parse(readFileSync(a, "utf8")); if (j && Number.isFinite(+j.fin) && j.velas && typeof j.velas === "object") VD = { fin: +j.fin, velas: j.velas, n: 0 }; } catch (e) {} } return VD.fin === fin ? VD.velas : null; }
+export const _olvidaDirecto = () => { VD = null; };
+export function velaDirecta(c, fin) { const v = velasDirecto(fin), x = v && Object.hasOwn(v, c) ? v[c] : null; return Array.isArray(x) && x.length === 6 && +x[0] === fin - H && x.every(Number.isFinite) && x[1] > 0 && x[2] >= 0 && x[5] > 0 && x[4] > 0 && x[3] >= Math.max(x[1], x[5]) && x[4] <= Math.min(x[1], x[5]) ? x : null; }
+// cada cripto se vuelve a pedir entera a Hyperliquid una vez cada 6 h (en la preparación), por si alguna vela se hubiera corregido después
+const tocaRepaso = (c, fin) => env("REPASA_VELAS") === "1" && ([...c].reduce((a, x) => (a * 31 + x.charCodeAt(0)) % 997, 7) + fin / H) % 6 === 0;
 async function velasDe(c, dk, ini, fin, k) { const v = await info({ type: "candleSnapshot", req: { coin: c, interval: "1h", startTime: dk, endTime: fin - 1 } }); for (const x of v || []) if (+x.t < fin && +x.t >= ini) k.set(+x.t, [+x.c, +x.v || 0, +x.h, +x.l, +x.o || 0]); }
 async function serie(c, fin, e, vel = VELAS, prep = false) {
   const ini = fin - vel * H, iniG = fin - VELAS_LARGO * H, finF = fin + H, tope = prep ? finF : fin;
@@ -181,7 +187,9 @@ async function serie(c, fin, e, vel = VELAS, prep = false) {
   const k = z ? z.k : new Map(), f = z ? z.f : e && e.semF ? desdeCache({ ...e, k: [] }).f : new Map();
   for (const t of [...f.keys()]) if (t < iniG || t >= finF) f.delete(t);
   const uf = z ? z.uf : f.size && Math.max(...f.keys()) >= fin - 48 * H && Math.min(...f.keys()) <= ini + 48 * H ? Math.max(...f.keys()) : 0;
-  if (!(prep && z)) await velasDe(c, z ? Math.max(ini, z.uk - VIVO_REFRESCO * H) : ini, ini, fin, k);   /* en la preparación, las que ya están guardadas no piden velas: la última aún no ha cerrado */
+  const dv = !prep && z && z.uk >= fin - 2 * H ? velaDirecta(c, fin) : null; if (dv) { k.set(fin - H, [dv[1], dv[2], dv[3], dv[4], dv[5]]); VD.n++; }   /* #788 · solo si no falta ninguna hora de en medio */
+  else if (prep && z && tocaRepaso(c, fin)) await velasDe(c, Math.max(ini, Math.min(z.uk, fin - 8 * H)), ini, fin, k).catch(() => {});
+  else if (!(prep && z)) await velasDe(c, z ? Math.max(ini, z.uk - VIVO_REFRESCO * H) : ini, ini, fin, k);   /* en la preparación, las que ya están guardadas no piden velas: la última aún no ha cerrado */
   if (uf < tope - H) { let t = uf ? Math.max(ini, uf - VIVO_REFRESCO * H) : ini; /* v475 · la financiación de TODA la ventana (antes solo las últimas 500 h; lo anterior contaba como 0) */ for (let g = 0; g < Math.max(4, Math.ceil(vel / 500) + 1) && t < tope; g++) { const r = await info({ type: "fundingHistory", coin: c, startTime: t }); if (!r || !r.length) break; for (const x of r) { const h = Math.floor(+x.time / H) * H; if (h < finF) f.set(h, +x.fundingRate); } const last = +r[r.length - 1].time; if (last <= t || last >= tope - H) break;   /* ya está la última hora: no se pide otra página vacía */ t = last + 1; } }
   return { k, f };
 }
@@ -211,7 +219,7 @@ export async function prepara(ahora = Date.now(), t0 = T_PROCESO) { const m = ne
   let U = []; try { const r = await F(`https://raw.githubusercontent.com/${REPO}/caza-lab/caza-lab.json?t=${ahora}`, { signal: AbortSignal.timeout(20000) }); if (r.ok) { const j = await r.json(); U = Array.isArray(j.criptos) ? j.criptos.filter((c) => typeof c === "string") : []; } } catch (e) {}
   if (!U.length) return null; const CA0 = (await leeVivo()) || {}, sinCopia = U.filter((c) => !cacheAlDia(CA0[c], fin) || +CA0[c].t0 > fin - VELAS_LARGO * H + 48 * H), CA = await siembra(CA0, sinCopia), nueva = { ...CA0 }, sc = new Set(sinCopia);
   let ok = 0, cambia = false; for (const c of [...U].sort((a, b) => (a === "BTC" ? -1 : b === "BTC" ? 1 : sc.has(a) - sc.has(b)))) { if (Date.now() > limite) break;
-    const e = CA[c]; if (!sc.has(c) && e.f && e.f[(fin - +e.t0) / H] != null) { ok++; continue; }   /* ya preparada */
+    const e = CA[c]; if (!sc.has(c) && e.f && e.f[(fin - +e.t0) / H] != null && !tocaRepaso(c, fin)) { ok++; continue; }   /* ya preparada */
     try { const d = await serie(c, fin, e, VELAS_LARGO, true); if (!d.k.size) continue; nueva[c] = guardaSerie(d, fin); cambia = true; ok++; } catch (er) {} }
   if (cambia) await guardaVivo(nueva).catch(() => false); log(`🌙 Datos preparados para la hora en punto: ${ok} de ${U.length} criptos`); return { ok, de: U.length }; }
 async function datosVivos(U, vel = VELAS, { parcial = false } = {}) {   /* #748 · parcial: solo unas pocas monedas; conserva la copia de las demás y no cuenta como «criptos miradas» */
@@ -230,7 +238,7 @@ async function datosVivos(U, vel = VELAS, { parcial = false } = {}) {   /* #748 
   let qS = 1; if (cola.length) await una(0); await Promise.all([1, 2, 3].map(async () => { while (qS < cola.length) await una(qS++); }));   /* #596 · R = 1 en las horas con vela DE VERDAD (no rellenada) */
   if (fuera.length) log(`Datos en vivo incompletos, sin señal esta hora: ${fuera.length} cripto${fuera.length === 1 ? "" : "s"}`);   /* v478 · registro público: solo cuántas */
   if (sinTiempo) log(`Datos en vivo: ${sinTiempo} cripto${sinTiempo === 1 ? "" : "s"} sin tiempo para descargarse esta hora (sin señal)`);
-  if (!parcial) VIVAS = { n: U.filter((c) => M[c]).length, de: U.length, t: Date.now(), h: fin, sin: U.filter((c) => !M[c]) };   /* #778 · cuáles faltan (solo va en el estado cifrado) */ if (!parcial) log(`Criptos miradas esta hora: ${VIVAS.n} de ${VIVAS.de} (en ${Math.round((Date.now() - t0) / 1000)} s)`);   /* #708 · solo cuántas */
+  if (!parcial) VIVAS = { n: U.filter((c) => M[c]).length, de: U.length, t: Date.now(), h: fin, sin: U.filter((c) => !M[c]) };   /* #778 · cuáles faltan (solo va en el estado cifrado) */ if (!parcial) log(`Criptos miradas esta hora: ${VIVAS.n} de ${VIVAS.de} (en ${Math.round((Date.now() - t0) / 1000)} s${VD && VD.n ? ` · ${VD.n} en directo` : ""})`);   /* #708 · solo cuántas */
   await guardaVivo(nueva).catch(() => false);
   return { T, M, U: U.filter((c) => M[c]), fin };
 }
