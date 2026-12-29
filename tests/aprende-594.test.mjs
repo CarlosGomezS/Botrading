@@ -13,7 +13,7 @@ test("un corto que gana porque la cripto cae más que Bitcoin: movimientos (con 
   const K = [vela(T0, 100, 130, 60, 100), vela(T0 + H, 100, 104, 97, 98), vela(T0 + 2 * H, 98, 140, 50, 95)];   // #596 · la 1.ª y la 3.ª velas tienen extremos FUERA de la operación: no cuentan
   const B = [vela(T0 - 722 * H, 0, 0, 0, 80), vela(T0 - H, 100, 100, 100, 100), vela(T0 + H, 100, 100, 98, 98), vela(T0 + 2 * H, 98, 300, 1, 200)];
   const a = HL.analizaOp({ c: "ETH", lado: -1, t0: T0 + 60e3, t1: T0 + 2 * H + 60e3, neto: 4.5, v: 100, q: 1, vs: 95, qs: 1 }, K, B, { fin: 0.5, k: "esp:x", n: "🧠 CORTO cuando…" });
-  assert.equal(a.ret, 0.05); assert.equal(a.coinMov, -0.05, "con tus precios medios de entrada y salida"); assert.equal(a.btcMov, -0.02); assert.equal(a.mae, 0.04); assert.equal(a.mfe, 0.03); assert.equal(a.reg, "alcista"); assert.equal(a.btc30, 0.25); assert.equal(a.aprox, 1);
+  assert.equal(a.ret, 0.05); assert.equal(a.coinMov, -0.05, "con tus precios medios de entrada y salida"); assert.equal(a.btcMov, -0.02); assert.equal(a.mae, 0.04); assert.equal(a.mfe, 0.05, "#786 · tu precio de salida también cuenta"); assert.equal(a.reg, "alcista"); assert.equal(a.btc30, 0.25); assert.equal(a.aprox, 1);
   assert.match(a.lec, /Ganó a favor del mercado y aún mejor/); assert.match(a.lec, /4,0 % en contra antes de salir bien/); assert.match(a.lec, /alcista fuerte: justo lo que ahora frena el semáforo/);
 });
 

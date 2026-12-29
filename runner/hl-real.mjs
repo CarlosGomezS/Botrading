@@ -435,13 +435,15 @@ export function leccionReal(a) { if (a && a.tuyo) return "✋ La cerró el stop 
 // #596 · auditoría #594 (MEDIO-06): sin mirar fuera de la operación. Entrada y salida = precios MEDIOS de tus fills; peor/mejor momento y Bitcoin = solo velas
 //   de 1 h que empiezan después de entrar y terminan antes de salir (aproximado: lo de dentro de la primera y la última hora no se ve). BTC en 30 días = la
 //   última vela ya CERRADA antes de entrar frente a la de 30 días antes.
+// #786 · el mejor y el peor momento cuentan también TU precio de salida (antes, si lo mejor pasaba en la última hora, salía «lo mejor +4 %» en una que ganó un 9 %)
+export function conSalida(a) { const g = a && Number.isFinite(+a.coinMov) && a.coinMov != null ? (a.l > 0 ? 1 : -1) * +a.coinMov : null; if (g == null) return a; if (g > 0 && a.mfe != null && a.mfe < g) a.mfe = +g.toFixed(4); if (g < 0 && a.mae != null && a.mae < -g) a.mae = +(-g).toFixed(4); return a; }
 export function analizaOp(o, K, B, extra = {}) { const H1 = 3600e3, dentro = (L) => (L || []).filter((x) => +x.t >= o.t0 && +x.t + H1 <= o.t1), cerrada = (L, t) => (L || []).filter((x) => +x.t + H1 <= t).pop() || null;
   const s = o.lado > 0 ? 1 : -1, a = { c: o.c, l: s, t0: o.t0, t1: o.t1, h: +((o.t1 - o.t0) / H1).toFixed(1), aprox: 1, ...extra };
   a.ret = o.v > 0 ? +((o.neto + (extra.fin || 0)) / o.v).toFixed(5) : null; a.neto = +(o.neto + (extra.fin || 0)).toFixed(2);
   const pIn = o.q > 0 ? o.v / o.q : null, pOut = o.qs > 0 ? o.vs / o.qs : null, w = dentro(K), r = pIn || (w[0] ? +w[0].o : null);
   if (pIn && pOut) a.coinMov = +(pOut / pIn - 1).toFixed(4); else if (w.length && r > 0) a.coinMov = +(+w[w.length - 1].c / r - 1).toFixed(4);
   if (w.length && r > 0) { const mx = Math.max(...w.map((x) => +x.h)), mn = Math.min(...w.map((x) => +x.l)); a.mae = +Math.max(0, s > 0 ? 1 - mn / r : mx / r - 1).toFixed(4); a.mfe = +Math.max(0, s > 0 ? mx / r - 1 : 1 - mn / r).toFixed(4); }
-  const wb = dentro(B); if (wb.length && +wb[0].o > 0) a.btcMov = +(+wb[wb.length - 1].c / +wb[0].o - 1).toFixed(4);
+  conSalida(a); const wb = dentro(B); if (wb.length && +wb[0].o > 0) a.btcMov = +(+wb[wb.length - 1].c / +wb[0].o - 1).toFixed(4);
   { const b0 = cerrada(B, o.t0), b30 = b0 ? (B || []).filter((x) => +x.t <= +b0.t - 720 * H1).pop() : null; if (b0 && b30 && +b30.c > 0 && +b0.c > 0) a.btc30 = +(+b0.c / +b30.c - 1).toFixed(4); }
   a.reg = a.btc30 == null ? null : a.btc30 > 0.1 ? "alcista" : a.btc30 < -0.1 ? "bajista" : "lateral"; a.lec = leccionReal(a); return a; }
 // #604 · 👀 VIGILAR LO ABIERTO (solo observa y avisa: NUNCA cierra ni cambia nada). Cada ronda apunta en cada posición del bot cuánto va, lo máximo en
@@ -481,7 +483,7 @@ export async function aprendeReal(fills, reg, funding, prevA, presupuesto = APRE
   const AB = [], todas = opsReales(fills, AB), porK = new Map(todas.map((o) => [o.c + "@" + o.t0, o])), FIN = financiacion(todas, funding, AB);   /* #619 · 💸 */
   // #618 · 🔁 las ya apuntadas se REPASAN cada ronda con el historial de ahora: si se apuntó justo al cerrar, Hyperliquid aún no había dado todas las
   //   partes del cierre y se quedaba para siempre con una parte (GMX +0,92 en vez de +2,06; JUP +21 %). Se rehace el dinero; lo de las velas se queda.
-  for (let i = 0; i < A.length; i++) { const a = A[i], o = a && porK.get(a.c + "@" + a.t0); if (!o || !(o.v > 0)) continue;
+  for (let i = 0; i < A.length; i++) { const a = A[i], o = a && porK.get(a.c + "@" + a.t0); if (a) conSalida(a); if (!o || !(o.v > 0)) continue;
     const fin = +(FIN.get(o.c + "@" + o.t0) || 0).toFixed(4);
     const neto = +(o.neto + fin).toFixed(2), ret = +((o.neto + fin) / o.v).toFixed(5);
     if (a.neto === neto && a.ret === ret && a.t1 === o.t1) continue;
