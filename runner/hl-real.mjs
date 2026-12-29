@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { writeFileSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createHmac } from "node:crypto";
-import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL } from "./caza-hl2.mjs";
+import { senales, FILTROS, ema, atr, medianaMovil, atrDiario, contextoFiltros, pesoVol, OBJ_VOL, vol24, finEnContra, VOL24_MIN, FIN_DIA_MAX } from "./caza-hl2.mjs";
 import { pesoDe, desdeCache, aCache, cacheValida, volSemana } from "./caza-hl.mjs";
 import * as FX from "./formula.mjs";
 import { ramaExiste } from "./rama-viva.mjs"; import { labIncompleto } from "./sano.mjs"; /* #752 */ import { vetadasPorVoto } from "./canal-hl.mjs";   /* #744 */
@@ -879,8 +879,8 @@ async function cargaMacroSiHaceFalta(M0, D) {
 export function porTurno(quiere, D) { if (!quiere.length || quiere.some((q) => q.peso != null)) return quiere; const i = D.T.length - 1; return quiere.map((q) => [volSemana(D.M[q.c], i), q]).sort((a, b) => b[0] - a[0]).map((z) => z[1]); }
 // #788 · 💧 una moneda casi sin movimiento sale cara al entrar y al salir, y una financiación muy en contra se come la ganancia. Se mide con las mismas velas de la señal:
 //   dinero movido en las últimas 24 velas y lo que pagarías al día según las últimas 8 horas (positivo = pagas). Las cestas no se filtran (llevan su propio reparto)
-export const VOL24_MIN = 1e6, FIN_DIA_MAX = 0.0015;
-export function mideEntrada(quiere, D) { const i = D.T.length - 1; for (const q of quiere) { const d = D.M[q.c]; if (!d || q.peso != null) continue; let v = 0, f = 0; for (let k = Math.max(0, i - 23); k <= i; k++) v += d.V[k] * d.C[k] || 0; for (let k = Math.max(0, i - 7); k <= i; k++) f += +d.F[k] || 0; q.v24 = Math.round(v); q.finD = +(q.dir * f / 8 * 24).toFixed(6); } return quiere; }
+export { VOL24_MIN, FIN_DIA_MAX };   // #789 · los mismos números que el laboratorio (caza-hl2.mjs)
+export function mideEntrada(quiere, D) { const i = D.T.length - 1; for (const q of quiere) { const d = D.M[q.c]; if (!d || q.peso != null) continue; q.v24 = vol24(d, i); q.finD = finEnContra(d, i, q.dir); } return quiere; }
 export function quitaCaras(quiere, pos, estado) { let n = 0; for (let z = quiere.length - 1; z >= 0; z--) { const q = quiere[z], poco = q.v24 != null && !(q.v24 >= VOL24_MIN), cara = q.finD != null && q.finD > FIN_DIA_MAX; if ((!poco && !cara) || (pos || []).some((p) => p.coin === q.c)) continue; quiere.splice(z, 1); n++; const m = poco ? `mueve poco dinero al día (${(q.v24 / 1e6).toFixed(2).replace(".", ",")} M$; pido 1 M$)` : `pagarías un ${(q.finD * 100).toFixed(2).replace(".", ",")} % al día de financiación (máximo ${String(FIN_DIA_MAX * 100).replace(".", ",")} %)`; apunta(estado.hist, { c: q.c, l: q.dir, e: "no", m }); privado(`💧 ${q.c}: ${m}: no la abro`); } return n; }
 async function senalesVivas(M0, idx) {
   // v1.0 · 🎲 con varios métodos (modo especulativo): los datos se leen UNA vez; cada señal lleva las reglas (duración y stop) de su método; si una cripto

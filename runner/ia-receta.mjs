@@ -32,6 +32,9 @@ export function validaReceta(r, filtros) {
     return { ...limpia, id: "ia_" + hash(JSON.stringify({ largo: L, corto: C })) };
   } catch (e) { return null; }
 }
+// #789 · ⏰ ideas NUEVAS: fuera las que solo valen unas pocas horas fijas del día (p. ej. «solo a las 12»): con tantas horas que probar, alguna sale bien por casualidad. Mínimo 6 h
+export const HORAS_MIN = 6;
+export function horaEstrecha(r) { const cabe = (L) => { const c = (L || []).filter((x) => x && x.a && x.a.ind === "hora" && Number.isFinite(+x.b) && typeof x.b !== "object"); if (!c.length) return 24; let n = 0; for (let h = 0; h < 24; h++) if (c.every((x) => (x.op === ">" ? h > +x.b : x.op === "<" ? h < +x.b : x.op === ">=" ? h >= +x.b : x.op === "<=" ? h <= +x.b : h === +x.b))) n++; return n; }; return !!r && [r.largo, r.corto].some((L) => (L || []).length && cabe(L) < HORAS_MIN); }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 // ---------- cálculo ----------
 const ema = (C, n) => { const o = new Float64Array(C.length), k = 2 / (n + 1); let e = NaN; for (let i = 0; i < C.length; i++) { if (Number.isFinite(C[i])) e = Number.isFinite(e) ? e + k * (C[i] - e) : C[i]; o[i] = e; } return o; };   /* #619 · si falta la primera vela, empieza en la primera que haya (antes toda la media salía NaN) */

@@ -172,7 +172,12 @@ export function salidaTr(d, T, i0, dir, k, sig, fin) { const atr0 = atrDiario(d,
 //   atr:  sin 14 días de historia no hay ATR y el bot no abre (el laboratorio abría y cerraba a las 168 h)
 //   sem:  🚦 el semáforo del bot: ni un corto nuevo si Bitcoin sube > 10 % en 30 días o > 8 % en 7 días (hl-real.mjs: semaforo / sinCortos)
 // ============================================================================================
-export const PARIDAD = { stop: process.env.PARIDAD === "1", atr: process.env.PARIDAD === "1", sem: process.env.PARIDAD === "1" }; const EMERG = 0.25, MEJORA = 0.015, SL = 0.003, TOPE = 0.10;
+export const PARIDAD = { stop: process.env.PARIDAD === "1", atr: process.env.PARIDAD === "1", sem: process.env.PARIDAD === "1", caras: process.env.PARIDAD === "1" }; const EMERG = 0.25, MEJORA = 0.015, SL = 0.003, TOPE = 0.10;
+// #789 · 💧 lo que el bot real NO abre (#788), en un solo sitio para los dos: monedas que mueven menos de 1 M$ en 24 h o en las que pagarías más de un 0,15 % al día (media de las últimas 8 h)
+export const VOL24_MIN = 1e6, FIN_DIA_MAX = 0.0015;
+export function vol24(d, i) { let v = 0; for (let k = Math.max(0, i - 23); k <= i; k++) v += d.V[k] * d.C[k] || 0; return v; }
+export function finEnContra(d, i, dir) { let f = 0; for (let k = Math.max(0, i - 7); k <= i; k++) f += +d.F[k] || 0; return dir * f / 8 * 24; }
+export const cara = (d, i, dir) => !!(d && d.V && d.F) && (!(vol24(d, i) >= VOL24_MIN) || finEnContra(d, i, dir) > FIN_DIA_MAX);
 export function corteProhibido(btc, i) { const C = btc && btc.C; if (!C || i < 722 || !(C[i] > 0) || !(C[i - 720] > 0) || !(C[i - 168] > 0)) return true; return C[i] / C[i - 720] - 1 > 0.10 || C[i] / C[i - 168] - 1 > 0.08; }
 // ============================================================================================
 // #734 · ⚖️ TAMAÑO SEGÚN LO QUE SE MUEVE LA CRIPTO: peso = objetivo ÷ ATR diario (media de 14 días CERRADOS ÷ último cierre), nunca más que 1 (jamás más dinero que con tamaño fijo).

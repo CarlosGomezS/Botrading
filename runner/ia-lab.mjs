@@ -9,7 +9,7 @@ import { ramaExiste } from "./rama-viva.mjs";   /* #747 */
 import { execSync } from "node:child_process";
 import { writeFileSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { validaReceta, INDICADORES, OPS, SALIDAS, STOPS, describe } from "./ia-receta.mjs";
+import { validaReceta, horaEstrecha, INDICADORES, OPS, SALIDAS, STOPS, describe } from "./ia-receta.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { lectura } from "./ia-mercado.mjs";
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN"), KEY = env("GEMINI_KEY");
@@ -95,11 +95,11 @@ FORMATO OBLIGATORIO. Responde SOLO un JSON: {"recetas":[ ... ${N} recetas ... ]}
 {"nombre": "corto, en castellano", "idea": "qué has visto en ${modo === "graficas" ? "las gráficas" : "los datos"} y por qué debería funcionar (1 frase, castellano)", "largo": [condiciones], "corto": [condiciones], "salida_h": una de ${JSON.stringify(SALIDAS)} (OBLIGATORIO ponerla, pero NO se usa: el laboratorio cierra SIEMPRE por trailing de 2 a 4 ATR diarios, máximo 30 días; piensa ENTRADAS de las que nacen movimientos largos, al alza y a la baja), "stop": uno de ${JSON.stringify(STOPS)}, "filtro": uno de ${JSON.stringify(FN)}}
 "largo" = condiciones que TODAS deben cumplirse para comprar (0 a 4); "corto" = para vender en corto (0 a 4). Al menos una de las dos con condiciones.
 Condición: {"a": EXPR, "op": uno de ${JSON.stringify(OPS)}, "b": EXPR o número, "x": multiplicador opcional de b entre 0.5 y 2}
-EXPR: {"ind": nombre, "n": entero 2-500 si lo pide, "k": 0.5-5 si lo pide}. Indicadores: ${JSON.stringify(INDICADORES)}. Parámetros: ema/sma/rsi/atr_pct/maximo/minimo/ret/vol_rel/zscore/financiacion/btc_ret/rel_btc llevan n; bb_sup/bb_inf llevan n y k; precio y hora no llevan nada.
+EXPR: {"ind": nombre, "n": entero 2-500 si lo pide, "k": 0.5-5 si lo pide}. Indicadores: ${JSON.stringify(INDICADORES)}. Parámetros: ema/sma/rsi/atr_pct/maximo/minimo/ret/vol_rel/zscore/financiacion/btc_ret/rel_btc llevan n; bb_sup/bb_inf llevan n y k; precio y hora no llevan nada. La hora solo puede acotar tramos de 6 h o más (nada de «solo a las 12»).
 Ejemplo: {"nombre":"Ruptura con BTC a favor","idea":"…","largo":[{"a":{"ind":"precio"},"op":">","b":{"ind":"maximo","n":48}},{"a":{"ind":"btc_ret","n":24},"op":">","b":0}],"corto":[],"salida_h":8,"stop":0.03,"filtro":"sin filtro"}
 Que las ${N} sean MUY distintas entre sí.`;
   const { modelo, json } = modo === "graficas" ? await geminiImg(P, L.imagenes, MS.filter((m) => /gemini/i.test(m))) : await gemini(P, MS);
-  const nuevas = ((json && json.recetas) || []).map((r) => validaReceta(r, FN)).filter(Boolean).map((r) => ({ ...r, via: modo, t: new Date().toISOString(), modelo }));
+  const nuevas = ((json && json.recetas) || []).map((r) => validaReceta(r, FN)).filter(Boolean).filter((r) => !horaEstrecha(r)).map((r) => ({ ...r, via: modo, t: new Date().toISOString(), modelo }));
   log(`cripto · ${modo === "graficas" ? "📈 gráficas" : "🔢 datos del mercado"}: la IA (${modelo}) propone ${((json && json.recetas) || []).length} recetas · válidas ${nuevas.length}`); for (const r of nuevas) log(`  · ${r.nombre}: ${describe(r)}`);
   return nuevas;
 }
@@ -134,12 +134,12 @@ FORMATO OBLIGATORIO. Responde SOLO un JSON: {"lecciones":[hasta 20 lecciones bre
 {"nombre": "corto, en castellano", "idea": "por qué debería funcionar (1 frase, castellano)", "largo": [condiciones], "corto": [condiciones], "salida_h": una de ${JSON.stringify(SALIDAS)} (OBLIGATORIO ponerla, pero NO se usa: el laboratorio cierra SIEMPRE por trailing de 2 a 4 ATR diarios, máximo 30 días; piensa ENTRADAS de las que nacen movimientos largos, al alza y a la baja), "stop": uno de ${JSON.stringify(STOPS)}, "filtro": uno de ${JSON.stringify(FN)}}
 "largo" = condiciones que TODAS deben cumplirse para comprar (0 a 4); "corto" = para vender en corto (0 a 4). Al menos una de las dos con condiciones.
 Condición: {"a": EXPR, "op": uno de ${JSON.stringify(OPS)}, "b": EXPR o número, "x": multiplicador opcional de b entre 0.5 y 2}
-EXPR: {"ind": nombre, "n": entero 2-500 si lo pide, "k": 0.5-5 si lo pide}. Indicadores: ${JSON.stringify(INDICADORES)}. Parámetros: ema/sma/rsi/atr_pct/maximo/minimo/ret/vol_rel/zscore/financiacion/btc_ret/rel_btc llevan n; bb_sup/bb_inf llevan n y k; precio y hora no llevan nada.
+EXPR: {"ind": nombre, "n": entero 2-500 si lo pide, "k": 0.5-5 si lo pide}. Indicadores: ${JSON.stringify(INDICADORES)}. Parámetros: ema/sma/rsi/atr_pct/maximo/minimo/ret/vol_rel/zscore/financiacion/btc_ret/rel_btc llevan n; bb_sup/bb_inf llevan n y k; precio y hora no llevan nada. La hora solo puede acotar tramos de 6 h o más (nada de «solo a las 12»).
 Ejemplo: {"nombre":"Ruptura con BTC a favor","idea":"…","largo":[{"a":{"ind":"precio"},"op":">","b":{"ind":"maximo","n":48}},{"a":{"ind":"btc_ret","n":24},"op":">","b":0}],"corto":[],"salida_h":8,"stop":0.03,"filtro":"sin filtro"}
 ${(globalThis.__WEB || []).length ? `IDEAS RECIENTES DE INTERNET (estudios y blogs de trading; inspírate en las que encajen con ESTE módulo y tradúcelas a las piezas permitidas): ${JSON.stringify((globalThis.__WEB || []).slice(0, 40))}` : ""}
 Que las 15 sean MUY distintas entre sí y distintas de lo ya probado: 5 MEJORAS de las mejores que ya hay (cambia 1-2 condiciones con una razón clara), 6 ideas NUEVAS tuyas y 4 inspiradas en las ideas de internet. Busca recetas MUY buenas: que ganen en casi todos los tramos con caídas pequeñas.`;
   const { modelo, json } = await gemini(P, MS);
-  const nuevas = ((json && json.recetas) || []).map((r) => validaReceta(r, FN)).filter(Boolean);
+  const nuevas = ((json && json.recetas) || []).map((r) => validaReceta(r, FN)).filter(Boolean).filter((r) => !horaEstrecha(r));
   const todas = fusiona(nuevas.map((r) => ({ ...r, t: new Date().toISOString(), modelo })), mias, cl);
   log(`cripto: la IA (${modelo}) propone ${((json && json.recetas) || []).length} recetas · válidas ${nuevas.length}`); for (const r of nuevas.slice(0, 15)) log(`  · ${r.nombre}: ${describe(r)}`);
   const lec = Array.isArray(json && json.lecciones) ? json.lecciones.map((x) => String(x).replace(/[<>`]/g, "").slice(0, 220)).filter(Boolean).slice(0, 20) : null;
