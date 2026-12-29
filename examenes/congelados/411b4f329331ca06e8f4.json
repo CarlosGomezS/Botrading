@@ -1,0 +1,37 @@
+{
+ "codigo": "b7f511070e1779a0a0723a6021202b17ad375949",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-28T22:00:00.000Z",
+ "esc": 1,
+ "examen": {
+  "desde": "2026-12-30T01:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-30T01:00:00.000Z"
+ },
+ "g": {
+  "a": 258,
+  "b": 305,
+  "f": "a favor de la propia cripto (media 100 h)",
+  "h": 0,
+  "ia": "ia_17nazxe",
+  "iab": "ia_9luvg9",
+  "sl": 0,
+  "tr": 3
+ },
+ "huella": "v2|b2a5d18bee2ac65e8762b83611b376f4cc3987936ae012193c8de7a85223583f",
+ "id": "411b4f329331ca06e8f4",
+ "intento": 1,
+ "k": "1k4ocg8",
+ "n": "🤖 IA «Expansión BB con Filtro de Alcance» + confirma 🤖 IA «Extremos RSI Sobrecomprados» · a favor de la propia cripto (media 100 h) · sale por trailing de 3 ATR o por giro · stop no",
+ "nota": 0.6003,
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-29T00:03:03.042Z",
+ "tipo": "congelado",
+ "sello": "1b6de1f4a58754baafddd675d11ff33f9b116defdbbce728a7082a65818263c9"
+}
