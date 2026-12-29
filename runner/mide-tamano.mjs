@@ -1,5 +1,5 @@
 // ESTUDIO (solo informe, no publica ni toca nada): el n.º 1 solo contra los 3 del podio juntos (5 plazas cada uno, 15 en total, UNA cuenta)
-import { lab, deps, solape, huellaOps } from "./caza-lab.mjs"; import { PARIDAD } from "./caza-hl2.mjs"; import { COST } from "./caza-hl.mjs";
+import { lab, deps, solape, huellaOps } from "./caza-lab.mjs"; import { PARIDAD } from "./caza-hl2.mjs"; const COST = 0.00045 + 0.0005;
 Object.assign(PARIDAD, { stop: true, atr: true, sem: true });
 const p = (x, d = 1) => (x >= 0 ? "+" : "") + (x * 100).toFixed(d) + "%", log = console.log;
 // mets: [{ops, esc}] en orden de podio · por: plazas de cada uno (0 = todas compartidas) · tot: plazas totales · tam: parte de la cuenta por plaza · cm: costes · tarde: entrar una hora después
