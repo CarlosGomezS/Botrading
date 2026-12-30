@@ -1,0 +1,57 @@
+{
+ "codigo": "82d1082ed365b0f215b9eb1348f9916b4feb7df9",
+ "criterios": {
+  "ddMax": 0.3,
+  "n": 30,
+  "pf": 1,
+  "t": 3
+ },
+ "datosHasta": "2026-12-29T22:00:00.000Z",
+ "esc": 1,
+ "examen": {
+  "desde": "2026-12-31T01:00:00.000Z",
+  "dias": 90,
+  "hasta": "2027-03-31T01:00:00.000Z"
+ },
+ "g": {
+  "eq": [
+   {
+    "a": 267,
+    "b": 271,
+    "f": "a favor de BTC (media de 100 días)",
+    "h": 0,
+    "ia": "ia_c4ykv2",
+    "iab": "ia_pwxiet",
+    "sl": 0,
+    "tr": 4
+   },
+   {
+    "a": 266,
+    "b": 305,
+    "f": "a favor de la propia cripto (media 100 h)",
+    "h": 0,
+    "ia": "ia_f2d67v",
+    "iab": "ia_9luvg9",
+    "sl": 0,
+    "tr": 4
+   }
+  ],
+  "h": 0,
+  "sl": 0
+ },
+ "huella": "v2|8f4dd94af22720c65bd7774901547553ee83375602212d8e019bf38a9e84a027",
+ "id": "049d6f387ab938c12eda",
+ "intento": 1,
+ "k": "mdes85",
+ "n": "👥 Equipo de 2: 🤖 IA «Squeeze Z-Score Volumen» + confirma 🤖 IA «Ruptura al alza con hora pico» ‖ 🤖 IA «Rotación Líder BB+BTC» + confirma 🤖 IA «Extremos RSI Sobrecomprados»",
+ "nota": 1.3648,
+ "ns": [
+  "🤖 IA «Squeeze Z-Score Volumen» + confirma 🤖 IA «Ruptura al alza con hora pico» · a favor de BTC (media de 100 días) · sale por trailing de 4 ATR o por giro · stop no",
+  "🤖 IA «Rotación Líder BB+BTC» + confirma 🤖 IA «Extremos RSI Sobrecomprados» · a favor de la propia cripto (media 100 h) · sale por trailing de 4 ATR o por giro · stop no"
+ ],
+ "origen": "laboratorio",
+ "protocolo": "2A-v2",
+ "t": "2026-12-30T00:03:14.252Z",
+ "tipo": "congelado",
+ "sello": "71d00b05c99d6e7ddd73f8ac6cc18bd7f17d104764944927602eeeef5e7f4a61"
+}
