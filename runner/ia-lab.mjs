@@ -12,6 +12,7 @@ import path from "node:path";
 import { validaReceta, horaEstrecha, INDICADORES, OPS, SALIDAS, STOPS, describe } from "./ia-receta.mjs";
 import { leeFuentes, LEE_INTERNET } from "./fuentes-ideas.mjs";
 import { lectura } from "./ia-mercado.mjs";
+import { pideLado } from "./autopsia.mjs";   /* #795 */
 const env = (k) => (process.env[k] || "").trim(), REPO = env("GITHUB_REPOSITORY") || "CarlosGomezS/Botrading", TOKEN = env("GITHUB_TOKEN"), KEY = env("GEMINI_KEY");
 const RAMA = "ia-lab", sh = (c) => execSync(c, { stdio: "pipe", encoding: "utf8", maxBuffer: 1 << 28 });
 export async function rawSeguro(rama, f, F = (...a) => globalThis.fetch(...a)) { let motivo = "";
@@ -83,13 +84,13 @@ async function geminiImg(prompt, imgs, MS) {
     } catch (e) { ultimo = m + " " + String(e.message).slice(0, 60); } }
   throw new Error(ultimo || "sin respuesta");
 }
-async function criptoMercado(MS, modo, L, FN) {
+async function criptoMercado(MS, modo, L, FN, lado = "") {
   const N = 8, base = `Eres un investigador cuantitativo. Diseña ${N} estrategias NUEVAS de trading para futuros perpetuos de criptomonedas en Hyperliquid (velas de 1 hora, largos y cortos).
 Costes reales por operación: 0,045 % de comisión + 0,05 % de deslizamiento, más la financiación horaria. El examen es muy duro (gana en toda la historia, en los últimos 6 meses y en el 60 % de 16 tramos al azar; factor de beneficio ≥ 1,15; caída < 30 %) y después hay 21 días de cuarentena en vivo.
 ${modo === "graficas" ? `ESTUDIA LAS GRÁFICAS adjuntas (una por cripto, hasta el ${L.hasta.slice(0, 10)}). Arriba: 1 año en velas diarias (línea azul oscuro = precio, naranja = media de 50 días, morada = media de 200; barras = volumen, verde si subió ese día y roja si bajó). Abajo: los últimos 2 meses en velas de 4 h (naranja = media de 20). Fíjate en tendencias, rangos, rupturas, giros, cómo se comporta el volumen y qué tienen en común las criptos, y tradúcelo a reglas.`
   : `ESTUDIA ESTOS DATOS del mercado (calculados con el precio hasta el ${L.hasta.slice(0, 10)}), cripto a cripto: ${JSON.stringify(L.criptos)}
 Significado: ret_Xd = lo que ha hecho en X días (%); tendencia según las medias de 50 y 200 días; volatilidad_relativa > 1 = más movida de lo normal; autocorrelacion_4h > 0 = las subidas tienden a seguir, < 0 = tiende a darse la vuelta; rupturas = qué pasó de media en las 24 h siguientes a romper el máximo o mínimo de 20 velas de 4 h (aciertos = % de veces que siguió); rsi4h_bajo_30_rebote = qué pasó tras un RSI < 30; franja_utc y dia_semana = rentabilidad media de cada franja horaria y día.`}
-Busca lo que se repite de verdad (no casualidades de una sola cripto) y conviértelo en reglas: por ejemplo, si las rupturas se dan la vuelta, apuesta en contra; si unas horas son mejores, filtra por hora; si va con BTC, usa btc_ret o rel_btc.`;
+Busca lo que se repite de verdad (no casualidades de una sola cripto) y conviértelo en reglas: por ejemplo, si las rupturas se dan la vuelta, apuesta en contra; si unas horas son mejores, filtra por hora; si va con BTC, usa btc_ret o rel_btc.${lado ? "\n" + lado : ""}`;
   const P = `${base}
 FORMATO OBLIGATORIO. Responde SOLO un JSON: {"recetas":[ ... ${N} recetas ... ]}. Cada receta:
 {"nombre": "corto, en castellano", "idea": "qué has visto en ${modo === "graficas" ? "las gráficas" : "los datos"} y por qué debería funcionar (1 frase, castellano)", "largo": [condiciones], "corto": [condiciones], "salida_h": una de ${JSON.stringify(SALIDAS)} (OBLIGATORIO ponerla, pero NO se usa: el laboratorio cierra SIEMPRE por trailing de 2 a 4 ATR diarios, máximo 30 días; piensa ENTRADAS de las que nacen movimientos largos, al alza y a la baja), "stop": uno de ${JSON.stringify(STOPS)}, "filtro": uno de ${JSON.stringify(FN)}}
@@ -119,6 +120,7 @@ async function cripto(MS, prev) {
 Costes reales por operación: 0,045 % de comisión + 0,05 % de deslizamiento, más la financiación horaria. Se pueden abrir largos y cortos. Objetivo: 4-10 operaciones al día en total y ganar DE FORMA ROBUSTA.
 El examen es muy duro: tiene que ganar en la historia completa hasta hoy, en los últimos 6 meses y en al menos el 60 % de 16 tramos al azar; factor de beneficio ≥ 1,15; caída < 30 %.
 Hasta ahora casi nada aprueba: las señales clásicas solas (RSI, Bollinger, Donchian, cruces, MACD, VWAP, volumen, sesiones, Supertrend, arbitraje contra BTC, financiación) pierden con estos costes. Hace falta creatividad: combinar contexto (régimen, BTC, financiación, volatilidad, hora) con el disparo, evitar operar en ruido, buscar asimetrías.
+${pideLado(cl && cl.ladosN)}
 
 Familias con más peso aprendido (más alto = se ha acercado más): ${JSON.stringify((cl && cl.pesosVista) || {})}
 Las que más se han acercado (solo con datos ANTERIORES a los 90 días que se reservan para el examen): ${JSON.stringify(((cl && cl.mejoresCasi) || []).slice().sort((a, b) => ((b.is && +b.is.ret) || 0) - ((a.is && +a.is.ret) || 0)).slice(0, 5).map((x) => ({ n: x.n, antes_del_examen: x.is ? +(x.is.ret * 100).toFixed(1) : null, pf: x.is ? +(+x.is.pf).toFixed(2) : null })))}
@@ -313,8 +315,8 @@ async function main() {
     try { const cl = await raw("caza-lab", "caza-lab.json"); const { FILTROS } = await import("./caza-hl2.mjs"), FN = Object.keys(FILTROS);
       if (QUEDA() > 240e3) { const L = await lectura((cl && cl.criptos) || ["BTC", "ETH", "SOL"]); log(`📈 lectura del mercado hasta ${L.hasta.slice(0, 10)}: ${Object.keys(L.criptos).length} criptos · ${L.imagenes.length} gráficas`);
         out.mercado = { hasta: L.hasta, criptos: Object.keys(L.criptos) }; const extra = [];
-        if (Object.keys(L.criptos).length) { try { const d = await criptoMercado(MS, "datos", L, FN); extra.push(...d); h.datos = d.length; } catch (e) { h.errD = String(e.message).slice(0, 80); log("datos del mercado: la IA no respondió (" + h.errD + ")"); } }
-        if (KEY && L.imagenes.length && QUEDA() > 150e3) { try { const g = await criptoMercado(MS, "graficas", L, FN); extra.push(...g); h.graf = g.length; } catch (e) { h.errG = String(e.message).slice(0, 80); log("gráficas: la IA no respondió (" + h.errG + ")"); } }
+        if (Object.keys(L.criptos).length) { try { const d = await criptoMercado(MS, "datos", L, FN, pideLado(cl && cl.ladosN)); extra.push(...d); h.datos = d.length; } catch (e) { h.errD = String(e.message).slice(0, 80); log("datos del mercado: la IA no respondió (" + h.errD + ")"); } }
+        if (KEY && L.imagenes.length && QUEDA() > 150e3) { try { const g = await criptoMercado(MS, "graficas", L, FN, pideLado(cl && cl.ladosN)); extra.push(...g); h.graf = g.length; } catch (e) { h.errG = String(e.message).slice(0, 80); log("gráficas: la IA no respondió (" + h.errG + ")"); } }
         if (extra.length) { const c0 = out.cripto || prev.cripto || {}; out.cripto = { ...c0, recetas: fusiona(extra, c0.recetas || [], cl) }; } }
       if (out.cripto && out.cripto.recetas) { out.porOrigen = porOrigen(out.cripto.recetas, cl); log("de dónde salen las recetas: " + JSON.stringify(out.porOrigen)); }
     } catch (e) { log("lectura del mercado: no se pudo (" + String(e.message).slice(0, 80) + "); lo demás sigue igual"); }

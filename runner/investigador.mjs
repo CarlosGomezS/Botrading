@@ -22,7 +22,7 @@ import { privatiza, desprivatiza, PRIV_INVESTIGADOR, LISTAS_INVESTIGADOR } from 
 import * as F from "./formula.mjs";
 import { descubre, mide } from "./descubre.mjs";   /* #716 · 🔭 */
 import { practicaIA } from "./agente-mas.mjs"; import { geminiWeb, corta, lecturas } from "./dialogo.mjs";   /* #717 · 💬 */
-import { encargoTxt, seHunde } from "./autopsia.mjs"; /* #775 */ import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
+import { encargoTxt, pideLado, seHunde } from "./autopsia.mjs"; /* #775 */ import { actualizaLiga } from "./liga.mjs";   /* #735 · 🏟️ */
 import { dirige, aprende, sigueFamilias, abiertoAnonimo, saludAnonima } from "./director.mjs";   /* #725 · 🧭 */
 import { duro, separa, secreta, secretasOk, vecinosDuro, liston, cupo, cuarDe, motivosDuro, LISTON_MARGEN_IS, LISTON_MARGEN_OOS, soloTrailing, SIN_FIABILIDAD, OOS_FIJO, reloj0, diasT0, podaT0 } from "./examen-duro.mjs";   /* #643/#653 · 🎓 el mismo súper-examen que el laboratorio */
 import { soloEntreno } from "./memoria-chat.mjs";   /* #571 · 2A: a la IA solo le llega el ENTRENAMIENTO */
@@ -324,7 +324,7 @@ export async function leeLab(f = (...a) => globalThis.fetch(...a)) {
 export function resumenLab(j) { if (!j || typeof j !== "object") return null; const fam = Object.entries(j.pesos || {}).sort((a, b) => b[1] - a[1]);
   const casi = (j.casi || []).filter((x) => x && x.is && x.n).sort((a, b) => (+b.is.ret || 0) - (+a.is.ret || 0)).slice(0, 10)
     .map((x) => ({ metodo: String(x.n).split(" · ")[0].slice(0, 120), antes_del_examen: { ret: +((+x.is.ret || 0) * 100).toFixed(1), pf: +(+x.is.pf || 0).toFixed(2), op_dia: +(+x.is.opsDia || 0).toFixed(2) }, dura_h: x.g && x.g.h, stop: x.g && x.g.sl }));
-  const enc = encargoTxt(j.encargo);   /* #775 · 🗺️ solo con datos de entrenamiento */
+  const enc = [encargoTxt(j.encargo), pideLado(j.ladosN)].filter(Boolean).join(" ");   /* #775 · 🗺️ solo con datos de entrenamiento */
   return { ...(enc ? { encargo_de_hoy: enc } : {}), probadas: j.totalVistas || 0, familias_que_mejor_funcionan: fam.slice(0, 8).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), familias_que_peor: fam.slice(-5).map(([k, v]) => `${k} (${(+v).toFixed(2)})`), mejores_candidatos: casi }; }
 // ---------- 📥 v1.0 · #521 · lo que el usuario le ha enseñado (chat «Enseña al laboratorio»): solo ideas y conocimiento, nunca el mensaje ----------
 // v2.0 · #562 · 🔒 (auditoría externa, punto 4) el texto que sale del chat se publica en ramas PÚBLICAS (aportes-lab.json, investigador.json):
