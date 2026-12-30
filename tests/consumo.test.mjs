@@ -13,7 +13,7 @@ test("🪶 ningún flujo se relanza a sí mismo en cadena (antes: bot de cripto,
 
 test("🪶 horarios: cada 15 min el bot de cripto, el valor en directo solo con bolsa abierta (y cada 3 h el resto), laboratorios 4 al día, examen largo 1 al día", () => {
   assert.match(WF("meme.yml"), /cron: "2,17,32,47 \* \* \* \*"/); assert.doesNotMatch(WF("meme.yml"), /28\*60|saldo-vivo/);
-  assert.match(WF("caza-lab.yml"), /cron: "23 1,7,13,19 \* \* \*"/); assert.match(WF("ia-lab.yml"), /cron: "3 2,8,14,20 \* \* \*"/);
+  assert.doesNotMatch(WF("caza-lab.yml"), /cron:/, "#806 · lo lanzan el reloj cada 4 h y el vigilante de respaldo"); assert.match(readFileSync(new URL("../runner/vigia.sh", import.meta.url), "utf8"), /"caza-lab\.yml:420"/); assert.match(WF("ia-lab.yml"), /cron: "3 2,8,14,20 \* \* \*"/);
   assert.match(WF("vigilante.yml"), /cron: "53 \* \* \* \*"/);
   assert.match(WF("telegram.yml"), /cron: "\*\/5 \* \* \* \*"/, "el botón de parar sigue cada 5 min");
 });

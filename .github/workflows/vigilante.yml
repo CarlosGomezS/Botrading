@@ -35,6 +35,22 @@ jobs:
           # v461 · 💧 Hyperliquid vigilado TAMBIÉN desde aquí (independiente de la cadena del bot): si su última ronda tiene > 75 min, se lanza una (el candado de la hora impide duplicarla)
           hl=$(edad hl-real.json hl-real); hv=$(vivo hl-real.yml); echo "hyperliquid: última ronda hace ${hl}s · vivos: $hv"
           if [ "$hl" -lt 99999 ] && [ "$hl" -gt 4500 ] && [ "$hv" = "0" ]; then lanza hl-real.yml; fi
+      # #806 · ⏰ el reloj externo (cron-job.org) lo vigilaba solo el Agente, y al Agente lo lanza el propio reloj: si se paraba, nadie avisaba
+      - name: ⏰ Avisar si el reloj externo está parado
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R: ${{ github.repository }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: |
+          t=$(gh api "repos/$R/actions/workflows/reloj.yml/runs?per_page=1" -q '.workflow_runs[0].created_at' 2>/dev/null || echo ""); [ -n "$t" ] || exit 0
+          m=$(( ( $(date -u +%s) - $(date -u -d "$t" +%s) ) / 60 )); echo "reloj: último turno hace $m min"
+          [ "$m" -gt 30 ] || exit 0
+          # avisa al principio y luego cada 6 h, no en cada vuelta
+          if [ "$m" -gt 150 ] && [ $(( (m / 60) % 6 )) -ne 0 ]; then exit 0; fi
+          [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || exit 0
+          curl -s -m 20 -o /dev/null --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=⏰ CriptoBot: el reloj que lanza las tareas lleva $m minutos parado. El bot sigue con los horarios de respaldo de GitHub, pero más lento. Entra en cron-job.org y mira que la tarea siga activa. Tus stops siguen puestos en Hyperliquid." "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" || true
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:

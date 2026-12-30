@@ -2,8 +2,7 @@ name: Cripto · laboratorio de muchas operaciones (Hyperliquid, solo datos)
 # v361 · v1.0: cada 3 h y el doble de pruebas por ronda (antes cada 6 h): aprende solo (memoria, pesos por familia, mutaciones, combinaciones de 2 señales e ideas de fuentes públicas) y busca
 # métodos de 4+ operaciones al día que ganen con los costes reales de Hyperliquid. Nunca toca dinero.
 on:
-  schedule:
-    - cron: "23 1,7,13,19 * * *"   # v1.0 · 🪶 consumo mínimo: cada 6 h (antes cada 3 h)
+  # #806 · 🪶 sin horario propio: lo lanza el reloj cada 4 h y, si pasan 7 h sin ronda, el vigilante (vigia.sh). El horario de GitHub solo añadía 2 rondas repetidas al día
   workflow_dispatch:
   # v1.0 · R7 · en cuanto cambia el código del laboratorio (examen, señales, datos), se vuelve a examinar sin esperar a su turno
   push:

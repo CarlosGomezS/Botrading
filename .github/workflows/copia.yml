@@ -32,6 +32,8 @@ jobs:
             # #619 · 🔐 el CÓDIGO (lo que lleva flujos de GitHub) ya no se copia: GitHub deja lanzar un flujo desde CUALQUIER rama o etiqueta,
             #   y una copia vieja del código permitiría usar una versión con los agujeros ya cerrados. El código ya está en la historia de git.
             git cat-file -e "refs/remotes/origin/$b:.github" 2>/dev/null && continue
+            # #806 · 🪶 precios que se rehacen solos cada hora: no se copian (la copia pesaba 1,2 GB)
+            case "$b" in hl-vivo|velas-app) continue;; esac
             git tag -f "copia/$d/$b" "refs/remotes/origin/$b" >/dev/null; n=$((n+1))
           done
           git push -f origin "refs/tags/copia/$d/*:refs/tags/copia/$d/*" 2>&1 | tail -2
@@ -39,6 +41,11 @@ jobs:
           # se borran las copias de hace más de 60 días
           lim=$(TZ=Europe/Madrid date -d '-60 days' +%F)
           for t in $(git tag -l 'copia/*'); do f=$(echo "$t" | cut -d/ -f2); if [[ "$f" < "$lim" ]]; then git push -q origin ":refs/tags/$t" || true; fi; done
+          # #806 · 🪶 de los precios grandes (hl-datos) quedan los últimos 10 días, de los que el laboratorio se recupera, y los domingos; de los que se rehacen solos, ninguna
+          sem=$(TZ=Europe/Madrid date -d '-10 days' +%F); sobran=""
+          for t in $(git tag -l 'copia/*/hl-vivo' 'copia/*/velas-app' 'copia/*/hl-datos'); do f=$(echo "$t" | cut -d/ -f2)
+            case "$t" in */hl-datos) { [[ ! "$f" < "$sem" ]] || [ "$(date -d "$f" +%u)" = 7 ]; } && continue;; esac; sobran="$sobran :refs/tags/$t"; done
+          if [ -n "$sobran" ]; then git push -q origin $sobran && echo "🪶 Copias de precios que sobraban, borradas: $(echo $sobran | wc -w)" || echo "No se han podido borrar las copias de precios que sobran"; fi
           # #619 · 🔐 se borran las etiquetas con código ANTERIOR al arreglo de seguridad (copias viejas y marcas del bot): desde ellas se podía lanzar
           #   un flujo viejo que entregaba tus claves sin contraseña. Las marcas de bloqueo de menos de 2 horas se respetan (pueden estar en uso)
           #   y los vetos de 24 h también (caducan solos). Solo se miran los nombres: nunca se toca el dinero.

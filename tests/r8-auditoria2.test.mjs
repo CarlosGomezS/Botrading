@@ -30,15 +30,15 @@ test("#563 · punto 5: CAZA_SEMILLA fija también los 16 tramos (antes dependía
 
 test("#563 · punto 11: los ajustes de Hyperliquid no se pierden si GitHub cancela un guardado en espera (cada envío lleva todos los pendientes)", async () => {
   const h = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const a = h.indexOf('const HLP="hxHlPend"'), b = h.indexOf("\n", h.indexOf("async function hlPendRevisa"));
+  const a = h.indexOf('const HLP="hxHlPend"'), b = h.indexOf("\nfunction ", h.indexOf("async function hlPendRevisa"));
   assert.ok(a > 0 && b > a, "existe el gestor de pendientes");
   const mem = {}, envios = [], MM = { hlCtl: null };
   const localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
   const window = { __CLOUD: { tok: () => "t", ri: () => ({ o: "o", r: "r" }) } };
   const pwGet = () => "clave", encrypt = async (txt, pw) => ({ enc: 1, c: txt, pw });   /* #619 · el cambio va cifrado con la contraseña */
   const fetch = async (u, i) => { const sob = JSON.parse(JSON.parse(i.body).inputs.cambio); assert.equal(sob.enc, 1); assert.equal(sob.pw, "clave"); const o = JSON.parse(sob.c); assert.equal(o.tipo, "ajustes"); const c = o.cambio; assert.ok(c._v && Object.keys(c._v).length, "#567 · lleva la hora de cada ajuste"); delete c._v; envios.push(c); return { status: 204 }; };
-  const F = new Function("localStorage", "window", "fetch", "MM", "globalThis", "pwGet", "encrypt", h.slice(a, b) + "\nreturn { hlPendVivo, hlPendLee, hlPendPon, hlCambio, hlEnvia, hlPendRevisa };");
-  const X = F(localStorage, window, fetch, MM, { __errC() {} }, pwGet, encrypt);
+  const F = new Function("localStorage", "window", "fetch", "MM", "globalThis", "pwGet", "encrypt", "hxAviso", h.slice(a, b) + "\nreturn { hlPendVivo, hlPendLee, hlPendPon, hlCambio, hlEnvia, hlPendRevisa };");
+  const X = F(localStorage, window, fetch, MM, { __errC() {} }, pwGet, encrypt, () => {});
   // dos cambios seguidos: el segundo envío lleva también el primero
   const clic = async (k, v) => { const P = X.hlPendVivo(null); P[k] = { v, t: Date.now() }; await X.hlEnvia(X.hlCambio(P)); X.hlPendPon(P); };
   await clic("freno", 0.25); await clic("estado", "parado");
@@ -46,10 +46,10 @@ test("#563 · punto 11: los ajustes de Hyperliquid no se pierden si GitHub cance
   assert.ok(/"parado"/.test(JSON.stringify(envios[1])), "y el «Parar» sigue cerrando al momento");
   // cuando la app ve guardado el freno, deja de reenviarlo
   X.hlPendVivo({ freno: 0.25, estado: "on" }); assert.deepEqual(Object.keys(X.hlPendLee()), ["estado"]);
-  // atascado más de 4 min: se reenvía una vez sola
-  const P = X.hlPendLee(); P.estado.t -= 5 * 60e3; X.hlPendPon(P); MM.hlCtl = { estado: "on" };
+  // atascado más de 4 min: se reenvía sola
+  const P = X.hlPendLee(); P.estado.t -= 5 * 60e3; X.hlPendPon(P); MM.hlCtl = { estado: "parado" }; MM.hlCtlR = { estado: "on" };   /* #806 · lo que enseña la app no cuenta: solo lo leído de GitHub */
   await X.hlPendRevisa(); await X.hlPendRevisa();
-  assert.equal(envios.length, 3, "un solo reenvío"); assert.deepEqual(envios[2], { estado: "parado" });
+  assert.equal(envios.length, 3, "no se reenvía dos veces seguidas"); assert.deepEqual(envios[2], { estado: "parado" });
   // a los 30 min se olvida
   const Q = X.hlPendLee(); Q.estado.t -= 40 * 60e3; X.hlPendPon(Q); assert.deepEqual(X.hlPendVivo(null), {});
 });
