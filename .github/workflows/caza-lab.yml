@@ -25,6 +25,13 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
+      - name: 🎓 Lo real para la Escuela (solo porcentajes por método)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}
+          REAL_VIEW_PASS_OLD: ${{ secrets.REAL_VIEW_PASS_OLD }}
+        run: node runner/escuela-real.mjs
       - name: Ronda del laboratorio de cripto
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
