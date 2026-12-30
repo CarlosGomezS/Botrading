@@ -433,7 +433,7 @@ export function realPorMetodo(fills, reg, alias = null, funding = null) { const 
 //   Va en el estado CIFRADO (nunca en registros públicos ni a IAs de fuera). También resume por método y tipo de mercado (realReg).
 export const APRENDE_MAX = 300, APRENDE_NUEVAS = 8;
 const pc1 = (x) => (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1).replace(".", ",") + " %";
-export function leccionReal(a) { if (a && a.tuyo) return "✋ La cerró el stop que pusiste tú, no el método. " + leccionReal({ ...a, tuyo: 0 });   /* #777 */  const s = a.l > 0 ? 1 : -1, fav = a.coinMov != null ? a.coinMov * s : null, bfav = a.btcMov != null ? a.btcMov * s : null, out = [];
+export function leccionReal(a) { if (a && a.tuyo === 2) return "✋ La cerraste tú a mano, no el método. " + leccionReal({ ...a, tuyo: 0 });   /* #798 */ if (a && a.tuyo) return "✋ La cerró el stop que pusiste tú, no el método. " + leccionReal({ ...a, tuyo: 0 });   /* #777 */  const s = a.l > 0 ? 1 : -1, fav = a.coinMov != null ? a.coinMov * s : null, bfav = a.btcMov != null ? a.btcMov * s : null, out = [];
   if (fav == null || bfav == null) return a.ret > 0 ? "Ganó (sin velas de esa época para saber por qué)." : "Perdió (sin velas de esa época para saber por qué).";
   const btc = `Bitcoin ${a.btcMov >= 0 ? "subió" : "bajó"} ${pc1(Math.abs(a.btcMov)).slice(1)}`, cr = `la cripto ${a.coinMov >= 0 ? "subió" : "bajó"} ${pc1(Math.abs(a.coinMov)).slice(1)}`;
   if (a.ret > 0) { if (bfav > 0.005 && fav > bfav) out.push(`Ganó a favor del mercado y aún mejor: ${btc} y ${cr}.`); else if (bfav > 0.005) out.push(`Ganó a favor del mercado: ${btc} y ${cr}.`); else out.push(`Ganó por la propia cripto, aunque el mercado no ayudó: ${btc} y ${cr}.`);
@@ -474,7 +474,15 @@ export function apunta(L, e) { if (!Array.isArray(L) || !e || !e.e) return L; co
   L.push({ ...e, t }); if (L.length > HIST_MAX) L.splice(0, L.length - HIST_MAX); return L; }
 // #715 · ¿por qué ya no está una posición que el bot no ha cerrado? Se mira el último cierre de esa cripto: si fue al precio de su stop, saltó el stop
 export function porQueNoEsta(c, z, fills) { const F = (fills || []).filter((f) => f && f.coin === c && /^Close|Liquidat/i.test(String(f.dir)) && +f.time >= (+(z && z.t0) || 0)).sort((a, b) => +b.time - +a.time), f = F[0]; if (!f) return { m: "se cerró fuera del bot" };
-  const px = +f.px, sp = +(z && z.sp); if (f.liquidation || /Liquidat/i.test(String(f.dir))) return { m: "la liquidó Hyperliquid", px, t: +f.time }; return sp > 0 && Math.abs(px / sp - 1) < 0.02 ? z.man ? { m: "saltó el stop que pusiste tú", px, t: +f.time, tuyo: 1 } : { m: "saltó su stop en Hyperliquid", px, t: +f.time } : { m: "se cerró en Hyperliquid (a mano o por su stop)", px, t: +f.time }; }
+  const px = +f.px, sp = +(z && z.sp); if (f.liquidation || /Liquidat/i.test(String(f.dir))) return { m: "la liquidó Hyperliquid", px, t: +f.time }; return sp > 0 && Math.abs(px / sp - 1) < 0.02 ? z.man ? { m: "saltó el stop que pusiste tú", px, t: +f.time, tuyo: 1 } : { m: "saltó su stop en Hyperliquid", px, t: +f.time } : mejorQueStop(px, sp, +z.lado || (/Long/i.test(String(f.dir)) ? 1 : /Short/i.test(String(f.dir)) ? -1 : 0)) && !(+z.cz > 0 && +f.time > +z.cz - 60e3 && +f.time < +z.cz + 10 * 60e3) ? { m: "la cerraste tú a mano", px, t: +f.time, tuyo: 2 } : { m: "se cerró en Hyperliquid (a mano o por su stop)", px, t: +f.time }; }
+// #798 · ✋ las que cierras TÚ a mano no son nota del método (lo pidió el usuario, 30/12/2026). Solo si está DEMOSTRADO: un stop salta en su precio o peor, así que
+//   cerrarse un 2 % o más MEJOR que su stop no pudo ser el stop («cz» = el propio bot estaba intentando cerrarla: tampoco). En la duda, cuenta para el método.
+export const mejorQueStop = (px, sp, lado) => px > 0 && sp > 0 && (lado === 1 || lado === -1) && lado * (px / sp - 1) >= 0.02;
+// Las que se cerraron antes de esta versión: mismo criterio, con el último stop que quedó apuntado en su historia
+export function repasaManuales(hist, reg) { let n = 0; const L = Array.isArray(hist) ? hist : []; for (const h of L) { if (h && h.e === "cierra" && !h.tuyo && +h.t0 > 0 && /lo paraste tú/.test(h.m || "")) { h.tuyo = 2; const e = reg && reg[h.c + "@" + Math.round(+h.t0)]; if (e && !e.tuyo) e.tuyo = 2; n++; continue; }   /* cerradas con tu botón de parar */
+    if (!h || h.e !== "cierra" || h.tuyo || !(+h.t0 > 0) || !/a mano o por su stop/.test(h.m || "")) continue;
+    const u = L.filter((x) => x && x.c === h.c && x.l === h.l && +x.t >= +h.t0 - 10 * 60e3 && +x.t <= +h.t && (x.e === "stop" || x.e === "abre")).sort((a, b) => +b.t - +a.t)[0]; if (!u || !mejorQueStop(+h.px, u.e === "stop" ? +u.px : +u.sp, h.l)) continue;
+    h.tuyo = 2; h.m = "la cerraste tú a mano"; const e = reg && reg[h.c + "@" + Math.round(+h.t0)]; if (e && !e.tuyo) e.tuyo = 2; n++; } return n; }
 // #715 · 💸 financiación pagada desde que se abrió, en % de lo invertido (Hyperliquid la da en cumFunding.sinceOpen: positivo = pagada). Avisa al pasar del 1 %, 2 %, 4 %…
 export const FUND_AVISO = 0.01;
 export function costeFund(p) { const v = Math.abs(+(p && p.szi)) * +(p && p.entryPx), f = +(p && p.cumFunding && p.cumFunding.sinceOpen); return v > 0 && Number.isFinite(f) ? { usd: f, r: f / v } : null; }
@@ -492,11 +500,12 @@ export function resumenRealReg(A) { const R = {}; for (const a of A || []) { if 
 const conPlazo = (p, ms) => { let tm; return Promise.race([p, new Promise((_, ko) => { tm = setTimeout(() => ko(new Error("sin tiempo")), Math.max(500, ms)); if (tm.unref) tm.unref(); })]).finally(() => clearTimeout(tm)); };
 export const APRENDE_MS = 60000;   // #596 · MEDIO-09 · como mucho 1 minuto por ronda: nunca retrasa la ronda (lo que falte, en la siguiente)
 export async function aprendeReal(fills, reg, funding, prevA, presupuesto = APRENDE_MS) { const tIni = Date.now(); const A = Array.isArray(prevA) ? prevA.map((a) => (a && a.k ? { ...a, k: kEstable(a.k) } : a)) : [], ya = new Set(A.map((a) => a.c + "@" + a.t0));   /* #619 · 🏷️ */
-  const E = Object.entries(reg || {}).map(([kk, v]) => { const i = kk.lastIndexOf("@"); return { c: kk.slice(0, i), t: +kk.slice(i + 1), k: v && v.k, n: v && v.n, l: v && v.l ? +v.l : 0, tuyo: !!(v && v.tuyo) }; }).filter((x) => x.k);
+  const E = Object.entries(reg || {}).map(([kk, v]) => { const i = kk.lastIndexOf("@"); return { c: kk.slice(0, i), t: +kk.slice(i + 1), k: v && v.k, n: v && v.n, l: v && v.l ? +v.l : 0, tuyo: +(v && v.tuyo) || 0 }; }).filter((x) => x.k);
   const AB = [], todas = opsReales(fills, AB), porK = new Map(todas.map((o) => [o.c + "@" + o.t0, o])), FIN = financiacion(todas, funding, AB);   /* #619 · 💸 */
   // #618 · 🔁 las ya apuntadas se REPASAN cada ronda con el historial de ahora: si se apuntó justo al cerrar, Hyperliquid aún no había dado todas las
   //   partes del cierre y se quedaba para siempre con una parte (GMX +0,92 en vez de +2,06; JUP +21 %). Se rehace el dinero; lo de las velas se queda.
   for (let i = 0; i < A.length; i++) { const a = A[i], o = a && porK.get(a.c + "@" + a.t0); if (a) conSalida(a); if (!o || !(o.v > 0)) continue;
+    if (!a.tuyo) { let mt = null, bt = 4 * 3600e3; for (const e of E) { if (e.c !== o.c || (e.l && e.l !== o.lado)) continue; const d = Math.abs(e.t - o.t0); if (d < bt) { bt = d; mt = e; } } if (mt && mt.tuyo) { a.tuyo = mt.tuyo; a.lec = leccionReal(a); } }   /* #798 · se supo después de analizarla */
     const fin = +(FIN.get(o.c + "@" + o.t0) || 0).toFixed(4);
     const neto = +(o.neto + fin).toFixed(2), ret = +((o.neto + fin) / o.v).toFixed(5);
     if (a.neto === neto && a.ret === ret && a.t1 === o.t1) continue;
@@ -507,7 +516,7 @@ export async function aprendeReal(fills, reg, funding, prevA, presupuesto = APRE
     const fin = +(FIN.get(o.c + "@" + o.t0) || 0).toFixed(4);
     let K = null, B = null; if (Date.now() - o.t0 < 4800 * 3600e3) { try { K = await conPlazo(info({ type: "candleSnapshot", req: { coin: o.c, interval: "1h", startTime: o.t0 - 2 * 3600e3, endTime: o.t1 + 3600e3 } }), presupuesto - (Date.now() - tIni)); } catch (e) { K = null; }
       const kb = Math.floor(o.t0 / 864e5); try { B = cacheB[kb] || (cacheB[kb] = await conPlazo(info({ type: "candleSnapshot", req: { coin: "BTC", interval: "1h", startTime: o.t0 - 722 * 3600e3, endTime: Math.min(Date.now(), o.t1 + 30 * 3600e3) } }), presupuesto - (Date.now() - tIni))); } catch (e) { B = null; } }
-    A.push(analizaOp(o, Array.isArray(K) ? K : null, Array.isArray(B) ? B : null, { fin, ...(m && m.tuyo ? { tuyo: 1 } : {}), k: m ? kEstable(String(m.k).split("#")[0]) : null, n: m && m.n ? String(m.n).slice(0, 140) : null, fee: +(o.fee || 0).toFixed(4) })); }
+    A.push(analizaOp(o, Array.isArray(K) ? K : null, Array.isArray(B) ? B : null, { fin, ...(m && m.tuyo ? { tuyo: m.tuyo } : {}), k: m ? kEstable(String(m.k).split("#")[0]) : null, n: m && m.n ? String(m.n).slice(0, 140) : null, fee: +(o.fee || 0).toFixed(4) })); }
   return A.sort((x, y) => y.t0 - x.t0).slice(0, APRENDE_MAX); }
 // #588 · N-06 · «userFills» solo da los 2000 últimos: si llega lleno, se pide por fechas desde el primer registro (páginas de 2000).
 //   Si aun así no se puede asegurar que está entero → null y se conserva el resultado real anterior (no se pisa con un historial a medias)
@@ -1113,7 +1122,7 @@ async function ronda0() { PUESTOS.length = 0;
       else { if (!(mid > 0) || !(p0 > 0)) continue; z.ext = l0 > 0 ? Math.max(+z.ext || p0, mid) : Math.min(+z.ext || p0, mid); const nivel = z.ext - l0 * z.tr * z.atr * p0; if (l0 > 0 ? mid >= nivel : mid <= nivel) continue; porTr = true; } }
     else { const hP = (pm[c] && pm[c].h) || h; if (!todo && edad < hP * H - 10 * 60e3) continue; }
     const lado = +p.szi > 0;
-    const r = await cierraUna(p, I, mids, PK);
+    if (pm[c]) pm[c].cz = Date.now();   /* #798 */ const r = await cierraUna(p, I, mids, PK);
     if (r.ok) { delete pm[c];   /* v1.0 · G-4.1 · si se reabre esta hora, empieza de cero (no hereda la hora de apertura vieja) */ const pnl = (+p.unrealizedPnl || 0); hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${lado ? "largo" : "corto"} en ${c}${porTr ? " (saltó su trailing)" : porMax ? " (límite de 30 días)" : ""}${edad != null ? ` tras ${Math.round(edad / H)} h` : ""} · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c, x: "cierra", lado: lado ? 1 : -1, pnl }); apunta(estado.hist, { c, l: lado ? 1 : -1, e: "cierra", t0: t0 || undefined, px: +mids[c] || undefined, m: todo ? (parar ? "lo paraste tú desde la app" : "saltó el freno de emergencia") : porTr ? "cruzó su trailing" : porMax ? "llegó al límite de 30 días" : "cumplió su tiempo" }); }
     else hechos.push(`⚠️ No he podido cerrar ${c}: ${r.err}`); }
   let quedan = 0;
@@ -1140,7 +1149,7 @@ async function ronda0() { PUESTOS.length = 0;
   if (CTL.estado === "on" && !agenteOk) log("🔑 No he podido confirmar que la clave del bot está autorizada: esta hora no abro nada nuevo.");
   const cierraGiros = async (giros) => {
     for (const gz of giros || []) { const p = pos.find((x) => x.coin === gz.c), m = pm[gz.c]; if (!p || !m || !(m.tr > 0) || (m.k && gz.k && m.k !== gz.k) || Math.sign(+p.szi) !== -gz.dir || estado.ops.some((o) => o.c === gz.c && o.x === "cierra")) continue;
-      const I = idx.get(gz.c); if (!I) continue; const r = await cierraUna(p, I, mids, PK), l0 = +p.szi > 0;
+      const I = idx.get(gz.c); if (!I) continue; m.cz = Date.now();   /* #798 */ const r = await cierraUna(p, I, mids, PK), l0 = +p.szi > 0;
       if (r.ok) { delete pm[gz.c]; const pnl = +p.unrealizedPnl || 0; hechos.push(`${pnl >= 0 ? "🟢" : "🔴"} Cierra ${l0 ? "largo" : "corto"} en ${gz.c} (su tendencia ha girado) · ${pnl >= 0 ? "+" : ""}${D2(pnl)} $ aprox.`); estado.ops.push({ t: Date.now(), c: gz.c, x: "cierra", lado: l0 ? 1 : -1, pnl }); apunta(estado.hist, { c: gz.c, l: l0 ? 1 : -1, e: "cierra", t0: +m.t0 || undefined, px: +mids[gz.c] || undefined, m: "su tendencia giró (señal contraria)" }); }
       else hechos.push(`⚠️ No he podido cerrar ${gz.c} por el giro de su tendencia: ${r.err}`); }
   };
@@ -1355,7 +1364,7 @@ async function ronda0() { PUESTOS.length = 0;
       else {   // v461 · sin stop, o con uno que el bot acaba de ver que está MAL, y sin poder poner el bueno: se cierra la posición y se comprueba
         // v462 · el cierre solo cuenta como hecho si una consulta que FUNCIONA demuestra que la posición ya no está; si la consulta falla, el estado es
         //   «desconocido»: no se quita ningún stop (aunque sea imperfecto, protege algo), se avisa y se vuelve a comprobar en la ronda siguiente
-        const rc = await cierraUna(p, I, mids, PK); let sigue = null; try { const s3 = await info({ type: "clearinghouseState", user: yo }); sigue = posDe(s3).some((x) => x.position.coin === p.coin && +x.position.szi !== 0); } catch (e) { sigue = null; }
+        if (pm[p.coin]) pm[p.coin].cz = Date.now();   /* #798 */ const rc = await cierraUna(p, I, mids, PK); let sigue = null; try { const s3 = await info({ type: "clearinghouseState", user: yo }); sigue = posDe(s3).some((x) => x.position.coin === p.coin && +x.position.szi !== 0); } catch (e) { sigue = null; }
         if (sigue === false && todas.length) { const cs = todas.map((o) => ({ a: I.a, o: o.oid })); quitar.push(...cs); await exchange({ type: "cancel", cancels: cs }, PK).catch(() => {}); }
         const que = sigue === false ? "la he cerrado (comprobado en Hyperliquid)" : sigue === null ? `he intentado cerrarla${rc.ok ? " (la orden se aceptó)" : ""}, pero NO he podido comprobar si sigue abierta; mantengo su stop y lo reviso en la próxima ronda` : "he intentado cerrarla (NO se ha podido: revísala en Hyperliquid)";
         hechos.push(`🚨 ${p.coin}: ${sts.length ? "su stop no era correcto" : "estaba sin stop"} y no he podido poner el bueno, así que ${que}`); if (sigue !== false) await aviso(`🚨 Hyperliquid: ${p.coin} ${sigue ? "está abierta sin un stop correcto y no he podido cerrarla. Ciérrala a mano." : "puede seguir abierta sin un stop correcto (no he podido comprobarlo). Revísala en Hyperliquid."}`); } }
@@ -1369,7 +1378,8 @@ async function ronda0() { PUESTOS.length = 0;
       else if (v.length) { hechos.push(`🚨 ${v.length} orden${v.length === 1 ? "" : "es"} que debía${v.length === 1 ? "" : "n"} cancelarse sigue${v.length === 1 ? "" : "n"} viva${v.length === 1 ? "" : "s"} (posible stop duplicado)`); await aviso(`🚨 Hyperliquid: ${v.length} orden${v.length === 1 ? "" : "es"} vieja${v.length === 1 ? "" : "s"} no se ha${v.length === 1 ? "" : "n"} podido cancelar (posible stop duplicado). Revísalo en app.hyperliquid.xyz → Open Orders.`); } } } catch (e) { log("Revisión de stops: " + String(e.message).slice(0, 60)); hechos.push("⚠️ No he podido revisar los stops esta hora"); await aviso("⚠️ Hyperliquid: esta hora NO he podido revisar los stops (" + String(e.message).slice(0, 60) + "). Lo reintento en la próxima; si se repite, mira app.hyperliquid.xyz → Open Orders."); }
   // v1.0 · #495 · 📊 registro de qué método abrió cada operación (moneda@hora de apertura → método), para la pantalla «Resultados» de la app; los 300 últimos
   { const reg = Object.fromEntries(Object.entries((prev && prev.reg) || {}).map(([kk, v]) => [kk, v && v.k ? { ...v, k: kEstable(v.k) } : v]));   /* #619 · 🏷️ y ~1 KB menos por entrada */ for (const [c, m] of Object.entries(pm)) if (m && +m.t0 > 0 && m.k) reg[c + "@" + Math.round(+m.t0)] = { k: m.k, l: m.lado || undefined, n: m.n || undefined };   /* #594 · + el nombre del método */
-    for (const x of idas) if (x.tuyo && reg[x.c + "@" + Math.round(x.k0)]) reg[x.c + "@" + Math.round(x.k0)].tuyo = 1;   /* #777 */
+    for (const x of idas) if (x.tuyo && reg[x.c + "@" + Math.round(x.k0)]) reg[x.c + "@" + Math.round(x.k0)].tuyo = x.tuyo;   /* #777 · #798 */
+    repasaManuales(estado.hist, reg);
     estado.reg = Object.fromEntries(Object.entries(reg).sort((x, y) => +y[0].split("@")[1] - +x[0].split("@")[1]).slice(0, 300));
     // #587 · H-05 · con la financiación: si no se puede leer su historial, NO se recalcula (se queda el último completo)
     try { const fT = fillsOk ? await fillsCompletos(yo, fills, estado.reg) : null, fu = fT ? await leeFunding(yo, fT) : null; estado.realM = fT && fu ? realPorMetodo(fT, estado.reg, M0 && M0.alias, fu) : (prev && prev.realM) || undefined;

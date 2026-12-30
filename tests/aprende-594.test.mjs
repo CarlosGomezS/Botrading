@@ -46,7 +46,7 @@ test("la app: «Lo que he aprendido del dinero real» ordenado por la fecha de c
   const ahora = Date.now(), op = (c, d, ret, lec) => ({ c, l: -1, t0: ahora - d * 864e5, t1: ahora - d * 864e5 + 30 * H, h: 30, ret, neto: ret * 100, reg: "bajista", btc30: -0.2, btcMov: -0.01, coinMov: -0.02, mae: 0.01, mfe: 0.03, lec, n: "🧠 CORTO cuando x" });
   const X = { R: { aprende: [op("SOL", 0, 0.02, "lección de hoy"), op("ETH", 1, -0.01, "lección de ayer"), op("BTC", 9, 0.01, "lección vieja")] }, diasAb: {} };
   const f = new Function("X", "esc", "cl", Hh.slice(Hh.indexOf(" const aMano="), Hh.indexOf("\n const fichaMet=")) + ";" + Hh.slice(a, b) + Hh.slice(i, j) + "; return aprendeRealHtml;")(X, esc, cl), h = f();
-  assert.doesNotMatch(h, /cerraste tú a mano/); X.R.hist = [{ e: "cierra", c: "SOL", l: -1, t: X.R.aprende[0].t1, m: "se cerró en Hyperliquid (a mano o por su stop)" }]; assert.match(f(), /✋ 1 la cerraste tú a mano/);   /* #797 */
+  assert.doesNotMatch(h, /cerraste tú/); X.R.hist = [{ e: "cierra", c: "SOL", l: -1, t: X.R.aprende[0].t1, m: "la cerraste tú a mano", tuyo: 2 }]; assert.match(f(), /✋ 1 la cerraste tú/);   /* #797 */
   assert.match(h, /Lo que he aprendido del dinero real/); assert.match(h, /Resumen/); assert.match(h, /📉 Bitcoin bajando/);
   assert.ok(h.indexOf("lección de hoy") < h.indexOf("lección de ayer"), "lo más nuevo arriba"); assert.doesNotMatch(h, /lección vieja/, "lo antiguo plegado");
   assert.match(h, /peor momento/); assert.match(h, /₿ durante/);

@@ -10,9 +10,9 @@ test("📖 las cerradas llevan su hora de apertura y salen en la Historia", () =
 });
 const { aMano, desdeReal } = new Function(trozo(" const metReal=", "\n const fichaMet=") + ";return{aMano,desdeReal}")();
 test("✋ una cerrada a mano se reconoce; la que cerró su stop o el bot, no", () => {
-  const t = 1e12, h = (m) => ({ hist: [{ e: "cierra", c: "CC", l: -1, t: t + 5 * M, m }] }), o = { c: "CC", lado: -1, t0: t - 9e7, t1: t };
-  assert.equal(aMano(h("se cerró en Hyperliquid (a mano o por su stop)"), o), true); assert.equal(aMano(h("se cerró fuera del bot"), o), true); assert.equal(aMano(h("saltó su stop en Hyperliquid"), o), false); assert.equal(aMano(h("su tendencia giró (señal contraria)"), o), false);
-  assert.equal(aMano(h("a mano"), { ...o, c: "JUP" }), false); assert.equal(aMano(h("a mano"), { ...o, t1: t - 9e7 }), false); assert.equal(aMano({}, o), false); assert.equal(aMano(null, o), false);
+  /* #798 · lo decide el bot con «tuyo», no el texto */ const t = 1e12, h = (tuyo) => ({ hist: [{ e: "cierra", c: "CC", l: -1, t: t + 5 * M, m: "x", tuyo }] }), o = { c: "CC", lado: -1, t0: t - 9e7, t1: t };
+  assert.equal(aMano(h(2), o), true); assert.equal(aMano(h(1), o), true); assert.equal(aMano(h(), o), false); assert.equal(aMano({ aprende: [{ c: "CC", t0: o.t0, tuyo: 2 }] }, o), true); assert.equal(aMano({ aprende: [{ c: "CC", t0: o.t0 }] }, o), false);
+  assert.equal(aMano(h(2), { ...o, c: "JUP" }), false); assert.equal(aMano(h(2), { ...o, t1: t - 9e7 }), false); assert.equal(aMano({}, o), false); assert.equal(aMano(null, o), false);
 });
 test("⏱️ «lo sigue» cuenta desde que el dinero pasó a él", () => { const x = { k: "a" }, d = "2026-12-26T13:30:00.000Z", c = Date.parse("2026-12-26T18:01:00Z"); assert.equal(Date.parse(desdeReal({ podioDesde: { "a#0": d }, hist: [{ e: "metodo", t: c }] }, x)), c); assert.equal(desdeReal({ podioDesde: { a: d } }, x), d); assert.equal(desdeReal({ podioDesde: { a: d }, hist: [{ e: "metodo", t: c - 864e5 }] }, x), d); assert.equal(desdeReal({}, x), undefined); });
 test("📊 «Por método» se compara con el examen de verdad y deja fuera las cerradas a mano", () => { assert.match(H, /ex=m\.x&&m\.x\.o&&Number\.isFinite\(\+m\.x\.o\.pf\)/); assert.match(H, /sB=lm\.length\?stats\(l\.filter\(o=>!aMano/); assert.doesNotMatch(H, /anteriores al 4\/12/); });
