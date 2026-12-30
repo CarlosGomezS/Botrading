@@ -19,7 +19,7 @@ test("Informes (#493): solo «Qué hace» y «Errores»; las claves se ven en Aj
   assert.match(H, /function lineasBot\(\)/); assert.match(H, /🔎 dónde mira · 🟢 entra · ⏸ no entra \(y por qué\)/);
   for (const k of ["HL_WALLET", "HL_AGENT_KEY", "TELEGRAM_TOKEN", "TELEGRAM_CHAT"]) assert.ok(H.includes('["' + k + '"'), k);
 });
-test("ajuste de recarga en la app (sí/no) y se guarda como sí/no", () => { assert.match(H, /data-hlset="recarga:'\+v\+'"/); assert.match(H, /key==="esp"\|\|key==="recarga"\?v==="true"/); });
+test("#803 · la app ya no ofrece «Recargar» (con trailing no hacía nada) y explica qué pasa con el dinero nuevo; el ajuste guardado se sigue leyendo como sí/no", () => { assert.doesNotMatch(H, /data-hlset="recarga:/); assert.match(H, /Lo que ya tengas abierto se queda como está/); assert.match(H, /key==="esp"\|\|key==="recarga"\?v==="true"/); });
 test("el bot ya no ejecuta Bitvavo ni OKX y sus flujos se han borrado", () => {
   const Y = readFileSync(WF("meme.yml"), "utf8"); assert.doesNotMatch(Y, /node runner\/bitvavo\.mjs/); assert.doesNotMatch(Y, /BITVAVO_KEY|OKX_KEY/);
   for (const f of ["cripto-ctl.yml", "cripto-lab.yml", "examen-largo.yml", "memes-bv.yml", "caza.yml", "velas-1m.yml"]) assert.ok(!existsSync(WF(f)), f);
