@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mide-tamano
+  group: mide-799
   cancel-in-progress: false
 jobs:
   informe:
@@ -25,6 +25,8 @@ jobs:
         env:
           LAB_DIAS: "1100"
           LAB_NUEVAS: "0"
+          CAZA_N: "200"
+          CAZA_MIN: "6"
+          PARIDAD: "1"
           SOLO_TRAILING: "1"
-          LAB_PARCIALES: "1"
         run: timeout 5000 node --max-old-space-size=12000 runner/mide-tamano.mjs

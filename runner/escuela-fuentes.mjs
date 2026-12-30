@@ -1,0 +1,37 @@
+// ============================================================================================
+// #799 · 🎓 DE DÓNDE APRENDE LA ESCUELA (pedido del usuario, 30/12): además de la liga del laboratorio, de lo real, de la liga del investigador, de las ideas del chat, de Tokio y del trader.
+//   · lo real: solo «método, ganancia media en %, cuántas y cuántos días». Ni criptos, ni importes, ni fechas. Las que cerró el dueño no cuentan. Vale el doble que una ficticia porque lleva costes de verdad
+//   · el investigador: su propia liga ficticia, con las mismas reglas
+//   · el chat: NO es prueba de nada; sus fórmulas son piezas nuevas para probar, igual para los que aprenden y para los del azar
+//   · Tokio y el trader trabajan a minutos u horas y estos métodos a días: son CONSEJEROS. Su peso sale de si lo que dicen se parece a lo que de verdad ha pasado en la liga; si no se parece, pesan cero
+// ============================================================================================
+export const PLAZAS = 5, PESO_REAL = 2, MIN_CASOS = 12;
+const num = (x) => typeof x === "number" && Number.isFinite(x), media = (L) => (L.length ? L.reduce((a, x) => a + x, 0) / L.length : 0);
+// lo real, ya sin nada privado (esto es lo único que sale del paso que tiene la clave)
+export function anonimo(S) { const G = {}; for (const a of (S && Array.isArray(S.aprende) ? S.aprende : [])) { if (!a || !a.k || a.tuyo || !num(a.ret) || !(+a.t0 > 0) || !(+a.t1 > 0)) continue; const z = (G[a.k] = G[a.k] || { s: 0, op: 0, a: Infinity, b: 0 }); z.s += a.ret; z.op++; z.a = Math.min(z.a, +a.t0); z.b = Math.max(z.b, +a.t1); }
+  return { v: 1, L: Object.entries(G).map(([k, z]) => ({ k, ret: +(z.s / PLAZAS).toFixed(4), op: z.op, dias: Math.max(1, Math.round((z.b - z.a) / 864e5)) })) }; }
+export const valeReal = (j) => !!(j && j.v === 1 && Array.isArray(j.L));
+export function deReal(j, gDe) { if (!valeReal(j)) return []; return j.L.map((x) => { let g = gDe.get(x.k) || null; if (!g && String(x.k).startsWith("esp:{")) { try { g = JSON.parse(String(x.k).slice(4)); } catch (e) {} } return g && (g.tr || Array.isArray(g.eq)) && num(x.ret) && x.op > 0 ? { k: x.k, x: { g }, ret: x.ret, op: x.op, dias: x.dias, w: PESO_REAL, de: "real" } : null; }).filter(Boolean); }
+// la liga del investigador: cada fórmula es su propia idea, sin confirmación ni filtro. Enseña sobre todo de trailing; si la fórmula también es familia del laboratorio, enseña de ella
+export const claveF = (r) => JSON.stringify([r.f, r.lado ? 1 : 0, r.dir > 0 ? 1 : -1]);
+export function deInvestigador(j, fxDe) { return (j && Array.isArray(j.liga) ? j.liga : []).filter((x) => x && x.k && x.x && x.x.r && x.x.r.tr > 0 && num(x.ret) && +x.dias >= 0).map((x) => ({ k: "inv:" + x.k, x: { g: { fx: { id: fxDe.get(claveF(x.x.r)) || "inv_" + x.k }, b: null, f: "sin filtro", tr: x.x.r.tr } }, ret: x.ret, op: +x.op || 0, dias: +x.dias, de: "inv" })); }
+// fórmulas del chat que el laboratorio sabe calcular (miedo/codicia e interés abierto, no)
+export const deChat = (j) => { const v = new Set(); return (j && Array.isArray(j.ideas) ? j.ideas : []).filter((x) => x && x.valido && x.r && Array.isArray(x.r.f) && !x.r.rot && !/"(fng|oi)"/.test(JSON.stringify(x.r.f))).map((x) => x.r).filter((r) => { const k = claveF(r); if (v.has(k)) return false; v.add(k); return true; }); };
+// ---------- consejeros ----------
+// mismos cortes que runner/experiencia.mjs (trader) y rapido/aprende.mjs (Tokio); una prueba vigila que no se separen
+export const CORTES = { mov60: [-1.5, 0, 1.5], mov240: [-1.5, 0, 1.5], btc60: [-1, 0, 1], btc240: [-1, 0, 1], vol60: [0.7, 1.5, 3], vol15: [1, 2, 5], rango: [0.2, 0.5, 0.8], hora: [6, 12, 18], fin: [-0.2, 0, 0.2] };
+export const EXP = ["mov60", "mov240", "btc60", "btc240", "vol60", "rango", "fin"], TOK = ["mov60", "mov240", "btc60", "vol15", "rango", "hora", "fin", null];
+const cajon = (x, v) => { let k = 0; while (k < v.length && x >= v[k]) k++; return k; };
+// el año de experiencia del trader, a 24 h: cuánto suma o resta cada situación según se compre o se venda (sin contar si ese año el mercado cayó o subió)
+export function tablaExp(X) { const t = {}; for (const d of [1, -1]) { const m = X && X.M && X.M[d + "|1440"]; if (!m || !Array.isArray(m.p) || m.p.length !== EXP.length) return null; EXP.forEach((k, j) => { t[d + k] = m.p[j].map((x) => (num(x) ? x : 0)); }); } return t; }
+// lo que ha visto Tokio en directo: cuánto se aparta cada situación de la media de su familia
+export function tablaTokio(ap) { const A = {}; if (!ap || !Array.isArray(ap.L) || !ap.c) return null; for (const [f, j, b, n, m] of ap.L) { const k = TOK[j], c = ap.c[f]; if (!k || !c || !num(m) || !num(c[1]) || !(n > 0) || !(b >= 0 && b < 4)) continue; const q = ((A[k] = A[k] || [0, 1, 2, 3].map(() => [0, 0]))[b]); q[0] += n; q[1] += n * (m - c[1]); } const t = {}; for (const [k, P] of Object.entries(A)) for (const d of [1, -1]) t[d + k] = P.map(([n, s]) => (n ? s / n : 0)); return Object.keys(t).length ? t : null; }
+// cómo estaba el mercado en la vela i, visto desde el lado d. Solo mira hacia atrás
+export function contexto(M, T, c, i, d) { const mira = (z) => { if (!z || i < 25) return null; let s = 0, n = 0; for (let k = i - 23; k <= i; k++) { const r = Math.log(z.C[k] / z.C[k - 1]); if (Number.isFinite(r)) { s += r * r; n++; } } const sd = n > 12 ? Math.sqrt(s / n) : 0; return sd > 0 ? { h1: (z.C[i] / z.C[i - 1] - 1) / sd, h4: (z.C[i] / z.C[i - 4] - 1) / (sd * 2) } : null; }, z = M[c], a = mira(z), b = mira(M.BTC), X = {}; if (!a) return null;
+  X.mov60 = d * a.h1; X.mov240 = d * a.h4; if (b) { X.btc60 = d * b.h1; X.btc240 = d * b.h4; } let v = 0, hi = -Infinity, lo = Infinity; for (let k = i - 23; k <= i; k++) { v += z.V[k] || 0; if (z.Hi[k] > hi) hi = z.Hi[k]; if (z.Lo[k] < lo) lo = z.Lo[k]; } if (v > 0) X.vol60 = X.vol15 = z.V[i] / (v / 24); if (hi > lo) { const r = (z.C[i] - lo) / (hi - lo); X.rango = d > 0 ? r : 1 - r; } X.hora = new Date(T[i]).getUTCHours(); if (Number.isFinite(z.F[i])) X.fin = d * z.F[i] * 1e4; return X; }
+export function opina(tabla, X, d) { let s = 0; for (const k of Object.keys(CORTES)) { const t = tabla[d + k]; if (t && Number.isFinite(X[k])) s += t[cajon(X[k], CORTES[k])]; } return s; }
+export function notaDe(tabla, ops, M, T) { const L = []; for (const o of (ops || []).slice(-300)) { const X = contexto(M, T, o[1], o[0], o[2]); if (X) L.push(opina(tabla, X, o[2])); } return L.length >= 3 ? media(L) : null; }
+// ¿acierta? P = [{id, nota, v}] · un caso por idea · solo pesa lo que pasa de lo que daría la casualidad
+export function confia(P) { const G = {}; for (const x of P) if (num(x.nota) && num(x.v)) (G[x.id] = G[x.id] || []).push(x); const C = Object.values(G).map((L) => [media(L.map((x) => x.nota)), media(L.map((x) => x.v))]), n = C.length, mx = media(C.map((x) => x[0])), my = media(C.map((x) => x[1])); let a = 0, b = 0, c = 0; for (const [x, y] of C) { a += (x - mx) * (y - my); b += (x - mx) ** 2; c += (y - my) ** 2; } const r = b > 0 && c > 0 ? a / Math.sqrt(b * c) : 0; return { n, r: +r.toFixed(2), w: n >= MIN_CASOS ? +Math.max(0, r - 1.64 / Math.sqrt(n)).toFixed(3) : 0, m: mx, sd: n > 1 ? Math.sqrt(b / (n - 1)) : 0 }; }
+// cuánto sube o baja la nota de un método por lo que dicen los consejeros que aciertan (nunca más de la mitad)
+export const empuje = (V) => 1 + Math.max(-0.5, Math.min(0.5, V.reduce((s, x) => s + (x.w > 0 && x.sd > 0 && num(x.nota) ? 0.5 * x.w * Math.max(-2, Math.min(2, (x.nota - x.m) / x.sd)) : 0), 0)));

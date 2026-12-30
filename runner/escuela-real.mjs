@@ -1,0 +1,8 @@
+// #799 · 🎓 paso previo del laboratorio: abre lo real (cifrado) y deja SOLO «método, media en %, cuántas, días» en un archivo temporal de la máquina. Es el único paso del laboratorio que lee lo real con la clave;
+//   en el registro público solo dice cuántas operaciones. Si algo falla, la Escuela aprende de lo demás.
+import { writeFileSync } from "node:fs"; import { decrypt } from "./real-cfg.mjs"; import { anonimo } from "./escuela-fuentes.mjs";
+export const ARCHIVO = "/tmp/escuela-real.json";
+export async function prepara({ f = (...a) => globalThis.fetch(...a), claves = [process.env.REAL_VIEW_PASS, process.env.REAL_VIEW_PASS_OLD].filter(Boolean), repo = process.env.GITHUB_REPOSITORY || "CarlosGomezS/Botrading", guarda = (x) => writeFileSync(ARCHIVO, x, { mode: 0o600 }) } = {}) {
+  if (!claves.length) return null; const r = await f(`https://raw.githubusercontent.com/${repo}/hl-real/hl-real.json?t=${Date.now()}`, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null; const j = await r.json(); let S = null; for (const p of claves) { try { S = JSON.parse(await decrypt(j, p)); break; } catch (e) {} } if (!S) return null;
+  const A = anonimo(S); guarda(JSON.stringify(A)); return A; }
+if (process.argv[1] && process.argv[1].endsWith("escuela-real.mjs")) { try { const A = await prepara(); console.log(A ? `🎓 Lo real para la Escuela: ${A.L.reduce((s, x) => s + x.op, 0)} operaciones de ${A.L.length} métodos (solo porcentajes)` : "🎓 Lo real no se ha podido leer esta vez: la Escuela aprende de lo demás"); } catch (e) { console.log("🎓 Lo real no se ha podido leer esta vez: la Escuela aprende de lo demás"); } }
