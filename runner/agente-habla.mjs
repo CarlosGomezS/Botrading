@@ -17,7 +17,7 @@ export function escenarios(P, total, mov = [0.2, 0.1, 0.05, -0.05, -0.1, -0.2]) 
 const cerca = (hist, a, e) => (hist || []).filter((h) => h.e === e && h.c === a.c && Math.abs(h.t - a.t1) < 2.5 * H).sort((x, y) => Math.abs(x.t - a.t1) - Math.abs(y.t - a.t1))[0];
 export function autopsia(a, hist, tras) { const s = a.l > 0 ? 1 : -1, bf = a.btcMov != null ? a.btcMov * s : null, cf = a.coinMov != null ? a.coinMov * s : null, sal = cerca(hist, a, "cierra"), cost = cf != null ? cf - a.ret : null; let cau, k;
   if (a.ret > 0) { if (bf != null && bf > 0.01 && cf <= bf * 1.3) (k = "mercado+", cau = "Ganó porque el mercado entero fue a favor."); else if (bf != null && bf < -0.005) (k = "moneda+", cau = "Ganó por la propia moneda, con el mercado en contra."); else (k = "moneda+", cau = "Ganó sobre todo por la propia moneda."); }
-  if (a.tuyo) (k = "tuyo", cau = "La cerró el stop que pusiste tú, no el método.");   /* #777 */
+  if (a.tuyo) (k = "tuyo", cau = a.tuyo === 2 ? "La cerraste tú a mano, no el método." : "La cerró el stop que pusiste tú, no el método.");   /* #801 */   /* #777 */
   else if (a.ret > 0); else if (cf != null && cf > 0) (k = "costes", cau = `Acertó la dirección, pero comisiones y financiación se comieron la ganancia${cost > 0 ? ` (${pc(cost, 2)})` : ""}.`);
   else if (a.mfe != null && a.mfe > 0.05) (k = "devolvio", cau = `Llegó a ganar un ${pc(a.mfe)} y lo devolvió todo.`);
   else if (bf != null && bf < -0.01) (k = "mercado-", cau = "Perdió porque el mercado entero fue en contra.");
