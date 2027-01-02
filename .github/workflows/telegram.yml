@@ -32,6 +32,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REAL_VIEW_PASS: ${{ secrets.REAL_VIEW_PASS }}   # #619 · para cifrar el /parar (el flujo de ajustes no acepta nada en claro)
         run: node runner/telegram.mjs
+      # #807 · ⏰ solo cuando lo lanza el horario de GitHub: si el reloj externo se para, esta es una de las tareas que siguen arrancando solas
+      - name: ⏰ Avisar si el reloj externo está parado
+        if: ${{ always() && github.event_name == 'schedule' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R: ${{ github.repository }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: bash runner/reloj-parado.sh
       # v95 · que el bot no se pare NUNCA: GitHub desactiva los horarios de un repositorio público tras 60 días sin cambios.
       # Cada vez que se ejecuta comprueba que todos los procesos siguen activos (si alguno está desactivado, lo reactiva) y,
       # si la rama principal lleva más de 30 días sin cambios, deja una marca (.vivo) para que GitHub vea actividad.

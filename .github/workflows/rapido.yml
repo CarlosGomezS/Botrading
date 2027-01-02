@@ -41,6 +41,17 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
         run: timeout 120 node runner/rapido-recoge.mjs
+      # #807 · ⏰ solo cuando lo lanza el horario de GitHub: si el reloj externo se para, esta es una de las tareas que siguen arrancando solas
+      - name: ⏰ Avisar si el reloj externo está parado
+        if: ${{ always() && github.event_name == 'schedule' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          R: ${{ github.repository }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: bash runner/reloj-parado.sh
       # #762 · 🧭 la IA mira el mercado y dice hacia dónde espera cada cripto. Va después y por separado: si falla, lo recogido ya está guardado
       - name: Guía de la IA (una vez por hora)
         if: ${{ !inputs.prueba && always() }}

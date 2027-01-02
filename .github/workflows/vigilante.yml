@@ -50,7 +50,7 @@ jobs:
           # avisa al principio y luego cada 6 h, no en cada vuelta
           if [ "$m" -gt 150 ] && [ $(( (m / 60) % 6 )) -ne 0 ]; then exit 0; fi
           [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT" ] || exit 0
-          curl -s -m 20 -o /dev/null --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=⏰ CriptoBot: el reloj que lanza las tareas lleva $m minutos parado. El bot sigue con los horarios de respaldo de GitHub, pero más lento. Entra en cron-job.org y mira que la tarea siga activa. Tus stops siguen puestos en Hyperliquid." "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" || true
+          curl -s -m 20 -o /dev/null --data-urlencode "chat_id=$TELEGRAM_CHAT" --data-urlencode "text=⏰ CriptoBot: el reloj que lanza las tareas lleva $m minutos parado. Sin él, el bot solo revisa unas pocas veces al día. Entra en cron-job.org y mira que la tarea siga activa. Tus stops siguen puestos en Hyperliquid." "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" || true
       - name: 🚨 Avisar por Telegram si algo ha fallado
         if: failure()
         env:
